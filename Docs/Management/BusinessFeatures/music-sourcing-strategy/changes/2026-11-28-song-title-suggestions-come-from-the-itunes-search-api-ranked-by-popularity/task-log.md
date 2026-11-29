@@ -138,3 +138,11 @@
   - "Don't crie": Don't Cry / Guns N' Roses; Don't Cry / J Dilla; Don't Cry / Charley Crockett. PASS.
 - Observation: one ANR ("MyVocaList isn't responding", 18 s, MainActivity) on the Venues page right after the deploy. Not reproduced after `am start`; no trace file readable. Recorded, not investigated.
 - Status: **Check build**. The spinner (REQ-ITS-07) is still not seen on the emulator, so the item is not To Review (emulator gate).
+
+## Phone screen recording — spinner check (2026-11-28, S23 Ultra over USB)
+
+- Debug build of `70dd7fd6` on Helder's phone. Screen recorded with `adb shell screenrecord` while "patience" was typed in New Song → Title; frames extracted at 5 fps.
+- App log: iTunes request sent 23:22:28.600, result 23:22:29.796 (about 1.2 s; 25 rows, 5 suggestions).
+- In the recording, about 1.8 s (9 frames) pass between the typed text and the list appearing. In every one of those frames the trailing area of the field shows only the clear (X) icon; no circular progress indicator is visible.
+- Result: REQ-ITS-07 is **not met on the phone**, as far as this recording shows. Cause not investigated (candidates: the indicator is never shown, or the clear icon takes its place in the trailing area). `AutocompleteField` is a governed component, so any fix needs its own task and the four gates.
+- Session log: `Docs/DevEnv/device-debug-log.md`.
