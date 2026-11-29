@@ -26,7 +26,7 @@ public class SongSuggestionServiceGroupingTests
     public SongSuggestionServiceGroupingTests()
     {
         _musicBrainzMock.SetupGet(p => p.ProviderName).Returns("OtherProvider");
-        _deezerMock.SetupGet(p => p.ProviderName).Returns(MyVocaList.Domain.Constants.ProviderNames.MusicBrainz);
+        _deezerMock.SetupGet(p => p.ProviderName).Returns(MyVocaList.Domain.Constants.ProviderNames.ITunes);
         _networkMock.SetupGet(n => n.HasInternetAccess).Returns(true);
 
         _songRepoMock
@@ -125,7 +125,9 @@ public class SongSuggestionServiceGroupingTests
 
         var result = await sut.SearchTitleRemoteAsync("radiohead", []);
 
-        Assert.Equal(new List<string> { "Creep", "Karma Police", "Zebra" }, result.Remote.Select(r => r.Title).ToList());
+        // [AC] REQ-ITS-16 (Option B, 2026-11-28): the query "radiohead" matches artists only, so title fit ranks the rows
+        // with fewer unmatched title words first ("Creep" 1, "Zebra" 1, "Karma Police" 2); one row per artist id is unchanged.
+        Assert.Equal(new List<string> { "Creep", "Zebra", "Karma Police" }, result.Remote.Select(r => r.Title).ToList());
     }
 
     // [AC] REQ-SLD-07 (reduced by REQ-RMV-08): the kept row of a group is the first row, in Deezer's order.
@@ -213,9 +215,10 @@ public class SongSuggestionServiceGroupingTests
         Assert.Equal(5, result.Remote.Select(r => r.Title).Distinct().Count());
     }
 
-    // [AC] REQ-SLD-11: rows without a Deezer artist id are never merged, even with the same title.
+    // [AC] REQ-ITS-02 (supersedes REQ-SLD-11 for iTunes rows, which carry no artist id): rows with the same
+    // (title, artist name) pair merge into one row, first occurrence kept.
     [Fact]
-    public async Task SearchTitleRemoteAsync_RowsWithoutArtistId_NeverMerged()
+    public async Task SearchTitleRemoteAsync_RowsWithoutArtistId_MergedByTitleAndArtistName()
     {
         SetupDeezer(
             Row("dz-1", "Radiohead", "Creep", artistId: null),
@@ -224,6 +227,6 @@ public class SongSuggestionServiceGroupingTests
 
         var result = await sut.SearchTitleRemoteAsync("creep", []);
 
-        Assert.Equal(2, result.Remote.Count);
+        Assert.Single(result.Remote);
     }
 }
