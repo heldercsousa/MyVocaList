@@ -10,3 +10,38 @@ Minor bugs get no folder (REQ-SEV-03); they are tracked here until fixed. All fo
 | BUG-098 | On Save, the "Similar artist found" sheet appears although the typed or auto-filled name is identical to an existing artist (Guns N' Roses). An identical name must not trigger the sheet. | 3.3 | 💡 Pending |
 | BUG-099 | A song created from a share gets no image, although one is available. | 3.1 | 💡 Pending |
 | BUG-100 | When a shared URL is already saved on the song, the "already saved" message appears far from the URL field. | 3.8 (second) | 💡 Pending |
+
+## BUG-094 + BUG-095 — share target and edit-mode pending links — To Review (2026-12-02)
+
+Branch `task/bug-094-095-share-target`, commits `6d656d6c` (BUG-094) and `95570030` (BUG-095), fast-forwarded into develop.
+
+### Changed files
+- `Domain/ServicesInterfaces/ISharedLinkForm.cs` (new) and `ISharedLinkInbox.cs`: the open form registers itself (`SongId`, `HasUnsavedChanges`, `ConfirmLeaveAsync`).
+- `MyVocaList/UI/Services/SharedLinkInbox.cs`: every share is routed by video id; only the target form takes the link; otherwise it asks about unsaved changes, then navigates (`../` prefix when a form is open).
+- `MyVocaList/UI/Pages/Songs/SongFormPage.xaml(.cs)`: unsaved-changes SfBottomSheet (Keep editing / Leave); Back = Keep editing.
+- `MyVocaList/UI/ViewModels/SongFormViewModel.cs`: `HasUnsavedChanges`, `ConfirmLeaveAsync`; in edit mode a shared or pasted link is pending until Save.
+- `Services/SongService.cs`: `UpdateSongCoreAsync` stores pending links in the same unit of work; skips invalid links and duplicates.
+- Tests: `SharedLinkInboxTests` (11 new; old `Receive_FormListening_...` replaced), `SongFormViewModelPendingLinkTests` (new), `SongServiceEditPendingUrlsIntegrationTests` (new, real SQLite), `SongFormViewModelTests.OnAppearing_PendingSharedLink_AttachesToSong` changed to expect a pending row (REQ-MSRC-24).
+
+### Verification evidence
+- `dotnet test Tests/MyVocaList.Tests.csproj`: 2229 passed, 0 failed.
+- `dotnet build MyVocaList/MyVocaList.csproj -f net10.0-android`: 0 errors.
+- Not yet seen: the leave sheet on screen, the `../` route on a device, the share from About — phone E2E pending (Helder).
+- The VM tests for REQ-MSRC-22 were written after the code, so they were never seen failing.
+
+### AC traceability
+| AC ID | Criterion | Implementation | Test method |
+|-------|-----------|----------------|-------------|
+| REQ-MSRC-19 | A share resolves its target by video id, whatever is open | `SharedLinkInbox.RouteAsync` | Covered by the REQ-MSRC-20/21/23 tests below (no own tag) |
+| REQ-MSRC-20 | Only the target form takes the link | `SharedLinkInbox.IsTargetOf` | `Receive_EditFormOfMatchingSong_HandsLinkToFormWithoutNavigating`, `Receive_UntouchedAddFormAndUnknownVideo_HandsLinkToForm`, `Receive_AddFormWithInputAndUnknownVideo_AsksBeforeLeaving` |
+| REQ-MSRC-21 | Another form does not get the link; the app opens the target | `SharedLinkInbox.RouteAsync` | `Receive_EditFormOfOtherSong_NavigatesToMatchingSongAndGivesFormNoLink`, `Receive_EditFormAndUnknownVideo_NavigatesToNewAddFormWithLinkPending`, `Receive_AddFormAndStoredVideo_NavigatesToMatchingSong` |
+| REQ-MSRC-22 | Unsaved changes: ask Keep editing / Leave | `SongFormViewModel.ConfirmLeaveAsync`, `SongFormPage` sheet | `Receive_UnsavedChangesAndKeepEditing_StaysAndDropsLink`, `Receive_UnsavedChangesAndLeave_NavigatesToTarget`, `Receive_NoUnsavedChanges_DoesNotAsk`, `HasUnsavedChanges_FreshlyHydratedEditForm_IsFalse`, `HasUnsavedChanges_AfterTitleEdit_IsTrue`, `ConfirmLeaveAsync_ResolvesWithTheUsersChoice` |
+| REQ-MSRC-23 | No song form open: navigate as from the Songs list | `SharedLinkInbox.RouteAsync` | `Receive_NoSongFormOpen_NavigatesLikeFromSongsList`, `Receive_FormUnregistered_NavigatesWithoutDotDot` |
+| REQ-MSRC-24 | Edit mode: the link is pending until Save | `SongFormViewModel`, `SongService.UpdateSongCoreAsync` | `SharedLink_EditMode_DoesNotWriteToDatabase`, `SharedLink_EditMode_ShowsPendingRowAndMarksFormUnsaved`, `SharedLink_EditMode_SameLinkTwiceIsAddedOnce`, `SaveFromFormAsync_EditMode_PersistsPendingUrlsSkippingDuplicatesAndInvalid` |
+
+### Open points for Helder
+- Image changes do not mark the form dirty, so the sheet is not shown for them.
+- Removing a stored URL in edit mode is still immediate (not pending).
+- Pending links saved in edit mode get no oEmbed title or thumbnail (related to BUG-097).
+- `AddFromPasteAsync`'s `ct` parameter is now unused.
+- Flaky test seen once: `SongFormViewModelFrozenArtistTests.EditMode_LocalOnlySongAfterLoad_ArtistBecomesEditableAndNotifies`.
