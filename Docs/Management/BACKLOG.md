@@ -35,6 +35,7 @@ Statuses: 💡 Pending → 📋 Spec → 🗺️ Plan → 🟢 Ready → 🟡 In
 | 2026-12-02 | ↳ Shared link is saved to the database at once in edit mode | 🟡 In Progress |
 | 2026-12-02 | ↳ Feedback when a shared video is added to a song | 💡 Pending |
 | 2026-12-02 | ↳ Find more YouTube videos for a song from the song form | 💡 Pending |
+| 2026-12-02 | ↳ Shared video: title and artist read from YouTube, and a stored song with the same title and artist is opened | 🟡 In Progress |
 | 2026-12-02 | ↳ Show the video version in the song's YouTube URL list | 💡 Pending |
 | — | **Cross-cutting** | — |
 | 2026-12-02 | ↳ Unsaved-changes guard on navigation | 💡 Pending |
