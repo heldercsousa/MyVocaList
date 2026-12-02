@@ -2265,6 +2265,11 @@ Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "2026-12-02-unsaved-changes-
 		Docs\Management\BusinessFeatures\cross-cutting\changes\2026-12-02-unsaved-changes-guard-on-navigation\README.md = Docs\Management\BusinessFeatures\cross-cutting\changes\2026-12-02-unsaved-changes-guard-on-navigation\README.md
 	EndProjectSection
 EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "2026-12-02-find-more-youtube-videos-for-a-song-from-the-song-form", "2026-12-02-find-more-youtube-videos-for-a-song-from-the-song-form", "{9796DEF7-2076-5CB5-9AF1-78D52909477D}"
+	ProjectSection(SolutionItems) = preProject
+		Docs\Management\BusinessFeatures\music-sourcing-strategy\changes\2026-12-02-find-more-youtube-videos-for-a-song-from-the-song-form\README.md = Docs\Management\BusinessFeatures\music-sourcing-strategy\changes\2026-12-02-find-more-youtube-videos-for-a-song-from-the-song-form\README.md
+	EndProjectSection
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -2743,6 +2748,7 @@ Global
 		{11EB483B-7C9A-583A-B129-39E3C91B7DED} = {8C9C1BED-BD76-5D80-8086-ED06BDC6FD01}
 		{62A0B95C-271E-5558-8AA0-5915216EE6DF} = {FA1234BC-0001-4000-8000-00000000007F}
 		{3CBBAF37-267F-554A-9AFB-1BE98CE0146C} = {0720A89A-CD49-57EF-9597-BE5572A82705}
+		{9796DEF7-2076-5CB5-9AF1-78D52909477D} = {8C9C1BED-BD76-5D80-8086-ED06BDC6FD01}
 	EndGlobalSection
 	GlobalSection(ExtensibilityGlobals) = postSolution
 		SolutionGuid = {7EE1A88B-B001-4EC7-99CB-CEB69F38571C}

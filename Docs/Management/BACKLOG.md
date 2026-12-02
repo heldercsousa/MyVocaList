@@ -33,8 +33,8 @@ Statuses: 💡 Pending → 📋 Spec → 🗺️ Plan → 🟢 Ready → 🟡 In
 | 2026-11-28 | ↳ Song title suggestions come from the iTunes Search API, ranked by popularity | 🟡 In Progress |
 | 2026-12-02 | ↳ Shared YouTube link is attached to the open song form instead of the matching song, and saved without Save | 💡 Pending |
 | 2026-12-02 | ↳ Shared link is saved to the database at once in edit mode | 💡 Pending |
-| 2026-12-02 | ↳ Back from a share-opened song form goes to the Songs list | 💡 Pending |
 | 2026-12-02 | ↳ Feedback when a shared video is added to a song | 💡 Pending |
+| 2026-12-02 | ↳ Find more YouTube videos for a song from the song form | 💡 Pending |
 | 2026-12-02 | ↳ Show the video version in the song's YouTube URL list | 💡 Pending |
 | — | **Cross-cutting** | — |
 | 2026-12-02 | ↳ Unsaved-changes guard on navigation | 💡 Pending |
