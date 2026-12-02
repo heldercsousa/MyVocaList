@@ -31,7 +31,7 @@ Statuses: 💡 Pending → 📋 Spec → 🗺️ Plan → 🟢 Ready → 🟡 In
 | 2026-11-27 | ↳ Share-to-song form, YouTube video titles and thumbnails, artist photo adoption and song image fallback | 💡 Pending |
 | 2026-11-28 | ↳ CRITICAL: song data sources need a legal review and alternatives - never depend on one source | 💡 Pending |
 | 2026-11-28 | ↳ Song title suggestions come from the iTunes Search API, ranked by popularity | 🟡 In Progress |
-| 2026-12-02 | ↳ Shared YouTube link is attached to the open song form instead of the matching song, and saved without Save | 💡 Pending |
+| 2026-12-02 | ↳ Shared YouTube link is attached to the open song form instead of the matching song, and saved without Save | 🟡 In Progress |
 | 2026-12-02 | ↳ Shared link is saved to the database at once in edit mode | 💡 Pending |
 | 2026-12-02 | ↳ Feedback when a shared video is added to a song | 💡 Pending |
 | 2026-12-02 | ↳ Find more YouTube videos for a song from the song form | 💡 Pending |
