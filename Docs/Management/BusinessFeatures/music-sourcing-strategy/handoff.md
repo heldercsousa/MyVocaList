@@ -28,13 +28,13 @@ Helder's decisions (2026-12-02): when artist and title match a stored song, open
 After approval: one implementor subagent in a worktree on a task branch. Red tests first for REQ-MSRC-25..30 (parsing rules incl. the two REQ-MSRC-28 examples, the title+artist match using `CollationConstants.Default`, no catalog choosing title/artist) in `SharedVideoServiceTests` and `SharedLinkInboxTests`; then the fix in `SharedVideoService.PrefillAsync` and `SharedLinkInbox.RouteAsync`. Then phone E2E with the two real videos (Billie Jean, Thriller `Z85lxckrtzg`) plus BUG-094/095 tests 1 and 2b.
 
 ## Proposals not yet answered by Helder
-- Register "stale form after Leave" as a **Major** bug (seen during the BUG-094/095 phone test; details in the transcript).
 - BUG-099 (no image on a shared song) may be fixed by REQ-MSRC-30 — check after Stream 1 before fixing it separately.
 - BUG-094/095 open points (in `task-log.md` § Open points for Helder): image changes do not mark the form dirty; removing a stored URL in edit mode is immediate; pending links saved in edit mode get no oEmbed title/thumbnail (related to BUG-097); unused `ct` in `AddFromPasteAsync`; one flaky test `SongFormViewModelFrozenArtistTests.EditMode_LocalOnlySongAfterLoad_ArtistBecomesEditableAndNotifies`.
 
 ## Other open work (independent of Stream 1 unless noted)
+- **BUG-101** (Major, 💡): song form keeps stale data after Leave — registered 2026-12-02 on Helder's go-ahead; symptom and repro in `bugs/2026-12-02-BUG-101-…/README.md`. Same files as Stream 1: do it **after** Stream 1, failing test first.
 - Minor bugs BUG-097, BUG-098, BUG-100 — table in `task-log.md` § Minor bugs. BUG-097 and BUG-100 touch the song form / share flow: do them **after** Stream 1. BUG-098 (similar-artist sheet on an identical name) is independent.
-- versionCode safeguard spec (not written yet; context in the transcript).
+- **Version name never goes below an earlier build** (change under `DevCycleCraft/app-versioning`, 💡, registered 2026-12-02). Correction: the versionCode did go **up** (3013 → 3021); only the MinVer version name went down (`.236` → `.79`). The spec is not written; the open questions for Helder are in its README.
 - REQ-ITS-07 — governed `AutocompleteField` change: needs the four gates of `component-change-governance.md`, own task.
 - Legal review of the data sources (YouTube oEmbed, iTunes Search API, MusicBrainz).
 

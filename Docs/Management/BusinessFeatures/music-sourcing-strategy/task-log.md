@@ -11,6 +11,8 @@ Minor bugs get no folder (REQ-SEV-03); they are tracked here until fixed. All fo
 | BUG-099 | A song created from a share gets no image, although one is available. | 3.1 | 💡 Pending |
 | BUG-100 | When a shared URL is already saved on the song, the "already saved" message appears far from the URL field. | 3.8 (second) | 💡 Pending |
 
+BUG-101 (stale form after Leave) is **Major**, so it has its own folder: `bugs/2026-12-02-BUG-101-song-form-keeps-stale-data-after-leave-on-the-unsaved-changes-sheet/`.
+
 ## BUG-094 + BUG-095 — share target and edit-mode pending links — To Review (2026-12-02)
 
 Branch `task/bug-094-095-share-target`, commits `6d656d6c` (BUG-094) and `95570030` (BUG-095), fast-forwarded into develop.

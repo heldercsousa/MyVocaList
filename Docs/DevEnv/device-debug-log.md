@@ -24,7 +24,7 @@ This log records each debugging session on Helder's own phone over USB, newest f
   - It read the screen with `uiautomator dump`, tapped with `adb shell input tap`, and took screenshots, with `logcat` recording all the time.
   - It never tapped Save, so the test wrote nothing to the database.
 - **Reproduced:**
-  1. After *Leave* on the unsaved-changes sheet, the song form still shows the old data (stale form). Not registered as a bug yet; it waits for Helder (`music-sourcing-strategy/handoff.md`).
+  1. After *Leave* on the unsaved-changes sheet, the song form still shows the old data (stale form). Registered later the same day as BUG-101 (Major).
   2. Sharing *Thriller* (`Z85lxckrtzg`) fills the form with the wrong artist and no image. The root cause was then found in `SharedVideoService.PrefillAsync` (MusicBrainz first hit). The fix is spec'd in REQ-MSRC-25..30, awaiting Helder's approval.
 - BUG-094/095 phone tests 1 and 2b were **not** done in this session.
 
@@ -34,7 +34,7 @@ This log records each debugging session on Helder's own phone over USB, newest f
 - `dumpsys package` showed `0.3.0-alpha.0.79` (versionCode 3021), installed at 21:49 by Helder from the debug APK of `deployGoogleDriveDebug.bat`.
 - The installed APK was pulled with `adb pull`. Its manifest has `launchMode` singleTask on the main activity, which is the BUG-093 fix.
 - `logcat` was recorded while Helder ran the share test by hand.
-- This version is lower than the `.236` installed on 2026-11-28. Helder flagged that a lower version replacing a higher one is critical in production; the versionCode safeguard spec is still to be written (`music-sourcing-strategy/handoff.md`).
+- This version is lower than the `.236` installed on 2026-11-28. Helder flagged that a lower version replacing a higher one is critical in production; later analysis showed the versionCode went up (3013 → 3021) and only the version name went down. Registered 2026-12-02 as the change "Version name never goes below an earlier build" (`app-versioning`).
 
 ### 2026-11-28 — first connection over the new cable
 

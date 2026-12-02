@@ -33,6 +33,7 @@ Statuses: 💡 Pending → 📋 Spec → 🗺️ Plan → 🟢 Ready → 🟡 In
 | 2026-11-28 | ↳ Song title suggestions come from the iTunes Search API, ranked by popularity | 🟡 In Progress |
 | 2026-12-02 | ↳ Shared YouTube link is attached to the open song form instead of the matching song, and saved without Save | 🟡 In Progress |
 | 2026-12-02 | ↳ Shared link is saved to the database at once in edit mode | 🟡 In Progress |
+| 2026-12-02 | ↳ Song form keeps stale data after Leave on the unsaved-changes sheet | 💡 Pending |
 | 2026-12-02 | ↳ Feedback when a shared video is added to a song | 💡 Pending |
 | 2026-12-02 | ↳ Find more YouTube videos for a song from the song form | 💡 Pending |
 | 2026-12-02 | ↳ Shared video: title and artist read from YouTube, and a stored song with the same title and artist is opened | 🟡 In Progress |
@@ -56,4 +57,5 @@ Statuses: 💡 Pending → 📋 Spec → 🗺️ Plan → 🟢 Ready → 🟡 In
 | — | Full pre-release mobile testing checklist (all categories) | 💡 Pending |
 | — | ↳ CRUD list app bar in selection mode: Songs shows title plus count, the other lists only the count | 💡 Pending |
 | — | ↳ ListItem: empty slots not rendered, content fills the freed width; spacing aligned to MD3 List - Common tokens | 💡 Pending |
+| 2026-12-02 | ↳ Version name never goes below an earlier build | 💡 Pending |
 <!-- BACKLOG:GENERATED:END dev-cycle-craft -->

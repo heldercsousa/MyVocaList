@@ -2276,6 +2276,16 @@ Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "2026-12-02-shared-video-tit
 		Docs\Management\BusinessFeatures\music-sourcing-strategy\changes\2026-12-02-shared-video-title-and-artist-read-from-youtube-and-a-stored-song-with-the-same-title-and-artist-is-opened\README.md = Docs\Management\BusinessFeatures\music-sourcing-strategy\changes\2026-12-02-shared-video-title-and-artist-read-from-youtube-and-a-stored-song-with-the-same-title-and-artist-is-opened\README.md
 	EndProjectSection
 EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "2026-12-02-BUG-101-song-form-keeps-stale-data-after-leave-on-the-unsaved-changes-sheet", "2026-12-02-BUG-101-song-form-keeps-stale-data-after-leave-on-the-unsaved-changes-sheet", "{4E1B729A-D1C6-5087-85BC-CCD7B769E045}"
+	ProjectSection(SolutionItems) = preProject
+		Docs\Management\BusinessFeatures\music-sourcing-strategy\bugs\2026-12-02-BUG-101-song-form-keeps-stale-data-after-leave-on-the-unsaved-changes-sheet\README.md = Docs\Management\BusinessFeatures\music-sourcing-strategy\bugs\2026-12-02-BUG-101-song-form-keeps-stale-data-after-leave-on-the-unsaved-changes-sheet\README.md
+	EndProjectSection
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "2026-12-02-version-name-never-goes-below-an-earlier-build", "2026-12-02-version-name-never-goes-below-an-earlier-build", "{F26B37B1-4641-58B3-92E1-3F4CE3FE6154}"
+	ProjectSection(SolutionItems) = preProject
+		Docs\Management\DevCycleCraft\app-versioning\changes\2026-12-02-version-name-never-goes-below-an-earlier-build\README.md = Docs\Management\DevCycleCraft\app-versioning\changes\2026-12-02-version-name-never-goes-below-an-earlier-build\README.md
+	EndProjectSection
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -2756,6 +2766,8 @@ Global
 		{3CBBAF37-267F-554A-9AFB-1BE98CE0146C} = {0720A89A-CD49-57EF-9597-BE5572A82705}
 		{9796DEF7-2076-5CB5-9AF1-78D52909477D} = {8C9C1BED-BD76-5D80-8086-ED06BDC6FD01}
 		{4CEC1F07-7A06-5D15-9A1C-15531D81D0B9} = {8C9C1BED-BD76-5D80-8086-ED06BDC6FD01}
+		{4E1B729A-D1C6-5087-85BC-CCD7B769E045} = {43BD647C-BDC4-50AB-B77B-28A7362C3462}
+		{F26B37B1-4641-58B3-92E1-3F4CE3FE6154} = {53BA9A45-08FE-5E6D-BEEE-79E6EA05FB9D}
 	EndGlobalSection
 	GlobalSection(ExtensibilityGlobals) = postSolution
 		SolutionGuid = {7EE1A88B-B001-4EC7-99CB-CEB69F38571C}
