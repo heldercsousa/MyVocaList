@@ -21,6 +21,8 @@ Statuses: 💡 Pending → 📋 Spec → 🗺️ Plan → 🟢 Ready → 🟡 In
 | 2026-11-21 | ↳ Deezer browse: popular-now cards, artist profile with discography and top hits, read-only Deezer song view | 💡 Pending |
 | 2026-11-26 | ↳ Song form: the Artist field shows no suggestions | 💡 Pending |
 | 2026-11-27 | ↳ TapToEditField/AutocompleteField: first keystroke stays editing, dropdown below field, visible caret | 🟡 In Progress |
+| 2026-12-02 | ↳ Songs list shows another song's image | 💡 Pending |
+| 2026-12-02 | ↳ Shorter image helper text and automatic downscale to 512x512 | 💡 Pending |
 | — | **Queue Entry Point Redesign — QueuePage as CRUD event list** | 💡 Pending |
 | 2026-11-19 | ↳ Catalog as an auto-filled grouped grid, filled from karaoke participations | 💡 Pending |
 | — | | 🏁 **MVP release** |
@@ -29,7 +31,13 @@ Statuses: 💡 Pending → 📋 Spec → 🗺️ Plan → 🟢 Ready → 🟡 In
 | 2026-11-27 | ↳ Share-to-song form, YouTube video titles and thumbnails, artist photo adoption and song image fallback | 💡 Pending |
 | 2026-11-28 | ↳ CRITICAL: song data sources need a legal review and alternatives - never depend on one source | 💡 Pending |
 | 2026-11-28 | ↳ Song title suggestions come from the iTunes Search API, ranked by popularity | 🟡 In Progress |
+| 2026-12-02 | ↳ Shared YouTube link is attached to the open song form instead of the matching song, and saved without Save | 💡 Pending |
+| 2026-12-02 | ↳ Shared link is saved to the database at once in edit mode | 💡 Pending |
+| 2026-12-02 | ↳ Back from a share-opened song form goes to the Songs list | 💡 Pending |
+| 2026-12-02 | ↳ Feedback when a shared video is added to a song | 💡 Pending |
+| 2026-12-02 | ↳ Show the video version in the song's YouTube URL list | 💡 Pending |
 | — | **Cross-cutting** | — |
+| 2026-12-02 | ↳ Unsaved-changes guard on navigation | 💡 Pending |
 <!-- BACKLOG:GENERATED:END business-features -->
 
 ---

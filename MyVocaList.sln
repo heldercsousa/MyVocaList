@@ -1065,6 +1065,7 @@ Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "music-sourcing-strategy", "
 		Docs\Management\BusinessFeatures\music-sourcing-strategy\estrategia-gemini-2026-11-14.md = Docs\Management\BusinessFeatures\music-sourcing-strategy\estrategia-gemini-2026-11-14.md
 		Docs\Management\BusinessFeatures\music-sourcing-strategy\findings.md = Docs\Management\BusinessFeatures\music-sourcing-strategy\findings.md
 		Docs\Management\BusinessFeatures\music-sourcing-strategy\findings-song-search-alternatives-2026-11-28.md = Docs\Management\BusinessFeatures\music-sourcing-strategy\findings-song-search-alternatives-2026-11-28.md
+		Docs\Management\BusinessFeatures\music-sourcing-strategy\task-log.md = Docs\Management\BusinessFeatures\music-sourcing-strategy\task-log.md
 	EndProjectSection
 EndProject
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "social-features", "social-features", "{FA1234BC-0001-4000-8000-00000000005D}"
@@ -2224,6 +2225,46 @@ Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "2026-11-28-critical-song-da
 		Docs\Management\BusinessFeatures\music-sourcing-strategy\changes\2026-11-28-critical-song-data-sources-need-a-legal-review-and-alternatives-never-depend-on-one-source\README.md = Docs\Management\BusinessFeatures\music-sourcing-strategy\changes\2026-11-28-critical-song-data-sources-need-a-legal-review-and-alternatives-never-depend-on-one-source\README.md
 	EndProjectSection
 EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "2026-12-02-BUG-094-shared-youtube-link-is-attached-to-the-open-song-form-instead-of-the-matching-song-and-saved-without-save", "2026-12-02-BUG-094-shared-youtube-link-is-attached-to-the-open-song-form-instead-of-the-matching-song-and-saved-without-save", "{1C449E73-1823-5811-9488-734EC37C0CBF}"
+	ProjectSection(SolutionItems) = preProject
+		Docs\Management\BusinessFeatures\music-sourcing-strategy\bugs\2026-12-02-BUG-094-shared-youtube-link-is-attached-to-the-open-song-form-instead-of-the-matching-song-and-saved-without-save\README.md = Docs\Management\BusinessFeatures\music-sourcing-strategy\bugs\2026-12-02-BUG-094-shared-youtube-link-is-attached-to-the-open-song-form-instead-of-the-matching-song-and-saved-without-save\README.md
+	EndProjectSection
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "2026-12-02-BUG-095-shared-link-is-saved-to-the-database-at-once-in-edit-mode", "2026-12-02-BUG-095-shared-link-is-saved-to-the-database-at-once-in-edit-mode", "{BF3FCFF1-C4A3-5CE1-906F-03E535DBCD47}"
+	ProjectSection(SolutionItems) = preProject
+		Docs\Management\BusinessFeatures\music-sourcing-strategy\bugs\2026-12-02-BUG-095-shared-link-is-saved-to-the-database-at-once-in-edit-mode\README.md = Docs\Management\BusinessFeatures\music-sourcing-strategy\bugs\2026-12-02-BUG-095-shared-link-is-saved-to-the-database-at-once-in-edit-mode\README.md
+	EndProjectSection
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "2026-12-02-BUG-096-songs-list-shows-another-song-s-image", "2026-12-02-BUG-096-songs-list-shows-another-song-s-image", "{56A3C8C4-560B-5386-8008-3F8A24557F48}"
+	ProjectSection(SolutionItems) = preProject
+		Docs\Management\BusinessFeatures\artists-songs\bugs\2026-12-02-BUG-096-songs-list-shows-another-song-s-image\README.md = Docs\Management\BusinessFeatures\artists-songs\bugs\2026-12-02-BUG-096-songs-list-shows-another-song-s-image\README.md
+	EndProjectSection
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "2026-12-02-feedback-when-a-shared-video-is-added-to-a-song", "2026-12-02-feedback-when-a-shared-video-is-added-to-a-song", "{209F3D9E-7104-5144-AD62-F097C0AACF30}"
+	ProjectSection(SolutionItems) = preProject
+		Docs\Management\BusinessFeatures\music-sourcing-strategy\changes\2026-12-02-feedback-when-a-shared-video-is-added-to-a-song\README.md = Docs\Management\BusinessFeatures\music-sourcing-strategy\changes\2026-12-02-feedback-when-a-shared-video-is-added-to-a-song\README.md
+	EndProjectSection
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "2026-12-02-show-the-video-version-in-the-song-s-youtube-url-list", "2026-12-02-show-the-video-version-in-the-song-s-youtube-url-list", "{D1F2B2B8-9850-5237-A83A-4903577359CC}"
+	ProjectSection(SolutionItems) = preProject
+		Docs\Management\BusinessFeatures\music-sourcing-strategy\changes\2026-12-02-show-the-video-version-in-the-song-s-youtube-url-list\README.md = Docs\Management\BusinessFeatures\music-sourcing-strategy\changes\2026-12-02-show-the-video-version-in-the-song-s-youtube-url-list\README.md
+	EndProjectSection
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "2026-12-02-back-from-a-share-opened-song-form-goes-to-the-songs-list", "2026-12-02-back-from-a-share-opened-song-form-goes-to-the-songs-list", "{11EB483B-7C9A-583A-B129-39E3C91B7DED}"
+	ProjectSection(SolutionItems) = preProject
+		Docs\Management\BusinessFeatures\music-sourcing-strategy\changes\2026-12-02-back-from-a-share-opened-song-form-goes-to-the-songs-list\README.md = Docs\Management\BusinessFeatures\music-sourcing-strategy\changes\2026-12-02-back-from-a-share-opened-song-form-goes-to-the-songs-list\README.md
+	EndProjectSection
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "2026-12-02-shorter-image-helper-text-and-automatic-downscale-to-512x512", "2026-12-02-shorter-image-helper-text-and-automatic-downscale-to-512x512", "{62A0B95C-271E-5558-8AA0-5915216EE6DF}"
+	ProjectSection(SolutionItems) = preProject
+		Docs\Management\BusinessFeatures\artists-songs\changes\2026-12-02-shorter-image-helper-text-and-automatic-downscale-to-512x512\README.md = Docs\Management\BusinessFeatures\artists-songs\changes\2026-12-02-shorter-image-helper-text-and-automatic-downscale-to-512x512\README.md
+	EndProjectSection
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "2026-12-02-unsaved-changes-guard-on-navigation", "2026-12-02-unsaved-changes-guard-on-navigation", "{3CBBAF37-267F-554A-9AFB-1BE98CE0146C}"
+	ProjectSection(SolutionItems) = preProject
+		Docs\Management\BusinessFeatures\cross-cutting\changes\2026-12-02-unsaved-changes-guard-on-navigation\README.md = Docs\Management\BusinessFeatures\cross-cutting\changes\2026-12-02-unsaved-changes-guard-on-navigation\README.md
+	EndProjectSection
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -2694,6 +2735,14 @@ Global
 		{67CC4313-C4E6-5DFC-8D94-8865312CC2C3} = {53BA9A45-08FE-5E6D-BEEE-79E6EA05FB9D}
 		{8BFC8E26-B546-5D42-A5AA-C36C8E05C7D5} = {8C9C1BED-BD76-5D80-8086-ED06BDC6FD01}
 		{C725D887-2C28-5539-B174-6D94140C7DE0} = {8C9C1BED-BD76-5D80-8086-ED06BDC6FD01}
+		{1C449E73-1823-5811-9488-734EC37C0CBF} = {43BD647C-BDC4-50AB-B77B-28A7362C3462}
+		{BF3FCFF1-C4A3-5CE1-906F-03E535DBCD47} = {43BD647C-BDC4-50AB-B77B-28A7362C3462}
+		{56A3C8C4-560B-5386-8008-3F8A24557F48} = {7A021F6B-F297-41EA-A028-C4F881146791}
+		{209F3D9E-7104-5144-AD62-F097C0AACF30} = {8C9C1BED-BD76-5D80-8086-ED06BDC6FD01}
+		{D1F2B2B8-9850-5237-A83A-4903577359CC} = {8C9C1BED-BD76-5D80-8086-ED06BDC6FD01}
+		{11EB483B-7C9A-583A-B129-39E3C91B7DED} = {8C9C1BED-BD76-5D80-8086-ED06BDC6FD01}
+		{62A0B95C-271E-5558-8AA0-5915216EE6DF} = {FA1234BC-0001-4000-8000-00000000007F}
+		{3CBBAF37-267F-554A-9AFB-1BE98CE0146C} = {0720A89A-CD49-57EF-9597-BE5572A82705}
 	EndGlobalSection
 	GlobalSection(ExtensibilityGlobals) = postSolution
 		SolutionGuid = {7EE1A88B-B001-4EC7-99CB-CEB69F38571C}
