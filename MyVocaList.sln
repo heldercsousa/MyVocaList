@@ -973,6 +973,7 @@ Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "backlog-archive", "backlog-
 		Docs\Management\backlog-archive\BACKLOG-ARCHIVE-2026-08.md = Docs\Management\backlog-archive\BACKLOG-ARCHIVE-2026-08.md
 		Docs\Management\backlog-archive\BACKLOG-ARCHIVE-2026-09.md = Docs\Management\backlog-archive\BACKLOG-ARCHIVE-2026-09.md
 		Docs\Management\backlog-archive\BACKLOG-ARCHIVE-2026-11.md = Docs\Management\backlog-archive\BACKLOG-ARCHIVE-2026-11.md
+		Docs\Management\backlog-archive\BACKLOG-ARCHIVE-2026-12.md = Docs\Management\backlog-archive\BACKLOG-ARCHIVE-2026-12.md
 	EndProjectSection
 EndProject
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Bugs", "Bugs", "{1AAD9972-3FB1-449D-B8DD-145C107CBD67}"
@@ -2198,6 +2199,7 @@ EndProject
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "2026-11-27-BUG-093-app-crashes-on-navigation-after-a-youtube-link-is-shared-while-the-app-is-open", "2026-11-27-BUG-093-app-crashes-on-navigation-after-a-youtube-link-is-shared-while-the-app-is-open", "{F03FB816-F5E5-5FE9-9019-1A1BF177ED47}"
 	ProjectSection(SolutionItems) = preProject
 		Docs\Management\BusinessFeatures\music-sourcing-strategy\bugs\2026-11-27-BUG-093-app-crashes-on-navigation-after-a-youtube-link-is-shared-while-the-app-is-open\README.md = Docs\Management\BusinessFeatures\music-sourcing-strategy\bugs\2026-11-27-BUG-093-app-crashes-on-navigation-after-a-youtube-link-is-shared-while-the-app-is-open\README.md
+		Docs\Management\BusinessFeatures\music-sourcing-strategy\bugs\2026-11-27-BUG-093-app-crashes-on-navigation-after-a-youtube-link-is-shared-while-the-app-is-open\task-log.md = Docs\Management\BusinessFeatures\music-sourcing-strategy\bugs\2026-11-27-BUG-093-app-crashes-on-navigation-after-a-youtube-link-is-shared-while-the-app-is-open\task-log.md
 	EndProjectSection
 EndProject
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "2026-11-27-taptoeditfield-autocompletefield-first-keystroke-stays-editing-dropdown-below-field-visible-caret", "2026-11-27-taptoeditfield-autocompletefield-first-keystroke-stays-editing-dropdown-below-field-visible-caret", "{DC3F7D30-A96C-56B5-B843-313899946780}"

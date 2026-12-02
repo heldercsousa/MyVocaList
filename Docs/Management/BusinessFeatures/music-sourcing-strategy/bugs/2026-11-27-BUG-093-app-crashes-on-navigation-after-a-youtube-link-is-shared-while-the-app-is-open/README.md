@@ -1,11 +1,12 @@
 ---
 id: BUG-093
 title: App crashes on navigation after a YouTube link is shared while the app is open
-status: 💡 Pending
+status: ✅ Fixed
 severity: Critical
 target: 2026-11-27
 parent: music-sourcing-strategy
 goal: Sharing a link reuses the running app instance; navigating afterwards never crashes
+closed: 2026-12
 kind: bug
 ---
 
