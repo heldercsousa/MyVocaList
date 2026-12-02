@@ -1414,14 +1414,13 @@ public class SongFormViewModelTests
         Assert.Empty(sut.KaraokeUrls);
     }
 
-    // [AC] REQ-MSRC-06: a link shared while no form was open attaches when the song form appears
+    // [AC] REQ-MSRC-24: a link shared while no form was open is added as pending when the edit form appears
+    // (superseded REQ-MSRC-06 immediate write in edit mode: nothing is stored until Save)
     [Fact]
     public async Task OnAppearing_PendingSharedLink_AttachesToSong()
     {
         var urlService = new Mock<ISongKaraokeUrlService>();
-        var dto = MakeDto("dQw4w9WgXcQ", 42);
-        urlService.Setup(s => s.AddUrlAsync(42, "https://youtu.be/dQw4w9WgXcQ", It.IsAny<string?>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync((true, string.Empty, (SongKaraokeUrlDto?)dto));
+        urlService.Setup(s => s.ExtractVideoId(It.IsAny<string>())).Returns("dQw4w9WgXcQ");
         var inbox = new Mock<ISharedLinkInbox>();
         inbox.Setup(i => i.TakePending()).Returns("https://youtu.be/dQw4w9WgXcQ");
 
@@ -1430,7 +1429,7 @@ public class SongFormViewModelTests
 
         await sut.ApplyPendingSharedLinkAsync();
 
-        urlService.Verify(s => s.AddUrlAsync(42, "https://youtu.be/dQw4w9WgXcQ", It.IsAny<string?>(), It.IsAny<CancellationToken>()), Times.Once);
+        urlService.Verify(s => s.AddUrlAsync(It.IsAny<int>(), It.IsAny<string>(), It.IsAny<string?>(), It.IsAny<CancellationToken>()), Times.Never);
         Assert.Single(sut.KaraokeUrls);
     }
 

@@ -1330,37 +1330,16 @@ public partial class SongFormViewModel : ViewModelBase, ISharedLinkForm
         var raw = PasteUrlInput?.Trim() ?? string.Empty;
         if (string.IsNullOrEmpty(raw)) return;
 
-        if (!SongId.HasValue)
+        // BUG-009 / BUG-095 (REQ-MSRC-24): a link is held in memory until Save, in add and edit mode alike.
+        var videoId = _karaokeUrlService.ExtractVideoId(raw);
+        if (string.IsNullOrEmpty(videoId))
         {
-            // BUG-009: buffer URL in new-song mode instead of blocking
-            var videoId = _karaokeUrlService.ExtractVideoId(raw);
-            if (string.IsNullOrEmpty(videoId))
-            {
-                PasteUrlError = "Not a valid YouTube URL.";
-                HasPasteUrlError = true;
-                return;
-            }
-
-            await BufferUrlAsync(raw, videoId);
+            PasteUrlError = "Not a valid YouTube URL.";
+            HasPasteUrlError = true;
             return;
         }
 
-        var (success, message, dto) = await _karaokeUrlService.AddUrlAsync(SongId.Value, raw, ct: ct);
-        if (success && dto is not null)
-        {
-            RunOnUiThread(() =>
-            {
-                KaraokeUrls.Add(dto);
-                PasteUrlInput = string.Empty;
-                PasteUrlError = string.Empty;
-                HasPasteUrlError = false;
-            });
-        }
-        else
-        {
-            PasteUrlError = message;
-            HasPasteUrlError = true;
-        }
+        await BufferUrlAsync(raw, videoId);
     }
 
     /// <summary>
@@ -1476,7 +1455,7 @@ public partial class SongFormViewModel : ViewModelBase, ISharedLinkForm
     /// <summary>BUG-009: holds a URL in memory until the song is saved.</summary>
     private Task BufferUrlAsync(string rawUrl, string videoId)
     {
-        if (_pendingRawUrls.Contains(rawUrl) || _addedVideoIds.Contains(videoId))
+        if (_pendingRawUrls.Contains(rawUrl) || IsVideoIdAdded(videoId))
         {
             PasteUrlError = "This URL is already added.";
             HasPasteUrlError = true;
@@ -1504,9 +1483,10 @@ public partial class SongFormViewModel : ViewModelBase, ISharedLinkForm
     {
         if (dto is null) return;
 
-        if (!SongId.HasValue)
+        var isPending = _pendingRawUrls.Any(u => _karaokeUrlService.ExtractVideoId(u) == dto.VideoId);
+        if (!SongId.HasValue || isPending)
         {
-            // BUG-009: new-song mode — remove from pending buffer, no DB call, no undo
+            // BUG-009: new-song mode, or BUG-095 a link still pending in edit mode — remove from pending buffer, no DB call, no undo
             _pendingRawUrls.RemoveAll(u =>
             {
                 var vid = _karaokeUrlService.ExtractVideoId(u);

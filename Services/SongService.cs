@@ -222,7 +222,8 @@ public class SongService : ISongService
         int? artistId, string? newArtistName,
         CancellationToken ct,
         bool imageChanged = false, string? songImageReference = null,
-        string? artistImageUrl = null, bool fillArtistImage = false, string? releaseMbid = null)
+        string? artistImageUrl = null, bool fillArtistImage = false, string? releaseMbid = null,
+        IReadOnlyList<string>? pendingUrls = null)
     {
         // REQ-SFT-28 / REQ-SFT-21: at most one of artistId / newArtistName (blank name = not
         // supplied). Pure input validation stays OUTSIDE the lambda (REQ-UOW-41).
@@ -360,6 +361,34 @@ public class SongService : ISongService
                 await catalogRepository.RemoveAsync(oldArtistId, song.Id, ct);
                 if (!await catalogRepository.ExistsAsync(effectiveArtistId, song.Id, ct))
                     await catalogRepository.AddAsync(new Catalog { ArtistId = effectiveArtistId, SongId = song.Id }, ct);
+            }
+
+            // REQ-MSRC-24: links the form held as pending are stored with the other changes, in the same
+            // unit of work. A link already stored or without a video id is skipped.
+            if (pendingUrls is { Count: > 0 })
+            {
+                var urlRepository = sp.GetRequiredService<ISongKaraokeUrlRepository>();
+                var urlService = sp.GetRequiredService<ISongKaraokeUrlService>();
+                var staged = new HashSet<string>(StringComparer.Ordinal);
+                foreach (var rawUrl in pendingUrls)
+                {
+                    var videoId = urlService.ExtractVideoId(rawUrl);
+                    if (videoId is null)
+                    {
+                        _logger.LogWarning("Skipping invalid YouTube URL during song update: {Url}", rawUrl);
+                        continue;
+                    }
+
+                    if (!staged.Add(videoId) || await urlRepository.ExistsAsync(song.Id, videoId, ct))
+                        continue;
+
+                    await urlRepository.AddAsync(new SongKaraokeUrl
+                    {
+                        SongId = song.Id,
+                        VideoId = videoId,
+                        AddedAt = DateTime.UtcNow
+                    }, ct);
+                }
             }
 
             // SaveChangesAsync deleted — the single save is owned by IUnitOfWork (REQ-UOW-10).
@@ -635,7 +664,8 @@ public class SongService : ISongService
             artistId: resolved.ArtistId, newArtistName: resolved.NewArtistName, ct: ct,
             imageChanged: request.ImageChanged, songImageReference: songImageUrl,
             artistImageUrl: artistImageUrl, fillArtistImage: resolved.FillArtistImage,
-            releaseMbid: string.IsNullOrWhiteSpace(request.ReleaseMbid) ? null : request.ReleaseMbid.Trim());
+            releaseMbid: string.IsNullOrWhiteSpace(request.ReleaseMbid) ? null : request.ReleaseMbid.Trim(),
+            pendingUrls: request.PendingUrls);
 
         return updated
             ? SaveSucceeded(updateMessage, songId)
