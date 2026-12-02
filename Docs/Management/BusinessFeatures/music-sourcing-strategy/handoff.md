@@ -8,6 +8,7 @@ The previous session (2026-11-25 → 2026-12-02) was closed by Helder for effici
 - Never assert anything without being sure; say what was not verified.
 - Deploy only when asked. Uninstalling the app deletes its data: ask first. Never tap Save on the phone.
 - The phone (Samsung S23 Ultra) can be connected by USB (`adb -d`); "always trust this device" is on. Helder prefers that Claude drives the app on the phone itself instead of asking him to follow manual steps. Log device sessions in `Docs/DevEnv/device-debug-log.md`.
+- All phone tests of this session ran with the phone connected **by USB cable to Helder's Acer notebook** (cable bought and first used 2026-11-28). The stale form after Leave and Thriller's wrong artist / no image were reproduced that way on 2026-12-02, with Claude driving the app over adb (details in `device-debug-log.md`).
 
 ## Current state
 - develop is clean at `f5e0800f`. Last full test run (BUG-094/095): 2229 passed, 0 failed; Android build 0 errors.

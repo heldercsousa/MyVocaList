@@ -6,12 +6,35 @@ This log records each debugging session on Helder's own phone over USB, newest f
 
 | Date | Event |
 |------|-------|
-| 2026-11-28 | Helder bought a USB data cable, so the phone can now be debugged directly. Before this, test builds reached the phone only as APKs uploaded to Google Drive. |
+| 2026-11-28 | Helder bought a USB data cable, so the phone can now be debugged directly. Before this, test builds reached the phone only as APKs uploaded to Google Drive. The cable was first used the same day, 2026-11-28 (first session below). |
 
+- **Connection:** every session in this log ran with the phone connected **by the USB cable** to Helder's **Acer notebook**, the machine running Visual Studio, adb and Claude Code. No session used wireless debugging.
 - **Phone:** Samsung Galaxy S23 Ultra ("S23 Ultra de Artworkmaniac"), USB `VID_04E8&PID_6860`.
 - **adb:** `C:\Program Files (x86)\Android\android-sdk\platform-tools\adb.exe`, version 37.0.1.
 
 ## Sessions
+
+### 2026-12-02, about 09:55–10:05 — Claude drives the app on the phone (share flow)
+
+- **Connection:** the phone was connected by the USB cable to the Acer notebook. adb listed it, then the connection fell back to "device still authorizing" until Helder set *always trust this device* on the phone.
+- **Build on the phone:** `0.3.0-alpha.0.87` (versionCode 3029), the debug APK Helder installed at 09:32.
+- **Method:** Helder asked that Claude run the test itself instead of giving him manual steps. Claude did everything over the cable:
+  - It found the app's share entry point with `dumpsys package` (MainActivity, `android.intent.action.SEND`, `text/plain`).
+  - It sent the same share intent that YouTube sends, with the video URL (`adb shell am start`).
+  - It read the screen with `uiautomator dump`, tapped with `adb shell input tap`, and took screenshots, with `logcat` recording all the time.
+  - It never tapped Save, so the test wrote nothing to the database.
+- **Reproduced:**
+  1. After *Leave* on the unsaved-changes sheet, the song form still shows the old data (stale form). Not registered as a bug yet; it waits for Helder (`music-sourcing-strategy/handoff.md`).
+  2. Sharing *Thriller* (`Z85lxckrtzg`) fills the form with the wrong artist and no image. The root cause was then found in `SharedVideoService.PrefillAsync` (MusicBrainz first hit). The fix is spec'd in REQ-MSRC-25..30, awaiting Helder's approval.
+- BUG-094/095 phone tests 1 and 2b were **not** done in this session.
+
+### 2026-12-01, about 21:51 — installed version check (BUG-093)
+
+- **Connection:** the phone was connected by the USB cable to the Acer notebook.
+- `dumpsys package` showed `0.3.0-alpha.0.79` (versionCode 3021), installed at 21:49 by Helder from the debug APK of `deployGoogleDriveDebug.bat`.
+- The installed APK was pulled with `adb pull`. Its manifest has `launchMode` singleTask on the main activity, which is the BUG-093 fix.
+- `logcat` was recorded while Helder ran the share test by hand.
+- This version is lower than the `.236` installed on 2026-11-28. Helder flagged that a lower version replacing a higher one is critical in production; the versionCode safeguard spec is still to be written (`music-sourcing-strategy/handoff.md`).
 
 ### 2026-11-28 — first connection over the new cable
 
