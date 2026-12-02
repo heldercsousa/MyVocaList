@@ -27,7 +27,16 @@ public class SharedLinkInbox : ISharedLinkInbox
 
     public event EventHandler? LinkReceived;
 
-    public bool HasListener => LinkReceived is not null;
+    private ISharedLinkForm? _openForm;
+
+    public bool HasListener => _openForm is not null;
+
+    public void RegisterOpenForm(ISharedLinkForm form) => _openForm = form;
+
+    public void UnregisterOpenForm(ISharedLinkForm form)
+    {
+        if (ReferenceEquals(_openForm, form)) _openForm = null;
+    }
 
     /// <summary>The routing of the last received link; completes when it navigated, was dropped or failed. Exposed for tests.</summary>
     public Task RoutingTask { get; private set; } = Task.CompletedTask;
@@ -39,6 +48,13 @@ public class SharedLinkInbox : ISharedLinkInbox
 
     /// <summary>Navigation runs on the main thread; the routing itself may continue on any thread.</summary>
     protected virtual Task RunOnMainThreadAsync(Func<Task> action) => MainThread.InvokeOnMainThreadAsync(action);
+
+    private async Task<T> RunOnMainThreadWithResultAsync<T>(Func<Task<T>> action)
+    {
+        var result = default(T)!;
+        await RunOnMainThreadAsync(async () => { result = await action(); });
+        return result;
+    }
 
     public string? TakePending()
     {
@@ -56,10 +72,8 @@ public class SharedLinkInbox : ISharedLinkInbox
 
         lock (_gate) _pending = text;
 
-        if (HasListener)
-            LinkReceived?.Invoke(this, EventArgs.Empty);
-        else
-            RoutingTask = RouteAsync(text);
+        // REQ-MSRC-19: a share always resolves its target first, whatever page or form is open.
+        RoutingTask = RouteAsync(text);
     }
 
     /// <summary>REQ-MSRC-11: opens the Song form for the shared video. Failures are logged; the link then stays pending.</summary>
@@ -84,6 +98,30 @@ public class SharedLinkInbox : ISharedLinkInbox
                 return;
             }
 
+            var form = _openForm;
+
+            // REQ-MSRC-20: the open form takes the link only when it is the target.
+            if (form is not null && IsTargetOf(form, target))
+            {
+                await RunOnMainThreadAsync(() =>
+                {
+                    LinkReceived?.Invoke(this, EventArgs.Empty);
+                    return Task.CompletedTask;
+                });
+                return;
+            }
+
+            // REQ-MSRC-22: leaving a form with unsaved changes asks first; keep editing drops the link.
+            if (form is { HasUnsavedChanges: true })
+            {
+                var leave = await RunOnMainThreadWithResultAsync(form.ConfirmLeaveAsync);
+                if (!leave)
+                {
+                    ClearPendingIf(text);
+                    return;
+                }
+            }
+
             string route;
             if (target.SongId is { } songId)
             {
@@ -95,6 +133,9 @@ public class SharedLinkInbox : ISharedLinkInbox
                 route = Routes.SongForm;   // the add form takes the pending link when it appears
             }
 
+            // REQ-MSRC-21: an open form is replaced ("../"), so the song that was open gets no link and no form stacks up.
+            if (form is not null) route = $"../{route}";
+
             await RunOnMainThreadAsync(() => _navigation.GoToAsync(route));
         }
         catch (Exception ex)
@@ -102,6 +143,12 @@ public class SharedLinkInbox : ISharedLinkInbox
             _logger.LogError(ex, "Opening the song form for a shared link failed");
         }
     }
+
+    /// <summary>REQ-MSRC-20: the edit form of the matching song, or an add form with nothing in it when no stored song holds the video.</summary>
+    private static bool IsTargetOf(ISharedLinkForm form, SharedVideoTarget target)
+        => form.SongId is { } open
+            ? target.SongId == open
+            : target.SongId is null && !form.HasUnsavedChanges;
 
     private async Task<bool> WaitUntilReadyAsync()
     {

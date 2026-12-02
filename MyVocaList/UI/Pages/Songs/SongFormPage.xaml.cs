@@ -18,6 +18,7 @@ public partial class SongFormPage : ContentPage
     // is closed programmatically in response to the flag it was opened by.
     private bool _isSyncingResolutionSheet;
     private bool _isSyncingArtistMatchSheet;
+    private bool _isSyncingLeaveSheet;
 
     public SongFormPage(SongFormViewModel viewModel)
     {
@@ -60,6 +61,12 @@ public partial class SongFormPage : ContentPage
     // command as Cancel (nothing is saved) and is consumed. BUG-084 / 633d4f77: Back must not leave the sheet stuck.
     protected override bool OnBackButtonPressed()
     {
+        if (ViewModel.IsLeaveSheetVisible)
+        {
+            ViewModel.KeepEditingCommand.Execute(null);   // BUG-094: Back on the leave question = keep editing
+            return true;
+        }
+
         if (ViewModel.IsArtistMatchSheetVisible)
         {
             ViewModel.DismissArtistMatchSheetCommand.Execute(null);
@@ -87,10 +94,59 @@ public partial class SongFormPage : ContentPage
             case nameof(SongFormViewModel.IsArtistMatchSheetVisible):
                 SyncArtistMatchSheetState();
                 break;
+            case nameof(SongFormViewModel.IsLeaveSheetVisible):
+                SyncLeaveSheetState();
+                break;
             case nameof(SongFormViewModel.IsSongLoading):
                 // The load can flip the flag off the UI thread; animations must start on it.
                 Dispatcher.Dispatch(ApplySkeletonPulse);
                 break;
+        }
+    }
+
+    // BUG-094 (REQ-MSRC-22): same flag-driven pattern as the artist-match sheet; scrim, swipe or Back = keep editing.
+    private void SyncLeaveSheetState()
+    {
+        if (_isSyncingLeaveSheet) return;
+
+        _isSyncingLeaveSheet = true;
+        try
+        {
+            if (ViewModel.IsLeaveSheetVisible)
+            {
+                leaveSheet.State = SfSheetState.HalfExpanded;
+                leaveSheet.IsOpen = true;
+            }
+            else
+            {
+                leaveSheet.IsOpen = false;
+                leaveSheet.State = SfSheetState.Hidden;
+            }
+        }
+        finally
+        {
+            _isSyncingLeaveSheet = false;
+        }
+    }
+
+    private void OnLeaveSheetStateChanged(object? sender, Syncfusion.Maui.Toolkit.BottomSheet.StateChangedEventArgs e)
+    {
+        if (_isSyncingLeaveSheet) return;
+
+        var closed = e.NewState is SfSheetState.Hidden or SfSheetState.Collapsed;
+        if (closed && ViewModel.IsLeaveSheetVisible)
+        {
+            _isSyncingLeaveSheet = true;
+            try
+            {
+                ViewModel.KeepEditingCommand.Execute(null);
+                leaveSheet.IsOpen = false;
+                leaveSheet.State = SfSheetState.Hidden;
+            }
+            finally
+            {
+                _isSyncingLeaveSheet = false;
+            }
         }
     }
 

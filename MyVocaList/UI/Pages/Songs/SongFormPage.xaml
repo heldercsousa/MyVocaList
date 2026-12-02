@@ -108,6 +108,45 @@
 
         <bottomsheet:SfBottomSheet.Content>
 
+            <!-- ── Leave-form BottomSheet (BUG-094, REQ-MSRC-22) ───────────────── -->
+            <!--
+                Shown when a shared link points elsewhere and this form holds unsaved changes. Keep editing (also Back, the
+                scrim or a drag down) stays and drops the link; Leave discards the changes and opens the target.
+            -->
+            <bottomsheet:SfBottomSheet x:Name="leaveSheet"
+                                       AllowedState="All"
+                                       HalfExpandedRatio="0.5"
+                                       ContentPadding="0"
+                                       IsModal="True"
+                                       ShowGrabber="True"
+                                       CornerRadius="28,28,0,0"
+                                       StateChanged="OnLeaveSheetStateChanged">
+                <bottomsheet:SfBottomSheet.Background>
+                    <SolidColorBrush Color="{StaticResource Surface}" />
+                </bottomsheet:SfBottomSheet.Background>
+
+                <bottomsheet:SfBottomSheet.BottomSheetContent>
+                    <VerticalStackLayout Padding="0,0,0,24">
+                        <Label Text="Discard unsaved changes?"
+                               Style="{StaticResource BottomSheetTitle}"
+                               Margin="24,20,24,8" />
+                        <Label Text="A shared link opens another song. Your changes to this one will be lost."
+                               StyleClass="Body.Large"
+                               TextColor="{StaticResource OnSurface}"
+                               Margin="24,0,24,16" />
+                        <BoxView Style="{StaticResource Divider}" />
+                        <buttons:SfButton Text="Leave"
+                                          Style="{StaticResource SfOutlinedButton}"
+                                          Margin="24,12,24,0"
+                                          Command="{Binding LeaveFormCommand}" />
+                        <buttons:SfButton Text="Keep editing"
+                                          Style="{StaticResource SfBottomSheetCancelAction}"
+                                          Command="{Binding KeepEditingCommand}" />
+                    </VerticalStackLayout>
+                </bottomsheet:SfBottomSheet.BottomSheetContent>
+
+                <bottomsheet:SfBottomSheet.Content>
+
             <!-- ── Artist-match BottomSheet (Task 5.3, REQ-SFT-19) ─────────────── -->
             <!--
                 Shown when the Service finds near-duplicate artists for the typed name. Lists the
@@ -425,6 +464,10 @@
                         </Grid>
 
                     </Grid>
+
+                </bottomsheet:SfBottomSheet.Content>
+
+            </bottomsheet:SfBottomSheet>
 
                 </bottomsheet:SfBottomSheet.Content>
 

@@ -15,7 +15,7 @@ namespace MyVocaList.UI.ViewModels;
 [QueryProperty(nameof(ArtistIdRaw), "artistId")]
 [QueryProperty(nameof(ArtistName), "artistName")]
 [QueryProperty(nameof(SongTitle), "songTitle")]
-public partial class SongFormViewModel : ViewModelBase
+public partial class SongFormViewModel : ViewModelBase, ISharedLinkForm
 {
     private readonly IArtistService _artistService;
     private readonly ISongService _songService;
@@ -1415,10 +1415,57 @@ public partial class SongFormViewModel : ViewModelBase
     {
         _sharedLinkInbox.LinkReceived -= OnSharedLinkReceived;
         _sharedLinkInbox.LinkReceived += OnSharedLinkReceived;
+        _sharedLinkInbox.RegisterOpenForm(this);   // BUG-094: the inbox decides whether this form is the target
     }
 
     /// <summary>Stops reacting to shared links (call from OnDisappearing) so later links stay pending.</summary>
-    public void StopListeningForSharedLinks() => _sharedLinkInbox.LinkReceived -= OnSharedLinkReceived;
+    public void StopListeningForSharedLinks()
+    {
+        _sharedLinkInbox.LinkReceived -= OnSharedLinkReceived;
+        _sharedLinkInbox.UnregisterOpenForm(this);
+        _leaveDecision?.TrySetResult(false);   // a page that closes under a pending question counts as keep-editing
+    }
+
+    // ── ISharedLinkForm (BUG-094, REQ-MSRC-19..22) ───────────────────────
+
+    // Set by the first user edit after hydration; the add form also counts typed input and buffered links.
+    private bool _hasEdits;
+    private TaskCompletionSource<bool>? _leaveDecision;
+
+    [ObservableProperty] private bool _isLeaveSheetVisible;
+
+    /// <inheritdoc />
+    public bool HasUnsavedChanges => _hasEdits || _pendingRawUrls.Count > 0 || (!IsEditMode && !IsFormBlank());
+
+    /// <inheritdoc />
+    public Task<bool> ConfirmLeaveAsync()
+    {
+        _leaveDecision?.TrySetResult(false);
+        var decision = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+        _leaveDecision = decision;
+        RunOnUiThread(() => IsLeaveSheetVisible = true);
+        return decision.Task;
+    }
+
+    [RelayCommand]
+    private void KeepEditing() => ResolveLeave(false);
+
+    [RelayCommand]
+    private void LeaveForm() => ResolveLeave(true);
+
+    private void ResolveLeave(bool leave)
+    {
+        IsLeaveSheetVisible = false;
+        _leaveDecision?.TrySetResult(leave);
+        _leaveDecision = null;
+    }
+
+    protected override void OnPropertyChanged(System.ComponentModel.PropertyChangedEventArgs e)
+    {
+        base.OnPropertyChanged(e);
+        if (!_isHydrating && e.PropertyName is nameof(SongTitle) or nameof(ArtistSearchText) or nameof(Lyrics))
+            _hasEdits = true;
+    }
 
     private async void OnSharedLinkReceived(object? sender, EventArgs e)
     {
