@@ -1377,7 +1377,13 @@ public partial class SongFormViewModel : ViewModelBase, ISharedLinkForm
             {
                 if (SongId.HasValue || !IsFormBlank()) return;   // the user got there first
 
-                if (prefill.Match is { } match)
+                // REQ-MSRC-30: a title and artist read from YouTube are plain text: nothing is locked, no identity is held.
+                if (prefill.Match is { IsRemote: false, ExternalId: null, LocalId: null } read)
+                {
+                    SongTitle = read.Title;
+                    ArtistSearchText = read.ArtistName;
+                }
+                else if (prefill.Match is { } match)
                     ApplyRemotePick(match);
                 else if (!string.IsNullOrWhiteSpace(prefill.CleanedTitle))
                     SongTitle = prefill.CleanedTitle;

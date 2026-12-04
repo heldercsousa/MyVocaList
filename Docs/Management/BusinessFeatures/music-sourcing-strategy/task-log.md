@@ -72,8 +72,8 @@ Branch `task/bug-094-095-share-target`, commits `6d656d6c` (BUG-094) and `955700
 | REQ-MSRC-29 | `ResolveTargetAsync` -> `FindByTitleAndArtistNamesAsync` (collated); `RouteAsync` keeps the link pending | `ResolveTargetAsync_SameTitleAndArtistStored_...`, `ResolveTargetAsync_NoSameTitleAndArtist_AddMode`, `Receive_SameTitleAndArtistSong_...` |
 | REQ-MSRC-30 | MusicBrainz provider dependency removed from the service | `PrefillAsync_NeverCallsAProvider` |
 
-### Design concern
-The artist reaches the form as `VideoPrefill.Match` (a non-remote `SongSuggestionDto`, no external id) applied by the existing `ApplyRemotePick`, which locks title and artist. SongFormViewModel not touched (out of scope); phone E2E needed.
+### Follow-up (lock fix)
+Red proof: with SharedVideoService, SharedLinkInbox and SharedVideoDtos reverted to af9dff28^, the new tests fail to compile (no `LinkAttached`, constructor without the new shape), so they cannot pass. The lock was a real defect: `ApplyRemotePick` locked title and artist for the YouTube match. Fix in `SongFormViewModel.PrefillFromVideoAsync`: a non-remote match with no external id and no local id sets `SongTitle` and `ArtistSearchText` as plain text (no lock, no artist id). Test `SharedLink_AddMode_YouTubeMatch_FillsTextWithoutLocksOrIdentity` failed before, passes after. Edit form: `SongFormPage.OnAppearing` calls `ApplyPendingSharedLinkAsync` for every mode. Repository match uses `CollationConstants.Default`. Phone E2E still needed.
 
 ### Build notes
 Build: passed | Tests: 2231 passed, 0 failed | Code commit: af9dff28
