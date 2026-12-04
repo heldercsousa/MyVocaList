@@ -47,3 +47,33 @@ Branch `task/bug-094-095-share-target`, commits `6d656d6c` (BUG-094) and `955700
 - Pending links saved in edit mode get no oEmbed title or thumbnail (related to BUG-097).
 - `AddFromPasteAsync`'s `ct` parameter is now unused.
 - Flaky test seen once: `SongFormViewModelFrozenArtistTests.EditMode_LocalOnlySongAfterLoad_ArtistBecomesEditableAndNotifies`.
+
+---
+## Task: Shared video - title and artist from YouTube, same title+artist opens the stored song (REQ-MSRC-25..30)
+**Plan:** `changes/2026-12-02-shared-video-title-and-artist-read-from-youtube-and-a-stored-song-with-the-same-title-and-artist-is-opened/README.md`
+**Status:** To Review
+**Started:** 2026-12-04
+**Completed:** 2026-12-04
+
+### Changed files:
+- `Services/SharedVideoService.cs`
+- `Contracts/DTOs/SharedVideoDtos.cs` (`SharedVideoTarget.LinkAttached`, default true; needed by REQ-MSRC-29)
+- `MyVocaList/UI/Services/SharedLinkInbox.cs`
+- `Tests/Unit/Services/SharedVideoServiceTests.cs`
+- `Tests/Unit/Services/SharedLinkInboxTests.cs`
+
+### AC matrix
+| AC | Implementation | Test |
+|----|----------------|------|
+| REQ-MSRC-25 | `PrefillAsync` uses oEmbed only | `PrefillAsync_OEmbedFails_ReturnsNull`, `PrefillAsync_NeverCallsAProvider` |
+| REQ-MSRC-26 | `ParseTitleAndArtist` | `PrefillAsync_TopicChannel_...`, `PrefillAsync_NotInferable_ArtistBlankAndChannelNotUsed` |
+| REQ-MSRC-27 | `KaraokeTitleRules.Clean` | `PrefillAsync_TitleIsCleaned`, `PrefillAsync_OnlyNoise_EmptyTitle` |
+| REQ-MSRC-28 | both examples | `PrefillAsync_ArtistDashTitle_...`, `PrefillAsync_TopicChannel_...` |
+| REQ-MSRC-29 | `ResolveTargetAsync` -> `FindByTitleAndArtistNamesAsync` (collated); `RouteAsync` keeps the link pending | `ResolveTargetAsync_SameTitleAndArtistStored_...`, `ResolveTargetAsync_NoSameTitleAndArtist_AddMode`, `Receive_SameTitleAndArtistSong_...` |
+| REQ-MSRC-30 | MusicBrainz provider dependency removed from the service | `PrefillAsync_NeverCallsAProvider` |
+
+### Design concern
+The artist reaches the form as `VideoPrefill.Match` (a non-remote `SongSuggestionDto`, no external id) applied by the existing `ApplyRemotePick`, which locks title and artist. SongFormViewModel not touched (out of scope); phone E2E needed.
+
+### Build notes
+Build: passed | Tests: 2231 passed, 0 failed | Code commit: af9dff28
