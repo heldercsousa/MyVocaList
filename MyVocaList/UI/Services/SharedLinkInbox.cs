@@ -125,7 +125,8 @@ public class SharedLinkInbox : ISharedLinkInbox
             string route;
             if (target.SongId is { } songId)
             {
-                ClearPendingIf(text);   // the stored song already holds the video: nothing is left to attach
+                if (target.LinkAttached)
+                    ClearPendingIf(text);   // the stored song already holds the video: nothing is left to attach
                 route = $"{Routes.SongForm}?songId={songId}";
             }
             else

@@ -64,6 +64,21 @@ public class SharedLinkInboxTests
         Assert.Null(sut.TakePending());
     }
 
+    // [AC] REQ-MSRC-29: a stored song with the same title and artist opens in edit mode and the link stays pending
+    [Fact]
+    public async Task Receive_SameTitleAndArtistSong_OpensEditFormAndKeepsLinkPending()
+    {
+        _sharedVideo.Setup(s => s.ResolveTargetAsync(Link, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new SharedVideoTarget("dQw4w9WgXcQ", 42, LinkAttached: false));
+        var sut = CreateSut();
+
+        sut.Receive(Link);
+        await sut.RoutingTask;
+
+        _navigation.Verify(n => n.GoToAsync("song-form?songId=42"), Times.Once);
+        Assert.Equal(Link, sut.TakePending());
+    }
+
     // [AC] REQ-MSRC-11: shared text with no YouTube link opens nothing
     [Fact]
     public async Task Receive_NotAYouTubeLink_DoesNotNavigate()

@@ -199,4 +199,23 @@ public class SongFormViewModelSharedPrefillTests
         _songService.Verify(s => s.SaveFromFormAsync(
             It.Is<SongFormSaveRequest>(r => r.ArtistExternalId == null), It.IsAny<CancellationToken>()), Times.Once);
     }
+
+    // [AC] REQ-MSRC-30: what YouTube cannot give stays blank and editable; a title/artist read from YouTube is text, never a locked pick
+    [Fact]
+    public async Task SharedLink_AddMode_YouTubeMatch_FillsTextWithoutLocksOrIdentity()
+    {
+        var match = new SongSuggestionDto(null, "Bohemian Rhapsody", "Queen", null, null, null, false);
+        PrefillReturns(new VideoPrefill("Bohemian Rhapsody", match));
+        var sut = CreateSut();
+
+        await sut.ApplyPendingSharedLinkAsync();
+        await sut.SharedPrefillTask;
+
+        Assert.Equal("Bohemian Rhapsody", sut.SongTitle);
+        Assert.Equal("Queen", sut.ArtistSearchText);
+        Assert.False(sut.IsTitleLocked);
+        Assert.False(sut.IsArtistLocked);
+        Assert.Null(sut.SelectedArtistId);
+        Assert.Equal(string.Empty, sut.SelectedExternalId);
+    }
 }
