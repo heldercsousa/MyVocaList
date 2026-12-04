@@ -91,8 +91,11 @@ public class CollationInterceptor : DbConnectionInterceptor
 
         foreach (var c in decomposed)
         {
-            if (CharUnicodeInfo.GetUnicodeCategory(c) != UnicodeCategory.NonSpacingMark)
-                sb.Append(c);
+            if (CharUnicodeInfo.GetUnicodeCategory(c) == UnicodeCategory.NonSpacingMark)
+                continue;
+
+            // BUG-098: a typographic apostrophe (as MusicBrainz / YouTube return it) equals the typed straight one.
+            sb.Append(c is '’' or '‘' or 'ʼ' ? '\'' : c);
         }
 
         return sb.ToString().Normalize(NormalizationForm.FormC).ToLowerInvariant();
