@@ -111,4 +111,27 @@ public class SongFormViewModelPendingLinkTests
 
         Assert.Single(sut.KaraokeUrls);
     }
+
+    // [AC] REQ-MSRC-22: BUG-101: ResetForm clears the left form: song, title, artist, lyrics, links and the unsaved flag
+    [Fact]
+    public async Task ResetForm_AfterEditsAndPendingLink_LeavesACleanForm()
+    {
+        var sut = CreateEditSut();
+        sut.SongTitle = "Don't Cry";
+        sut.ArtistSearchText = "Guns N' Roses";
+        sut.Lyrics = "When we died...";
+        await sut.ApplyPendingSharedLinkAsync();
+        Assert.True(sut.HasUnsavedChanges);
+
+        sut.ResetForm();
+
+        Assert.Null(sut.SongId);
+        Assert.False(sut.IsEditMode);
+        Assert.Equal(string.Empty, sut.SongTitle);
+        Assert.Equal(string.Empty, sut.ArtistSearchText);
+        Assert.True(string.IsNullOrEmpty(sut.Lyrics));
+        Assert.Empty(sut.KaraokeUrls);
+        Assert.False(sut.HasUnsavedChanges);
+        Assert.False(sut.IsVideoIdAdded(VideoId));
+    }
 }

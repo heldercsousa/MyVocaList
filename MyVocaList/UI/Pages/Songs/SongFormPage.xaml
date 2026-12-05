@@ -230,7 +230,7 @@
                     <!-- Page body: ScrollView with the loading skeleton overlaid while a stored song loads. -->
                     <Grid>
 
-                        <ScrollView>
+                        <ScrollView x:Name="formScroll">
                             <VerticalStackLayout Padding="24" Spacing="16">
 
                                 <!-- Title is the first field (REQ-SFT-01). A defined Title shows as Headline Medium text; a tap
@@ -400,7 +400,7 @@
                                 </VerticalStackLayout>
 
                                 <!-- Search and paste strip -->
-                                <Border BackgroundColor="{StaticResource SurfaceContainerLow}"
+                                <Border x:Name="pasteUrlStrip" BackgroundColor="{StaticResource SurfaceContainerLow}"
                                         StrokeThickness="0"
                                         Padding="12"
                                         StrokeShape="RoundRectangle 8">

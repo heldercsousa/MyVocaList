@@ -6,12 +6,27 @@ Minor bugs get no folder (REQ-SEV-03); they are tracked here until fixed. All fo
 
 | ID | Bug | Seen in | Status |
 |----|-----|---------|--------|
-| BUG-097 | A video added by a share shows a meaningless code as its description and has no thumbnail, also after reopening the song. | 3.6, 3.6.2 | 💡 Pending |
+| BUG-097 | A video added by a share shows a meaningless code as its description and has no thumbnail, also after reopening the song. | 3.6, 3.6.2 | To Review (2026-12-04) - fixed: Save stores oEmbed title and thumbnail (`SongService.FetchVideoInfoAsync`); standard `hqdefault.jpg` when oEmbed answers nothing. Test `SongServiceSaveFromFormVideoInfoTests`. Phone E2E: share, save, reopen. |
 | BUG-098 | On Save, the "Similar artist found" sheet appears although the typed or auto-filled name is identical to an existing artist (Guns N' Roses). An identical name must not trigger the sheet. | 3.3 | 💡 Pending |
 | BUG-099 | A song created from a share gets no image, although one is available. | 3.1 | 💡 Pending |
-| BUG-100 | When a shared URL is already saved on the song, the "already saved" message appears far from the URL field. | 3.8 (second) | 💡 Pending |
+| BUG-100 | When a shared URL is already saved on the song, the "already saved" message appears far from the URL field. | 3.8 (second) | To Review (2026-12-04) - fixed (`ebf46bd4`): the page scrolls to the message under the URL field. UI only; no unit test; phone E2E: share an already-saved video while the form is scrolled to the top. |
 
 BUG-101 (stale form after Leave) is **Major**, so it has its own folder: `bugs/2026-12-02-BUG-101-song-form-keeps-stale-data-after-leave-on-the-unsaved-changes-sheet/`.
+
+## BUG-101 - stale form after Leave - To Review (2026-12-04)
+
+### Changed files
+- `Domain/ServicesInterfaces/ISharedLinkForm.cs`: new `ResetForm()`.
+- `MyVocaList/UI/Services/SharedLinkInbox.cs`: after Leave the form is reset before the navigation; if the same form instance is still the open form afterwards, `LinkReceived` is raised so it takes the pending link.
+- `MyVocaList/UI/ViewModels/SongFormViewModel.cs`: `ResetForm()` clears song id, title, artist (via `ClearArtist`), lyrics, links, pending buffers, paste field, leave sheet and the unsaved flag.
+- Tests: `SharedLinkInboxTests` (3 new, `Receive_UnsavedChangesAndLeave_NavigatesToTarget` now expects the link to be handed to the reset form), `SongFormViewModelPendingLinkTests.ResetForm_AfterEditsAndPendingLink_LeavesACleanForm`.
+
+### Root cause (not confirmed on the device)
+The `../song-form` navigation carries no state and nothing reset the form that was left; Shell appears to reuse the page and view model instance, which kept artist and lyrics, and the link stayed queued in the inbox because a form only takes a link it is the target of. The fix works whether Shell reuses the instance or creates a new one.
+
+### Verification evidence
+- Regression tests written first; they did not compile / failed before the fix. All tests pass after (see the commit).
+- Manual E2E needed on the phone: Edit "Don't Cry", share the Billie Jean video, tap Leave. Expect a clean New Song form with the shared link pending, or the stored song that matches the link.
 
 ## BUG-094 + BUG-095 — share target and edit-mode pending links — To Review (2026-12-02)
 

@@ -97,6 +97,11 @@ public partial class SongFormPage : ContentPage
             case nameof(SongFormViewModel.IsLeaveSheetVisible):
                 SyncLeaveSheetState();
                 break;
+            case nameof(SongFormViewModel.HasPasteUrlError):
+                // BUG-100: a link rejected as already added shows its message under the URL field; bring that field into view.
+                if (ViewModel.HasPasteUrlError)
+                    Dispatcher.Dispatch(async () => await formScroll.ScrollToAsync(pasteUrlStrip, ScrollToPosition.MakeVisible, true));
+                break;
             case nameof(SongFormViewModel.IsSongLoading):
                 // The load can flip the flag off the UI thread; animations must start on it.
                 Dispatcher.Dispatch(ApplySkeletonPulse);
