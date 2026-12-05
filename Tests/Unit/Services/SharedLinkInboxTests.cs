@@ -145,7 +145,7 @@ public class SharedLinkInboxTests
     {
         var (sut, raised) = await ReceiveWithFormAsync(new FakeForm(7, dirty: false), target: 42);
 
-        Assert.Equal(0, raised[0]);
+        Assert.Equal(1, raised[0]);   // BUG-101 regression: the replaced form is reset and notified; the pending link (if any) is for the new page
         _navigation.Verify(n => n.GoToAsync("../song-form?songId=42"), Times.Once);
         Assert.Null(sut.TakePending());
     }
@@ -156,7 +156,7 @@ public class SharedLinkInboxTests
     {
         var (sut, raised) = await ReceiveWithFormAsync(new FakeForm(7, dirty: false), target: null);
 
-        Assert.Equal(0, raised[0]);
+        Assert.Equal(1, raised[0]);   // BUG-101 regression: the replaced form is reset and notified; the pending link (if any) is for the new page
         _navigation.Verify(n => n.GoToAsync("../song-form"), Times.Once);
         Assert.Equal(Link, sut.TakePending());
     }
@@ -167,7 +167,7 @@ public class SharedLinkInboxTests
     {
         var (sut, raised) = await ReceiveWithFormAsync(new FakeForm(null, dirty: false), target: 42);
 
-        Assert.Equal(0, raised[0]);
+        Assert.Equal(1, raised[0]);   // BUG-101 regression: the replaced form is reset and notified; the pending link (if any) is for the new page
         _navigation.Verify(n => n.GoToAsync("../song-form?songId=42"), Times.Once);
         Assert.Null(sut.TakePending());
     }
@@ -254,6 +254,52 @@ public class SharedLinkInboxTests
 
         Assert.Equal(0, raisedAtNavigation);
         Assert.Equal(1, raised[0]);
+    }
+
+    // [AC] REQ-MSRC-22: BUG-101 regression: an unedited edit form replaced by a non-matching share is reset and the link is delivered
+    [Fact]
+    public async Task Receive_UneditedEditFormAndOtherTarget_ResetsFormAndDeliversLink()
+    {
+        var form = new FakeForm(7, dirty: false);
+        var order = new List<string>();
+        form.OnReset = () => order.Add("reset");
+        _navigation.Setup(n => n.GoToAsync(It.IsAny<string>())).Callback<string>(_ => order.Add("navigate")).Returns(Task.CompletedTask);
+
+        var (_, raised) = await ReceiveWithFormAsync(form, target: null);
+
+        Assert.Equal(0, form.Asked);
+        Assert.Equal(["reset", "navigate"], order);
+        Assert.Equal(1, raised[0]);
+        _navigation.Verify(n => n.GoToAsync("../song-form"), Times.Once);
+    }
+
+    // [AC] REQ-MSRC-22: BUG-101 regression: delivery does not depend on the form still being registered after the navigation
+    [Fact]
+    public async Task Receive_ReplacedFormUnregistersDuringNavigation_StillDeliversLink()
+    {
+        var form = new FakeForm(7, dirty: false);
+        Resolves(null);
+        var sut = CreateSut();
+        var raised = 0;
+        sut.LinkReceived += (_, _) => raised++;
+        sut.RegisterOpenForm(form);
+        _navigation.Setup(n => n.GoToAsync(It.IsAny<string>())).Callback<string>(_ => sut.UnregisterOpenForm(form)).Returns(Task.CompletedTask);
+
+        sut.Receive(Link);
+        await sut.RoutingTask;
+
+        Assert.Equal(1, raised);
+    }
+
+    // [AC] REQ-MSRC-20: the matching-target form still takes the link without a reset or navigation
+    [Fact]
+    public async Task Receive_MatchingEditForm_DoesNotReset()
+    {
+        var form = new FakeForm(42, dirty: false);
+
+        await ReceiveWithFormAsync(form, target: 42);
+
+        Assert.Equal(0, form.Resets);
     }
 
     // [AC] REQ-MSRC-22: a form with nothing unsaved is left without asking

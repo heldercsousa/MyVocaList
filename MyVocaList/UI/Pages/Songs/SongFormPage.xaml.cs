@@ -32,6 +32,7 @@ public partial class SongFormPage : ContentPage
     protected override void OnAppearing()
     {
         base.OnAppearing();
+        ViewModel.LogPageEvent("OnAppearing", GetHashCode());
 
         // BUG-084: OnDisappearing unsubscribes the sheet-sync handler, so it must be re-attached on every
         // appearance. Detach first so the handler is never registered twice.
@@ -283,6 +284,7 @@ public partial class SongFormPage : ContentPage
     protected override void OnDisappearing()
     {
         base.OnDisappearing();
+        ViewModel.LogPageEvent("OnDisappearing", GetHashCode());
         ViewModel.PropertyChanged -= OnViewModelPropertyChanged;
         ViewModel.StopListeningForSharedLinks();
         this.AbortAnimation(SkeletonAnimationName);

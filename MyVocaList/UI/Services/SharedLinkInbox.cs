@@ -112,7 +112,7 @@ public class SharedLinkInbox : ISharedLinkInbox
             }
 
             // REQ-MSRC-22: leaving a form with unsaved changes asks first; keep editing drops the link.
-            var leftWithChanges = false;
+            var formHadChanges = form is { HasUnsavedChanges: true };
             if (form is { HasUnsavedChanges: true })
             {
                 var leave = await RunOnMainThreadWithResultAsync(form.ConfirmLeaveAsync);
@@ -121,8 +121,6 @@ public class SharedLinkInbox : ISharedLinkInbox
                     ClearPendingIf(text);
                     return;
                 }
-
-                leftWithChanges = true;
             }
 
             string route;
@@ -140,23 +138,37 @@ public class SharedLinkInbox : ISharedLinkInbox
             // REQ-MSRC-21: an open form is replaced ("../"), so the song that was open gets no link and no form stacks up.
             if (form is not null) route = $"../{route}";
 
-            // BUG-101: the form that is left must not show its old data in the page that replaces it (Shell may reuse the instance).
-            if (leftWithChanges && form is not null)
+            // BUG-101 (regression 2026-12-05): any open form that is replaced is reset, not only one left with changes;
+            // Shell may reuse the instance, and an unedited edit form would otherwise keep its old song.
+            var resetCalled = false;
+            if (form is not null)
+            {
                 await RunOnMainThreadAsync(() =>
                 {
                     form.ResetForm();
                     return Task.CompletedTask;
                 });
+                resetCalled = true;
+            }
 
             await RunOnMainThreadAsync(() => _navigation.GoToAsync(route));
 
-            // BUG-101: a reused form instance does not run its appearing logic again; it takes the pending link here.
-            if (leftWithChanges && form is not null && ReferenceEquals(_openForm, form))
+            // BUG-101: a reused form instance may not run its appearing logic again, and may have unregistered during the
+            // navigation: the replaced form is handed the pending link here whatever happened to its registration.
+            var delivered = false;
+            if (form is not null)
+            {
                 await RunOnMainThreadAsync(() =>
                 {
                     LinkReceived?.Invoke(this, EventArgs.Empty);
                     return Task.CompletedTask;
                 });
+                delivered = true;
+            }
+
+            _logger.LogInformation(
+                "Shared link routed: target song {TargetSongId}, form song {FormSongId}, hadUnsavedChanges {HasUnsavedChanges}, resetCalled {ResetCalled}, delivered {Delivered}, route {Route}",
+                target.SongId, form?.SongId, formHadChanges, resetCalled, delivered, route);
         }
         catch (Exception ex)
         {

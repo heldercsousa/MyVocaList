@@ -203,6 +203,7 @@ public partial class SongFormViewModel : ViewModelBase, ISharedLinkForm
     public bool IsTitleFrozen => IsEditMode && (!_storedSongLoaded || _storedIsRemoteSong);
     public bool IsTitleEditable => !IsTitleFrozen;   // for the page, no converter needed
 
+    private int _loadGeneration;        // BUG-101: bumped by a new song id and by ResetForm; a stale in-flight load drops its result
     private bool _storedSongLoaded;     // false until LoadSongForEditAsync has set the stored song (or found none)
     private bool _storedIsRemoteSong;   // set in LoadSongForEditAsync from the loaded entity
     private int _storedArtistId;        // set in LoadSongForEditAsync
@@ -326,6 +327,8 @@ public partial class SongFormViewModel : ViewModelBase, ISharedLinkForm
 
     partial void OnSongIdChanged(int? value)
     {
+        Interlocked.Increment(ref _loadGeneration);
+        _logger.LogInformation("Song form {FormHash}: SongId changed to {SongId}", GetHashCode(), value);
         _storedSongLoaded = false;          // a new song id: the stored song of the previous id no longer counts
         _storedIsRemoteSong = false;
         IsSongLoading = value.HasValue;     // REQ-SLD-32: edit mode shows the placeholder until the load ends
@@ -883,11 +886,14 @@ public partial class SongFormViewModel : ViewModelBase, ISharedLinkForm
     /// </summary>
     private async Task<bool> HydrateStoredSongAsync(int songId)
     {
-        await LoadKaraokeUrlsAsync();
+        var generation = Volatile.Read(ref _loadGeneration);
+        await LoadKaraokeUrlsAsync(generation);
+        if (generation != Volatile.Read(ref _loadGeneration)) return true;   // BUG-101: the form was reset or re-targeted meanwhile
 
         // Bug fix: the database call runs on a background thread (Microsoft.Data.Sqlite runs "async" calls synchronously,
         // which blocked the UI thread before the loading indicator was drawn). The continuation is back on the UI thread.
         var song = await Task.Run(() => _songService.GetSongByIdAsync(songId));
+        if (generation != Volatile.Read(ref _loadGeneration)) return true;
         if (song is null)
         {
             _logger.LogWarning("Edit mode: song {SongId} not found during hydration", songId);
@@ -913,6 +919,8 @@ public partial class SongFormViewModel : ViewModelBase, ISharedLinkForm
         // Awaited, so IsSongLoading (LoadSongForEditAsync, finally) turns false only after the stored values are applied.
         await RunOnUiThreadAsync(() =>
         {
+            if (generation != Volatile.Read(ref _loadGeneration)) return Task.CompletedTask;   // BUG-101
+
             // This may run after the page's OnAppearing already called CompleteHydration()
             // (the entity load is async) — re-open the hydration window while applying stored
             // values so pre-population does not mark fields dirty (edit-mode dirty-guard).
@@ -1264,12 +1272,13 @@ public partial class SongFormViewModel : ViewModelBase, ISharedLinkForm
         }
     }
 
-    private async Task LoadKaraokeUrlsAsync(CancellationToken ct = default)
+    private async Task LoadKaraokeUrlsAsync(int generation, CancellationToken ct = default)
     {
         if (!SongId.HasValue) return;
         var songId = SongId.Value;
         // Bug fix: the database read runs on a background thread (see HydrateStoredSongAsync).
         var urls = await Task.Run(() => _karaokeUrlService.GetUrlsForSongAsync(songId, ct));
+        if (generation != Volatile.Read(ref _loadGeneration)) return;   // BUG-101: reset while the urls loaded
         foreach (var u in urls) _addedVideoIds.Add(u.VideoId);
         RunOnUiThread(() => KaraokeUrls.ReplaceRange(urls));
 
@@ -1395,6 +1404,11 @@ public partial class SongFormViewModel : ViewModelBase, ISharedLinkForm
         }
     }
 
+    /// <summary>BUG-101 diagnostics: records a page lifecycle event with the page and view-model identities (no user data).</summary>
+    public void LogPageEvent(string name, int pageHash)
+        => _logger.LogInformation("Song form page {PageHash} {Event}: VM {FormHash}, SongId {SongId}, hasUnsavedChanges {HasUnsavedChanges}",
+            pageHash, name, GetHashCode(), SongId, HasUnsavedChanges);
+
     /// <summary>Starts reacting to links shared while this form is open (call from OnAppearing).</summary>
     public void StartListeningForSharedLinks()
     {
@@ -1436,6 +1450,11 @@ public partial class SongFormViewModel : ViewModelBase, ISharedLinkForm
     public void ResetForm()
     {
         // BUG-101: nothing of the form that was left may survive into the page that replaces it.
+        _logger.LogInformation("Song form {FormHash}: ResetForm enter (SongId {SongId}, urls {UrlCount}, hasImage {HasImage})",
+            GetHashCode(), SongId, KaraokeUrls.Count, HasFormImage);
+        Interlocked.Increment(ref _loadGeneration);   // a load still in flight must not repopulate the reset form
+        CancelLyricsLookup();
+        CancelLyricsLookupOnOpen();
         var wasHydrating = _isHydrating;
         _isHydrating = true;   // the resets below are not user edits
         try
@@ -1444,20 +1463,40 @@ public partial class SongFormViewModel : ViewModelBase, ISharedLinkForm
             SongId = null;
             SongTitle = string.Empty;
             Lyrics = null;
+            _uploadedImageReference = null;
+            _imageRemoved = false;
+            _storedImageReference = null;
+            _fallbackArtistImageReference = null;
+            _pendingReleaseMbid = null;
+            _pendingImageUrl = null;
+            _pendingArtistImageUrl = null;
+            _pendingArtistExternalId = null;
+            _storedSongLoaded = false;
+            _storedIsRemoteSong = false;
+            _storedArtistId = 0;
+            _storedTitle = string.Empty;
+            _titleDirty = false;
+            TitleSupportingText = string.Empty;
             _pendingRawUrls.Clear();
             _addedVideoIds.Clear();
-            KaraokeUrls = [];
+            KaraokeUrls.Clear();   // same instance: the page's BindableLayout keeps following it
             PasteUrlInput = string.Empty;
             PasteUrlError = string.Empty;
             HasPasteUrlError = false;
+            IsSongLoading = false;
             IsLeaveSheetVisible = false;
             _leaveDecision = null;
+            NotifyFormImageChanged();
+            NotifyArtistFrozenChanged();
         }
         finally
         {
             _isHydrating = wasHydrating;
             _hasEdits = false;
         }
+
+        _logger.LogInformation("Song form {FormHash}: ResetForm exit (SongId {SongId}, urls {UrlCount}, hasImage {HasImage})",
+            GetHashCode(), SongId, KaraokeUrls.Count, HasFormImage);
     }
 
     [RelayCommand]
