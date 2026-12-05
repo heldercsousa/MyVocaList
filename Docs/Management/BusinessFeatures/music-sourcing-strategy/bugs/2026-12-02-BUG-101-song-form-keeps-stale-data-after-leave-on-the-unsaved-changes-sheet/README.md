@@ -32,3 +32,6 @@ Reproduced on Helder's phone on 2026-12-02, over the USB cable, build `0.3.0-alp
 ## Fix notes
 - Severity Major (`bug-tracking.md`): two songs' data mixed in one form and the shared link lost. A failing regression test comes first (`SharedLinkInboxTests` or the song-form ViewModel tests).
 - Touches the same files as the shared-video change (REQ-MSRC-25..30): do it after that change, or in the same worktree sequence, never in parallel.
+
+## Fix (2026-12-04)
+`ISharedLinkForm.ResetForm()` is called by the inbox after Leave and before the navigation; a form that stays open takes the pending link afterwards. Root cause still unconfirmed on the device (instance reuse suspected). See task-log.md.

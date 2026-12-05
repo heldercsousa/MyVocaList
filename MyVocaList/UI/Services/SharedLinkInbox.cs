@@ -112,6 +112,7 @@ public class SharedLinkInbox : ISharedLinkInbox
             }
 
             // REQ-MSRC-22: leaving a form with unsaved changes asks first; keep editing drops the link.
+            var leftWithChanges = false;
             if (form is { HasUnsavedChanges: true })
             {
                 var leave = await RunOnMainThreadWithResultAsync(form.ConfirmLeaveAsync);
@@ -120,6 +121,8 @@ public class SharedLinkInbox : ISharedLinkInbox
                     ClearPendingIf(text);
                     return;
                 }
+
+                leftWithChanges = true;
             }
 
             string route;
@@ -137,7 +140,23 @@ public class SharedLinkInbox : ISharedLinkInbox
             // REQ-MSRC-21: an open form is replaced ("../"), so the song that was open gets no link and no form stacks up.
             if (form is not null) route = $"../{route}";
 
+            // BUG-101: the form that is left must not show its old data in the page that replaces it (Shell may reuse the instance).
+            if (leftWithChanges && form is not null)
+                await RunOnMainThreadAsync(() =>
+                {
+                    form.ResetForm();
+                    return Task.CompletedTask;
+                });
+
             await RunOnMainThreadAsync(() => _navigation.GoToAsync(route));
+
+            // BUG-101: a reused form instance does not run its appearing logic again; it takes the pending link here.
+            if (leftWithChanges && form is not null && ReferenceEquals(_openForm, form))
+                await RunOnMainThreadAsync(() =>
+                {
+                    LinkReceived?.Invoke(this, EventArgs.Empty);
+                    return Task.CompletedTask;
+                });
         }
         catch (Exception ex)
         {

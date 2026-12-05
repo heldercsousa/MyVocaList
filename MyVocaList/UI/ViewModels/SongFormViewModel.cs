@@ -1432,6 +1432,34 @@ public partial class SongFormViewModel : ViewModelBase, ISharedLinkForm
         return decision.Task;
     }
 
+    /// <inheritdoc />
+    public void ResetForm()
+    {
+        // BUG-101: nothing of the form that was left may survive into the page that replaces it.
+        var wasHydrating = _isHydrating;
+        _isHydrating = true;   // the resets below are not user edits
+        try
+        {
+            ClearArtist();
+            SongId = null;
+            SongTitle = string.Empty;
+            Lyrics = null;
+            _pendingRawUrls.Clear();
+            _addedVideoIds.Clear();
+            KaraokeUrls = [];
+            PasteUrlInput = string.Empty;
+            PasteUrlError = string.Empty;
+            HasPasteUrlError = false;
+            IsLeaveSheetVisible = false;
+            _leaveDecision = null;
+        }
+        finally
+        {
+            _isHydrating = wasHydrating;
+            _hasEdits = false;
+        }
+    }
+
     [RelayCommand]
     private void KeepEditing() => ResolveLeave(false);
 

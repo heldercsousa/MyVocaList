@@ -17,4 +17,7 @@ public interface ISharedLinkForm
 
     /// <summary>Asks the user (SfBottomSheet) whether to leave and discard the changes. True = leave, false = keep editing.</summary>
     Task<bool> ConfirmLeaveAsync();
+
+    /// <summary>BUG-101: clears everything the form holds (fields, links, edit flag, song id) so a reused instance shows only its next target.</summary>
+    void ResetForm();
 }

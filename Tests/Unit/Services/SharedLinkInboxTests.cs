@@ -100,6 +100,9 @@ public class SharedLinkInboxTests
         public bool HasUnsavedChanges { get; } = dirty;
         public int Asked { get; private set; }
         public Task<bool> ConfirmLeaveAsync() { Asked++; return Task.FromResult(leave); }
+        public int Resets { get; private set; }
+        public Action? OnReset { get; set; }
+        public void ResetForm() { Resets++; OnReset?.Invoke(); }
     }
 
     private async Task<(TestInbox sut, int[] raised)> ReceiveWithFormAsync(FakeForm form, int? target)
@@ -204,8 +207,53 @@ public class SharedLinkInboxTests
         var (_, raised) = await ReceiveWithFormAsync(form, target: 42);
 
         Assert.Equal(1, form.Asked);
-        Assert.Equal(0, raised[0]);
+        Assert.Equal(1, raised[0]);   // BUG-101: the reset form that stays open takes the pending link after the navigation
         _navigation.Verify(n => n.GoToAsync("../song-form?songId=42"), Times.Once);
+    }
+
+    // [AC] REQ-MSRC-22: BUG-101: after Leave the form that is left is cleared before the app navigates, so it never shows its old data
+    [Fact]
+    public async Task Receive_UnsavedChangesAndLeave_ResetsFormBeforeNavigating()
+    {
+        var form = new FakeForm(7, dirty: true, leave: true);
+        var order = new List<string>();
+        form.OnReset = () => order.Add("reset");
+        _navigation.Setup(n => n.GoToAsync(It.IsAny<string>())).Callback<string>(_ => order.Add("navigate")).Returns(Task.CompletedTask);
+
+        await ReceiveWithFormAsync(form, target: 42);
+
+        Assert.Equal(["reset", "navigate"], order);
+    }
+
+    // [AC] REQ-MSRC-22: BUG-101: keep editing leaves the form untouched
+    [Fact]
+    public async Task Receive_UnsavedChangesAndKeepEditing_DoesNotResetForm()
+    {
+        var form = new FakeForm(7, dirty: true, leave: false);
+
+        await ReceiveWithFormAsync(form, target: 42);
+
+        Assert.Equal(0, form.Resets);
+    }
+
+    // [AC] REQ-MSRC-22: BUG-101: when the same form instance stays open after the navigation, it takes the pending link itself
+    [Fact]
+    public async Task Receive_LeaveAndSameFormStaysOpen_RaisesLinkReceivedAfterNavigation()
+    {
+        var form = new FakeForm(null, dirty: true, leave: true);
+        var raisedAtNavigation = -1;
+        int[] raised = null!;
+        _navigation.Setup(n => n.GoToAsync(It.IsAny<string>())).Callback<string>(_ => raisedAtNavigation = raised[0]).Returns(Task.CompletedTask);
+        Resolves(null);
+        var sut = CreateSut();
+        raised = new int[1];
+        sut.LinkReceived += (_, _) => raised[0]++;
+        sut.RegisterOpenForm(form);
+        sut.Receive(Link);
+        await sut.RoutingTask;
+
+        Assert.Equal(0, raisedAtNavigation);
+        Assert.Equal(1, raised[0]);
     }
 
     // [AC] REQ-MSRC-22: a form with nothing unsaved is left without asking
