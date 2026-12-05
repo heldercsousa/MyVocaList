@@ -92,3 +92,25 @@ Red proof: with SharedVideoService, SharedLinkInbox and SharedVideoDtos reverted
 
 ### Build notes
 Build: passed | Tests: 2231 passed, 0 failed | Code commit: af9dff28
+
+---
+## Task: BUG-097/BUG-101 regression on the phone (2026-12-05) - unedited edit form replaced by a share of another song
+**Status:** To Review (phone E2E needed)
+**Branch:** task/bug-097-101-reset-regression
+
+Root cause (confirmed by the new red tests, not by the device): `SharedLinkInbox.RouteAsync` reset the replaced form and delivered the link only when the form had unsaved changes (`leftWithChanges`). An unedited edit form skipped both, so Shell reused the page/VM with stale state. `ResetForm` also left image refs, mbid, stored flags and title state behind and did not stop a load still in flight.
+
+Fix: any open form that is replaced (non-matching target) is reset before navigation and notified after it, regardless of its registration; `ResetForm` is complete and bumps a load generation so a stale load drops its result; `KaraokeUrls` is cleared in place. Serilog Information logs: inbox route decision, ResetForm enter/exit, SongId change, page OnAppearing/OnDisappearing (page + VM hash codes).
+
+Existing tests changed on purpose (behavior changed): three `SharedLinkInboxTests` (`EditFormOfOtherSong`, `EditFormAndUnknownVideo`, `AddFormAndStoredVideo`) now expect the replaced form to be notified (1) instead of 0; `SongFormViewModelVideoInfoTests.EditMode_LazyFillThrows...` now waits for the Warning log, since the new Information log satisfied its old "any log" wait.
+
+### Changed files:
+- `MyVocaList/UI/Services/SharedLinkInbox.cs`
+- `MyVocaList/UI/ViewModels/SongFormViewModel.cs`
+- `MyVocaList/UI/Pages/Songs/SongFormPage.xaml.cs`
+- `Tests/Unit/Services/SharedLinkInboxTests.cs`
+- `Tests/Unit/ViewModels/SongFormViewModelVideoInfoTests.cs`
+- `Tests/Unit/ViewModels/SongFormViewModelResetRegressionTests.cs`
+
+### Build notes
+Tests: 2249 passed, 0 failed. Null oEmbed info: prefill returns null, link stays attached, title blank (test added).

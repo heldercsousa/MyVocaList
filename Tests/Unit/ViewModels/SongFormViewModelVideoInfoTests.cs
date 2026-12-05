@@ -85,7 +85,7 @@ public class SongFormViewModelVideoInfoTests
         var sut = CreateSut();
 
         sut.SongIdRaw = SongId.ToString();
-        await WaitUntilAsync(() => _loggerMock.Invocations.Any(i => i.Method.Name == nameof(ILogger.Log)));
+        await WaitUntilAsync(() => _loggerMock.Invocations.Any(i => i.Method.Name == nameof(ILogger.Log) && (LogLevel)i.Arguments[0] == LogLevel.Warning));
 
         var row = Assert.Single(sut.KaraokeUrls);
         Assert.Equal("aaaaaaaaaaa", row.DisplayTitle);
