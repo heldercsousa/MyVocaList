@@ -1,7 +1,7 @@
 ---
 id: BUG-101
 title: Song form keeps stale data after Leave on the unsaved-changes sheet
-status: 💡 Pending
+status: 🟡 In Progress
 severity: Major
 target: 2026-12-02
 parent: music-sourcing-strategy
