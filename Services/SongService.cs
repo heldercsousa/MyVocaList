@@ -216,7 +216,7 @@ public class SongService : ISongService
     /// <param name="songImageReference">The already-normalised song reference (null removes the picture).</param>
     /// <param name="artistImageUrl">The already-normalised pending artist picture (REQ-ART-16 in edit mode).</param>
     /// <param name="fillArtistImage">False for an artist chosen through <c>ArtistDecision.UseExisting</c>.</param>
-    private Task<(bool success, string message, SaveField failedField)> UpdateSongCoreAsync(
+    private async Task<(bool success, string message, SaveField failedField)> UpdateSongCoreAsync(
         int id, string title, string? lyrics,
         string? externalId, string? externalProvider,
         int? artistId, string? newArtistName,
@@ -229,10 +229,12 @@ public class SongService : ISongService
         // supplied). Pure input validation stays OUTSIDE the lambda (REQ-UOW-41).
         var hasNewArtistName = !string.IsNullOrWhiteSpace(newArtistName);
         if (artistId.HasValue && hasNewArtistName)
-            return Task.FromResult<(bool success, string message, SaveField failedField)>(
-                (false, "Artist is required", SaveField.Artist));
+            return (false, "Artist is required", SaveField.Artist);
 
-        return _uow.ExecuteAsync<(bool success, string message, SaveField failedField)>(async sp =>
+        // BUG-097 / REQ-MSRC-14: the network call stays outside the transaction.
+        var videoInfo = await FetchVideoInfoAsync(pendingUrls, ct);
+
+        return await _uow.ExecuteAsync<(bool success, string message, SaveField failedField)>(async sp =>
         {
             // REQ-UOW-28: resolved from the lambda's own scope — never the constructor field.
             var songRepository = sp.GetRequiredService<ISongRepository>();
@@ -382,11 +384,14 @@ public class SongService : ISongService
                     if (!staged.Add(videoId) || await urlRepository.ExistsAsync(song.Id, videoId, ct))
                         continue;
 
+                    videoInfo.TryGetValue(videoId, out var info);
                     await urlRepository.AddAsync(new SongKaraokeUrl
                     {
                         SongId = song.Id,
                         VideoId = videoId,
-                        AddedAt = DateTime.UtcNow
+                        AddedAt = DateTime.UtcNow,
+                        Title = info?.Title,
+                        ThumbnailUrl = info?.ThumbnailUrl
                     }, ct);
                 }
             }
@@ -409,12 +414,34 @@ public class SongService : ISongService
     }
 
     /// <summary>
+    /// BUG-097: the YouTube title and thumbnail of each link about to be stored, by video id. A failed lookup gives the
+    /// standard thumbnail of the video id and no title (the form fills a missing title when it next opens, REQ-MSRC-14).
+    /// </summary>
+    private Task<Dictionary<string, YouTubeVideoInfo>> FetchVideoInfoAsync(IEnumerable<string>? rawUrls, CancellationToken ct)
+        => _uow.ExecuteReadAsync(async sp =>
+        {
+            // REQ-UOW-36/37: the URL service comes from the read scope's own sp, not the constructor field.
+            var urlService = sp.GetRequiredService<ISongKaraokeUrlService>();
+            var result = new Dictionary<string, YouTubeVideoInfo>(StringComparer.Ordinal);
+            foreach (var rawUrl in rawUrls ?? [])
+            {
+                var videoId = urlService.ExtractVideoId(rawUrl);
+                if (videoId is null || result.ContainsKey(videoId)) continue;
+
+                var info = await urlService.GetVideoInfoAsync(videoId, ct);
+                result[videoId] = info ?? new YouTubeVideoInfo(null!, $"https://i.ytimg.com/vi/{videoId}/hqdefault.jpg");
+            }
+
+            return result;
+        }, ct);
+
+    /// <summary>
     /// The body of <c>CreateSongWithUrlsAsync(int?, string?, …)</c> (REQ-SFT-46: the only create write).
     /// It also returns the form field a failure belongs to (REQ-SFT-51, D2): an artist refused while it
     /// is created is <see cref="SaveField.Artist"/>; a song-level refusal after that is
     /// <see cref="SaveField.None"/>. Only <see cref="SaveFromFormAsync"/> reads the field.
     /// </summary>
-    private Task<(bool success, string message, Song? song, SaveField failedField)> CreateSongWithUrlsCoreAsync(
+    private async Task<(bool success, string message, Song? song, SaveField failedField)> CreateSongWithUrlsCoreAsync(
         int? artistId, string? newArtistName, string title,
         string? lyrics, string? externalId, string? externalProvider,
         IEnumerable<string> urls, CancellationToken ct,
@@ -425,10 +452,12 @@ public class SongService : ISongService
         // OUTSIDE the lambda (REQ-UOW-41), so a rejected call opens no DI scope and writes nothing.
         var hasNewArtistName = !string.IsNullOrWhiteSpace(newArtistName);
         if (artistId.HasValue == hasNewArtistName)
-            return Task.FromResult<(bool success, string message, Song? song, SaveField failedField)>(
-                (false, "Artist is required", null, SaveField.Artist));
+            return (false, "Artist is required", null, SaveField.Artist);
 
-        return _uow.ExecuteAsync<(bool success, string message, Song? song, SaveField failedField)>(async sp =>
+        // BUG-097 / REQ-MSRC-14: the network call stays outside the transaction.
+        var videoInfo = await FetchVideoInfoAsync(urls, ct);
+
+        return await _uow.ExecuteAsync<(bool success, string message, Song? song, SaveField failedField)>(async sp =>
         {
             // REQ-UOW-28: all three repositories AND the nested URL service are resolved from the
             // lambda's own scope — never the constructor fields. All three repositories therefore
@@ -541,7 +570,9 @@ public class SongService : ISongService
                     // the song's generated PK. We set the reference via Song navigation property.
                     Song = song,
                     VideoId = videoId,
-                    AddedAt = DateTime.UtcNow
+                    AddedAt = DateTime.UtcNow,
+                    Title = videoInfo.GetValueOrDefault(videoId)?.Title,
+                    ThumbnailUrl = videoInfo.GetValueOrDefault(videoId)?.ThumbnailUrl
                 };
 
                 await urlRepository.AddAsync(urlEntity, ct);
