@@ -1464,6 +1464,7 @@ public partial class SongFormViewModel : ViewModelBase, ISharedLinkForm
         if (_pendingRawUrls.Contains(rawUrl) || IsVideoIdAdded(videoId))
         {
             PasteUrlError = "This URL is already added.";
+            HasPasteUrlError = false;   // BUG-100: re-raise so the page scrolls to the message on every rejected share
             HasPasteUrlError = true;
             return Task.CompletedTask;
         }
