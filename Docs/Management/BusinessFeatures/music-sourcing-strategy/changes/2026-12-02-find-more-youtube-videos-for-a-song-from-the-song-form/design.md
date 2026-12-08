@@ -1,0 +1,27 @@
+# Design — "Find videos" page
+
+## Page
+
+`YouTubeSearchPage` (`UI/Pages/Songs/`) with `YouTubeSearchViewModel` (`UI/ViewModels/`), `SafeAreaEdges="All"`. Rows: small app bar · WebView (YouTube's mobile search page) · bottom bar. The bar is its own grid row, never over the web page. `EmptyState` with Retry replaces the web page on load failure (REQ-YTS-09). No script is injected into YouTube's pages and their content is not read; the app reads only the address.
+
+## Contract with the caller
+
+- Query in: request id, starting search text, ids already linked or pending.
+- Message out, one per tap: `YouTubeVideoPickedMessage(requestId, videoId)`. The id is the only data returned.
+- The page knows nothing about songs. After sending, it marks the id as added.
+
+`SongFormViewModel` handles only messages with its own request id and adds the link through the existing `AddFromPasteAsync` → `BufferUrlAsync` path, so duplicate checks and Save are unchanged. It does not call `PrefillFromVideoAsync`. `LaunchYouTubeSearch` navigates to the new route; `CanLaunchYouTubeSearch` is removed.
+
+## Address changes
+
+YouTube's mobile site changes address without a full page load, so MAUI's `Navigating` event is not expected to fire. Android: `doUpdateVisitedHistory` in a WebView client derived from the MAUI one. iOS: observe the `URL` property of `WKWebView` (written, not verified: no device). To be confirmed by the spike (`findings.md`).
+
+## Logic (Services, Domain)
+
+- A service evaluates an address against the added ids: `NoVideo`, `CanAdd` or `AlreadyAdded`, plus a "not embeddable" flag. The id comes from `YouTubeLinkRules`. A late answer for a previous video is ignored.
+- `YouTubeOEmbedClient` gains a result that separates "not embeddable" from "request failed" (both return null today). The HTTP status that means "not embeddable" comes from the spike.
+- `YouTubeSearchLinkRules` accepts a missing title and/or artist (REQ-YTS-01).
+
+## Tests
+
+Level A: the evaluating service (each result, offline) and the view models (add, duplicate, message with another request id). Level B: search text (title only, artist only, both, neither). Platform handlers and Back are verified on the phone.

@@ -1,7 +1,7 @@
 ---
 id: find-more-youtube-videos-for-a-song-from-the-song-form
 title: Find more YouTube videos for a song from the song form
-status: 💡 Pending
+status: 🟡 In Progress
 target: 2026-12-02
 parent: music-sourcing-strategy
 goal: From the song form the user sees YouTube videos found for the song that are not yet linked to it, can play them, and adds one to the song's URL list only by an explicit action
@@ -27,7 +27,6 @@ Next work item. Searching inside the song form is far more valuable than sharing
 
 Input from that test: a video whose owner disabled embedding does not play in the app. The official search can filter these out (`search.list` with `type=video` and `videoEmbeddable=true`).
 
-## Open points before a spec
+## Decision (Helder, 2026-12-08)
 
-- **Conflict with a shipped decision:** REQ-MSRC-04 (`2026-11-26-youtube-without-key-...`) removed the in-form results list together with the YouTube Data API key, which Helder will not use. Any in-form list needs a source of YouTube results that needs no key, and its terms of use must be checked (see `2026-11-28-critical-song-data-sources-need-a-legal-review-...`).
-- **Small screens:** a list with its own search, mixed with the other form fields, may be wrong on a phone. Alternatives: an autocomplete with multiple selection, or a sheet or page of its own. Choose from patterns that experts recommend (MD3 and others), with sources.
+A dedicated page opened from the song form shows YouTube's own search in the app, with no API key and no locks. The ideas above are kept as history; the spec is `requirements.md` and `design.md`.
