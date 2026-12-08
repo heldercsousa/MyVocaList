@@ -1,10 +1,11 @@
 ---
 id: shared-video-title-and-artist-read-from-youtube-and-a-stored-song-with-the-same-title-and-artist-is-opened
 title: "Shared video: title and artist read from YouTube, and a stored song with the same title and artist is opened"
-status: 🟡 In Progress
+status: ✅ Done
 target: 2026-12-02
 parent: music-sourcing-strategy
 goal: A shared YouTube link prefills title and artist from the YouTube video itself, never from a catalog first hit, and opens the stored song when one has the same title and artist
+closed: 2026-12
 kind: change
 ---
 

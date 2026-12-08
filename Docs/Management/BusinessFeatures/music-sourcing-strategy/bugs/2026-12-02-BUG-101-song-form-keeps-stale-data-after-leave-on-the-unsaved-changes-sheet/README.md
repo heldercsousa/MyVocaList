@@ -1,11 +1,12 @@
 ---
 id: BUG-101
 title: Song form keeps stale data after Leave on the unsaved-changes sheet
-status: 🟡 In Progress
+status: ✅ Done
 severity: Major
 target: 2026-12-02
 parent: music-sourcing-strategy
 goal: After Leave, the song form shows the target song or a clean form, never the data of the form that was left
+closed: 2026-12
 kind: bug
 ---
 

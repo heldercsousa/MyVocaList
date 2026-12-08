@@ -6,12 +6,22 @@ Minor bugs get no folder (REQ-SEV-03); they are tracked here until fixed. All fo
 
 | ID | Bug | Seen in | Status |
 |----|-----|---------|--------|
-| BUG-097 | A video added by a share shows a meaningless code as its description and has no thumbnail, also after reopening the song. | 3.6, 3.6.2 | To Review (2026-12-04) - fixed: Save stores oEmbed title and thumbnail (`SongService.FetchVideoInfoAsync`); standard `hqdefault.jpg` when oEmbed answers nothing. Test `SongServiceSaveFromFormVideoInfoTests`. Phone E2E: share, save, reopen. |
-| BUG-098 | On Save, the "Similar artist found" sheet appears although the typed or auto-filled name is identical to an existing artist (Guns N' Roses). An identical name must not trigger the sheet. | 3.3 | 💡 Pending |
+| BUG-097 | A video added by a share shows a meaningless code as its description and has no thumbnail, also after reopening the song. | 3.6, 3.6.2 | Fixed - phone E2E passed 2026-12-08. Save stores oEmbed title and thumbnail (`SongService.FetchVideoInfoAsync`). Test `SongServiceSaveFromFormVideoInfoTests`. |
+| BUG-098 | On Save, the "Similar artist found" sheet appears although the typed or auto-filled name is identical to an existing artist (Guns N' Roses). An identical name must not trigger the sheet. | 3.3 | Fixed (`9792e487`) - phone E2E passed 2026-12-08 |
 | BUG-099 | A song created from a share gets no image, although one is available. | 3.1 | 💡 Pending |
-| BUG-100 | When a shared URL is already saved on the song, the "already saved" message appears far from the URL field. | 3.8 (second) | To Review (2026-12-04) - fixed (`ebf46bd4`): the page scrolls to the message under the URL field. UI only; no unit test; phone E2E: share an already-saved video while the form is scrolled to the top. |
+| BUG-100 | When a shared URL is already saved on the song, the "already saved" message appears far from the URL field. | 3.8 (second) | Fixed (`ebf46bd4`) - phone E2E passed 2026-12-08 |
 
 BUG-101 (stale form after Leave) is **Major**, so it has its own folder: `bugs/2026-12-02-BUG-101-song-form-keeps-stale-data-after-leave-on-the-unsaved-changes-sheet/`.
+
+## Phone E2E results (Helder, 2026-12-08)
+
+Passed: stale form on an unedited share, Keep editing, Leave, share from About (BUG-094, BUG-101), video title and thumbnail kept after save (BUG-097), already-added message (BUG-100), no similar-artist sheet (BUG-098), title and artist from YouTube (REQ-MSRC-25..30). BUG-095 (no write before Save) was not checked directly on the phone; it is covered by `SongServiceEditPendingUrlsIntegrationTests`.
+
+Left open, parked by Helder (inline YouTube search comes first):
+- BUG-099: a song created from a share still has no image, also after save and reopen.
+- A video whose owner disabled embedding gives an empty form, no label or thumbnail, and "video unavailable" on play. Cause not investigated.
+- The prefilled title can keep noise from the video title: "(CC)" and a microphone emoji.
+- After Leave or from About, the title shows as an editor, not as text with the edit button (TapToEditField, revisit later).
 
 ## BUG-101 - stale form after Leave - To Review (2026-12-04)
 

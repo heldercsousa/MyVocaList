@@ -1,11 +1,12 @@
 ---
 id: BUG-095
 title: Shared link is saved to the database at once in edit mode
-status: 🟡 In Progress
+status: ✅ Done
 severity: Major
 target: 2026-12-02
 parent: music-sourcing-strategy
 goal: In edit mode a shared link stays pending until Save, like in new mode, and Cancel discards it
+closed: 2026-12
 kind: bug
 ---
 
