@@ -21,12 +21,16 @@ Rules for the song form:
 
 ## Address changes
 
-YouTube's mobile site changes address without a full page load, so MAUI's `Navigating` event is not expected to fire. Android: `doUpdateVisitedHistory` in a WebView client derived from the MAUI one. iOS: observe the `URL` property of `WKWebView` (written, not verified: no device). To be confirmed by the spike (`findings.md`).
+YouTube's mobile site changes address without a full page load, so MAUI's `Navigating` event is not expected to fire. Android: `doUpdateVisitedHistory` in a WebView client derived from the MAUI one. iOS: observe the `URL` property of `WKWebView` (written, not verified: no device). Android confirmed by the spike (`findings.md`).
+
+- The same address can arrive twice; evaluating it again changes nothing.
+- The video id comes only from the page address, never from a blocked `intent:` link.
+- Back uses the native Android `CanGoBack` / `GoBack`; MAUI's `WebView.CanGoBack` is unreliable here.
 
 ## Logic (Services, Domain)
 
 - A service evaluates an address against the added ids: `NoVideo`, `CanAdd` or `AlreadyAdded`, plus a "not embeddable" flag. The id comes from `YouTubeLinkRules`. A late answer for a previous video is ignored.
-- `YouTubeOEmbedClient` gains a result that separates "not embeddable" from "request failed" (both return null today). The HTTP status that means "not embeddable" comes from the spike.
+- `YouTubeOEmbedClient` gains a result that separates "not embeddable" from "request failed" (both return null today). HTTP 401 means "not embeddable"; any other failure shows no warning.
 - `YouTubeSearchLinkRules` accepts a missing title and/or artist (REQ-YTS-01).
 
 ## Tests
