@@ -4,13 +4,13 @@ title: Find more YouTube videos for a song from the song form
 status: 🟡 In Progress
 target: 2026-12-02
 parent: music-sourcing-strategy
-goal: From the song form the user sees YouTube videos found for the song that are not yet linked to it, can play them, and adds one to the song's URL list only by an explicit action
+goal: From the song form the user searches YouTube inside the app, plays videos, and adds one to the song's URL list only by an explicit action
 kind: change
 ---
 
 # Find more YouTube videos for a song from the song form
 
-From the song form the user sees YouTube videos found for the song that are not yet linked to it, can play them, and adds one to the song's URL list only by an explicit action
+From the song form the user searches YouTube inside the app, plays videos, and adds one to the song's URL list only by an explicit action
 
 
 ## Helder's idea (2026-12-02) — not yet a spec

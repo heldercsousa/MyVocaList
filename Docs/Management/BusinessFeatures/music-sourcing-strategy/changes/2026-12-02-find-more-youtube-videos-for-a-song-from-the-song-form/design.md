@@ -10,7 +10,14 @@
 - Message out, one per tap: `YouTubeVideoPickedMessage(requestId, videoId)`. The id is the only data returned.
 - The page knows nothing about songs. After sending, it marks the id as added.
 
-`SongFormViewModel` handles only messages with its own request id and adds the link through the existing `AddFromPasteAsync` → `BufferUrlAsync` path, so duplicate checks and Save are unchanged. It does not call `PrefillFromVideoAsync`. `LaunchYouTubeSearch` navigates to the new route; `CanLaunchYouTubeSearch` is removed.
+`SongFormViewModel` handles only messages with its own request id and adds the link through the existing `BufferUrlAsync`, so duplicate checks and Save are unchanged. It does not call `PrefillFromVideoAsync`. `LaunchYouTubeSearch` navigates to the new route; `CanLaunchYouTubeSearch` is removed.
+
+Rules for the song form:
+
+- A picked video never touches `PasteUrlInput`: text left in the paste field stays. `AddFromPasteAsync` is not used, and `BufferUrlAsync` must not clear the field for a pick.
+- The message subscription stays active while the form is covered by the search page. It is not tied to `OnAppearing` / `OnDisappearing`.
+- Returning to the form must not reset what the user changed. `OnAppearing` runs `InitializeArtistField()`, which restores the navigation artist; this needs a fix and a regression test (REQ-YTS-07).
+- The starting search uses the artist currently in the form, not `ArtistName`, which only comes from navigation (REQ-YTS-01).
 
 ## Address changes
 
