@@ -22,6 +22,7 @@
 | 2026-11-17 | ↳ Lyrics lookup falls back to the lyrics source's search before recording no lyrics | 💡 Pending |
 | 2026-11-21 | ↳ Singer self check-in to the event queue | 💡 Pending |
 | 2026-12-09 | ↳ Musixmatch evaluation: lyrics and synced-lyrics licensing for karaoke | 💡 Pending |
+| 2026-12-09 | ↳ Native YouTube results list: API-key route or other keyless possibilities | 💡 Pending |
 <!-- BACKLOG:GENERATED:END business-features -->
 
 ## Dev Cycle Craft
