@@ -17,7 +17,7 @@ Approved by Helder, 2026-12-08. Replaces the "opens outside the app" part of shi
 | REQ-YTS-02 | The user can change the search text to anything and play videos, with YouTube's own search box and controls. |
 | REQ-YTS-03 | With any video open, a bar below the web page offers "Add to song". Nothing is added without that tap. Nothing in the form is filled or changed from the video, apart from the new link row. |
 | REQ-YTS-04 | A video already linked or pending shows "Added", so the same link is not listed twice. |
-| REQ-YTS-05 | For a video that cannot be embedded, the bar warns "Can't be played in the app". Adding stays allowed. A network failure shows no warning. |
+| REQ-YTS-05 | [DEFERRED, not in the MVP, Helder 2026-12-09] No check for embed-disabled videos on this page: YouTube's results cannot be filtered in a web page, and nothing about blocked embedding is stored. A warning is considered later, only for videos used in karaoke events (queue feature). Playing outside the app is not offered (not forbidden for the user). |
 | REQ-YTS-06 | Adding keeps the user on the page, so several videos can be added. Added videos are pending rows in the form until Save. |
 | REQ-YTS-07 | Android Back goes back inside the web page first, then returns to the form. The form's unsaved entries are intact. |
 | REQ-YTS-08 | Links that would leave for the YouTube app (`intent:`, `vnd.youtube:`) are blocked. |

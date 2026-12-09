@@ -16,4 +16,4 @@ As in `design.md`. Register the route in `Navigation/Routes.cs` and `AppShell.xa
 ## T5 Verification
 
 - Build with 0 errors and the full test run.
-- Phone: open from an empty form and from a filled one, change the search, add two videos, try one twice, check the warning on an embed-disabled one, Back to the form, Save (Helder taps it), reopen, play both.
+- Phone: open from an empty form and from a filled one, change the search, add two videos, try one twice, Back to the form, Save (Helder taps it), reopen, play both.

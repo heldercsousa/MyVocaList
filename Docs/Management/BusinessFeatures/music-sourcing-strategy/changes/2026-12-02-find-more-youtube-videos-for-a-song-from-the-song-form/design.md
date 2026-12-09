@@ -29,8 +29,8 @@ YouTube's mobile site changes address without a full page load, so MAUI's `Navig
 
 ## Logic (Services, Domain)
 
-- A service evaluates an address against the added ids: `NoVideo`, `CanAdd` or `AlreadyAdded`, plus a "not embeddable" flag. The id comes from `YouTubeLinkRules`. A late answer for a previous video is ignored.
-- `YouTubeOEmbedClient` gains a result that separates "not embeddable" from "request failed" (both return null today). HTTP 401 means "not embeddable"; any other failure shows no warning.
+- A service evaluates an address against the added ids: `NoVideo`, `CanAdd` or `AlreadyAdded`. The id comes from `YouTubeLinkRules`. A late answer for a previous video is ignored.
+- Embed-disabled videos are not checked on this page (REQ-YTS-05 deferred). `YouTubeOEmbedClient` stays unchanged.
 - `YouTubeSearchLinkRules` accepts a missing title and/or artist (REQ-YTS-01).
 
 ## Tests
