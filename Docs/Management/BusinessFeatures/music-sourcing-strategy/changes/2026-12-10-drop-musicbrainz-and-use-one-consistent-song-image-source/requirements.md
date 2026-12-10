@@ -31,6 +31,16 @@ Decisions (Helder, 2026-12-10): abandon MusicBrainz; free sources only; Wikimedi
 - **REQ-WIKI-14** WHILE the picture shown on the song or artist page is a Commons photo, its author, licence and licence link show below it. Uploaded pictures and the placeholder show no credit.
 - **REQ-WIKI-15** Video rows keep their YouTube thumbnails.
 
+## Decided at planning *(my calls, under Helder's advance authorisation of 2026-12-10)*
+
+- Renaming an artist keeps its stored Wikidata ID and its removed-photo mark, as the code does today.
+- On the artist page a typed name is previewed when the field loses focus or a suggestion is picked.
+- A previewed photo cannot be refused before Save; it can be removed afterwards (REQ-WIKI-10).
+- REQ-WIKI-09 applies to every automatic match that is stored for an existing artist, also one found only for the description.
+- An artist preset on the song page by navigation counts as set (REQ-WIKI-13).
+- **REQ-WIKI-16** Song pictures stored as web addresses (iTunes or Cover Art Archive art) are cleared by the migration; uploaded pictures are kept. This narrows "pictures are kept" in REQ-WIKI-03.
+- A photo adopted before this change has no stored credit; removing it is treated as removing an upload, so it may be fetched again.
+
 ## Out of scope
 
 Venue pictures; iTunes title search; lyrics; a credit screen for lists; legal review.

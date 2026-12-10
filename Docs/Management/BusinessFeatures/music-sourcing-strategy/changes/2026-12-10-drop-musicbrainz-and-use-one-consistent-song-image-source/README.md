@@ -1,7 +1,7 @@
 ---
 id: drop-musicbrainz-and-use-one-consistent-song-image-source
 title: Drop MusicBrainz and use one consistent song image source
-status: 📋 Spec
+status: 🟡 In Progress
 target: 2026-12-10
 parent: music-sourcing-strategy
 goal: MusicBrainz is no longer used anywhere; the song image is the same while picking, after saving and in lists, from a source whose terms allow it (source not yet chosen)

@@ -2317,6 +2317,11 @@ Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "2026-12-10-songs-picked-onl
 		Docs\Management\BusinessFeatures\artists-songs\changes\2026-12-10-songs-picked-online-lock-title-and-artist-and-fetch-lyrics-on-first-open\README.md = Docs\Management\BusinessFeatures\artists-songs\changes\2026-12-10-songs-picked-online-lock-title-and-artist-and-fetch-lyrics-on-first-open\README.md
 	EndProjectSection
 EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "2026-12-10-BUG-102-automatic-artist-photo-is-never-saved", "2026-12-10-BUG-102-automatic-artist-photo-is-never-saved", "{FDE1A8BA-398E-5DBB-BF77-7D75C252CA29}"
+	ProjectSection(SolutionItems) = preProject
+		Docs\Management\BusinessFeatures\music-sourcing-strategy\bugs\2026-12-10-BUG-102-automatic-artist-photo-is-never-saved\README.md = Docs\Management\BusinessFeatures\music-sourcing-strategy\bugs\2026-12-10-BUG-102-automatic-artist-photo-is-never-saved\README.md
+	EndProjectSection
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -2803,6 +2808,7 @@ Global
 		{8E076615-625F-5D22-9EB8-D2B9B76CC2D0} = {8C9C1BED-BD76-5D80-8086-ED06BDC6FD01}
 		{706951F6-DCCC-5D9D-8984-592BB5A11847} = {8C9C1BED-BD76-5D80-8086-ED06BDC6FD01}
 		{EC08F676-BB89-58B4-A9CC-47490D9ABA69} = {FA1234BC-0001-4000-8000-00000000007F}
+		{FDE1A8BA-398E-5DBB-BF77-7D75C252CA29} = {43BD647C-BDC4-50AB-B77B-28A7362C3462}
 	EndGlobalSection
 	GlobalSection(ExtensibilityGlobals) = postSolution
 		SolutionGuid = {7EE1A88B-B001-4EC7-99CB-CEB69F38571C}

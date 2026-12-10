@@ -1,10 +1,10 @@
 # Tasks — Drop MusicBrainz, one song image source
 
-Plan: `plan.md` (files, signatures, tests, spec gaps G1 to G7). Markers: `[ ]` available, `[~]` claimed, `[x]` committed.
+Plan: `plan.md` (files, signatures, tests, planning decisions). Markers: `[ ]` available, `[~]` claimed, `[x]` committed.
 
 Removal tasks (4, 5, 6) run first, consumers before types, so every commit builds. Additions then follow Domain, Infra, Services, UI.
 
-Waves (max 4): W1 = 1, 4, 5 · W2 = 2 · W3 = 3 · W4 = 6 · W5 = 7 · W6 = 8, 9 · W7 = 10 · W8 = 11, 12, 13 · W9 = 14, then 15 · W10 = 16.
+Waves (max 4): W1 = 1, 4, 5 · W2 = 2 · W3 = 3 · W4 = 6 · W5 = 7 · W6 = 8, 9 · W7 = 10 · W8 = 11, 12a, 13 · W9 = 12b · W10 = 14, then 15 · W11 = 16a · W12 = 16b.
 
 ## Phase 1 — Domain and removals
 
@@ -46,7 +46,7 @@ Waves (max 4): W1 = 1, 4, 5 · W2 = 2 · W3 = 3 · W4 = 6 · W5 = 7 · W6 = 8, 9
 
 ## Phase 2 — Infra [SEQUENTIAL]
 
-- [ ] **7. Migration: photo credit columns, clear MusicBrainz data** [SEQUENTIAL]
+- [ ] **7. Migration: photo credit columns, clear MusicBrainz data and web song pictures** [SEQUENTIAL]
   - Depends: 6
   - Produces: `Artist.PhotoCredit`, `PhotoLicenseUrl`, `PhotoDeclined`
   - Consumes: —
@@ -76,7 +76,7 @@ Waves (max 4): W1 = 1, 4, 5 · W2 = 2 · W3 = 3 · W4 = 6 · W5 = 7 · W6 = 8, 9
   - Review lane: Standard
 
 - [ ] **8. Picture changes clear the credit** [P]
-  - Depends: 7 (waits on G1, G7)
+  - Depends: 7
   - Produces: decline rule
   - Consumes: new columns
   - Risk: Medium — state mutation
@@ -84,13 +84,13 @@ Waves (max 4): W1 = 1, 4, 5 · W2 = 2 · W3 = 3 · W4 = 6 · W5 = 7 · W6 = 8, 9
   - Demo: removing an automatic photo marks it declined
   - Review lane: Standard
 
-- [ ] **9. Artist profile, lookup and preview** [P]
-  - Depends: 1, 2, 4, 7 (G4)
-  - Produces: `GetProfileAsync`, `LookupAndAdoptAsync`, `PreviewAsync`, `ArtistPictureDto`
+- [ ] **9. Artist profile, lookup and preview (includes BUG-102)** [P]
+  - Depends: 1, 2, 4, 7
+  - Produces: BUG-102 fix, `GetProfileAsync`, `GetProfileForArtistAsync`, `LookupAndAdoptAsync`, `PreviewAsync`, `ArtistPictureDto`
   - Consumes: search, rule, columns
   - Risk: High — writes artist data from external matches
-  - Files owned: `ArtistProfileService.cs`, `IArtistProfileService.cs`, `ArtistProfileDto.cs`, `ArtistPictureDto.cs`, `ServiceCollectionExtensions.cs`
-  - Demo: service tests pass
+  - Files owned: `ArtistProfileService.cs`, `IArtistProfileService.cs`, `ArtistProfileDto.cs`, `ArtistPictureDto.cs`, `ServiceCollectionExtensions.cs`, `Bug102RegressionTests.cs`
+  - Demo: BUG-102 test seen to fail, then pass; service tests pass
   - Review lane: Elevated
 
 - [ ] **10. Background lookup queue** [SEQUENTIAL]
@@ -98,7 +98,7 @@ Waves (max 4): W1 = 1, 4, 5 · W2 = 2 · W3 = 3 · W4 = 6 · W5 = 7 · W6 = 8, 9
   - Produces: `IArtistPhotoLookupQueue`
   - Consumes: `LookupAndAdoptAsync`
   - Risk: High — concurrency and DI scopes
-  - Files owned: interface, queue, `ServiceCollectionExtensions.cs`
+  - Files owned: interface, queue, `ServiceCollectionExtensions.cs`, `FakeArtistPhotoLookupQueue.cs`, `UnitOfWorkTestHost.cs`
   - Demo: queue tests pass
   - Review lane: Elevated
 
@@ -113,17 +113,26 @@ Waves (max 4): W1 = 1, 4, 5 · W2 = 2 · W3 = 3 · W4 = 6 · W5 = 7 · W6 = 8, 9
 
 ## Phase 4 — UI
 
-- [ ] **12. Artist form ViewModel** [P]
-  - Depends: 3, 4, 9, 10 (G2, G3, G4)
-  - Produces: display and credit properties
-  - Consumes: preview, queue, suggestions
+- [ ] **12a. Artist form ViewModel: lookup and Save** [P]
+  - Depends: 3, 4, 9, 10
+  - Produces: lookup on open and after Save
+  - Consumes: lookup, queue, suggestions
   - Risk: Medium
   - Files owned: `ArtistFormViewModel.cs`
   - Demo: ViewModel tests pass
   - Review lane: Standard
 
+- [ ] **12b. Artist form ViewModel: preview and credit** [SEQUENTIAL]
+  - Depends: 12a
+  - Produces: display and credit properties
+  - Consumes: `PreviewAsync`
+  - Risk: Medium — late async answers
+  - Files owned: `ArtistFormViewModel.cs`
+  - Demo: ViewModel tests pass
+  - Review lane: Standard
+
 - [ ] **13. Song form ViewModel** [P]
-  - Depends: 6, 9 (G5)
+  - Depends: 6, 9
   - Produces: preview and credit properties
   - Consumes: `PreviewAsync`
   - Risk: Medium — late async answers
@@ -132,9 +141,9 @@ Waves (max 4): W1 = 1, 4, 5 · W2 = 2 · W3 = 3 · W4 = 6 · W5 = 7 · W6 = 8, 9
   - Review lane: Standard
 
 - [ ] **14. Artist page credit** [SEQUENTIAL]
-  - Depends: 12
+  - Depends: 12b
   - Produces: credit under the picture
-  - Consumes: Task 12 properties
+  - Consumes: Task 12b properties
   - Risk: Low
   - Files owned: `ArtistFormPage.xaml(.cs)`, `ArtistFormViewModel.cs`
   - Demo: credit and licence link under a Commons photo
@@ -149,11 +158,20 @@ Waves (max 4): W1 = 1, 4, 5 · W2 = 2 · W3 = 3 · W4 = 6 · W5 = 7 · W6 = 8, 9
   - Demo: same on the song page
   - Review lane: Standard
 
-- [ ] **16. Remove remaining MusicBrainz code; device check** [SEQUENTIAL]
+- [ ] **16a. Remove remaining MusicBrainz code** [SEQUENTIAL]
   - Depends: 11, 14, 15
   - Produces: no MusicBrainz code
   - Consumes: all
   - Risk: Medium — final integration
-  - Files owned: see plan Task 16
-  - Demo: emulator walkthrough passes
+  - Files owned: see plan Task 16a
+  - Demo: full test run passes; grep clean
   - Review lane: Elevated
+
+- [ ] **16b. Device check and traceability** [SEQUENTIAL]
+  - Depends: 16a
+  - Produces: AC traceability matrix
+  - Consumes: all
+  - Risk: Low — verification only
+  - Files owned: `task-log.md`, `README.md`
+  - Demo: emulator walkthrough passes
+  - Review lane: Standard
