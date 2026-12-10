@@ -2310,6 +2310,11 @@ Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "2026-12-10-drop-musicbrainz
 		Docs\Management\BusinessFeatures\music-sourcing-strategy\changes\2026-12-10-drop-musicbrainz-and-use-one-consistent-song-image-source\design.md = Docs\Management\BusinessFeatures\music-sourcing-strategy\changes\2026-12-10-drop-musicbrainz-and-use-one-consistent-song-image-source\design.md
 	EndProjectSection
 EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "2026-12-10-songs-picked-online-lock-title-and-artist-and-fetch-lyrics-on-first-open", "2026-12-10-songs-picked-online-lock-title-and-artist-and-fetch-lyrics-on-first-open", "{EC08F676-BB89-58B4-A9CC-47490D9ABA69}"
+	ProjectSection(SolutionItems) = preProject
+		Docs\Management\BusinessFeatures\artists-songs\changes\2026-12-10-songs-picked-online-lock-title-and-artist-and-fetch-lyrics-on-first-open\README.md = Docs\Management\BusinessFeatures\artists-songs\changes\2026-12-10-songs-picked-online-lock-title-and-artist-and-fetch-lyrics-on-first-open\README.md
+	EndProjectSection
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -2795,6 +2800,7 @@ Global
 		{35A856F3-650C-545C-A993-E12E3F31625F} = {8C9C1BED-BD76-5D80-8086-ED06BDC6FD01}
 		{8E076615-625F-5D22-9EB8-D2B9B76CC2D0} = {8C9C1BED-BD76-5D80-8086-ED06BDC6FD01}
 		{706951F6-DCCC-5D9D-8984-592BB5A11847} = {8C9C1BED-BD76-5D80-8086-ED06BDC6FD01}
+		{EC08F676-BB89-58B4-A9CC-47490D9ABA69} = {FA1234BC-0001-4000-8000-00000000007F}
 	EndGlobalSection
 	GlobalSection(ExtensibilityGlobals) = postSolution
 		SolutionGuid = {7EE1A88B-B001-4EC7-99CB-CEB69F38571C}
