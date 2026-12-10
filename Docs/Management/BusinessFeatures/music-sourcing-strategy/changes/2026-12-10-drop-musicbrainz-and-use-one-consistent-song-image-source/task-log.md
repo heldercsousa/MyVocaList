@@ -7,9 +7,9 @@ Authorization: plan, implement in worktrees, test and merge to develop. Not cove
 ### Checkpoint (live — overwrite on each ping)
 **Pinged:** 2026-12-10
 **Branch / worktree:** develop (docs) / one agent worktree per running task
-**Step:** wave 4 of 12 — last completed: task 3 merged — now attempting: task 6
-**Build/test state:** develop 2331/2331 (count dropped: deleted MusicBrainz tests)
-**Next command:** when task 6 reports, merge, test, then task 7
+**Step:** wave 5 of 12 — last completed: task 6 merged — now attempting: task 7 (migration)
+**Build/test state:** develop 2313/2313 (count dropped: deleted MusicBrainz code tests)
+**Next command:** when task 7 reports, review the migration, merge, test, then tasks 8 and 9
 
 **Context manifest (read ONLY these to resume — no Glob):**
 - `Docs/Management/BusinessFeatures/music-sourcing-strategy/changes/2026-12-10-drop-musicbrainz-and-use-one-consistent-song-image-source/tasks.md` — waves and state
@@ -42,3 +42,10 @@ Merged into develop (5de1fb29). Implementor saw `PersonRepositoryTests.GetPagedA
 
 ### Changed files
 - `ArtistSuggestionService`, `ArtistSuggestionDto`, `ServiceCollectionExtensions`, related tests; `MusicBrainzProvider` and its tests deleted
+
+## Wave 4 — task 6 — Status: To Review
+
+Merged into develop (a69ce9e1). Implementor saw `PersonRepositoryTests.GetSameNameAsync_NameOnlyIncludeIdentityMatch_ReturnsExactNameOnlyMatch` fail once and pass on rerun (possibly flaky, not investigated).
+
+### Changed files
+- 10 production and 13 test files (`git show --stat a69ce9e1`); also removed `MusicSearchResultDto.ExternalArtistId`

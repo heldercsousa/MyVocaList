@@ -35,7 +35,7 @@ Waves (max 4): W1 = 1, 4, 5 · W2 = 2 · W3 = 3 · W4 = 6 · W5 = 7 · W6 = 8, 9
   - Demo: online title rows show the placeholder and "Apple Music"
   - Review lane: Standard
 
-- [~] **6. Remove release and artist IDs from the save flow** [SEQUENTIAL]
+- [x] **6. Remove release and artist IDs from the save flow** [SEQUENTIAL]
   - Depends: 3, 5 (the MusicBrainz provider must be gone, it sets `ReleaseMbid`)
   - Produces: `SongImageResolver.Resolve(songImage, artistImage)`
   - Consumes: —
@@ -46,7 +46,7 @@ Waves (max 4): W1 = 1, 4, 5 · W2 = 2 · W3 = 3 · W4 = 6 · W5 = 7 · W6 = 8, 9
 
 ## Phase 2 — Infra [SEQUENTIAL]
 
-- [ ] **7. Migration: photo credit columns, clear MusicBrainz data and web song pictures** [SEQUENTIAL]
+- [~] **7. Migration: photo credit columns, clear MusicBrainz data and web song pictures** [SEQUENTIAL]
   - Depends: 6
   - Produces: `Artist.PhotoCredit`, `PhotoLicenseUrl`, `PhotoDeclined`
   - Consumes: —
