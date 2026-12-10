@@ -8,7 +8,7 @@ Waves (max 4): W1 = 1, 4, 5 · W2 = 2 · W3 = 3 · W4 = 6 · W5 = 7 · W6 = 8, 9
 
 ## Phase 1 — Domain and removals
 
-- [~] **1. Music act rule** [P]
+- [x] **1. Music act rule** [P]
   - Depends: none
   - Produces: `MusicActRules`, `WikidataArtist`, `IWikidataArtistSearch`, `ProviderNames.Wikidata`
   - Consumes: —
@@ -17,7 +17,7 @@ Waves (max 4): W1 = 1, 4, 5 · W2 = 2 · W3 = 3 · W4 = 6 · W5 = 7 · W6 = 8, 9
   - Demo: `MusicActRulesTests` pass
   - Review lane: Standard
 
-- [~] **4. Remove the releases list** [P]
+- [x] **4. Remove the releases list** [P]
   - Depends: none
   - Produces: 4-field `ArtistProfileDto`
   - Consumes: —
@@ -26,7 +26,7 @@ Waves (max 4): W1 = 1, 4, 5 · W2 = 2 · W3 = 3 · W4 = 6 · W5 = 7 · W6 = 8, 9
   - Demo: artist page shows no releases; description stays
   - Review lane: Standard
 
-- [~] **5. Remove post-pick ID lookup and iTunes art** [P]
+- [x] **5. Remove post-pick ID lookup and iTunes art** [P]
   - Depends: none
   - Produces: remote title rows without images
   - Consumes: —
@@ -57,7 +57,7 @@ Waves (max 4): W1 = 1, 4, 5 · W2 = 2 · W3 = 3 · W4 = 6 · W5 = 7 · W6 = 8, 9
 
 ## Phase 3 — Services
 
-- [ ] **2. Wikidata artist search** [SEQUENTIAL]
+- [~] **2. Wikidata artist search** [SEQUENTIAL]
   - Depends: 1
   - Produces: `WikidataArtistSearch`, `UserAgentBuilder`
   - Consumes: Task 1
