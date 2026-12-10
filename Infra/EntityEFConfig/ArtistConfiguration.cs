@@ -36,6 +36,18 @@ public class ArtistConfiguration : IEntityTypeConfiguration<Artist>
                .IsRequired(false)
                .HasMaxLength(ImageUrlRules.MaxLength);
 
+        // REQ-WIKI-08/10: photo credit, licence link and removed-photo mark; never searched.
+        builder.Property(a => a.PhotoCredit)
+               .IsRequired(false);
+
+        builder.Property(a => a.PhotoLicenseUrl)
+               .IsRequired(false)
+               .HasMaxLength(ImageUrlRules.MaxLength);
+
+        builder.Property(a => a.PhotoDeclined)
+               .IsRequired()
+               .HasDefaultValue(false);
+
         builder.Property(a => a.CreatedAt).IsRequired();
         builder.Property(a => a.UpdatedAt).IsRequired();
 
