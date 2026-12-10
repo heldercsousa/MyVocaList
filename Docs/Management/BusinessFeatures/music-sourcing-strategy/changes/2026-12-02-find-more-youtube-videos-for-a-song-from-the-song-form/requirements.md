@@ -19,7 +19,7 @@ Approved by Helder, 2026-12-08. Replaces the "opens outside the app" part of shi
 | REQ-YTS-04 | A video already linked or pending shows "Added", so the same link is not listed twice. |
 | REQ-YTS-05 | [DEFERRED, not in the MVP, Helder 2026-12-09] No check for embed-disabled videos on this page: YouTube's results cannot be filtered in a web page, and nothing about blocked embedding is stored. A warning is considered later, only for videos used in karaoke events (queue feature). Playing outside the app is not offered (not forbidden for the user). |
 | REQ-YTS-06 | Adding keeps the user on the page, so several videos can be added. Added videos are pending rows in the form until Save. |
-| REQ-YTS-07 | Android Back goes back inside the web page first, then returns to the form. The form's unsaved entries are intact. |
+| REQ-YTS-07 | Android Back goes back inside the web page first, then returns to the form. The arrow in the top bar returns to the form at once. The form's unsaved entries are intact. |
 | REQ-YTS-08 | Links that would leave for the YouTube app (`intent:`, `vnd.youtube:`) are blocked. |
 | REQ-YTS-09 | Offline or load failure shows an empty state with Retry. |
 

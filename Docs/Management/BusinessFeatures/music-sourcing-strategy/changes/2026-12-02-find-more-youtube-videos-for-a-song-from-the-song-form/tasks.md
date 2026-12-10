@@ -6,3 +6,4 @@
 - [x] T3 Page, view model, platform handlers, route, DI, including the bar's "Added" states (REQ-YTS-02 to 09, except the deferred 05) — depends T2
 - [x] T4 Song form: navigate to the page with the linked and pending ids, receive the picked video, keep form entries on return, remove `CanLaunchYouTubeSearch` (REQ-YTS-01, 03, 04, 06, 07; see `design.md` § Rules for the song form) — depends T3
 - [ ] T5 Phone E2E and task-log traceability matrix — depends T4
+- [~] T6 Top-bar arrow leaves the page at once; Android Back keeps walking the web history (REQ-YTS-07) — depends T3

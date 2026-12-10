@@ -31,3 +31,13 @@ Physical phone, consent screen (none appeared), iOS, private videos on oEmbed.
 | Label below the page | Visible. The keyboard-open case was not reported. |
 
 Still not verified: ads in the IFrame player (REQ-MSRC-07), keyboard-open layout, iOS, consent screen, Premium (T1b).
+
+## Phone test of the built feature by Helder (2026-12-10, S23 Ultra, 0.3.0-alpha.0.113)
+
+Passed: search text empty and filled, "Add to song", second video, "Added" on reopen, both rows listed after return, Android Back, keyboard-open layout. The enabled video played in the app's player with no ads (one video, account without Premium).
+
+| Failed or differing | Cause (database, log and code checked) |
+|---------------------|----------------------------------------|
+| Top-bar arrow walked the web history | The Shell arrow reaches `OnBackButtonPressed`, which walks the history. Fix: T6. |
+| Embed-disabled video listed with no title and no image; image appeared after Save | oEmbed answered 401. `SongService` stores a thumbnail built from the video id at Save; the pending row has no such fallback. Awaits Helder. |
+| After Save and reopen the song image was the one in the Songs list | iTunes artwork is display-only (REQ-ITS-10) and the MusicBrainz id lookup got HTTP 503, so no cover id was stored and the artist image is used. Awaits Helder. |
