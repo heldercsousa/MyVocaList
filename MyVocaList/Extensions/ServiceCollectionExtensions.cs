@@ -60,6 +60,7 @@ public static class ServiceCollectionExtensions
         {
             var version = typeof(ArtistProfileService).Assembly.GetName().Version?.ToString(2) ?? "1.0";
             client.DefaultRequestHeaders.UserAgent.ParseAdd(UserAgentBuilder.Build(version, contact));
+            client.Timeout = TimeSpan.FromMilliseconds(MyVocaList.Domain.Constants.SearchConstants.PlaceLookupTimeoutMilliseconds);
         });
         services.AddScoped<IArtistProfileService>(sp => sp.GetRequiredService<ArtistProfileService>());
 

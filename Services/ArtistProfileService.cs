@@ -1,4 +1,7 @@
 using MyVocaList.Contracts.DTOs;
+using MyVocaList.Domain.Constants;
+using MyVocaList.Domain.Entity;
+using MyVocaList.Domain.Exceptions;
 using MyVocaList.Domain.Rules;
 using MyVocaList.Domain.RepositoryInterface;
 using MyVocaList.Domain.ServicesInterfaces;
@@ -20,6 +23,7 @@ public sealed partial class ArtistProfileService : IArtistProfileService
     private const string CommonsApi = "https://commons.wikimedia.org/w/api.php";
     private const int ThumbnailWidth = 500;
     private static readonly string[] DescriptionLanguages = ["pt", "en"];
+    private static readonly ArtistProfileDto EmptyProfile = new(null, null, null, null, null);
 
     private readonly HttpClient _httpClient;
     private readonly MusicBrainzRateLimiter _rateLimiter;
@@ -28,11 +32,14 @@ public sealed partial class ArtistProfileService : IArtistProfileService
     private readonly IUnitOfWork _uow;
     private readonly IImageStore _imageStore;
     private readonly ILogger<ArtistProfileService> _logger;
+    private readonly IWikidataArtistSearch _search;
 
     public ArtistProfileService(
         HttpClient httpClient, MusicBrainzRateLimiter rateLimiter,
-        IArtistRepository artistRepository, IUnitOfWork uow, IImageStore imageStore, ILogger<ArtistProfileService> logger)
+        IArtistRepository artistRepository, IUnitOfWork uow, IImageStore imageStore, ILogger<ArtistProfileService> logger,
+        IWikidataArtistSearch search)
     {
+        _search = search;
         _httpClient = httpClient;
         _rateLimiter = rateLimiter;
         _artistRepository = artistRepository;
@@ -53,21 +60,7 @@ public sealed partial class ArtistProfileService : IArtistProfileService
             using var mb = await GetJsonAsync($"{MusicBrainzBase}artist/{id:D}?inc=url-rels&fmt=json", ct);
             var qid = ReadWikidataId(mb.RootElement);
 
-            string? description = null, imageUrl = null, credit = null, licenseUrl = null;
-            if (qid is not null)
-            {
-                using var wd = await GetJsonAsync(
-                    $"{WikidataApi}?action=wbgetentities&ids={qid}&props=claims%7Cdescriptions&languages=pt%7Cen&format=json", ct);
-                if (wd.RootElement.TryGetProperty("entities", out var entities) && entities.TryGetProperty(qid, out var entity))
-                {
-                    description = ReadDescription(entity);
-                    var fileName = ReadP18(entity);
-                    if (fileName is not null)
-                        (imageUrl, credit, licenseUrl) = await ResolveCommonsImageAsync(fileName, ct);
-                }
-            }
-
-            return new ArtistProfileDto(imageUrl, credit, licenseUrl, description);
+            return qid is null ? EmptyProfile : await ReadProfileAsync(qid, ct);
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested)
         {
@@ -120,6 +113,233 @@ public sealed partial class ArtistProfileService : IArtistProfileService
             _logger.LogWarning(ex, "Artist photo adoption failed for artist {ArtistId}", artistId);
             return null;
         }
+    }
+
+    /// <inheritdoc />
+    public async Task<ArtistProfileDto?> GetProfileAsync(string? wikidataId, string name, CancellationToken ct = default)
+    {
+        try
+        {
+            return await LookupProfileAsync(wikidataId, name, ct);
+        }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested)
+        {
+            throw;
+        }
+        catch (Exception ex) when (IsLookupFailure(ex))
+        {
+            _logger.LogWarning(ex, "Artist profile lookup failed for {ArtistName}", name);
+            return null;
+        }
+    }
+
+    /// <inheritdoc />
+    public async Task<ArtistProfileDto?> GetProfileForArtistAsync(int artistId, CancellationToken ct = default)
+    {
+        try
+        {
+            var artist = await ReadArtistAsync(artistId, null, ct);
+            if (artist is null)
+                return EmptyProfile;
+
+            var storedId = StoredWikidataId(artist);
+            var name = artist.Name;
+            var profile = await LookupProfileAsync(storedId, name, ct);
+            if (storedId is null && profile.WikidataId is not null)
+                await StoreLookupAsync(artistId, name, profile, null, ct);
+            return profile;
+        }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested)
+        {
+            throw;
+        }
+        catch (Exception ex) when (IsLookupFailure(ex))
+        {
+            _logger.LogWarning(ex, "Artist profile lookup failed for artist {ArtistId}", artistId);
+            return null;
+        }
+    }
+
+    /// <inheritdoc />
+    public async Task<(bool success, string message, string? imageReference)> LookupAndAdoptAsync(int artistId, CancellationToken ct = default)
+    {
+        try
+        {
+            var artist = await ReadArtistAsync(artistId, null, ct);
+            if (artist is null || !string.IsNullOrWhiteSpace(artist.ImageUrl) || artist.PhotoDeclined)
+                return (true, "", null);
+
+            // Captured before the HTTP calls, so a rename made while they run is detected in the write scope.
+            var storedId = StoredWikidataId(artist);
+            var name = artist.Name;
+            var profile = await LookupProfileAsync(storedId, name, ct);
+            if (profile.WikidataId is null)
+                return (true, "", null);
+
+            var (reference, failure) = await ImportPhotoAsync(artistId, profile.ImageUrl, ct);
+            var adopted = await StoreLookupAsync(artistId, storedId is null ? name : null, profile, reference, ct);
+            return failure is null ? (true, "", adopted) : (false, failure, null);
+        }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested)
+        {
+            throw;
+        }
+        catch (Exception ex) when (IsLookupFailure(ex))
+        {
+            _logger.LogWarning(ex, "Artist photo lookup failed for artist {ArtistId}", artistId);
+            return (false, "Could not look up the artist photo.", null);
+        }
+    }
+
+    /// <inheritdoc />
+    public async Task<ArtistPictureDto?> PreviewAsync(int? artistId, string? name, string? wikidataId, CancellationToken ct = default)
+    {
+        try
+        {
+            var artist = await ReadArtistAsync(artistId, name, ct);
+            if (artist is not null && !string.IsNullOrWhiteSpace(artist.ImageUrl))
+                return new ArtistPictureDto(artist.ImageUrl, artist.PhotoCredit, artist.PhotoLicenseUrl);
+            if (artist?.PhotoDeclined == true)
+                return null;
+
+            var profile = await LookupProfileAsync(
+                StoredWikidataId(artist) ?? wikidataId, string.IsNullOrWhiteSpace(name) ? artist?.Name : name, ct);
+            if (profile.ImageUrl is null)
+                return null;
+
+            var owner = await _uow.ExecuteReadAsync<Artist?>(sp => sp.GetRequiredService<IArtistRepository>()
+                .GetByExternalIdAsync(profile.WikidataId!, ProviderNames.Wikidata, ct), ct);
+            return owner is not null && owner.Id != artist?.Id
+                ? null
+                : new ArtistPictureDto(profile.ImageUrl, profile.ImageCredit, profile.ImageLicenseUrl);
+        }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested)
+        {
+            throw;
+        }
+        catch (Exception ex) when (IsLookupFailure(ex))
+        {
+            _logger.LogWarning(ex, "Artist photo preview failed for {ArtistName}", name);
+            return null;
+        }
+    }
+
+    // OperationCanceledException here is a timeout: caller cancellation is rethrown by an earlier clause.
+    private static bool IsLookupFailure(Exception ex) =>
+        ex is HttpRequestException or JsonException or IOException or ConstraintViolationException or OperationCanceledException;
+
+    private static string? StoredWikidataId(Artist? artist) =>
+        artist?.ExternalProvider == ProviderNames.Wikidata && !string.IsNullOrWhiteSpace(artist.ExternalId)
+            ? artist.ExternalId
+            : null;
+
+    private Task<Artist?> ReadArtistAsync(int? artistId, string? name, CancellationToken ct) =>
+        _uow.ExecuteReadAsync<Artist?>(async sp =>
+        {
+            var repo = sp.GetRequiredService<IArtistRepository>();
+            var artist = artistId is { } id ? await repo.GetByIdAsync(id, ct) : null;
+            return artist is null && !string.IsNullOrWhiteSpace(name) ? await repo.GetByNameAsync(name, ct) : artist;
+        }, ct);
+
+    /// <summary>Entry of the given ID, else of the automatic match on the name. No match gives an empty profile.</summary>
+    private async Task<ArtistProfileDto> LookupProfileAsync(string? wikidataId, string? name, CancellationToken ct)
+    {
+        var qid = wikidataId is not null && QidRegex().IsMatch(wikidataId) ? wikidataId : null;
+        if (qid is null && !string.IsNullOrWhiteSpace(name))
+            qid = MusicActRules.AutomaticMatch(name, await _search.SearchMusicActsAsync(name, ct))?.Id;
+
+        return qid is null ? EmptyProfile : await ReadProfileAsync(qid, ct);
+    }
+
+    private async Task<ArtistProfileDto> ReadProfileAsync(string qid, CancellationToken ct)
+    {
+        using var wd = await GetJsonAsync(
+            $"{WikidataApi}?action=wbgetentities&ids={qid}&props=claims%7Cdescriptions&languages=pt%7Cen&format=json", ct);
+
+        string? description = null, imageUrl = null, credit = null, licenseUrl = null;
+        if (wd.RootElement.TryGetProperty("entities", out var entities) && entities.TryGetProperty(qid, out var entity))
+        {
+            description = ReadDescription(entity);
+            var fileName = ReadP18(entity);
+            if (fileName is not null)
+                (imageUrl, credit, licenseUrl) = await ResolveCommonsImageAsync(fileName, ct);
+        }
+
+        return new ArtistProfileDto(imageUrl, credit, licenseUrl, description, qid);
+    }
+
+    /// <summary>Downloads and imports the photo. A failure is returned, not thrown, so that the ID is still stored.</summary>
+    private async Task<(string? reference, string? failure)> ImportPhotoAsync(int artistId, string? url, CancellationToken ct)
+    {
+        if (url is null)
+            return (null, null);
+
+        try
+        {
+            await using var photo = new MemoryStream(await DownloadAsync(url, ct));
+            var (imported, message, reference) = await _imageStore.ImportAsync(photo, ImageOwnerKind.Artist, ct);
+            if (imported && reference is not null)
+                return (reference, null);
+
+            _logger.LogWarning("Artist photo import failed for artist {ArtistId}: {Reason}", artistId, message);
+            return (null, string.IsNullOrWhiteSpace(message) ? "Could not save the artist photo." : message);
+        }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested)
+        {
+            throw;
+        }
+        catch (Exception ex) when (IsLookupFailure(ex))
+        {
+            _logger.LogWarning(ex, "Artist photo download failed for artist {ArtistId}", artistId);
+            return (null, "Could not download the artist photo.");
+        }
+    }
+
+    /// <summary>
+    /// One write scope that re-reads the artist (REQ-WIKI-08, -09). <paramref name="matchedName"/> is set when the ID came
+    /// from the name match. Returns the adopted picture reference, or null when the picture was left as it was.
+    /// </summary>
+    private async Task<string?> StoreLookupAsync(
+        int artistId, string? matchedName, ArtistProfileDto profile, string? reference, CancellationToken ct)
+    {
+        var wikidataId = profile.WikidataId!;
+        var (_, adopted) = await _uow.ExecuteAsync<(bool persist, string? imageReference)>(async sp =>
+        {
+            var repo = sp.GetRequiredService<IArtistRepository>();
+            var artist = await repo.GetByIdAsync(artistId, ct);
+            if (artist is null
+                || (matchedName is not null && !string.Equals(artist.Name, matchedName, StringComparison.OrdinalIgnoreCase)))
+                return (false, null);
+
+            var owner = await repo.GetByExternalIdAsync(wikidataId, ProviderNames.Wikidata, ct);
+            if (owner is not null && owner.Id != artistId)
+                return (false, null);
+
+            var persist = false;
+            if (string.IsNullOrWhiteSpace(artist.ExternalId) && string.IsNullOrWhiteSpace(artist.ExternalProvider))
+            {
+                artist.ExternalId = wikidataId;
+                artist.ExternalProvider = ProviderNames.Wikidata;
+                persist = true;
+            }
+
+            string? picture = null;
+            if (reference is not null && string.IsNullOrWhiteSpace(artist.ImageUrl) && !artist.PhotoDeclined)
+            {
+                picture = artist.ImageUrl = ImageReferenceRules.Normalize(reference);
+                artist.PhotoCredit = profile.ImageCredit;
+                artist.PhotoLicenseUrl = profile.ImageLicenseUrl;
+                persist = true;
+            }
+
+            if (persist)
+            {
+                artist.UpdatedAt = DateTime.UtcNow;
+                await repo.UpdateAsync(artist, ct);
+            }
+            return (persist, picture);
+        }, ct);
+        return adopted;
     }
 
     private Task<bool> ArtistNeedsPictureAsync(int artistId, CancellationToken ct) =>
