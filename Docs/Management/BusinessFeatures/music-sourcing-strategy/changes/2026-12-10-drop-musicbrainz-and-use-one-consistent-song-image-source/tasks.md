@@ -75,7 +75,7 @@ Waves (max 4): W1 = 1, 4, 5 · W2 = 2 · W3 = 3 · W4 = 6 · W5 = 7 · W6 = 8, 9
   - Demo: artist add mode lists Wikidata acts
   - Review lane: Standard
 
-- [~] **8. Picture changes clear the credit** [P]
+- [x] **8. Picture changes clear the credit** [P]
   - Depends: 7
   - Produces: decline rule
   - Consumes: new columns
@@ -84,7 +84,7 @@ Waves (max 4): W1 = 1, 4, 5 · W2 = 2 · W3 = 3 · W4 = 6 · W5 = 7 · W6 = 8, 9
   - Demo: removing an automatic photo marks it declined
   - Review lane: Standard
 
-- [~] **9. Artist profile, lookup and preview (includes BUG-102)** [P]
+- [x] **9. Artist profile, lookup and preview (includes BUG-102)** [P]
   - Depends: 1, 2, 4, 7
   - Produces: BUG-102 fix, `GetProfileAsync`, `GetProfileForArtistAsync`, `LookupAndAdoptAsync`, `PreviewAsync`, `ArtistPictureDto`
   - Consumes: search, rule, columns
@@ -93,7 +93,7 @@ Waves (max 4): W1 = 1, 4, 5 · W2 = 2 · W3 = 3 · W4 = 6 · W5 = 7 · W6 = 8, 9
   - Demo: BUG-102 test seen to fail, then pass; service tests pass
   - Review lane: Elevated
 
-- [ ] **10. Background lookup queue** [SEQUENTIAL]
+- [~] **10. Background lookup queue** [SEQUENTIAL]
   - Depends: 9
   - Produces: `IArtistPhotoLookupQueue`
   - Consumes: `LookupAndAdoptAsync`

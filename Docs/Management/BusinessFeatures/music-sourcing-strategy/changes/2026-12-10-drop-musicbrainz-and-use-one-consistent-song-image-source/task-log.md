@@ -7,9 +7,9 @@ Authorization: plan, implement in worktrees, test and merge to develop. Not cove
 ### Checkpoint (live — overwrite on each ping)
 **Pinged:** 2026-12-10
 **Branch / worktree:** develop (docs) / one agent worktree per running task
-**Step:** wave 6 of 12 — last completed: task 7 merged — now attempting: tasks 8 and 9 in parallel
-**Build/test state:** develop 2320/2320
-**Next command:** when 8 and 9 report, merge, test, then task 10
+**Step:** wave 7 of 12 — last completed: tasks 8 and 9 merged — now attempting: task 10
+**Build/test state:** develop 2356/2356 on rerun
+**Next command:** when task 10 reports, merge, test, then tasks 11, 12a, 13
 
 **Context manifest (read ONLY these to resume — no Glob):**
 - `Docs/Management/BusinessFeatures/music-sourcing-strategy/changes/2026-12-10-drop-musicbrainz-and-use-one-consistent-song-image-source/tasks.md` — waves and state
@@ -56,3 +56,18 @@ Merged into develop (c43699f3). Orchestrator read the migration: native DROP COL
 
 ### Changed files
 - `Domain/Entity/{Artist,Song}.cs`, `Infra/EntityEFConfig/{Artist,Song}Configuration.cs`, migration `20261210221333_ArtistPhotoCreditAndDropMusicBrainz` + snapshot, `Tests/Integration/Migrations/ArtistPhotoCreditAndDropMusicBrainzTests.cs`, one ViewModel test
+
+## Wave 6 — tasks 8 and 9 — Status: To Review
+
+Merged into develop (8986b527, f8ae8b5c, daeabb78). First merged run 2355/2356 (the known flaky ViewModel test), rerun 2356/2356.
+
+### Changed files
+- Task 8: `Services/ArtistService.cs`, `Tests/Unit/Services/ArtistServiceTests.cs`
+- Task 9: `Services/ArtistProfileService.cs`, `Domain/ServicesInterfaces/IArtistProfileService.cs`, `Contracts/DTOs/{ArtistProfileDto,ArtistPictureDto}.cs`, `MyVocaList/Extensions/ServiceCollectionExtensions.cs`, tests incl. `Tests/Integration/UnitOfWork/Bug102RegressionTests.cs`
+
+### BUG-102
+Red: `System.InvalidOperationException : Boolean carries no success signal. Implement IUnitOfWorkOutcome, or use the no-signal ExecuteAsync overload`. Green after f8ae8b5c.
+
+### Calls made during implementation
+- Saving the same picture reference still updates `UpdatedAt`; "change nothing" applies to the credit fields.
+- `GetProfileForArtistAsync` returns an empty profile for an artist that no longer exists.
