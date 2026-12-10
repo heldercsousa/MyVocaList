@@ -7,9 +7,9 @@ Authorization: plan, implement in worktrees, test and merge to develop. Not cove
 ### Checkpoint (live — overwrite on each ping)
 **Pinged:** 2026-12-10
 **Branch / worktree:** develop (docs) / one agent worktree per running task
-**Step:** wave 5 of 12 — last completed: task 6 merged — now attempting: task 7 (migration)
-**Build/test state:** develop 2313/2313 (count dropped: deleted MusicBrainz code tests)
-**Next command:** when task 7 reports, review the migration, merge, test, then tasks 8 and 9
+**Step:** wave 6 of 12 — last completed: task 7 merged — now attempting: tasks 8 and 9 in parallel
+**Build/test state:** develop 2320/2320
+**Next command:** when 8 and 9 report, merge, test, then task 10
 
 **Context manifest (read ONLY these to resume — no Glob):**
 - `Docs/Management/BusinessFeatures/music-sourcing-strategy/changes/2026-12-10-drop-musicbrainz-and-use-one-consistent-song-image-source/tasks.md` — waves and state
@@ -49,3 +49,10 @@ Merged into develop (a69ce9e1). Implementor saw `PersonRepositoryTests.GetSameNa
 
 ### Changed files
 - 10 production and 13 test files (`git show --stat a69ce9e1`); also removed `MusicSearchResultDto.ExternalArtistId`
+
+## Wave 5 — task 7 (migration) — Status: To Review
+
+Merged into develop (c43699f3). Orchestrator read the migration: native DROP COLUMN, no table rebuild, clears MusicBrainz identities and `http%` song pictures only. Develop tests 2320/2320. `dotnet-ef` tool 9.0.6 is older than runtime 10.0.0 (warning only).
+
+### Changed files
+- `Domain/Entity/{Artist,Song}.cs`, `Infra/EntityEFConfig/{Artist,Song}Configuration.cs`, migration `20261210221333_ArtistPhotoCreditAndDropMusicBrainz` + snapshot, `Tests/Integration/Migrations/ArtistPhotoCreditAndDropMusicBrainzTests.cs`, one ViewModel test
