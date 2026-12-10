@@ -15,6 +15,13 @@ public partial class YouTubeSearchPage : ContentPage
         InitializeComponent();
         BindingContext = _viewModel = viewModel;
 
+        // The top-bar arrow leaves at once (REQ-YTS-07). Without a Command it reaches OnBackButtonPressed
+        // and walks the web history; Android hardware Back does not run this Command.
+        Shell.SetBackButtonBehavior(this, new BackButtonBehavior
+        {
+            Command = new Command(async () => await Shell.Current.GoToAsync(".."))
+        });
+
         _viewModel.LoadRequested += OnLoadRequested;
         webView.HandlerChanged += OnWebViewHandlerChanged;
         Unloaded += OnUnloaded;
