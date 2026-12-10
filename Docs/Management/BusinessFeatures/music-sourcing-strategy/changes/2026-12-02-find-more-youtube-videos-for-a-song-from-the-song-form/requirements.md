@@ -22,6 +22,7 @@ Approved by Helder, 2026-12-08. Replaces the "opens outside the app" part of shi
 | REQ-YTS-07 | Android Back goes back inside the web page first, then returns to the form. The arrow in the top bar returns to the form at once. The form's unsaved entries are intact. |
 | REQ-YTS-08 | Links that would leave for the YouTube app (`intent:`, `vnd.youtube:`) are blocked. |
 | REQ-YTS-09 | Offline or load failure shows an empty state with Retry. |
+| REQ-YTS-10 | A video row whose details cannot be fetched (not yet saved, or saved) shows YouTube's thumbnail for the video and the text "YouTube video", never the video id. Applies to picked and pasted links. Replaces "the row falls back to the video id" of shipped REQ-MSRC-14 (Helder 2026-12-10). |
 
 ## Out of scope
 
