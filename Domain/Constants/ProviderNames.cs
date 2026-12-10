@@ -8,4 +8,7 @@ public static class ProviderNames
 
     /// <summary>iTunes Search API, the remote source of song-title suggestions (REQ-ITS-01). Not stored as ExternalProvider.</summary>
     public const string ITunes = "iTunes";
+
+    /// <summary>Wikidata, the remote source of artist suggestions and artist identities (REQ-WIKI-04, 05).</summary>
+    public const string Wikidata = "Wikidata";
 }
