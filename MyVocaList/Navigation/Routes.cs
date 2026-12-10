@@ -16,6 +16,7 @@ public static class Routes
     public const string Songs = "songs";
     public const string SongForm = "song-form";
     public const string YouTubePlayer = "youtube-player";
+    public const string YouTubeSearch = "youtube-search";
     public const string Settings = "settings";
     public const string Feedback = "feedback";
 }

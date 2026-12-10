@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage
+    x:Class="MyVocaList.UI.Pages.Songs.YouTubeSearchPage"
+    xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+    xmlns:buttons="clr-namespace:Syncfusion.Maui.Toolkit.Buttons;assembly=Syncfusion.Maui.Toolkit"
+    xmlns:states="clr-namespace:MyVocaList.UI.Components.States"
+    xmlns:vm="clr-namespace:MyVocaList.UI.ViewModels"
+    x:DataType="vm:YouTubeSearchViewModel"
+    Title="Find videos"
+    BackgroundColor="{StaticResource Surface}"
+    SafeAreaEdges="All">
+
+    <!-- The bar has its own row so it never covers the web page -->
+    <Grid RowDefinitions="*,Auto">
+
+        <WebView x:Name="webView"
+                 Grid.Row="0"
+                 IsVisible="{Binding IsLoadFailed, Converter={StaticResource InverseBoolConverter}}" />
+
+        <!-- Offline or load failure (REQ-YTS-09) -->
+        <VerticalStackLayout Grid.Row="0"
+                             IsVisible="{Binding IsLoadFailed}"
+                             VerticalOptions="Center"
+                             Padding="24"
+                             Spacing="16">
+            <states:EmptyState Illustration="language_outlined"
+                               Headline="Can't load YouTube"
+                               SupportingText="Check your internet connection and try again." />
+            <buttons:SfButton Text="Retry"
+                              Command="{Binding RetryCommand}"
+                              Style="{StaticResource SfFilledButton}"
+                              HorizontalOptions="Center" />
+        </VerticalStackLayout>
+
+        <!-- Offered only while a video is open (REQ-YTS-03, REQ-YTS-04) -->
+        <Border Grid.Row="1"
+                IsVisible="{Binding IsBarVisible}"
+                BackgroundColor="{StaticResource SurfaceContainerLow}"
+                StrokeThickness="0"
+                Padding="16">
+            <buttons:SfButton Text="{Binding AddButtonText}"
+                              Command="{Binding AddCommand}"
+                              Style="{StaticResource SfFilledButton}"
+                              HorizontalOptions="Fill" />
+        </Border>
+
+    </Grid>
+</ContentPage>
