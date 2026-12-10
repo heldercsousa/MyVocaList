@@ -59,6 +59,8 @@ public sealed class UnitOfWorkTestHost : IAsyncDisposable
         services.AddSingleton<ITransactionLogWriter>(log);
         services.AddSingleton<TransactionLogInterceptor>();
         services.AddAppServices();
+        // No live requests: the real queue would reach Wikidata. Only the queue's own tests register it.
+        services.AddSingleton<IArtistPhotoLookupQueue, FakeArtistPhotoLookupQueue>();
         return (services, dbPath, log);
     }
 

@@ -63,6 +63,8 @@ public static class ServiceCollectionExtensions
             client.Timeout = TimeSpan.FromMilliseconds(MyVocaList.Domain.Constants.SearchConstants.PlaceLookupTimeoutMilliseconds);
         });
         services.AddScoped<IArtistProfileService>(sp => sp.GetRequiredService<ArtistProfileService>());
+        // REQ-WIKI-07: background photo lookup; opens its own scope per lookup, so Save never waits.
+        services.AddSingleton<IArtistPhotoLookupQueue, ArtistPhotoLookupQueue>();
 
         // Wikidata artist name search (REQ-WIKI-04). Typed client, same rule as above (BUG-082).
         services.AddHttpClient<WikidataArtistSearch>((sp, client) =>
