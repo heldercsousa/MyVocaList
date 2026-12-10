@@ -35,6 +35,8 @@ YouTube's mobile site changes address without a full page load, so MAUI's `Navig
 
 - A service evaluates an address against the added ids: `NoVideo`, `CanAdd` or `AlreadyAdded`. The id comes from `YouTubeLinkRules`. A late answer for a previous video is ignored.
 - Embed warning (REQ-YTS-05, 2026-12-10): the view model asks the oEmbed client about the open video, off the UI thread. The client must tell "refused" (HTTP 401) apart from other failures; existing callers keep their behavior. The answer is applied only if the same video is still open. The address service stays synchronous.
+
+> **Spec updated [2026-12-10]:** `IYouTubeOEmbedClient.IsRefusedAsync(videoId)` is true only for HTTP 401. The view model asks once each time the open video changes; the warning is a line of text above "Add to song" in the bar. <!-- impl decision: T8 -->
 - `YouTubeSearchLinkRules` accepts a missing title and/or artist (REQ-YTS-01).
 
 > **Spec updated [2026-12-10]:** `IYouTubeAddressService.Evaluate(address, addedVideoIds)` returns `YouTubeAddressEvaluation(Status, VideoId)`; it is synchronous and stateless, so no late answer can occur inside it (the embed check that made answers asynchronous is deferred). <!-- impl decision: T2 -->

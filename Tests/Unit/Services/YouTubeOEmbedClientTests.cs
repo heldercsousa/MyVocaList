@@ -63,6 +63,29 @@ public class YouTubeOEmbedClientTests
         Assert.Null(await sut.GetVideoInfoAsync("dQw4w9WgXcQ"));
     }
 
+    // [AC] REQ-YTS-05: only HTTP 401 means YouTube refuses the video's details
+    [Theory]
+    [InlineData(HttpStatusCode.Unauthorized, true)]
+    [InlineData(HttpStatusCode.OK, false)]
+    [InlineData(HttpStatusCode.NotFound, false)]
+    [InlineData(HttpStatusCode.InternalServerError, false)]
+    public async Task IsRefusedAsync_TrueOnlyForUnauthorized(HttpStatusCode status, bool refused)
+    {
+        var (sut, captured) = CreateSut(() => new HttpResponseMessage(status));
+
+        Assert.Equal(refused, await sut.IsRefusedAsync("dQw4w9WgXcQ"));
+        Assert.StartsWith("https://www.youtube.com/oembed?url=", captured()!.RequestUri!.ToString());
+    }
+
+    // [AC] REQ-YTS-05: no warning when the check cannot be made
+    [Fact]
+    public async Task IsRefusedAsync_NetworkFailure_ReturnsFalse()
+    {
+        var (sut, _) = CreateSut(() => throw new HttpRequestException("offline"));
+
+        Assert.False(await sut.IsRefusedAsync("dQw4w9WgXcQ"));
+    }
+
     // [AC] REQ-MSRC-14: a network failure never throws
     [Fact]
     public async Task GetVideoInfoAsync_NetworkFailure_ReturnsNull()

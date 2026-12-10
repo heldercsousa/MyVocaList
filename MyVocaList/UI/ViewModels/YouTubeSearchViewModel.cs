@@ -20,6 +20,7 @@ public sealed partial class YouTubeSearchViewModel : ViewModelBase
     private readonly IYouTubeAddressService _addresses;
     private readonly INetworkStatus _network;
     private readonly IMessenger _messenger;
+    private readonly IYouTubeOEmbedClient _oEmbed;
     private readonly HashSet<string> _addedVideoIds = new(StringComparer.Ordinal);
 
     private string? _address;
@@ -37,12 +38,21 @@ public sealed partial class YouTubeSearchViewModel : ViewModelBase
     [NotifyCanExecuteChangedFor(nameof(AddCommand))]
     private YouTubeAddressStatus _status;
 
-    public YouTubeSearchViewModel(IYouTubeAddressService addresses, INetworkStatus network, IMessenger messenger)
+    /// <summary>YouTube refuses the open video's details, so it may not play inside the app (REQ-YTS-05).</summary>
+    [ObservableProperty]
+    private bool _isEmbedRefused;
+
+    public YouTubeSearchViewModel(
+        IYouTubeAddressService addresses, INetworkStatus network, IMessenger messenger, IYouTubeOEmbedClient oEmbed)
     {
         _addresses = addresses;
         _network = network;
         _messenger = messenger;
+        _oEmbed = oEmbed;
     }
+
+    /// <summary>The embed check of the last opened video; completed when none is running.</summary>
+    public Task PendingEmbedCheck { get; private set; } = Task.CompletedTask;
 
     /// <summary>Raised when the page must load an address in the web view.</summary>
     public event EventHandler<string>? LoadRequested;
@@ -95,8 +105,29 @@ public sealed partial class YouTubeSearchViewModel : ViewModelBase
         }
 
         var evaluation = _addresses.Evaluate(address, _addedVideoIds);
+        var isOtherVideo = _videoId != evaluation.VideoId;
         _videoId = evaluation.VideoId;
         Status = evaluation.Status;
+
+        if (!isOtherVideo)
+            return;
+
+        IsEmbedRefused = false;
+        if (_videoId is { } videoId)
+            PendingEmbedCheck = CheckEmbedAsync(videoId);
+    }
+
+    // Only a refusal is applied, and only while that video is still open.
+    private async Task CheckEmbedAsync(string videoId)
+    {
+        if (!await Task.Run(() => _oEmbed.IsRefusedAsync(videoId)))
+            return;
+
+        RunOnUiThread(() =>
+        {
+            if (_videoId == videoId)
+                IsEmbedRefused = true;
+        });
     }
 
     /// <summary>The main page could not be loaded (REQ-YTS-09).</summary>

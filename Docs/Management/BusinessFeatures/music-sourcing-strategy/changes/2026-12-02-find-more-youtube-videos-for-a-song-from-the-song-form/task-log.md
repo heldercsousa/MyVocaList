@@ -153,3 +153,28 @@ Picked links use the same `BufferUrlAsync` row as pasted ones. Tests that assert
 ### Build notes
 Red seen first: 3 failing. Tests: 2299 passed, 0 failed. Android build: 0 errors.
 E2E: not run (no device install); check an embed-disabled video, picked and pasted, before and after Save.
+
+---
+## Task: T8 — warning when YouTube refuses the open video's details
+**Plan:** `plan.md`
+**Status:** Check build
+**Started:** 2026-12-10
+**Completed:** 2026-12-10
+
+### Changed files:
+- `Domain/ServicesInterfaces/IYouTubeOEmbedClient.cs`
+- `Services/YouTubeOEmbedClient.cs`
+- `MyVocaList/UI/ViewModels/YouTubeSearchViewModel.cs`
+- `MyVocaList/UI/Pages/Songs/YouTubeSearchPage.xaml`
+- `Tests/Unit/Services/YouTubeOEmbedClientTests.cs`
+- `Tests/Unit/ViewModels/YouTubeSearchViewModelTests.cs`
+- `design.md` (spec note), `task-log.md`
+
+### AC traceability
+| AC ID | Criterion | Implementation | Tests |
+|-------|-----------|----------------|-------|
+| REQ-YTS-05 | Warning only on HTTP 401; "Add to song" stays; none when the check cannot be made; late answer ignored; nothing stored | `IsRefusedAsync`, `YouTubeSearchViewModel.CheckEmbedAsync`, `IsEmbedRefused`, bar label | `IsRefusedAsync_TrueOnlyForUnauthorized`, `IsRefusedAsync_NetworkFailure_ReturnsFalse`, `OnAddressChanged_RefusedVideo_WarnsAndStillOffersAdd`, `OnAddressChanged_LeavingRefusedVideo_ClearsWarning`, `OnAddressChanged_LateAnswerForPreviousVideo_IsIgnored` |
+
+### Build notes
+Red seen first: 5 failing against stubs. Tests: 2307 passed, 0 failed. Android build: 0 errors.
+E2E: not run (no device install). On the phone, check that a video known to refuse embedding shows the warning and a normal one does not, and the bar layout.
