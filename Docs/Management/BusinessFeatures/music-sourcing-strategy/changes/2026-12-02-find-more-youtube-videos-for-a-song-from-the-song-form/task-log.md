@@ -128,3 +128,28 @@ MAUI 10.0.110 source: the Android toolbar click runs the Command (`ShellToolbarT
 ### Build notes
 Android build: 0 errors. Tests: 2298 passed, 0 failed.
 E2E: not run (no device install); check the arrow, its default icon, and hardware/gesture Back on the phone.
+
+---
+## Task: T7 — thumbnail and "YouTube video" for rows without details
+**Plan:** `plan.md`
+**Status:** Check build
+**Started:** 2026-12-10
+**Completed:** 2026-12-10
+
+### Changed files:
+- `Contracts/DTOs/List/SongKaraokeUrlDto.cs`
+- `Services/SongKaraokeUrlService.cs`, `Services/SongService.cs`
+- `MyVocaList/UI/Pages/Songs/SongFormPage.xaml`
+- `Tests/Unit/ViewModels/SongFormViewModelVideoInfoTests.cs`, `Tests/Unit/Services/SongKaraokeUrlServiceTests.cs`
+- `design.md`, `task-log.md`
+
+### AC traceability
+| AC ID | Criterion | Implementation | Tests |
+|-------|-----------|----------------|-------|
+| REQ-YTS-10 | No details: YouTube's thumbnail and "YouTube video", never the id; pending and saved, picked and pasted | `SongKaraokeUrlDto.DisplayTitle` / `DisplayThumbnailUrl`; stored thumbnail on Undo re-add in `SongKaraokeUrlService` | `PastedLink_DetailsUnavailable_PendingRowShowsDefaults`, `EditMode_LazyFillThrows_RowShowsDefaults_AndFailureIsLogged`, `AddUrlAsync_OEmbedFails_StillSavesRowWithoutTitle` |
+
+Picked links use the same `BufferUrlAsync` row as pasted ones. Tests that asserted the superseded REQ-MSRC-14 fallback (video id, no thumbnail) were changed to REQ-YTS-10.
+
+### Build notes
+Red seen first: 3 failing. Tests: 2299 passed, 0 failed. Android build: 0 errors.
+E2E: not run (no device install); check an embed-disabled video, picked and pasted, before and after Save.

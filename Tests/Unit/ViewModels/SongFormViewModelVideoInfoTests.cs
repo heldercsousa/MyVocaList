@@ -58,7 +58,7 @@ public class SongFormViewModelVideoInfoTests
 
         var row = Assert.Single(sut.KaraokeUrls);
         Assert.Equal("Filled title", row.DisplayTitle);
-        Assert.True(row.HasThumbnail);
+        Assert.Equal("https://i.ytimg.com/a.jpg", row.DisplayThumbnailUrl);
     }
 
     // [AC] REQ-MSRC-14: a row that already has its title is not looked up again
@@ -75,9 +75,10 @@ public class SongFormViewModelVideoInfoTests
         _urlServiceMock.Verify(s => s.FillMissingVideoInfoAsync(It.IsAny<int>(), It.IsAny<CancellationToken>()), Times.Never);
     }
 
-    // [AC] REQ-MSRC-14: offline or on failure the row falls back to the video id; the failure is logged, never shown
+    // [AC] REQ-MSRC-14: offline or on failure the failure is logged, never shown
+    // [AC] REQ-YTS-10: a saved row without details shows YouTube's thumbnail and "YouTube video"
     [Fact]
-    public async Task EditMode_LazyFillThrows_RowFallsBackToVideoId_AndFailureIsLogged()
+    public async Task EditMode_LazyFillThrows_RowShowsDefaults_AndFailureIsLogged()
     {
         _urlServiceMock.Setup(s => s.GetUrlsForSongAsync(SongId, It.IsAny<CancellationToken>())).ReturnsAsync([Row("aaaaaaaaaaa")]);
         _urlServiceMock.Setup(s => s.FillMissingVideoInfoAsync(SongId, It.IsAny<CancellationToken>()))
@@ -88,18 +89,36 @@ public class SongFormViewModelVideoInfoTests
         await WaitUntilAsync(() => _loggerMock.Invocations.Any(i => i.Method.Name == nameof(ILogger.Log) && (LogLevel)i.Arguments[0] == LogLevel.Warning));
 
         var row = Assert.Single(sut.KaraokeUrls);
-        Assert.Equal("aaaaaaaaaaa", row.DisplayTitle);
-        Assert.False(row.HasThumbnail);
+        Assert.Equal("YouTube video", row.DisplayTitle);
+        Assert.Equal("https://i.ytimg.com/vi/aaaaaaaaaaa/hqdefault.jpg", row.DisplayThumbnailUrl);
         Assert.Contains(_loggerMock.Invocations, i => i.Method.Name == nameof(ILogger.Log) && (LogLevel)i.Arguments[0] == LogLevel.Warning);
     }
 
-    // [AC] REQ-MSRC-14: the title and thumbnail fall back to the video id when none is known
+    // [AC] REQ-YTS-10: a pasted link that is not saved yet shows the same defaults, and its title stays empty
     [Fact]
-    public void Dto_WithoutTitle_DisplaysVideoId()
+    public async Task PastedLink_DetailsUnavailable_PendingRowShowsDefaults()
     {
-        var row = Row("aaaaaaaaaaa");
+        _urlServiceMock.Setup(s => s.ExtractVideoId(It.IsAny<string>())).Returns("aaaaaaaaaaa");
+        _urlServiceMock.Setup(s => s.GetVideoInfoAsync("aaaaaaaaaaa", It.IsAny<CancellationToken>()))
+            .ReturnsAsync((YouTubeVideoInfo?)null);
+        var sut = CreateSut();
+        sut.PasteUrlInput = "https://youtu.be/aaaaaaaaaaa";
 
-        Assert.Equal("aaaaaaaaaaa", row.DisplayTitle);
-        Assert.False(row.HasThumbnail);
+        await sut.AddFromPasteCommand.ExecuteAsync(null);
+
+        var row = Assert.Single(sut.KaraokeUrls);
+        Assert.Null(row.Title);
+        Assert.Equal("YouTube video", row.DisplayTitle);
+        Assert.Equal("https://i.ytimg.com/vi/aaaaaaaaaaa/hqdefault.jpg", row.DisplayThumbnailUrl);
+    }
+
+    // [AC] REQ-YTS-10: known details are shown as they are
+    [Fact]
+    public void Dto_WithDetails_DisplaysThem()
+    {
+        var row = Row("aaaaaaaaaaa", "Known", "https://i.ytimg.com/a.jpg");
+
+        Assert.Equal("Known", row.DisplayTitle);
+        Assert.Equal("https://i.ytimg.com/a.jpg", row.DisplayThumbnailUrl);
     }
 }

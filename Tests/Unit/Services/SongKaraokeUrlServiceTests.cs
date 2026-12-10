@@ -105,7 +105,8 @@ public class SongKaraokeUrlServiceTests
     }
 
     [Fact]
-    // [AC] REQ-MSRC-14: offline or on failure the row is still saved, with no title (falls back to the video id)
+    // [AC] REQ-MSRC-14: offline or on failure the row is still saved, with no title
+    // [AC] REQ-YTS-10: the re-added (Undo) row keeps YouTube's thumbnail; "YouTube video" is display text, never stored
     public async Task AddUrlAsync_OEmbedFails_StillSavesRowWithoutTitle()
     {
         _oEmbedMock.Setup(o => o.GetVideoInfoAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
@@ -116,8 +117,10 @@ public class SongKaraokeUrlServiceTests
 
         Assert.True(success);
         Assert.Null(dto!.Title);
-        Assert.Equal("dQw4w9WgXcQ", dto.DisplayTitle);
-        Assert.False(dto.HasThumbnail);
+        Assert.Equal("YouTube video", dto.DisplayTitle);
+        _repoMock.Verify(r => r.AddAsync(
+            It.Is<SongKaraokeUrl>(u => u.Title == null && u.ThumbnailUrl == "https://i.ytimg.com/vi/dQw4w9WgXcQ/hqdefault.jpg"),
+            It.IsAny<CancellationToken>()), Times.Once);
     }
 
     [Fact]

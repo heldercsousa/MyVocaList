@@ -347,16 +347,15 @@
                                     <BindableLayout.ItemTemplate>
                                         <DataTemplate x:DataType="dtoList:SongKaraokeUrlDto">
                                             <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12" Padding="0,4">
-                                                <!-- REQ-MSRC-14: the video thumbnail (oEmbed), when known -->
+                                                <!-- REQ-MSRC-14 / REQ-YTS-10: the video thumbnail (oEmbed, else YouTube's standard one) -->
                                                 <Image Grid.Column="0"
-                                                       Source="{Binding ThumbnailUrl}"
+                                                       Source="{Binding DisplayThumbnailUrl}"
                                                        WidthRequest="64"
                                                        HeightRequest="48"
                                                        Aspect="AspectFill"
-                                                       VerticalOptions="Center"
-                                                       IsVisible="{Binding HasThumbnail}" />
+                                                       VerticalOptions="Center" />
                                                 <VerticalStackLayout Grid.Column="1" Spacing="2">
-                                                    <!-- REQ-MSRC-14: the video title, falling back to the video id -->
+                                                    <!-- REQ-YTS-10: the video title, else "YouTube video" -->
                                                     <Label Text="{Binding DisplayTitle}"
                                                            StyleClass="Body.Medium"
                                                            MaxLines="2"
