@@ -10,7 +10,7 @@ using System.Text.RegularExpressions;
 namespace MyVocaList.Services;
 
 /// <summary>
-/// Resolves artist photo + credit, description and discography at runtime (REQ-MSRC-08, -09, -10):
+/// Resolves artist photo + credit and description at runtime (REQ-MSRC-08, -09, -10):
 /// MusicBrainz artist -> Wikidata relation -> P18 + description -> Commons image info. Nothing is persisted.
 /// </summary>
 public sealed partial class ArtistProfileService : IArtistProfileService
@@ -50,8 +50,7 @@ public sealed partial class ArtistProfileService : IArtistProfileService
         try
         {
             await _rateLimiter.WaitAsync(ct);
-            using var mb = await GetJsonAsync($"{MusicBrainzBase}artist/{id:D}?inc=url-rels+release-groups&fmt=json", ct);
-            var discography = ReadDiscography(mb.RootElement);
+            using var mb = await GetJsonAsync($"{MusicBrainzBase}artist/{id:D}?inc=url-rels&fmt=json", ct);
             var qid = ReadWikidataId(mb.RootElement);
 
             string? description = null, imageUrl = null, credit = null, licenseUrl = null;
@@ -68,7 +67,7 @@ public sealed partial class ArtistProfileService : IArtistProfileService
                 }
             }
 
-            return new ArtistProfileDto(imageUrl, credit, licenseUrl, description, discography);
+            return new ArtistProfileDto(imageUrl, credit, licenseUrl, description);
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested)
         {
@@ -169,34 +168,6 @@ public sealed partial class ArtistProfileService : IArtistProfileService
         using var response = await _httpClient.GetAsync(url, ct);
         response.EnsureSuccessStatusCode();
         return await JsonDocument.ParseAsync(await response.Content.ReadAsStreamAsync(ct), cancellationToken: ct);
-    }
-
-    private static List<ReleaseGroupDto> ReadDiscography(JsonElement root)
-    {
-        var list = new List<ReleaseGroupDto>();
-        if (!root.TryGetProperty("release-groups", out var groups) || groups.ValueKind != JsonValueKind.Array)
-            return list;
-        // Display-only de-duplication by title (ordinal, ignoring case); not a search or a DB uniqueness rule.
-        var seenTitles = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        foreach (var g in groups.EnumerateArray())
-        {
-            var gid = Str(g, "id");
-            var title = Str(g, "title");
-            if (gid is null || title is null)
-                continue;
-            // Albums only: primary type Album and no secondary type (no live, compilation, remix, ...).
-            if (Str(g, "primary-type") != "Album"
-                || (g.TryGetProperty("secondary-types", out var secondary)
-                    && secondary.ValueKind == JsonValueKind.Array && secondary.GetArrayLength() > 0))
-                continue;
-            var date = Str(g, "first-release-date");
-            var year = date is { Length: >= 4 } ? date[..4] : null;
-            list.Add(new ReleaseGroupDto(gid, title, year));
-        }
-
-        // Oldest first, unknown year last; the sort is stable, so equal years keep the provider order.
-        var ordered = list.OrderBy(r => r.FirstReleaseYear is null).ThenBy(r => r.FirstReleaseYear, StringComparer.Ordinal);
-        return ordered.Where(r => seenTitles.Add(r.Title)).ToList();
     }
 
     private static string? ReadWikidataId(JsonElement root)
