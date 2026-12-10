@@ -19,3 +19,17 @@ Question: which source's terms allow one image per song, stored as a URL on the 
 Cover Art Archive is looked up by MusicBrainz ID only, so it goes with MusicBrainz.
 
 API permission is separate from copyright in the image: a cover normally belongs to the label.
+
+## Wikimedia Commons coverage test (2026-12-10)
+
+Method: 37 well-known artist names (18 international, 19 Brazilian) → Wikidata name search → first hit described as a music act → its main photo (P18) → licence from Commons. No MusicBrainz involved.
+
+| | International | Brazilian | Total |
+|---|---|---|---|
+| Right act matched | 18 | 19 | 37 |
+| With a photo | 18 | 18 | 36 |
+
+- No photo: Legião Urbana.
+- The first run had 35: the matching rule missed "quartet" (ABBA) and accepted an album (Legião Urbana). Counts are after fixing the rule for those two; an app would need the same care.
+- Licences of the 36 photos: 18 CC BY-SA, 13 CC BY, 5 public domain. 31 of 36 therefore need a visible credit. 2 are flagged for personality rights (Evanescence, Belo).
+- Limits: matches judged by Wikidata description only; photos not viewed (age, framing, quality unknown); famous names are the best case, so a real catalog will have more gaps.
