@@ -8,20 +8,18 @@ using MyVocaList.Tests.Infrastructure;
 
 namespace MyVocaList.Tests.Unit.Services;
 
-/// <summary>iTunes title suggestions: retry, token re-rank, no stored identity, post-pick MusicBrainz ids (REQ-ITS-02, 10, 11, 14, 16).</summary>
+/// <summary>iTunes title suggestions: retry, token re-rank, no stored identity, no artwork (REQ-ITS-02, 10, 14, 16; REQ-WIKI-12).</summary>
 public class SongSuggestionITunesTests
 {
     private readonly Mock<ISongRepository> _songRepoMock = new();
     private readonly Mock<IArtistRepository> _artistRepoMock = new();
     private readonly Mock<IMusicMetadataProvider> _itunesMock = new();
-    private readonly Mock<IMusicMetadataProvider> _musicBrainzMock = new();
     private readonly Mock<INetworkStatus> _networkMock = new();
     private readonly Mock<ILogger<SongSuggestionService>> _loggerMock = new();
 
     public SongSuggestionITunesTests()
     {
         _itunesMock.SetupGet(p => p.ProviderName).Returns(ProviderNames.ITunes);
-        _musicBrainzMock.SetupGet(p => p.ProviderName).Returns(ProviderNames.MusicBrainz);
         _networkMock.SetupGet(n => n.HasInternetAccess).Returns(true);
         _songRepoMock
             .Setup(r => r.FindByTitleAndArtistNamesAsync(
@@ -36,7 +34,7 @@ public class SongSuggestionITunesTests
         _songRepoMock.Object,
         _artistRepoMock.Object,
         PassthroughUnitOfWork.Over(_songRepoMock, _artistRepoMock),
-        [_itunesMock.Object, _musicBrainzMock.Object],
+        [_itunesMock.Object],
         new SimilarityScorer(),
         _networkMock.Object,
         _loggerMock.Object);
@@ -86,27 +84,18 @@ public class SongSuggestionITunesTests
     }
 
     [Fact]
-    public async Task ResolveMusicBrainzIdsAsync_ExactMatch_ReturnsArtistAndReleaseMbids()
+    public async Task SearchTitleRemoteAsync_ITunesRow_HasNoImage()
     {
-        // [AC] REQ-ITS-11: after a pick, the MusicBrainz row with the same title and artist supplies the artist and release ids
-        _musicBrainzMock.Setup(p => p.SearchSongsAsync("Don't Cry", "Guns N' Roses", It.IsAny<CancellationToken>()))
-            .ReturnsAsync([new MusicSearchResultDto("rec-1", ProviderNames.MusicBrainz, "Guns N' Roses", "Don't Cry",
-                ExternalArtistId: "artist-mbid", ReleaseMbid: "release-mbid")]);
+        // [AC] REQ-WIKI-12: online title suggestion rows show the placeholder, never iTunes art
+        _itunesMock.Setup(p => p.SearchSongsAsync(It.IsAny<string>(), null, It.IsAny<CancellationToken>()))
+            .ReturnsAsync([Row("1", "Guns N' Roses", "Don't Cry") with { ImageUrl = "https://is1-ssl.mzstatic.com/a.jpg" },
+                Row("2", "x", "y"), Row("3", "z", "w")]);
 
-        var ids = await CreateSut().ResolveMusicBrainzIdsAsync("Don't Cry", "Guns N' Roses");
+        var result = await CreateSut().SearchTitleRemoteAsync("dont cry", []);
 
-        Assert.Equal(("artist-mbid", "release-mbid"), ids);
-    }
-
-    [Fact]
-    public async Task ResolveMusicBrainzIdsAsync_ProviderFails_ReturnsNoIdsWithoutThrowing()
-    {
-        // [AC] REQ-ITS-11: the lookup is failure-silent; the pick still completes without ids
-        _musicBrainzMock.Setup(p => p.SearchSongsAsync(It.IsAny<string>(), It.IsAny<string?>(), It.IsAny<CancellationToken>()))
-            .ThrowsAsync(new MusicProviderException("503"));
-
-        var ids = await CreateSut().ResolveMusicBrainzIdsAsync("Don't Cry", "Guns N' Roses");
-
-        Assert.Equal((null, null), ids);
+        var row = result.Remote.First(r => r.Title == "Don't Cry");
+        Assert.Null(row.ImageUrl);
+        Assert.Null(row.ArtistImageUrl);
+        Assert.Null(row.RowImageUrl);
     }
 }

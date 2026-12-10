@@ -108,15 +108,17 @@ public class SongFormViewModelImageTests
     }
 
     [Fact]
-    public async Task TitleOption_RemoteRowWithoutCover_FallsBackToArtistImage()
+    public async Task TitleOption_RemoteRow_ShowsPlaceholderAndAppleMusicLabel()
     {
-        // [AC] REQ-ART-06: the row image falls back to the artist image.
-        SetupSearch([], [], [RemoteDto(image: null)]);
+        // [AC] REQ-WIKI-12: an online title row shows the placeholder and keeps the "Apple Music" label.
+        SetupSearch([], [], [RemoteDto(image: null, artistImage: null)]);
 
         var option = await SingleTitleOption(CreateSut());
 
         Assert.Equal(AutocompleteLeadingKind.Image, option.LeadingKind);
-        Assert.Equal(ArtistPic, option.ImageUrl);
+        Assert.Null(option.ImageUrl);
+        Assert.Equal("music_note_outlined", option.PlaceholderIcon);
+        Assert.Equal("Apple Music", option.TrailingText);
     }
 
     [Fact]
