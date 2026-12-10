@@ -16,9 +16,8 @@ namespace MyVocaList.Services;
 /// <inheritdoc />
 public class SongSuggestionService : ISongSuggestionService
 {
-    // Remote title suggestions come from iTunes (REQ-ITS-01); MusicBrainz serves only the post-pick MBID lookup (REQ-ITS-11).
+    // Remote title suggestions come from iTunes (REQ-ITS-01).
     private const string MusicProviderName = ProviderNames.ITunes;
-    private const string MusicBrainzProviderName = ProviderNames.MusicBrainz;
 
     private readonly ISongRepository _songRepository;
     private readonly IArtistRepository _artistRepository;
@@ -144,40 +143,6 @@ public class SongSuggestionService : ISongSuggestionService
         return new SongRemoteSearchResult(promoted, remote, RemoteSearchStatus.Ok);
     }
 
-    /// <inheritdoc />
-    // [AC] REQ-ITS-11: MusicBrainz ids for the artist and the release of a picked iTunes row, looked up after the pick.
-    // A row matches when its title and artist text equal the pick exactly (no rewriting, HARD RULE). Any failure or
-    // timeout gives no ids (failure-silent); caller cancellation is rethrown.
-    public async Task<(string? ArtistMbid, string? ReleaseMbid)> ResolveMusicBrainzIdsAsync(
-        string title, string artistName, CancellationToken ct = default)
-    {
-        var provider = _providers.FirstOrDefault(p => p.ProviderName == MusicBrainzProviderName);
-        if (provider is null || string.IsNullOrWhiteSpace(title) || string.IsNullOrWhiteSpace(artistName))
-            return (null, null);
-
-        using var linked = CancellationTokenSource.CreateLinkedTokenSource(ct);
-        // The limiter's wait (and one 503 retry) happens inside the call, so the bound adds room for it.
-        linked.CancelAfter(SearchConstants.RemoteSearchTimeoutMilliseconds + 2 * MusicBrainzRateLimiter.MinimumIntervalMs);
-        try
-        {
-            var rows = await provider.SearchSongsAsync(title, artistName, linked.Token);
-            var match = rows.FirstOrDefault(r =>
-                string.Equals(r.SongTitle, title, StringComparison.Ordinal)
-                && string.Equals(r.ArtistName, artistName, StringComparison.Ordinal)
-                && !string.IsNullOrEmpty(r.ExternalArtistId));
-            return match is null ? (null, null) : (match.ExternalArtistId, match.ReleaseMbid);
-        }
-        catch (OperationCanceledException) when (ct.IsCancellationRequested)
-        {
-            throw;
-        }
-        catch (Exception ex)
-        {
-            _logger.LogInformation(ex, "MusicBrainz id lookup after a pick failed for '{Title}'; no ids stored", title);
-            return (null, null);
-        }
-    }
-
     // ── Helpers ──────────────────────────────────────────────────────────
 
     // [AC] REQ-ITS-02 (supersedes the artist-id grouping of REQ-SLD-06/11 for iTunes rows, which carry no artist id):
@@ -290,7 +255,7 @@ public class SongSuggestionService : ISongSuggestionService
             return new SongSuggestionDto(
                 null, r.SongTitle ?? string.Empty, r.ArtistName, artist?.Id,
                 isITunes ? null : r.ExternalId, isITunes ? null : r.Provider,
-                true, artist?.Name, r.ImageUrl, r.ArtistImageUrl, r.AlbumTitle,
+                true, artist?.Name, null, null, r.AlbumTitle,   // REQ-WIKI-12: no provider art
                 r.DurationSeconds, r.ExternalArtistId, r.ReleaseMbid);
         }).ToList();
     }
