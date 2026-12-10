@@ -141,6 +141,7 @@ public static class ServiceCollectionExtensions
         services.AddScoped<ISongKaraokeUrlRepository, SongKaraokeUrlRepository>();
         services.AddScoped<ISongKaraokeUrlService, SongKaraokeUrlService>();
         services.AddScoped<INextSingerAlertService, NextSingerAlertService>();
+        services.AddScoped<IYouTubeAddressService, YouTubeAddressService>(); // REQ-YTS-04
 
         return services;
     }
