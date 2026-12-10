@@ -134,6 +134,17 @@ public class ArtistService : IArtistService
             if (artist == null)
                 return (false, "Artist not found");
 
+            // REQ-WIKI-08/10: the credit belongs to the current picture. Removing a credited (automatic)
+            // photo declines it; a picture without credit counts as an upload.
+            if (artist.ImageUrl != reference)
+            {
+                if (reference is null && artist.PhotoCredit is not null)
+                    artist.PhotoDeclined = true;
+
+                artist.PhotoCredit = null;
+                artist.PhotoLicenseUrl = null;
+            }
+
             artist.ImageUrl = reference;
             artist.UpdatedAt = DateTime.UtcNow;
 
