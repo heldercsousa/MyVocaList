@@ -1,8 +1,9 @@
 namespace MyVocaList.Contracts.DTOs;
 
-/// <summary>Runtime artist profile (REQ-MSRC-08, -09). Never persisted.</summary>
+/// <summary>Runtime artist profile (REQ-WIKI-06). <c>WikidataId</c> is the entry that was used, null when none matched.</summary>
 public record ArtistProfileDto(
     string? ImageUrl,
     string? ImageCredit,
     string? ImageLicenseUrl,
-    string? Description);
+    string? Description,
+    string? WikidataId);

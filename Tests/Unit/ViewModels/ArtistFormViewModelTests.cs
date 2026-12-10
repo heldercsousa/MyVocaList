@@ -559,7 +559,7 @@ public class ArtistFormViewModelTests
         var sut = CreateSut();
         sut.ArtistName = "The Beatles";
         _profileMock.Setup(p => p.GetAsync("mbid", It.IsAny<CancellationToken>()))
-            .ReturnsAsync(new ArtistProfileDto(null, null, null, "English band"));
+            .ReturnsAsync(new ArtistProfileDto(null, null, null, "English band", null));
 
         await sut.LoadProfileAsync("mbid");
 
@@ -588,7 +588,7 @@ public class ArtistFormViewModelTests
         // [AC] REQ-MSRC-08: photo + credit are exposed to the page
         var sut = CreateSut();
         _profileMock.Setup(p => p.GetAsync("mbid", It.IsAny<CancellationToken>()))
-            .ReturnsAsync(new ArtistProfileDto("https://x/y.jpg", "Jane, CC BY", "https://cc", null));
+            .ReturnsAsync(new ArtistProfileDto("https://x/y.jpg", "Jane, CC BY", "https://cc", null, null));
 
         await sut.LoadProfileAsync("mbid");
 
@@ -601,7 +601,7 @@ public class ArtistFormViewModelTests
     {
         // [AC] REQ-MSRC-15: the loaded profile photo is adopted by the service and shown in the form
         var sut = CreateSut();
-        var dto = new ArtistProfileDto("https://x/y.jpg", "Jane, CC BY", "https://cc", null);
+        var dto = new ArtistProfileDto("https://x/y.jpg", "Jane, CC BY", "https://cc", null, null);
         _profileMock.Setup(p => p.GetAsync("mbid", It.IsAny<CancellationToken>())).ReturnsAsync(dto);
         _profileMock.Setup(p => p.AdoptPhotoIfMissingAsync(5, dto, It.IsAny<CancellationToken>())).ReturnsAsync("img/a.jpg");
 
