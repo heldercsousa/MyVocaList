@@ -8,3 +8,4 @@
 - [ ] T5 Phone E2E and task-log traceability matrix — depends T4
 - [x] T6 Top-bar arrow leaves the page at once; Android Back keeps walking the web history (REQ-YTS-07) — depends T3
 - [~] T7 Video row without details shows YouTube's thumbnail and "YouTube video", never the id, test first (REQ-YTS-10) — depends T4
+- [~] T8 Warning in the "Find videos" bar when YouTube refuses the open video's details, test first (REQ-YTS-05) — depends T3
