@@ -14,11 +14,9 @@ namespace MyVocaList.Services;
 /// <inheritdoc />
 public class ArtistSuggestionService : IArtistSuggestionService
 {
-    private const string MusicProviderName = ProviderNames.MusicBrainz;
-
     private readonly IArtistRepository _artistRepository;
     private readonly IUnitOfWork _uow;
-    private readonly IReadOnlyList<IMusicMetadataProvider> _providers;
+    private readonly IWikidataArtistSearch _wikidataSearch;
     private readonly ISimilarityScorer _scorer;
     private readonly INetworkStatus _networkStatus;
     private readonly ILogger<ArtistSuggestionService> _logger;
@@ -26,14 +24,14 @@ public class ArtistSuggestionService : IArtistSuggestionService
     public ArtistSuggestionService(
         IArtistRepository artistRepository,
         IUnitOfWork uow,
-        IEnumerable<IMusicMetadataProvider> providers,
+        IWikidataArtistSearch wikidataSearch,
         ISimilarityScorer scorer,
         INetworkStatus networkStatus,
         ILogger<ArtistSuggestionService> logger)
     {
         _artistRepository = artistRepository;
         _uow = uow;
-        _providers = providers.ToList();
+        _wikidataSearch = wikidataSearch;
         _scorer = scorer;
         _networkStatus = networkStatus;
         _logger = logger;
@@ -65,7 +63,7 @@ public class ArtistSuggestionService : IArtistSuggestionService
     }
 
     /// <inheritdoc />
-    // [AC] REQ-SFT-03/06/08/09/36/47/48/53
+    // [AC] REQ-SFT-03/06/08/09/47/48/53, REQ-WIKI-04
     public async Task<ArtistRemoteSearchResult> SearchNameRemoteAsync(string query, CancellationToken ct = default)
     {
         var q = query.NormalizeSearchQuery();
@@ -79,36 +77,32 @@ public class ArtistSuggestionService : IArtistSuggestionService
             return new ArtistRemoteSearchResult([], RemoteSearchStatus.Offline);
         }
 
-        var raw = await TryFetchRemoteAsync(q, ct);
-        if (raw is null)
+        var acts = await TryFetchRemoteAsync(q, ct);
+        if (acts is null)
             return new ArtistRemoteSearchResult([], RemoteSearchStatus.Unavailable);
-        if (raw.Count == 0)
+        if (acts.Count == 0)
             return new ArtistRemoteSearchResult([], RemoteSearchStatus.Ok);
 
-        var rows = raw.Where(r => !string.IsNullOrWhiteSpace(r.ArtistName)).ToList();
-        var names = rows.Select(r => r.ArtistName).Distinct().ToList();
-
-        // No HTTP inside the read scope: the fetch above has completed (REQ-UOW-43). One collated lookup per
-        // name — the DB, not C#, decides which remote names already exist locally (HARD RULE).
-        var existing = names.Count == 0
-            ? new HashSet<string>()
-            : await _uow.ExecuteReadAsync(async sp =>
+        // No HTTP inside the read scope: the fetch above has completed (REQ-UOW-43). The DB, not C#, decides
+        // which remote names already exist locally (HARD RULE); the stored Wikidata ID catches renamed artists.
+        var unknown = await _uow.ExecuteReadAsync(async sp =>
+        {
+            var artistRepository = sp.GetRequiredService<IArtistRepository>();
+            var found = new List<WikidataArtist>();
+            foreach (var act in acts)
             {
-                var artistRepository = sp.GetRequiredService<IArtistRepository>();
-                var found = new HashSet<string>();
-                foreach (var name in names)
-                {
-                    var matches = await artistRepository.GetByNamesCollatedAsync([name], ct);
-                    if (matches is { Count: > 0 })
-                        found.Add(name);
-                }
-                return found;
-            }, ct);
+                var sameName = await artistRepository.GetByNamesCollatedAsync([act.Label], ct);
+                if (sameName is { Count: > 0 })
+                    continue;
+                if (await artistRepository.GetByExternalIdAsync(act.Id, ProviderNames.Wikidata, ct) is null)
+                    found.Add(act);
+            }
+            return found;
+        }, ct);
 
-        var remote = rows
-            .Where(r => !existing.Contains(r.ArtistName))
+        var remote = unknown
             .Take(SearchConstants.MaxSearchResults)
-            .Select(r => new ArtistSuggestionDto(null, r.ArtistName, r.ExternalId, r.Provider, true, r.ImageUrl))
+            .Select(a => new ArtistSuggestionDto(null, a.Label, a.Id, ProviderNames.Wikidata, true, Description: a.Description))
             .ToList();
         return new ArtistRemoteSearchResult(remote, RemoteSearchStatus.Ok);
     }
@@ -116,21 +110,13 @@ public class ArtistSuggestionService : IArtistSuggestionService
     // ── Helpers ──────────────────────────────────────────────────────────
 
     /// <summary>Returns null on any failure/timeout (Unavailable); rethrows caller cancellation.</summary>
-    private async Task<IReadOnlyList<MusicSearchResultDto>?> TryFetchRemoteAsync(string q, CancellationToken ct)
+    private async Task<IReadOnlyList<WikidataArtist>?> TryFetchRemoteAsync(string q, CancellationToken ct)
     {
-        var provider = _providers.FirstOrDefault(p => p.ProviderName == MusicProviderName);
-        if (provider is null)
-        {
-            _logger.LogWarning("MusicBrainz provider is not registered; remote artist search unavailable");
-            return null;
-        }
-
         using var linked = CancellationTokenSource.CreateLinkedTokenSource(ct);
         linked.CancelAfter(SearchConstants.RemoteSearchTimeoutMilliseconds);
         try
         {
-            var results = await provider.SearchArtistsAsync(q, linked.Token);
-            return results?.ToList() ?? [];
+            return await _wikidataSearch.SearchMusicActsAsync(q, linked.Token);
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested)
         {
@@ -138,7 +124,7 @@ public class ArtistSuggestionService : IArtistSuggestionService
         }
         catch (Exception ex)
         {
-            _logger.LogWarning(ex, "MusicBrainz artist search failed or timed out for query '{Query}'", q);
+            _logger.LogWarning(ex, "Wikidata artist search failed or timed out for query '{Query}'", q);
             return null;
         }
     }

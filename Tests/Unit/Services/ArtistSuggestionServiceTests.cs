@@ -15,25 +15,22 @@ namespace MyVocaList.Tests.Unit.Services;
 /// Task 6.1 — <see cref="ArtistSuggestionService.SearchNameLocalAsync"/> and
 /// <see cref="ArtistSuggestionService.SearchNameRemoteAsync"/> (design § 3.3 artist part, § 4.1,
 /// REQ-SFT-03/06/08/09/47/48/53; plan § 0.3 D20/D21). Ranking tests use the real (pure)
-/// <see cref="SimilarityScorer"/>; the repository, provider and network status are Moq.
+/// <see cref="SimilarityScorer"/>; the repository, Wikidata search and network status are Moq.
 /// <c>Mock&lt;INetworkStatus&gt;</c> defaults to <c>false</c> (= Offline), so the constructor sets it to
 /// <c>true</c> explicitly; only the Offline tests set <c>false</c> (plan § 0.3 D21).
-/// Constructor order the Builder must implement: (artistRepository, uow, providers, scorer,
-/// networkStatus, logger). Deezer is the only provider consulted (REQ-SFT-36).
+/// Constructor order the Builder must implement: (artistRepository, uow, wikidataSearch, scorer,
+/// networkStatus, logger). Wikidata is the only remote source (REQ-WIKI-04).
 /// </summary>
 public class ArtistSuggestionServiceTests
 {
     private readonly Mock<IArtistRepository> _repoMock = new();
-    private readonly Mock<IMusicMetadataProvider> _musicBrainzMock = new();
-    private readonly Mock<IMusicMetadataProvider> _deezerMock = new();
+    private readonly Mock<IWikidataArtistSearch> _searchMock = new();
     private readonly Mock<INetworkStatus> _networkMock = new();
     private readonly Mock<ILogger<ArtistSuggestionService>> _loggerMock = new();
     private readonly ISimilarityScorer _scorer = new SimilarityScorer();
 
     public ArtistSuggestionServiceTests()
     {
-        _musicBrainzMock.SetupGet(p => p.ProviderName).Returns("OtherProvider");
-        _deezerMock.SetupGet(p => p.ProviderName).Returns(MyVocaList.Domain.Constants.ProviderNames.MusicBrainz);
         _networkMock.SetupGet(n => n.HasInternetAccess).Returns(true);
 
         // Moq returns null for Task<IReadOnlyList<T>> by default; make every lookup explicit-empty.
@@ -49,20 +46,20 @@ public class ArtistSuggestionServiceTests
     private ArtistSuggestionService CreateSut() => new(
         _repoMock.Object,
         PassthroughUnitOfWork.Over(_repoMock),
-        [_musicBrainzMock.Object, _deezerMock.Object],
+        _searchMock.Object,
         _scorer,
         _networkMock.Object,
         _loggerMock.Object);
 
     private static Artist Stored(int id, string name) => new() { Id = id, Name = name };
 
-    private void SetupDeezer(params MusicSearchResultDto[] results)
-        => _deezerMock
-            .Setup(p => p.SearchArtistsAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(results.ToList());
+    private void SetupSearch(params WikidataArtist[] results)
+        => _searchMock
+            .Setup(p => p.SearchMusicActsAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(results);
 
-    private static MusicSearchResultDto DeezerArtist(string id, string name)
-        => new(id, "Deezer", name, null, null);
+    private static WikidataArtist Act(string id, string label)
+        => new(id, label, "American rock band", null);
 
     /// <summary>A collated lookup for <paramref name="name"/> finds <paramref name="stored"/>; every other name finds nothing.</summary>
     private void SetupCollatedMatch(string name, Artist stored)
@@ -81,13 +78,9 @@ public class ArtistSuggestionServiceTests
                 It.IsAny<Func<It.IsAnyType, Exception?, string>>()),
             times);
 
-    private void VerifyNoProviderCall()
-    {
-        _deezerMock.Verify(
-            p => p.SearchArtistsAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Never);
-        _musicBrainzMock.Verify(
-            p => p.SearchArtistsAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Never);
-    }
+    private void VerifyNoSearchCall()
+        => _searchMock.Verify(
+            p => p.SearchMusicActsAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Never);
 
     // ── SearchNameLocalAsync ─────────────────────────────────────────────
 
@@ -157,21 +150,51 @@ public class ArtistSuggestionServiceTests
     // ── SearchNameRemoteAsync ────────────────────────────────────────────
 
     [Fact]
-    public async Task SearchNameRemoteAsync_DeezerMetallica_DroppedWhenLocalMetallicaExists()
+    public async Task SearchNameRemote_Wikidata_ReturnsActsWithIdAndDescription()
     {
-        // [AC] REQ-SFT-48: a Deezer "Metallica" is not shown as a separate option when "Metallica" is stored locally
-        SetupDeezer(DeezerArtist("dz-1", "Metallica"), DeezerArtist("dz-2", "Megadeth"));
-        SetupCollatedMatch("Metallica", Stored(9, "Metallica"));
+        // [AC] REQ-WIKI-04: remote rows are Wikidata music acts with their ID, the "Wikidata" label, a description and no image
+        SetupSearch(Act("Q15920", "Metallica"));
         var sut = CreateSut();
 
         var result = await sut.SearchNameRemoteAsync("metallica");
 
         Assert.Equal(RemoteSearchStatus.Ok, result.Status);
-        var kept = Assert.Single(result.Remote);
-        Assert.Equal("Megadeth", kept.Name);
-        Assert.True(kept.IsRemote);
-        Assert.Null(kept.LocalId);
-        Assert.Equal("Deezer", kept.ExternalProvider);
+        var row = Assert.Single(result.Remote);
+        Assert.Null(row.LocalId);
+        Assert.True(row.IsRemote);
+        Assert.Equal("Metallica", row.Name);
+        Assert.Equal("Q15920", row.ExternalId);
+        Assert.Equal(ProviderNames.Wikidata, row.ExternalProvider);
+        Assert.Equal("American rock band", row.Description);
+        Assert.Null(row.ImageUrl);
+    }
+
+    [Fact]
+    public async Task SearchNameRemote_NameInLibrary_NotRepeated()
+    {
+        // [AC] REQ-WIKI-04: an artist already in the library by name is not repeated
+        SetupSearch(Act("Q15920", "Metallica"), Act("Q483810", "Megadeth"));
+        SetupCollatedMatch("Metallica", Stored(9, "Metallica"));
+        var sut = CreateSut();
+
+        var result = await sut.SearchNameRemoteAsync("metallica");
+
+        Assert.Equal("Megadeth", Assert.Single(result.Remote).Name);
+    }
+
+    [Fact]
+    public async Task SearchNameRemote_IdInLibrary_NotRepeated()
+    {
+        // [AC] REQ-WIKI-04: an artist already in the library by Wikidata ID (stored under another name) is not repeated
+        SetupSearch(Act("Q15920", "Metallica"), Act("Q483810", "Megadeth"));
+        _repoMock
+            .Setup(r => r.GetByExternalIdAsync("Q15920", ProviderNames.Wikidata, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Stored(9, "The Four Horsemen"));
+        var sut = CreateSut();
+
+        var result = await sut.SearchNameRemoteAsync("metallica");
+
+        Assert.Equal("Megadeth", Assert.Single(result.Remote).Name);
     }
 
     [Theory]
@@ -180,21 +203,21 @@ public class ArtistSuggestionServiceTests
     [InlineData(" ab ")]
     public async Task SearchNameRemoteAsync_BelowThreeTrimmedChars_NoProviderCall(string query)
     {
-        // [AC] REQ-SFT-03: a query under 3 trimmed characters never calls the provider and is not an error status
+        // [AC] REQ-SFT-03: a query under 3 trimmed characters never calls Wikidata and is not an error status
         var sut = CreateSut();
 
         var result = await sut.SearchNameRemoteAsync(query);
 
         Assert.Empty(result.Remote);
         Assert.Equal(RemoteSearchStatus.Ok, result.Status);
-        VerifyNoProviderCall();
+        VerifyNoSearchCall();
     }
 
     [Fact]
-    public async Task SearchNameRemoteAsync_DeezerNameCollatedMatchOfLocal_Dropped()
+    public async Task SearchNameRemoteAsync_NameCollatedMatchOfLocal_Dropped()
     {
-        // [AC] REQ-SFT-48: a Deezer name that the database collation matches to a local artist (accent/case differences) is dropped; the database decides, not C#
-        SetupDeezer(DeezerArtist("dz-1", "Beyoncé"), DeezerArtist("dz-2", "Rihanna"));
+        // [AC] REQ-SFT-48: a remote name that the database collation matches to a local artist (accent/case differences) is dropped; the database decides, not C#
+        SetupSearch(Act("Q1", "Beyoncé"), Act("Q2", "Rihanna"));
         SetupCollatedMatch("Beyoncé", Stored(4, "Beyonce"));
         var sut = CreateSut();
 
@@ -208,12 +231,12 @@ public class ArtistSuggestionServiceTests
     }
 
     [Fact]
-    public async Task SearchNameRemoteAsync_ProviderThrows_StatusUnavailable_LogsWarning()
+    public async Task SearchNameRemote_SearchThrows_Unavailable()
     {
-        // [AC] REQ-SFT-06: a Deezer failure yields Status Unavailable and a Warning log, not an exception
-        _deezerMock
-            .Setup(p => p.SearchArtistsAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
-            .ThrowsAsync(new MusicProviderException("boom"));
+        // [AC] REQ-WIKI-04: a Wikidata failure yields Status Unavailable and a Warning log, not an exception
+        _searchMock
+            .Setup(p => p.SearchMusicActsAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .ThrowsAsync(new HttpRequestException("boom"));
         var sut = CreateSut();
 
         var result = await sut.SearchNameRemoteAsync("metallica");
@@ -224,15 +247,15 @@ public class ArtistSuggestionServiceTests
     }
 
     [Fact]
-    public async Task SearchNameRemoteAsync_ProviderSlowerThanBound_StatusUnavailable()
+    public async Task SearchNameRemoteAsync_SearchSlowerThanBound_StatusUnavailable()
     {
         // [AC] REQ-SFT-08: a call not complete within the bound (3,000 ms) ends as Unavailable
-        _deezerMock
-            .Setup(p => p.SearchArtistsAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
+        _searchMock
+            .Setup(p => p.SearchMusicActsAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
             .Returns<string, CancellationToken>(async (_, ct) =>
             {
                 await Task.Delay(Timeout.Infinite, ct);
-                return new List<MusicSearchResultDto>();
+                return Array.Empty<WikidataArtist>();
             });
         var sut = CreateSut();
 
@@ -246,12 +269,12 @@ public class ArtistSuggestionServiceTests
     public async Task SearchNameRemoteAsync_CallerCancelled_Rethrows()
     {
         // [AC] REQ-SFT-09: a cancelled (stale) query rethrows instead of reporting Unavailable
-        _deezerMock
-            .Setup(p => p.SearchArtistsAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
+        _searchMock
+            .Setup(p => p.SearchMusicActsAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
             .Returns<string, CancellationToken>(async (_, ct) =>
             {
                 await Task.Delay(Timeout.Infinite, ct);
-                return new List<MusicSearchResultDto>();
+                return Array.Empty<WikidataArtist>();
             });
         using var cts = new CancellationTokenSource();
         cts.CancelAfter(100);
@@ -264,8 +287,8 @@ public class ArtistSuggestionServiceTests
     [Fact]
     public async Task SearchNameRemoteAsync_ZeroResults_StatusOk()
     {
-        // [AC] REQ-SFT-06: Deezer answering with zero results is Ok, not Unavailable
-        SetupDeezer();
+        // [AC] REQ-SFT-06: Wikidata answering with zero results is Ok, not Unavailable
+        SetupSearch();
         var sut = CreateSut();
 
         var result = await sut.SearchNameRemoteAsync("metallica");
@@ -275,9 +298,9 @@ public class ArtistSuggestionServiceTests
     }
 
     [Fact]
-    public async Task SearchNameRemoteAsync_Offline_NoProviderCall_StatusOffline_LogsInformation()
+    public async Task SearchNameRemote_Offline_NoRequest()
     {
-        // [AC] REQ-SFT-53: offline skips Deezer entirely and reports Offline with an Information log
+        // [AC] REQ-SFT-53: offline skips Wikidata entirely and reports Offline with an Information log
         _networkMock.SetupGet(n => n.HasInternetAccess).Returns(false);
         var sut = CreateSut();
 
@@ -285,16 +308,16 @@ public class ArtistSuggestionServiceTests
 
         Assert.Equal(RemoteSearchStatus.Offline, result.Status);
         Assert.Empty(result.Remote);
-        VerifyNoProviderCall();
+        VerifyNoSearchCall();
         VerifyLog(LogLevel.Information, Times.AtLeastOnce());
     }
 
     [Fact]
-    public async Task SearchNameRemoteAsync_OnlineButProviderThrows_StatusUnavailableNotOffline()
+    public async Task SearchNameRemoteAsync_OnlineButSearchThrows_StatusUnavailableNotOffline()
     {
         // [AC] REQ-SFT-53: with a route but a failing call the status is Unavailable, never Offline
-        _deezerMock
-            .Setup(p => p.SearchArtistsAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
+        _searchMock
+            .Setup(p => p.SearchMusicActsAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
             .ThrowsAsync(new HttpRequestException("no route"));
         var sut = CreateSut();
 
@@ -309,7 +332,7 @@ public class ArtistSuggestionServiceTests
     {
         // [AC] REQ-SFT-53: the network status is read on every call, never cached
         _networkMock.SetupSequence(n => n.HasInternetAccess).Returns(false).Returns(true);
-        SetupDeezer();
+        SetupSearch();
         var sut = CreateSut();
 
         var first = await sut.SearchNameRemoteAsync("metallica");
@@ -317,8 +340,8 @@ public class ArtistSuggestionServiceTests
 
         Assert.Equal(RemoteSearchStatus.Offline, first.Status);
         Assert.Equal(RemoteSearchStatus.Ok, second.Status);
-        _deezerMock.Verify(
-            p => p.SearchArtistsAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()),
+        _searchMock.Verify(
+            p => p.SearchMusicActsAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()),
             Times.Once);
     }
 

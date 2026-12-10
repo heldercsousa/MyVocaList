@@ -18,7 +18,7 @@ public static class ServiceCollectionExtensions
 {
     /// <summary>Adds repositories, music metadata HTTP providers, and business services.</summary>
     /// <param name="services">The service collection to register into.</param>
-    /// <param name="configuration">Local config; supplies <c>UserAgent:Contact</c> for MusicBrainz (optional).</param>
+    /// <param name="configuration">Local config; supplies <c>UserAgent:Contact</c> for Wikimedia requests (optional).</param>
     /// <returns>The same service collection, for chaining.</returns>
     public static IServiceCollection AddAppServices(this IServiceCollection services, IConfiguration? configuration = null)
     {
@@ -35,25 +35,11 @@ public static class ServiceCollectionExtensions
         services.AddScoped<ICatalogRepository, CatalogRepository>();
 
         // HTTP Clients — music metadata providers
-        // MusicBrainz (REQ-MSRC-02, -10): one shared rate limiter (>= 1 s between calls, app-wide). The User-Agent
-        // contact comes only from local config ("UserAgent:Contact", never committed); a missing value logs ONE warning.
+        // The User-Agent contact comes only from local config ("UserAgent:Contact", never committed); a missing
+        // value logs ONE warning. The rate limiter serves the artist profile's MusicBrainz call.
         var contact = configuration?["UserAgent:Contact"];
         var missingContactWarned = 0;
         services.AddSingleton<MusicBrainzRateLimiter>();
-        services.AddHttpClient<MusicBrainzProvider>((sp, client) =>
-        {
-            client.BaseAddress = new Uri("https://musicbrainz.org/ws/2/");
-            var version = typeof(MusicBrainzProvider).Assembly.GetName().Version?.ToString(2) ?? "1.0";
-            client.DefaultRequestHeaders.UserAgent.ParseAdd(UserAgentBuilder.Build(version, contact));
-            if (string.IsNullOrWhiteSpace(contact) && Interlocked.Exchange(ref missingContactWarned, 1) == 0)
-                sp.GetRequiredService<ILoggerFactory>().CreateLogger<MusicBrainzProvider>()
-                    .LogWarning("UserAgent:Contact is not configured; MusicBrainz requests are sent without a contact in the User-Agent.");
-        });
-        // Resolve via the typed-client factory (sp.GetRequiredService<TProvider>()) instead of
-        // AddScoped<IMusicMetadataProvider, TProvider>() — the latter constructs a second,
-        // independent instance through ActivatorUtilities, bypassing the typed HttpClient pipeline
-        // above and injecting an unconfigured HttpClient (no BaseAddress/User-Agent) (BUG-082).
-        services.AddScoped<IMusicMetadataProvider>(sp => sp.GetRequiredService<MusicBrainzProvider>());
 
         // iTunes Search API (REQ-ITS-01, -06): keyless song-title suggestions; one shared 20-calls-per-minute budget.
         services.AddSingleton<ITunesRequestBudget>();
@@ -63,6 +49,10 @@ public static class ServiceCollectionExtensions
             var version = typeof(ITunesSearchProvider).Assembly.GetName().Version?.ToString(2) ?? "1.0";
             client.DefaultRequestHeaders.UserAgent.ParseAdd($"MyVocaList/{version}");
         });
+        // Resolve via the typed-client factory (sp.GetRequiredService<TProvider>()) instead of
+        // AddScoped<IMusicMetadataProvider, TProvider>() — the latter constructs a second,
+        // independent instance through ActivatorUtilities, bypassing the typed HttpClient pipeline
+        // above and injecting an unconfigured HttpClient (no BaseAddress/User-Agent) (BUG-082).
         services.AddScoped<IMusicMetadataProvider>(sp => sp.GetRequiredService<ITunesSearchProvider>());
 
         // Artist profile (REQ-MSRC-08..10): MusicBrainz + Wikidata + Commons; same User-Agent and shared limiter, typed client (BUG-082).
@@ -74,15 +64,18 @@ public static class ServiceCollectionExtensions
         services.AddScoped<IArtistProfileService>(sp => sp.GetRequiredService<ArtistProfileService>());
 
         // Wikidata artist name search (REQ-WIKI-04). Typed client, same rule as above (BUG-082).
-        services.AddHttpClient<WikidataArtistSearch>(client =>
+        services.AddHttpClient<WikidataArtistSearch>((sp, client) =>
         {
             var version = typeof(WikidataArtistSearch).Assembly.GetName().Version?.ToString(2) ?? "1.0";
             client.DefaultRequestHeaders.UserAgent.ParseAdd(UserAgentBuilder.Build(version, contact));
             client.Timeout = TimeSpan.FromMilliseconds(MyVocaList.Domain.Constants.SearchConstants.PlaceLookupTimeoutMilliseconds);
+            if (string.IsNullOrWhiteSpace(contact) && Interlocked.Exchange(ref missingContactWarned, 1) == 0)
+                sp.GetRequiredService<ILoggerFactory>().CreateLogger<WikidataArtistSearch>()
+                    .LogWarning("UserAgent:Contact is not configured; Wikidata requests are sent without a contact in the User-Agent.");
         });
         services.AddScoped<IWikidataArtistSearch>(sp => sp.GetRequiredService<WikidataArtistSearch>());
 
-        // Place lookup (venue map picker, REQ-VEN-25..28, 34). Same typed-client rule as MusicBrainz above (BUG-082):
+        // Place lookup (venue map picker, REQ-VEN-25..28, 34). Same typed-client rule as above (BUG-082):
         // the provider is resolved through its typed HttpClient, never AddScoped<IGeocodingProvider, NominatimGeocodingProvider>().
         services.AddHttpClient<NominatimGeocodingProvider>(client =>
         {
@@ -112,7 +105,7 @@ public static class ServiceCollectionExtensions
         });
         services.AddScoped<IRemoteImageFetcher>(sp => sp.GetRequiredService<RemoteImageFetcher>());
 
-        // Lyrics source (LRCLIB). Same typed-client pattern as MusicBrainz above (BUG-082): the interface
+        // Lyrics source (LRCLIB). Same typed-client pattern as above (BUG-082): the interface
         // resolves through the typed-client factory, never AddScoped<ILyricsProvider, LrclibLyricsProvider>().
         services.AddHttpClient<LrclibLyricsProvider>(client =>
         {

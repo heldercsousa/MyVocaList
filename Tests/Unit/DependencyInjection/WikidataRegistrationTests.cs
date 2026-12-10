@@ -2,12 +2,13 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
 using MyVocaList.Contracts.DTOs.List;
+using MyVocaList.Domain.ServicesInterfaces;
 using MyVocaList.Extensions;
 using MyVocaList.Infra;
 
 namespace MyVocaList.Tests.Unit.DependencyInjection;
 
-public class MusicBrainzRegistrationTests
+public class WikidataRegistrationTests
 {
     private sealed class CapturingLoggerProvider : ILoggerProvider
     {
@@ -34,22 +35,19 @@ public class MusicBrainzRegistrationTests
     }
 
     [Fact]
-    // [AC] REQ-MSRC-02: the only registered metadata provider is MusicBrainz
-    public void AddAppServices_ResolvesMusicBrainzAsMetadataProvider()
+    // [AC] REQ-WIKI-01: no MusicBrainz metadata provider is registered
+    public void AddAppServices_RegistersNoMusicBrainzProvider()
     {
         using var provider = Build(null, new CapturingLoggerProvider());
         using var scope = provider.CreateScope();
 
         var providers = scope.ServiceProvider.GetServices<IMusicMetadataProvider>().ToList();
 
-        // [AC] REQ-ITS-01: the iTunes provider joins MusicBrainz; MusicBrainz stays registered for artist search and the post-pick lookup
-        Assert.Equal(2, providers.Count);
-        Assert.Contains(providers, p => p.ProviderName == "MusicBrainz");
-        Assert.Contains(providers, p => p.ProviderName == "iTunes");
+        Assert.Equal("iTunes", Assert.Single(providers).ProviderName);
     }
 
     [Fact]
-    // [AC] REQ-MSRC-10: a missing UserAgent:Contact logs exactly one warning across several provider resolutions
+    // [AC] REQ-WIKI-04: a missing UserAgent:Contact logs exactly one warning across several search resolutions
     public void AddAppServices_MissingContact_LogsOneWarning()
     {
         var logs = new CapturingLoggerProvider();
@@ -57,14 +55,14 @@ public class MusicBrainzRegistrationTests
         for (var i = 0; i < 3; i++)
         {
             using var scope = provider.CreateScope();
-            scope.ServiceProvider.GetServices<IMusicMetadataProvider>().ToList();
+            scope.ServiceProvider.GetRequiredService<IWikidataArtistSearch>();
         }
 
         Assert.Single(logs.Entries, e => e.Level == LogLevel.Warning && e.Message.Contains("UserAgent:Contact"));
     }
 
     [Fact]
-    // [AC] REQ-MSRC-10: a configured contact produces no warning
+    // [AC] REQ-WIKI-04: a configured contact produces no warning
     public void AddAppServices_ConfiguredContact_NoWarning()
     {
         var logs = new CapturingLoggerProvider();
@@ -72,7 +70,7 @@ public class MusicBrainzRegistrationTests
             .AddInMemoryCollection(new Dictionary<string, string?> { ["UserAgent:Contact"] = "me@example.test" }).Build();
         using var provider = Build(config, logs);
         using var scope = provider.CreateScope();
-        scope.ServiceProvider.GetServices<IMusicMetadataProvider>().ToList();
+        scope.ServiceProvider.GetRequiredService<IWikidataArtistSearch>();
 
         Assert.DoesNotContain(logs.Entries, e => e.Level == LogLevel.Warning);
     }
