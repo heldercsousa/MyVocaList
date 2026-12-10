@@ -2305,6 +2305,7 @@ EndProject
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "2026-12-10-drop-musicbrainz-and-use-one-consistent-song-image-source", "2026-12-10-drop-musicbrainz-and-use-one-consistent-song-image-source", "{706951F6-DCCC-5D9D-8984-592BB5A11847}"
 	ProjectSection(SolutionItems) = preProject
 		Docs\Management\BusinessFeatures\music-sourcing-strategy\changes\2026-12-10-drop-musicbrainz-and-use-one-consistent-song-image-source\README.md = Docs\Management\BusinessFeatures\music-sourcing-strategy\changes\2026-12-10-drop-musicbrainz-and-use-one-consistent-song-image-source\README.md
+		Docs\Management\BusinessFeatures\music-sourcing-strategy\changes\2026-12-10-drop-musicbrainz-and-use-one-consistent-song-image-source\findings.md = Docs\Management\BusinessFeatures\music-sourcing-strategy\changes\2026-12-10-drop-musicbrainz-and-use-one-consistent-song-image-source\findings.md
 	EndProjectSection
 EndProject
 Global
