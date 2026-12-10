@@ -97,18 +97,19 @@ public sealed partial class ArtistProfileService : IArtistProfileService
                 return null;
 
             // Re-checked inside the write scope: a picture set while the download ran still wins.
-            var adopted = await _uow.ExecuteAsync<bool>(async sp =>
+            // BUG-102: a write body must return a success signal; a bare bool makes the unit of work throw and roll back.
+            var (_, adopted) = await _uow.ExecuteAsync<(bool persist, string? imageReference)>(async sp =>
             {
                 var repo = sp.GetRequiredService<IArtistRepository>();
                 var artist = await repo.GetByIdAsync(artistId, ct);
                 if (artist is null || !string.IsNullOrWhiteSpace(artist.ImageUrl))
-                    return false;
+                    return (false, null);
                 artist.ImageUrl = ImageReferenceRules.Normalize(reference);
                 artist.UpdatedAt = DateTime.UtcNow;
                 await repo.UpdateAsync(artist, ct);
-                return artist.ImageUrl is not null;
+                return (artist.ImageUrl is not null, artist.ImageUrl);
             }, ct);
-            return adopted ? reference : null;
+            return adopted;
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested)
         {
