@@ -26,5 +26,5 @@ MusicBrainz is no longer used anywhere; the song image is the same while picking
 | iTunes album art | Allowed "only to promote store content and not for entertainment purposes", beside a store badge. Our use is not that. [Apple](https://performance-partners.apple.com/search-api) |
 | Deezer artist picture | [Developer terms](https://developers.deezer.com/termsofuse): non-commercial use only without a written agreement; no "local copy of any Content"; "shall not combine any Content with visual or audiovisual images"; the [logo page](https://developers.deezer.com/guidelines/logo) requires a visible Deezer logo. No sentence permits storing or showing artist pictures. Whether a stored URL counts as a copy is not stated. |
 
-**Open:** the image source, and what replaces MusicBrainz artist search. Needs a full spec before code.
+**Decided (2026-12-10):** Wikimedia Commons artist photo or a placeholder; Wikidata name search for online artist suggestions. Spec: `requirements.md` and `design.md`, awaiting Helder's approval.
 

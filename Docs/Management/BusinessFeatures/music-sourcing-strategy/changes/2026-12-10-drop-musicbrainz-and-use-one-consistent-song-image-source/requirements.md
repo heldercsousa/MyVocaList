@@ -18,16 +18,16 @@ Decisions (Helder, 2026-12-10): abandon MusicBrainz; free sources only; Wikimedi
 ## C. The artist photo
 
 - **REQ-WIKI-06** A photo is the Commons picture of the artist's Wikidata entry. No licence information → no photo.
-- **REQ-WIKI-07** The photo is looked up for an artist with no picture: after a Save (song or artist) that creates the artist or gives a song that artist, and when the artist page opens. The stored Wikidata ID is used; without one, the automatic match. Failure is silent and never blocks Save.
-- **REQ-WIKI-08** A found photo becomes the artist's picture, with its author, licence and licence link stored. A picture the user uploaded is never replaced.
-- **REQ-WIKI-09** An ID already used by another artist is not assigned. *(my call)*
+- **REQ-WIKI-07** The photo is looked up for an artist with no picture: after a Save (song or artist) that creates the artist or gives a song that artist, and when the artist page opens. The stored Wikidata ID is used; without one, the automatic match. Save returns without waiting for the lookup; the photo appears the next time a screen loads. A failure never blocks Save and is silent after Save; on the artist page the message of REQ-MSRC-10 stays. *(my call on the message)*
+- **REQ-WIKI-08** A found photo becomes the artist's picture, with its author, licence and licence link stored. A picture the user uploaded is never replaced. Any other change of the artist's picture (upload, removal) clears the stored author, licence and link.
+- **REQ-WIKI-09** An ID found by the automatic match is stored on the artist. IF another artist already uses that ID, this artist is saved without it and gets no photo. The artist page description uses the stored ID, else the automatic match. *(my call)*
 - **REQ-WIKI-10** WHEN the user removes an automatic photo and saves, it is not fetched again for that artist. Uploading a picture still works. *(my call: otherwise a wrong match keeps coming back)*
 
 ## D. One image everywhere
 
 - **REQ-WIKI-11** A song shows: its uploaded picture, else its artist's picture, else the note placeholder. Same order in the songs list, the song page and local suggestion rows.
 - **REQ-WIKI-12** Online title suggestion rows show the placeholder, never iTunes art. The "Apple Music" label stays.
-- **REQ-WIKI-13** In add mode, after an artist is set on the song page (pick, typed or shared), the page shows that artist's picture, or the Commons photo found by the automatic match, before Save. A late answer for a previous artist is ignored.
+- **REQ-WIKI-13** WHEN an artist is set on the song page (add or edit mode: picked, shared, or typed and the field loses focus) or typed or picked on the artist page in add mode, the page shows that artist's picture, or the Commons photo of its ID or automatic match, before Save. The preview only displays; storing happens by REQ-WIKI-07 and 08. A late answer for a previous artist is ignored. An uploaded picture is shown instead of any preview.
 - **REQ-WIKI-14** WHILE the picture shown on the song or artist page is a Commons photo, its author, licence and licence link show below it. Uploaded pictures and the placeholder show no credit.
 - **REQ-WIKI-15** Video rows keep their YouTube thumbnails.
 

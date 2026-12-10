@@ -20,7 +20,7 @@ Music-act filter: description words (picked: no extra request; the written rule 
 |---|---|
 | New Wikidata artist search | `wbsearchentities` (`en`, then `pt` when no music act), `uselang=en`; implements the remote side of `ArtistSuggestionService`. Provider name `Wikidata`. Same User-Agent builder as today |
 | `ArtistProfileService` | Takes a Wikidata ID (or a name, resolved by the automatic match); keeps `wbgetentities` and Commons `imageinfo`; drops the MusicBrainz call and discography. Returns the ID it used |
-| Adoption | Same local-copy import as today; also stores ID, credit and licence link on the artist |
+| Adoption | Same local-copy import as today; also stores ID, credit and licence link on the artist. Runs after Save returns (today `SongService` awaits it) |
 | `SongSuggestionService` | Post-pick ID lookup removed (replaces REQ-ITS-11); artwork not carried to rows or form (replaces REQ-ITS-10) |
 | `SongImageResolver` | Song picture → artist picture → none; Cover Art Archive branch removed |
 | Song and artist pages | Credit line under the picture; releases list removed |
@@ -42,7 +42,13 @@ Music-act filter: description words (picked: no extra request; the written rule 
 
 ## Replaces
 
-REQ-MSRC-02, 03, 08, 09 (releases), 13, 16, 17, 18; REQ-ITS-10, 11; REQ-SFT-49; the identity sentence of REQ-PIC-37. REQ-MSRC-15 stays, extended by REQ-WIKI-08 and 10.
+REQ-MSRC-02, 03, 08, 09 (releases), 13, 16, 17, 18; REQ-ITS-10, 11; REQ-SFT-49; the identity sentence of REQ-PIC-37 and the add-mode picture of REQ-PIC-35/37 (REQ-WIKI-13). REQ-MSRC-10 stays for the artist page. REQ-MSRC-15 stays, extended by REQ-WIKI-08 and 10.
+
+## Rules left without any song to apply to
+
+Apple Music picks store no external identity (their terms), so since the move to iTunes new picks are already treated as local songs. Clearing the MusicBrainz identities makes that true of every song. As a result these rules stay in the code but apply to no song: frozen Title and Artist (REQ-SLD-12 to 15, 30, 36 to 38), lyrics lookup on first open (REQ-SLD-19) and the external-identity duplicate guard (REQ-SFT-26, 39). The duplicate check on artist, title and version (REQ-SFT-22) still applies.
+
+This change does not alter those rules. Whether songs picked from Apple Music should be frozen and get lyrics on first open is Helder's decision, proposed as a separate item.
 
 ## Risks
 
