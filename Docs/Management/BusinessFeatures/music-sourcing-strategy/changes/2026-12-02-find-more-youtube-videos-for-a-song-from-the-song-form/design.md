@@ -33,6 +33,8 @@ YouTube's mobile site changes address without a full page load, so MAUI's `Navig
 - Embed-disabled videos are not checked on this page (REQ-YTS-05 deferred). `YouTubeOEmbedClient` stays unchanged.
 - `YouTubeSearchLinkRules` accepts a missing title and/or artist (REQ-YTS-01).
 
+> **Spec updated [2026-12-10]:** `IYouTubeAddressService.Evaluate(address, addedVideoIds)` returns `YouTubeAddressEvaluation(Status, VideoId)`; it is synchronous and stateless, so no late answer can occur inside it (the embed check that made answers asynchronous is deferred). <!-- impl decision: T2 -->
+
 ## Tests
 
 Level A: the evaluating service (each result, offline) and the view models (add, duplicate, message with another request id). Level B: search text (title only, artist only, both, neither). Platform handlers and Back are verified on the phone.
