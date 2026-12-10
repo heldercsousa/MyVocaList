@@ -20,7 +20,7 @@ public class SongFormViewModelResetRegressionTests
     private static Song StoredSong() => new()
     {
         Id = 7, ArtistId = 3, Title = "Patience", Lyrics = "Said woman take it slow",
-        ImageUrl = "stored.jpg", ReleaseMbid = "rel-1", ExternalId = "rec-1", ExternalProvider = "MusicBrainz",
+        ImageUrl = "stored.jpg", ExternalId = "rec-1", ExternalProvider = "MusicBrainz",
         OriginalArtist = new Artist { Id = 3, Name = "Guns N' Roses", ImageUrl = "artist.jpg" },
     };
 

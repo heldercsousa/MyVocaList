@@ -169,6 +169,20 @@ namespace MyVocaList.Infra.Migrations
                         .HasColumnType("TEXT")
                         .UseCollation("NOCASE_NOACCENT");
 
+                    b.Property<string>("PhotoCredit")
+                        .HasColumnType("TEXT")
+                        .UseCollation("NOCASE_NOACCENT");
+
+                    b.Property<bool>("PhotoDeclined")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER")
+                        .HasDefaultValue(false);
+
+                    b.Property<string>("PhotoLicenseUrl")
+                        .HasMaxLength(500)
+                        .HasColumnType("TEXT")
+                        .UseCollation("NOCASE_NOACCENT");
+
                     b.Property<DateTime>("UpdatedAt")
                         .HasColumnType("TEXT");
 
@@ -386,11 +400,6 @@ namespace MyVocaList.Infra.Migrations
                     b.Property<string>("LyricsOrigin")
                         .HasMaxLength(20)
                         .HasColumnType("TEXT");
-
-                    b.Property<string>("ReleaseMbid")
-                        .HasMaxLength(36)
-                        .HasColumnType("TEXT")
-                        .UseCollation("NOCASE_NOACCENT");
 
                     b.Property<string>("Title")
                         .IsRequired()
