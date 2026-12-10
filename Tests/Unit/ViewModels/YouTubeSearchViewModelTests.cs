@@ -16,6 +16,7 @@ public class YouTubeSearchViewModelTests
     private const string OtherAddress = "https://m.youtube.com/watch?v=9bZkp7q19f0";
 
     private readonly Mock<INetworkStatus> _network = new();
+    private readonly Mock<IYouTubeOEmbedClient> _oEmbed = new();
     private readonly WeakReferenceMessenger _messenger = new();
     private readonly List<YouTubeVideoPickedMessage> _sent = [];
     private readonly List<string> _loads = [];
@@ -28,7 +29,7 @@ public class YouTubeSearchViewModelTests
 
     private YouTubeSearchViewModel CreateViewModel(string? added = null, string? searchText = null)
     {
-        var vm = new YouTubeSearchViewModel(new YouTubeAddressService(), _network.Object, _messenger)
+        var vm = new YouTubeSearchViewModel(new YouTubeAddressService(), _network.Object, _messenger, _oEmbed.Object)
         {
             RequestId = "request-1",
             SearchText = searchText,
@@ -113,6 +114,56 @@ public class YouTubeSearchViewModelTests
 
         Assert.Equal(2, _sent.Count);
         Assert.Equal("Added", vm.AddButtonText);
+    }
+
+    // [AC] REQ-YTS-05: a refused video warns, and "Add to song" stays available.
+    [Fact]
+    public async Task OnAddressChanged_RefusedVideo_WarnsAndStillOffersAdd()
+    {
+        _oEmbed.Setup(c => c.IsRefusedAsync(VideoId, It.IsAny<CancellationToken>())).ReturnsAsync(true);
+        var vm = CreateViewModel();
+
+        vm.OnAddressChanged(VideoAddress);
+        await vm.PendingEmbedCheck;
+        vm.OnAddressChanged(VideoAddress);
+
+        Assert.True(vm.IsEmbedRefused);
+        Assert.True(vm.AddCommand.CanExecute(null));
+        _oEmbed.Verify(c => c.IsRefusedAsync(VideoId, It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    // [AC] REQ-YTS-05: leaving the refused video removes the warning.
+    [Theory]
+    [InlineData(OtherAddress)]
+    [InlineData(ResultsAddress)]
+    public async Task OnAddressChanged_LeavingRefusedVideo_ClearsWarning(string next)
+    {
+        _oEmbed.Setup(c => c.IsRefusedAsync(VideoId, It.IsAny<CancellationToken>())).ReturnsAsync(true);
+        var vm = CreateViewModel();
+        vm.OnAddressChanged(VideoAddress);
+        await vm.PendingEmbedCheck;
+
+        vm.OnAddressChanged(next);
+        await vm.PendingEmbedCheck;
+
+        Assert.False(vm.IsEmbedRefused);
+    }
+
+    // [AC] REQ-YTS-05: a late answer for a previous video is ignored.
+    [Fact]
+    public async Task OnAddressChanged_LateAnswerForPreviousVideo_IsIgnored()
+    {
+        var answer = new TaskCompletionSource<bool>();
+        _oEmbed.Setup(c => c.IsRefusedAsync(VideoId, It.IsAny<CancellationToken>())).Returns(answer.Task);
+        var vm = CreateViewModel();
+        vm.OnAddressChanged(VideoAddress);
+        var firstCheck = vm.PendingEmbedCheck;
+
+        vm.OnAddressChanged(OtherAddress);
+        answer.SetResult(true);
+        await firstCheck;
+
+        Assert.False(vm.IsEmbedRefused);
     }
 
     // [AC] REQ-YTS-08: links that would leave for the YouTube app are blocked.

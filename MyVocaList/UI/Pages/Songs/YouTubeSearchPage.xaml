@@ -39,10 +39,18 @@
                 BackgroundColor="{StaticResource SurfaceContainerLow}"
                 StrokeThickness="0"
                 Padding="16">
-            <buttons:SfButton Text="{Binding AddButtonText}"
-                              Command="{Binding AddCommand}"
-                              Style="{StaticResource SfFilledButton}"
-                              HorizontalOptions="Fill" />
+            <VerticalStackLayout Spacing="8">
+                <!-- YouTube refuses the video's details (REQ-YTS-05); adding stays possible -->
+                <Label Text="This video may not play inside the app"
+                       IsVisible="{Binding IsEmbedRefused}"
+                       StyleClass="Body.Medium"
+                       TextColor="{StaticResource OnSurfaceVariant}"
+                       HorizontalTextAlignment="Center" />
+                <buttons:SfButton Text="{Binding AddButtonText}"
+                                  Command="{Binding AddCommand}"
+                                  Style="{StaticResource SfFilledButton}"
+                                  HorizontalOptions="Fill" />
+            </VerticalStackLayout>
         </Border>
 
     </Grid>

@@ -10,4 +10,10 @@ public interface IYouTubeOEmbedClient
     /// fails. Expected failures never throw (they are logged); only cancellation propagates.
     /// </summary>
     Task<YouTubeVideoInfo?> GetVideoInfoAsync(string videoId, CancellationToken ct = default);
+
+    /// <summary>
+    /// REQ-YTS-05: true only when YouTube refuses the video's details (HTTP 401). False when the check cannot be made
+    /// (offline, any other answer); expected failures never throw (they are logged).
+    /// </summary>
+    Task<bool> IsRefusedAsync(string videoId, CancellationToken ct = default);
 }

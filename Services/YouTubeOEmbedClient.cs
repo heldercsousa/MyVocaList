@@ -1,3 +1,4 @@
+using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json.Serialization;
 using MyVocaList.Contracts.DTOs;
@@ -25,11 +26,9 @@ public sealed class YouTubeOEmbedClient : IYouTubeOEmbedClient
     {
         if (string.IsNullOrWhiteSpace(videoId)) return null;
 
-        var watchUrl = $"https://www.youtube.com/watch?v={videoId}";
-        var url = $"oembed?url={Uri.EscapeDataString(watchUrl)}&format=json";
         try
         {
-            using var response = await _httpClient.GetAsync(url, ct);
+            using var response = await _httpClient.GetAsync(BuildRequestUri(videoId), ct);
             if (!response.IsSuccessStatusCode)
             {
                 _logger.LogWarning("YouTube oEmbed answered {Status} for video {VideoId}", (int)response.StatusCode, videoId);
@@ -52,6 +51,33 @@ public sealed class YouTubeOEmbedClient : IYouTubeOEmbedClient
             _logger.LogWarning(ex, "YouTube oEmbed request failed for video {VideoId}", videoId);
             return null;
         }
+    }
+
+    /// <inheritdoc />
+    public async Task<bool> IsRefusedAsync(string videoId, CancellationToken ct = default)
+    {
+        if (string.IsNullOrWhiteSpace(videoId)) return false;
+
+        try
+        {
+            using var response = await _httpClient.GetAsync(BuildRequestUri(videoId), ct);
+            return response.StatusCode == HttpStatusCode.Unauthorized;
+        }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested)
+        {
+            throw;
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "YouTube oEmbed check failed for video {VideoId}", videoId);
+            return false;
+        }
+    }
+
+    private static string BuildRequestUri(string videoId)
+    {
+        var watchUrl = $"https://www.youtube.com/watch?v={videoId}";
+        return $"oembed?url={Uri.EscapeDataString(watchUrl)}&format=json";
     }
 
     private record OEmbedResponse(
