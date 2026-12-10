@@ -19,7 +19,6 @@ public class MusicBrainzSuggestionServiceTests
     private readonly Mock<IMusicMetadataProvider> _musicBrainzMock = new();
     private readonly Mock<INetworkStatus> _networkMock = new();
     private readonly Mock<ILogger<SongSuggestionService>> _songLoggerMock = new();
-    private readonly Mock<ILogger<ArtistSuggestionService>> _artistLoggerMock = new();
 
     public MusicBrainzSuggestionServiceTests()
     {
@@ -42,11 +41,6 @@ public class MusicBrainzSuggestionServiceTests
         PassthroughUnitOfWork.Over(_songRepoMock, _artistRepoMock),
         providers.Length > 0 ? providers : [_musicBrainzMock.Object],
         new SimilarityScorer(), _networkMock.Object, _songLoggerMock.Object);
-
-    private ArtistSuggestionService CreateArtistSut() => new(
-        _artistRepoMock.Object,
-        PassthroughUnitOfWork.Over(_artistRepoMock),
-        [_musicBrainzMock.Object], new SimilarityScorer(), _networkMock.Object, _artistLoggerMock.Object);
 
     [Fact]
     public async Task SearchTitleRemoteAsync_ITunesAnswers_ReturnsRowsWithoutExternalIdentity()
@@ -93,36 +87,6 @@ public class MusicBrainzSuggestionServiceTests
 
         Assert.Equal(RemoteSearchStatus.Unavailable, result.Status);
         other.Verify(p => p.SearchSongsAsync(It.IsAny<string>(), It.IsAny<string?>(), It.IsAny<CancellationToken>()), Times.Never);
-    }
-
-    [Fact]
-    public async Task SearchNameRemoteAsync_MusicBrainzAnswers_ReturnsArtistsWithMbid()
-    {
-        // [AC] REQ-MSRC-02: the remote artist search is served by the MusicBrainz provider
-        _musicBrainzMock
-            .Setup(p => p.SearchArtistsAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync([new MusicSearchResultDto("mbid-9", ProviderNames.MusicBrainz, "Radiohead", null)]);
-
-        var result = await CreateArtistSut().SearchNameRemoteAsync("radio");
-
-        Assert.Equal(RemoteSearchStatus.Ok, result.Status);
-        var row = Assert.Single(result.Remote);
-        Assert.Equal("mbid-9", row.ExternalId);
-        Assert.Equal(ProviderNames.MusicBrainz, row.ExternalProvider);
-    }
-
-    [Fact]
-    public async Task SearchNameRemoteAsync_ProviderThrows_ReturnsUnavailableStatusNoException()
-    {
-        // [AC] REQ-MSRC-10: a MusicBrainz failure ends as a status, never an exception
-        _musicBrainzMock
-            .Setup(p => p.SearchArtistsAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
-            .ThrowsAsync(new MusicProviderException("503"));
-
-        var result = await CreateArtistSut().SearchNameRemoteAsync("radio");
-
-        Assert.Equal(RemoteSearchStatus.Unavailable, result.Status);
-        Assert.Empty(result.Remote);
     }
 
     [Fact]

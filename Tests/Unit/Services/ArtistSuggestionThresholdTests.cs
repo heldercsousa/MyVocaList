@@ -18,16 +18,13 @@ namespace MyVocaList.Tests.Unit.Services;
 public class ArtistSuggestionThresholdTests
 {
     private readonly Mock<IArtistRepository> _repoMock = new();
-    private readonly Mock<IMusicMetadataProvider> _musicBrainzMock = new();
-    private readonly Mock<IMusicMetadataProvider> _deezerMock = new();
+    private readonly Mock<IWikidataArtistSearch> _searchMock = new();
     private readonly Mock<INetworkStatus> _networkMock = new();
     private readonly Mock<ILogger<ArtistSuggestionService>> _loggerMock = new();
     private readonly ISimilarityScorer _scorer = new SimilarityScorer();
 
     public ArtistSuggestionThresholdTests()
     {
-        _musicBrainzMock.SetupGet(p => p.ProviderName).Returns("OtherProvider");
-        _deezerMock.SetupGet(p => p.ProviderName).Returns(MyVocaList.Domain.Constants.ProviderNames.MusicBrainz);
         _networkMock.SetupGet(n => n.HasInternetAccess).Returns(true);
 
         _repoMock
@@ -41,7 +38,7 @@ public class ArtistSuggestionThresholdTests
     private ArtistSuggestionService CreateSut(IUnitOfWork uow) => new(
         _repoMock.Object,
         uow,
-        [_musicBrainzMock.Object, _deezerMock.Object],
+        _searchMock.Object,
         _scorer,
         _networkMock.Object,
         _loggerMock.Object);
@@ -99,10 +96,8 @@ public class ArtistSuggestionThresholdTests
 
         Assert.Empty(result.Remote);
         Assert.Equal(0, counting.ReadCallCount);
-        _musicBrainzMock.Verify(
-            p => p.SearchArtistsAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Never);
-        _deezerMock.Verify(
-            p => p.SearchArtistsAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Never);
+        _searchMock.Verify(
+            p => p.SearchMusicActsAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Never);
     }
 
     [Fact]
@@ -111,17 +106,17 @@ public class ArtistSuggestionThresholdTests
     public async Task SearchNameRemoteAsync_QueryAtMinimumRemoteLength_ReachesProvider()
     {
         var query = new string('a', SearchConstants.MinimumRemoteQueryLength);
-        _deezerMock
-            .Setup(p => p.SearchArtistsAsync(query, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(new[] { new MusicSearchResultDto("dz-1", "Deezer", query, null) });
+        _searchMock
+            .Setup(p => p.SearchMusicActsAsync(query, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new[] { new WikidataArtist("Q1", query, "band", null) });
 
         var sut = CreateSut(PassthroughUnitOfWork.Over(_repoMock));
 
         var result = await sut.SearchNameRemoteAsync(query);
 
         Assert.Single(result.Remote);
-        _deezerMock.Verify(
-            p => p.SearchArtistsAsync(query, It.IsAny<CancellationToken>()), Times.Once);
+        _searchMock.Verify(
+            p => p.SearchMusicActsAsync(query, It.IsAny<CancellationToken>()), Times.Once);
     }
 
     // ── REQ-UOW-43 — no open scope while the remote fetch is in flight ──────
@@ -135,13 +130,13 @@ public class ArtistSuggestionThresholdTests
         var releaseProvider = new TaskCompletionSource();
         var counting = new CountingUnitOfWork(PassthroughUnitOfWork.Over(_repoMock));
 
-        _deezerMock
-            .Setup(p => p.SearchArtistsAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
+        _searchMock
+            .Setup(p => p.SearchMusicActsAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
             .Returns(async () =>
             {
                 providerEntered.SetResult();
                 await releaseProvider.Task;
-                return new[] { new MusicSearchResultDto("dz-1", "Deezer", "Anitta", null) };
+                return (IReadOnlyList<WikidataArtist>)[new WikidataArtist("Q1", "Anitta", "singer", null)];
             });
 
         var sut = CreateSut(counting);

@@ -14,7 +14,7 @@ namespace MyVocaList.Tests.Integration.Services;
 
 /// <summary>
 /// Device symptom (SFT 5.5): typing "commando" in the New Song Title field showed no menu and no note.
-/// Reproduces the remote title search end to end: real <see cref="MusicBrainzProvider"/> over a fake HTTP
+/// Reproduces the remote title search end to end: real <see cref="ITunesSearchProvider"/> over a fake HTTP
 /// handler serving the real MusicBrainz payload shape, real SQLite temp-file repositories, real
 /// <see cref="SongSuggestionService"/> via the production composition.
 /// </summary>
