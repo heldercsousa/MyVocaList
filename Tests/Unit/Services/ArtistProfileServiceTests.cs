@@ -11,7 +11,7 @@ using MyVocaList.Domain.ServicesInterfaces;
 
 namespace MyVocaList.Tests.Unit.Services;
 
-/// <summary>ArtistProfileService: MusicBrainz -> Wikidata -> Commons chain (REQ-MSRC-08, -09, -10). Fake handler; no network.</summary>
+/// <summary>ArtistProfileService: MusicBrainz -> Wikidata -> Commons chain (REQ-MSRC-08, -09, -10; REQ-WIKI-02). Fake handler; no network.</summary>
 public class ArtistProfileServiceTests
 {
     private const string Mbid = "b10bbbfc-cf9e-42e0-be17-e2c3e1d2600d";
@@ -33,12 +33,10 @@ public class ArtistProfileServiceTests
             NullLogger<ArtistProfileService>.Instance);
 
     private const string MbWithWikidata = """
-        {"relations":[{"type":"wikidata","url":{"resource":"https://www.wikidata.org/wiki/Q1299"}}],
-         "release-groups":[{"id":"rg2","title":"Untitled","first-release-date":"","primary-type":"Album","secondary-types":[]},{"id":"rg1","title":"Help!","first-release-date":"1965-08-06","primary-type":"Album","secondary-types":[]}]}
+        {"relations":[{"type":"wikidata","url":{"resource":"https://www.wikidata.org/wiki/Q1299"}}]}
         """;
     private const string MbNoWikidata = """
-        {"relations":[{"type":"official homepage","url":{"resource":"https://example.org"}}],
-         "release-groups":[{"id":"rg1","title":"Help!","first-release-date":"1965","primary-type":"Album","secondary-types":[]}]}
+        {"relations":[{"type":"official homepage","url":{"resource":"https://example.org"}}]}
         """;
     private const string WdFull = """
         {"entities":{"Q1299":{"claims":{"P18":[{"mainsnak":{"datavalue":{"value":"The Beatles.jpg"}}}]},
@@ -66,10 +64,12 @@ public class ArtistProfileServiceTests
         };
 
     [Fact]
-    public async Task GetAsync_FullChain_ReturnsUrlCreditDescriptionAndDiscography()
+    public async Task GetAsync_FullChain_ReturnsUrlCreditDescription()
     {
-        // [AC] REQ-MSRC-08: photo from Commons with author + licence credit; REQ-MSRC-09: description + release groups
-        var sut = Create(Chain(MbWithWikidata, WdFull, CommonsFull));
+        // [AC] REQ-WIKI-02: no releases are requested or returned; the Wikidata description stays
+        var requests = new List<Uri>();
+        var chain = Chain(MbWithWikidata, WdFull, CommonsFull);
+        var sut = Create(uri => { requests.Add(uri); return chain(uri); });
 
         var profile = await sut.GetAsync(Mbid);
 
@@ -78,32 +78,8 @@ public class ArtistProfileServiceTests
         Assert.Equal("Jane Doe, CC BY-SA 4.0", profile.ImageCredit);
         Assert.Equal("https://creativecommons.org/licenses/by-sa/4.0", profile.ImageLicenseUrl);
         Assert.Equal("banda inglesa", profile.Description);
-        Assert.Equal(2, profile.Discography.Count);
-        Assert.Equal(new ReleaseGroupDto("rg1", "Help!", "1965"), profile.Discography[0]);
-        Assert.Null(profile.Discography[1].FirstReleaseYear);
-    }
-
-    private const string MbMixedGroups = """
-        {"release-groups":[
-         {"id":"a","title":"Late","first-release-date":"1990-01-01","primary-type":"Album","secondary-types":[]},
-         {"id":"b","title":"Early","first-release-date":"1975-05-05","primary-type":"Album","secondary-types":[]},
-         {"id":"c","title":"Single One","first-release-date":"1980","primary-type":"Single","secondary-types":[]},
-         {"id":"d","title":"Live Show","first-release-date":"1985","primary-type":"Album","secondary-types":["Live"]},
-         {"id":"e","title":"EARLY","first-release-date":"1976","primary-type":"Album","secondary-types":[]},
-         {"id":"f","title":"No Date","primary-type":"Album","secondary-types":[]},
-         {"id":"g","title":"Typeless","first-release-date":"1970"}]}
-        """;
-
-    [Fact]
-    public async Task GetAsync_Discography_OnlyStudioAlbumsDedupedByTitleOldestFirst()
-    {
-        // [AC] REQ-MSRC-09: discography lists Album-only release groups, one per title, oldest first, unknown year last
-        var sut = Create(Chain(MbMixedGroups, WdFull, CommonsFull));
-
-        var profile = await sut.GetAsync(Mbid);
-
-        Assert.NotNull(profile);
-        Assert.Equal(["b", "a", "f"], profile.Discography.Select(g => g.Mbid));
+        Assert.NotEmpty(requests);
+        Assert.DoesNotContain(requests, u => u.Query.Contains("release-group"));
     }
 
     [Fact]
@@ -118,7 +94,6 @@ public class ArtistProfileServiceTests
         Assert.Null(profile.ImageUrl);
         Assert.Null(profile.ImageCredit);
         Assert.Null(profile.Description);
-        Assert.Single(profile.Discography);
     }
 
     [Fact]
@@ -160,7 +135,7 @@ public class ArtistProfileServiceTests
 
     private const string LocalRef = "local:artists/0123456789abcdef0123456789abcdef";
     private const string PhotoUrl = "https://upload.wikimedia.org/thumb/500px-x.jpg";
-    private static readonly ArtistProfileDto ProfileWithPhoto = new(PhotoUrl, "Jane, CC BY", "https://cc", null, []);
+    private static readonly ArtistProfileDto ProfileWithPhoto = new(PhotoUrl, "Jane, CC BY", "https://cc", null);
 
     private static Func<Uri, HttpResponseMessage> PhotoServer() => uri =>
         uri.Host == "upload.wikimedia.org"
@@ -207,7 +182,7 @@ public class ArtistProfileServiceTests
         ArtistHas(null);
         var sut = Create(PhotoServer());
 
-        var reference = await sut.AdoptPhotoIfMissingAsync(7, new ArtistProfileDto(null, null, null, null, []));
+        var reference = await sut.AdoptPhotoIfMissingAsync(7, new ArtistProfileDto(null, null, null, null));
 
         Assert.Null(reference);
         _artists.Verify(a => a.UpdateAsync(It.IsAny<Artist>(), It.IsAny<CancellationToken>()), Times.Never);

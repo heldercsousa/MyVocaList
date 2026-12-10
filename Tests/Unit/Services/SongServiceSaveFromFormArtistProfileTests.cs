@@ -28,7 +28,7 @@ public class SongServiceSaveFromFormArtistProfileTests
     private string? CreatedExternalId { get; set; }
     private string? CreatedExternalProvider { get; set; }
     private ArtistCandidate? ResolvedCandidate { get; set; }
-    private static readonly ArtistProfileDto Profile = new("https://commons.example/queen.jpg", "credit", "https://license", null, []);
+    private static readonly ArtistProfileDto Profile = new("https://commons.example/queen.jpg", "credit", "https://license", null);
 
     public SongServiceSaveFromFormArtistProfileTests()
     {

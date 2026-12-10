@@ -184,12 +184,10 @@ public partial class ArtistFormViewModel : ViewModelBase
     [ObservableProperty] private string? _profileImageUrl;
     [ObservableProperty] private string? _profileImageCredit;
     [ObservableProperty] private string? _profileDescription;
-    [ObservableProperty] private IReadOnlyList<ReleaseGroupDto> _discography = [];
 
     public bool HasProfileImage => !string.IsNullOrEmpty(ProfileImageUrl);
     public bool HasProfileDescription => !string.IsNullOrEmpty(ProfileDescription);
-    public bool HasDiscography => Discography.Count > 0;
-    public bool HasProfile => HasProfileImage || HasProfileDescription || HasDiscography;
+    public bool HasProfile => HasProfileImage || HasProfileDescription;
 
     /// <summary>Initials shown while there is no free photo (REQ-MSRC-08).</summary>
     public string ArtistInitials =>
@@ -211,10 +209,8 @@ public partial class ArtistFormViewModel : ViewModelBase
             ProfileImageUrl = profile.ImageUrl;
             ProfileImageCredit = profile.ImageCredit;
             ProfileDescription = profile.Description;
-            Discography = profile.Discography;
             OnPropertyChanged(nameof(HasProfileImage));
             OnPropertyChanged(nameof(HasProfileDescription));
-            OnPropertyChanged(nameof(HasDiscography));
             OnPropertyChanged(nameof(HasProfile));
         });
 
