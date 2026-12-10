@@ -148,10 +148,12 @@ public static class MauiProgram
         builder.Services.AddTransient<SongFormViewModel>();
         builder.Services.AddTransient<VenueMapPickerViewModel>();
         builder.Services.AddTransient<YouTubePlayerViewModel>();
+        builder.Services.AddTransient<YouTubeSearchViewModel>();
 
         // Pages
         builder.Services.AddTransient<VenueMapPickerPage>();
         builder.Services.AddTransient<YouTubePlayerPage>();
+        builder.Services.AddTransient<YouTubeSearchPage>();
         builder.Services.AddTransient<VenuesPage>();
         builder.Services.AddTransient<PeoplePage>();
         builder.Services.AddTransient<SongsPage>();
