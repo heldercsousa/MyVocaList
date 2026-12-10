@@ -13,14 +13,18 @@ public static class YouTubeSearchLinkRules
     private static readonly string[] InPageSchemes = ["http", "https", "about", "data", "blob"];
 
     /// <summary>
-    /// Returns the results-page URL for <c>"&lt;title&gt; &lt;artist&gt; karaoke"</c>, URL-encoded.
-    /// A missing title and/or artist is left out (REQ-YTS-01).
+    /// Returns the results-page URL for <see cref="BuildSearchText"/>, URL-encoded.
     /// </summary>
     public static string BuildResultsUrl(string? title, string? artist)
+        => BuildResultsUrlForText(BuildSearchText(title, artist));
+
+    /// <summary>
+    /// Returns <c>"&lt;title&gt; &lt;artist&gt; karaoke"</c>; a missing title and/or artist is left out (REQ-YTS-01).
+    /// </summary>
+    public static string BuildSearchText(string? title, string? artist)
     {
         string?[] parts = [title, artist, KaraokeSuffix];
-        var query = string.Join(' ', parts.Where(p => !string.IsNullOrWhiteSpace(p)).Select(p => p!.Trim()));
-        return BuildResultsUrlForText(query);
+        return string.Join(' ', parts.Where(p => !string.IsNullOrWhiteSpace(p)).Select(p => p!.Trim()));
     }
 
     /// <summary>Returns the results-page URL for a ready search text; a blank text searches <c>karaoke</c>.</summary>

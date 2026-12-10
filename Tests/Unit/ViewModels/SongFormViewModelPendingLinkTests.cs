@@ -36,7 +36,7 @@ public class SongFormViewModelPendingLinkTests
             new Mock<ISongSuggestionService>().Object,
             TestImageStore.PassThrough().Object,
             new Mock<IPhotoPicker>().Object,
-            new Mock<ISongLyricsService>().Object);
+            new Mock<ISongLyricsService>().Object, new CommunityToolkit.Mvvm.Messaging.WeakReferenceMessenger());
         sut.SongId = 7;
         sut.CompleteHydration();
         return sut;

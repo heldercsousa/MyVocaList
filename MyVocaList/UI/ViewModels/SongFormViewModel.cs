@@ -1,3 +1,4 @@
+using CommunityToolkit.Mvvm.Messaging;
 using MyVocaList.Contracts.DTOs;
 using MyVocaList.Contracts.DTOs.Suggestions;
 using MyVocaList.Domain.Constants;
@@ -6,6 +7,7 @@ using MyVocaList.Domain.Resolution;
 using MyVocaList.Domain.Rules;
 using MyVocaList.UI.Collections;
 using MyVocaList.UI.Constants;
+using MyVocaList.UI.Messages;
 using MyVocaList.UI.Models;
 using MyVocaList.UI.Services;
 
@@ -14,7 +16,7 @@ namespace MyVocaList.UI.ViewModels;
 [QueryProperty(nameof(SongIdRaw), "songId")]
 [QueryProperty(nameof(ArtistIdRaw), "artistId")]
 [QueryProperty(nameof(ArtistName), "artistName")]
-[QueryProperty(nameof(SongTitle), "songTitle")]
+[QueryProperty(nameof(SongTitleRaw), "songTitle")]
 public partial class SongFormViewModel : ViewModelBase, ISharedLinkForm
 {
     private readonly IArtistService _artistService;
@@ -33,6 +35,16 @@ public partial class SongFormViewModel : ViewModelBase, ISharedLinkForm
     // ── Query properties ──────────────────────────────────────────────────
     public string SongIdRaw { set => SongId = int.TryParse(value, out var id) ? id : null; }
     public string ArtistIdRaw { set => ArtistId = int.TryParse(value, out var id) ? id : 0; }
+
+    // Shell applies the navigation query again when a pushed page pops; the title typed meanwhile stays (REQ-YTS-07).
+    public string SongTitleRaw
+    {
+        set
+        {
+            if (_isHydrating)
+                SongTitle = value;
+        }
+    }
 
     [ObservableProperty] private int? _songId;
     [ObservableProperty] private int _artistId;
@@ -79,7 +91,8 @@ public partial class SongFormViewModel : ViewModelBase, ISharedLinkForm
     [ObservableProperty] private string _pasteUrlInput = string.Empty;
     [ObservableProperty] private string _pasteUrlError = string.Empty;
     [ObservableProperty] private bool _hasPasteUrlError;
-    [ObservableProperty] private bool _canLaunchYouTubeSearch;
+    private readonly string _searchRequestId = Guid.NewGuid().ToString("N");   // tells our picks from another form's
+    private bool _isNavigationArtistApplied;
 
     // ── External identity (stashed on picker import) ──────────────────────
     public string SelectedExternalId { get; private set; } = string.Empty;
@@ -233,7 +246,8 @@ public partial class SongFormViewModel : ViewModelBase, ISharedLinkForm
         ISongSuggestionService songSuggestions,
         IImageStore imageStore,
         IPhotoPicker photoPicker,
-        ISongLyricsService songLyricsService)
+        ISongLyricsService songLyricsService,
+        IMessenger messenger)
     {
         _artistService = artistService;
         _songLyricsService = songLyricsService;
@@ -247,6 +261,10 @@ public partial class SongFormViewModel : ViewModelBase, ISharedLinkForm
         _songSuggestions = songSuggestions;
         _imageStore = imageStore;
         _photoPicker = photoPicker;
+
+        // Not tied to OnAppearing/OnDisappearing: the picks arrive while the search page covers the form.
+        messenger.Register<YouTubeVideoPickedMessage>(this,
+            static (recipient, message) => ((SongFormViewModel)recipient).OnVideoPicked(message));
 
         TitleOptionSource = new MenuOptionSource(SearchTitleAsync);
         ArtistOptionSource = new MenuOptionSource(SearchArtistOptionsAsync);
@@ -351,7 +369,6 @@ public partial class SongFormViewModel : ViewModelBase, ISharedLinkForm
         // Counter counts the trimmed string — the same string ValidateTitleInput checks —
         // so trailing whitespace cannot inflate the count (counter threshold alignment).
         UpdateCharacterCounter(value?.Trim().Length ?? 0);
-        UpdateCanLaunchYouTubeSearch();
         // REQ-SLD-39 (closes C25): in add mode a Title text that differs from the picked title releases the pick for
         // good. The Title text, the pending song image and the pick lyrics outcome (REQ-SLD-26) stay.
         if (!IsEditMode && _pickedTitle is not null && !string.Equals(value, _pickedTitle, StringComparison.Ordinal))
@@ -376,11 +393,6 @@ public partial class SongFormViewModel : ViewModelBase, ISharedLinkForm
     {
         // Handled via InitializeArtistField() from OnAppearing — do not overwrite here
         // because query property arrival order is not guaranteed.
-    }
-
-    partial void OnArtistNameChanged(string value)
-    {
-        UpdateCanLaunchYouTubeSearch();
     }
 
     /// <summary>REQ-SFT-51: an Artist edit clears the Save decisions (programmatic restores clear too).</summary>
@@ -831,8 +843,10 @@ public partial class SongFormViewModel : ViewModelBase, ISharedLinkForm
         if (IsEditMode && _storedIsRemoteSong)
             return;
 
-        if (ArtistId > 0)
+        // OnAppearing runs this again on every return; the user's artist must stay (REQ-YTS-07).
+        if (ArtistId > 0 && !_isNavigationArtistApplied)
         {
+            _isNavigationArtistApplied = true;
             SelectedArtistId = ArtistId;
             SelectedArtistName = ArtistName;
             ArtistSearchText = ArtistName;
@@ -1526,7 +1540,7 @@ public partial class SongFormViewModel : ViewModelBase, ISharedLinkForm
     }
 
     /// <summary>BUG-009: holds a URL in memory until the song is saved.</summary>
-    private Task BufferUrlAsync(string rawUrl, string videoId)
+    private Task BufferUrlAsync(string rawUrl, string videoId, bool clearPasteField = true)
     {
         if (_pendingRawUrls.Contains(rawUrl) || IsVideoIdAdded(videoId))
         {
@@ -1544,6 +1558,9 @@ public partial class SongFormViewModel : ViewModelBase, ISharedLinkForm
         RunOnUiThread(() =>
         {
             KaraokeUrls.Add(pending);
+            if (!clearPasteField)
+                return;
+
             PasteUrlInput = string.Empty;
             PasteUrlError = string.Empty;
             HasPasteUrlError = false;
@@ -1602,23 +1619,21 @@ public partial class SongFormViewModel : ViewModelBase, ISharedLinkForm
         dto is null ? Task.CompletedTask : _navigationService.GoToAsync($"{Routes.YouTubePlayer}?v={dto.VideoId}");
 
     [RelayCommand]
-    private async Task LaunchYouTubeSearch()
+    private Task LaunchYouTubeSearch()
     {
-        var title = SongTitle?.Trim() ?? string.Empty;
-        var artist = ArtistName?.Trim() ?? string.Empty;
-
-        if (string.IsNullOrWhiteSpace(title) || string.IsNullOrWhiteSpace(artist))
-            return;
-
-        var youtubeUri = new Uri(YouTubeSearchLinkRules.BuildResultsUrl(title, artist));
-
-        if (!await Launcher.TryOpenAsync(youtubeUri))
-            await Browser.OpenAsync(youtubeUri, BrowserLaunchMode.SystemPreferred);
+        // ArtistSearchText, not ArtistName: the artist in the form now, not the one from navigation (REQ-YTS-01).
+        var text = YouTubeSearchLinkRules.BuildSearchText(SongTitle, ArtistSearchText);
+        var added = string.Join(',', KaraokeUrls.Select(u => u.VideoId).Union(_addedVideoIds));
+        return _navigationService.GoToAsync(
+            $"{Routes.YouTubeSearch}?requestId={_searchRequestId}&q={Uri.EscapeDataString(text)}&added={added}");
     }
 
-    private void UpdateCanLaunchYouTubeSearch()
+    // A pick only adds the link row: no prefill, and the paste field is left alone (REQ-YTS-03).
+    private void OnVideoPicked(YouTubeVideoPickedMessage message)
     {
-        CanLaunchYouTubeSearch = !string.IsNullOrWhiteSpace(SongTitle)
-                             && !string.IsNullOrWhiteSpace(ArtistName);
+        if (message.RequestId != _searchRequestId)
+            return;
+
+        _ = BufferUrlAsync($"https://youtu.be/{message.VideoId}", message.VideoId, clearPasteField: false);
     }
 }

@@ -49,7 +49,7 @@ public class SongFormViewModelLoadingTests
             _suggestionsMock.Object,
             TestImageStore.PassThrough().Object,
             _pickerMock.Object,
-            new Mock<ISongLyricsService>().Object);
+            new Mock<ISongLyricsService>().Object, new CommunityToolkit.Mvvm.Messaging.WeakReferenceMessenger());
         sut.CompleteHydration();
         return sut;
     }

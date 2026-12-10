@@ -36,7 +36,7 @@ public class SongFormViewModelLyricsTests
             _suggestionsMock.Object,
             TestImageStore.PassThrough().Object,
             new Mock<IPhotoPicker>().Object,
-            _lyricsMock.Object);
+            _lyricsMock.Object, new CommunityToolkit.Mvvm.Messaging.WeakReferenceMessenger());
         sut.CompleteHydration();
         return sut;
     }

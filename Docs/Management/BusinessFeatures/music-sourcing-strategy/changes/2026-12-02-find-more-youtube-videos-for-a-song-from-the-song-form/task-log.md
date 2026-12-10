@@ -71,3 +71,38 @@ REQ-YTS-05 is deferred.
 Red seen first: 11 of 13 failing against a stub view model.
 Tests: 2286 passed, 0 failed. Android build: 0 errors.
 E2E: not run, the page is not reachable until T4; requires verification then.
+
+---
+## Task: T4 — song form opens "Find videos" and receives picked videos
+**Plan:** `plan.md`
+**Status:** Check build
+**Started:** 2026-12-10
+**Completed:** 2026-12-10
+
+### Changed files:
+- `MyVocaList/UI/ViewModels/SongFormViewModel.cs`
+- `MyVocaList/UI/Pages/Songs/SongFormPage.xaml`
+- `Domain/Rules/YouTubeSearchLinkRules.cs` (`BuildSearchText`)
+- `Tests/Unit/ViewModels/SongFormViewModelYouTubeSearchTests.cs` (new)
+- 15 test files: constructor takes `IMessenger`
+- `design.md` (spec note)
+
+### AC traceability
+| AC | Criterion | Implementation | Test (`SongFormViewModelYouTubeSearchTests`) |
+|----|-----------|----------------|------|
+| REQ-YTS-01 | Always enabled; search text from the form | `LaunchYouTubeSearch`, XAML without `IsEnabled` | `LaunchYouTubeSearch_PassesTheEscapedSearchText`, `..._SearchesTheCurrentArtist` |
+| REQ-YTS-03 | Only a link row is added | `OnVideoPicked`, `BufferUrlAsync` | `PickedVideo_AddsAPendingRowAndLeavesTheRestOfTheForm`, `PickedVideo_ForAnotherForm_IsIgnored` |
+| REQ-YTS-04 | Linked or pending ids passed; no double row | `LaunchYouTubeSearch`, `BufferUrlAsync` | `LaunchYouTubeSearch_PassesLinkedAndPendingIds`, `PickedVideo_Twice_IsListedOnce` |
+| REQ-YTS-06 | Several pending rows while the form is covered | constructor registration | `PickedVideos_WhileTheFormIsCovered_AreAllPending` |
+| REQ-YTS-07 | Entries intact on return | `InitializeArtistField`, `SongTitleRaw` | `InitializeArtistField_OnReturn_KeepsTheUsersArtist`, `SongTitleQuery_AppliedAgainOnReturn_KeepsTheUsersTitle` |
+
+### Needs on-device checking
+- Button enabled on a blank form; the search text arrives readable (spaces, `&`, `/`).
+- Add two videos, Back: both rows are listed, Save stores them.
+- Change title, artist (also clear it) and lyrics, open search, Back: everything is as left (add and edit mode, opened from an artist's songs).
+- Add mode with a blank title: whether returning moves focus to the title.
+- Lyrics lookup running when the search is opened: it is cancelled when the form is covered (existing behavior).
+
+### Build notes
+Tests: 2298 passed, 0 failed (the 12 new tests failed before the change). Android: C# and XAML compile (`-t:Compile`) 0 errors; APK packaging NOT verified, it failed with "No space left on device" (C: full). Not installed on any device.
+Re-read after edit: view model diff, XAML button, design note.
