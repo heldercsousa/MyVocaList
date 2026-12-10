@@ -65,42 +65,23 @@ public class SongServiceSaveFromFormArtistProfileTests
             _artistResolutionMock.Object, _songResolutionMock, _profileMock),
         _loggerMock.Object);
 
-    private static SongFormSaveRequest PickRequest(string? artistExternalId = ArtistMbid)
+    private static SongFormSaveRequest PickRequest()
         => new(
             SongId: null, "Bohemian Rhapsody", Lyrics: null,
             ArtistId: null, ArtistText: "Queen", ExternalProvider: ProviderNames.MusicBrainz, ExternalId: "rec-1",
-            PendingUrls: [], new ArtistDecision.None(), SongDecision.None,
-            ArtistExternalId: artistExternalId);
+            PendingUrls: [], new ArtistDecision.None(), SongDecision.None);
 
-    // [AC] REQ-MSRC-13: the artist created from a MusicBrainz pick is stored with its MusicBrainz id
+    // [AC] REQ-WIKI-01: an artist created by a song Save is resolved by name only and stored with no external identity
     [Fact]
-    public async Task SaveFromForm_NewArtistFromPick_CreatesArtistWithMusicBrainzId()
+    public async Task SaveFromForm_NewArtistFromPick_CreatesArtistWithoutExternalId()
     {
         var outcome = await CreateSut().SaveFromFormAsync(PickRequest());
 
         Assert.Equal(SongFormSaveKind.Saved, outcome.Kind);
-        Assert.Equal(ArtistMbid, CreatedExternalId);
-        Assert.Equal(ProviderNames.MusicBrainz, CreatedExternalProvider);
-    }
-
-    // [AC] REQ-MSRC-13: the artist is resolved by its MusicBrainz id first, so a known artist is reused, not duplicated
-    [Fact]
-    public async Task SaveFromForm_NewArtistFromPick_ResolvesByMusicBrainzId()
-    {
-        await CreateSut().SaveFromFormAsync(PickRequest());
-
-        Assert.Equal(ArtistMbid, ResolvedCandidate!.ExternalId);
-        Assert.Equal(ProviderNames.MusicBrainz, ResolvedCandidate.ExternalProvider);
-    }
-
-    // [AC] REQ-MSRC-13: the profile data is fetched at that moment and the photo adopted for the new artist
-    [Fact]
-    public async Task SaveFromForm_NewArtistFromPick_FetchesProfileAndAdoptsPhoto()
-    {
-        await CreateSut().SaveFromFormAsync(PickRequest());
-
-        _profileMock.Verify(p => p.GetAsync(ArtistMbid, It.IsAny<CancellationToken>()), Times.Once);
-        _profileMock.Verify(p => p.AdoptPhotoIfMissingAsync(NewArtistId, Profile, It.IsAny<CancellationToken>()), Times.Once);
+        Assert.Null(ResolvedCandidate!.ExternalId);
+        Assert.Null(ResolvedCandidate.ExternalProvider);
+        Assert.Null(CreatedExternalId);
+        Assert.Null(CreatedExternalProvider);
     }
 
     // [AC] REQ-MSRC-13: an artist that already exists locally is not created, so nothing is fetched or adopted
@@ -116,16 +97,6 @@ public class SongServiceSaveFromFormArtistProfileTests
         var outcome = await CreateSut().SaveFromFormAsync(PickRequest());
 
         Assert.Equal(SongFormSaveKind.Saved, outcome.Kind);
-        _profileMock.Verify(p => p.GetAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Never);
-    }
-
-    // [AC] REQ-MSRC-13: no MusicBrainz id (typed artist) -> created plain, no fetch
-    [Fact]
-    public async Task SaveFromForm_NoArtistMusicBrainzId_CreatesPlainArtistWithoutFetch()
-    {
-        await CreateSut().SaveFromFormAsync(PickRequest(artistExternalId: null));
-
-        Assert.Null(CreatedExternalId);
         _profileMock.Verify(p => p.GetAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Never);
     }
 

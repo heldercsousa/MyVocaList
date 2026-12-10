@@ -43,7 +43,7 @@ public class SongRepository : ISongRepository
         """
         SELECT s.Id AS Id, s.Title AS Title, s.ArtistId AS OriginalArtistId, a.Name AS OriginalArtistName,
                s.ExternalProvider AS ExternalProvider,
-               s.ImageUrl AS SongImageUrl, a.ImageUrl AS ArtistImageUrl, s.ReleaseMbid AS ReleaseMbid
+               s.ImageUrl AS SongImageUrl, a.ImageUrl AS ArtistImageUrl
         FROM SongSearch
         JOIN Songs s ON s.Id = SongSearch.rowid
         JOIN Artists a ON a.Id = s.ArtistId
@@ -90,8 +90,7 @@ public class SongRepository : ISongRepository
                     s.OriginalArtist.Name,
                     s.ExternalProvider,
                     s.ImageUrl,
-                    s.OriginalArtist.ImageUrl,
-                    s.ReleaseMbid))
+                    s.OriginalArtist.ImageUrl))
                 .ToListAsync(ct);
             return (allItems, allCount);
         }
@@ -149,8 +148,7 @@ public class SongRepository : ISongRepository
                 s.OriginalArtist.Name,
                 s.ExternalProvider,
                 s.ImageUrl,
-                    s.OriginalArtist.ImageUrl,
-                    s.ReleaseMbid))
+                    s.OriginalArtist.ImageUrl))
             .ToListAsync(ct);
 
         return (items, totalCount);

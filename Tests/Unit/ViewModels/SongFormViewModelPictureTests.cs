@@ -210,19 +210,17 @@ public class SongFormViewModelPictureTests
     }
 
     [Fact]
-    public async Task FormDisplaySource_PickWithReleaseAndArtistImage_ShowsAlbumCoverThenArtistWithoutAFormPicture()
+    public async Task FormDisplaySource_PickWithArtistImage_ShowsArtistWithoutAFormPicture()
     {
-        // [AC] REQ-MSRC-16: no picture of its own: the album cover is drawn first, never saved as the form picture.
+        // [AC] REQ-WIKI-11: no picture of its own: the artist picture is drawn, never saved as the form picture.
         var sut = CreateSut();
-        const string mbid = "76df3287-6cda-33eb-8e9a-044b5e15ffdd";
 
-        await sut.SelectTitleCommand.ExecuteAsync(Pick(RemoteDto(image: null, artistImage: ArtistPic) with { ReleaseMbid = mbid }));
+        await sut.SelectTitleCommand.ExecuteAsync(Pick(RemoteDto(image: null, artistImage: ArtistPic)));
 
         Assert.False(sut.HasFormImage);
         Assert.Null(sut.FormImageSource);
         _ = sut.FormDisplayImageSource;
-        _imageStoreMock.Verify(s => s.ResolveDisplaySource(
-            "https://coverartarchive.org/release/" + mbid + "/front-250", ImageSize.Large), Times.AtLeastOnce);
+        _imageStoreMock.Verify(s => s.ResolveDisplaySource(ArtistPic, ImageSize.Large), Times.AtLeastOnce);
     }
 
     // ── REQ-PIC-13 / 16: size and hint ───────────────────────────────────

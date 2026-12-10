@@ -64,18 +64,17 @@ public class SongSuggestionServiceGroupingTests
             .ReturnsAsync(results.ToList());
 
     // Deezer row: (externalId, artistName, title, deezer artist id).
-    private static MusicSearchResultDto Row(string externalId, string artistName, string? title,
-        string? artistId = "1")
-        => new(ExternalId: externalId, Provider: "Deezer", ArtistName: artistName, SongTitle: title, ExternalArtistId: artistId);
+    private static MusicSearchResultDto Row(string externalId, string artistName, string? title)
+        => new(ExternalId: externalId, Provider: "Deezer", ArtistName: artistName, SongTitle: title);
 
     // [AC] REQ-SLD-06: several rows of one song group (same Deezer artist id and title) give one row.
     [Fact]
     public async Task SearchTitleRemoteAsync_AlbumRepeatsOfOneSong_OneRow()
     {
         SetupDeezer(
-            Row("dz-1", "Radiohead", "Creep", artistId: "1"),
-            Row("dz-2", "Radiohead", "Creep", artistId: "1"),
-            Row("dz-3", "Radiohead", "Creep", artistId: "1"));
+            Row("dz-1", "Radiohead", "Creep"),
+            Row("dz-2", "Radiohead", "Creep"),
+            Row("dz-3", "Radiohead", "Creep"));
         var sut = CreateSut();
 
         var result = await sut.SearchTitleRemoteAsync("creep", []);
@@ -89,8 +88,8 @@ public class SongSuggestionServiceGroupingTests
     public async Task SearchTitleRemoteAsync_SameTitleTwoArtists_TwoRows()
     {
         SetupDeezer(
-            Row("dz-1", "Radiohead", "Creep", artistId: "1"),
-            Row("dz-2", "Stone Temple Pilots", "Creep", artistId: "2"));
+            Row("dz-1", "Radiohead", "Creep"),
+            Row("dz-2", "Stone Temple Pilots", "Creep"));
         var sut = CreateSut();
 
         var result = await sut.SearchTitleRemoteAsync("creep", []);
@@ -103,8 +102,8 @@ public class SongSuggestionServiceGroupingTests
     public async Task SearchTitleRemoteAsync_TitlesDifferingOnlyInCase_TwoRows()
     {
         SetupDeezer(
-            Row("dz-1", "Radiohead", "Creep", artistId: "1"),
-            Row("dz-2", "Radiohead", "creep", artistId: "1"));
+            Row("dz-1", "Radiohead", "Creep"),
+            Row("dz-2", "Radiohead", "creep"));
         var sut = CreateSut();
 
         var result = await sut.SearchTitleRemoteAsync("creep", []);
@@ -117,10 +116,10 @@ public class SongSuggestionServiceGroupingTests
     public async Task SearchTitleRemoteAsync_GroupsKeepDeezerOrder()
     {
         SetupDeezer(
-            Row("dz-1", "Radiohead", "Creep", artistId: "1"),
-            Row("dz-2", "Radiohead", "Karma Police", artistId: "2"),
-            Row("dz-3", "Radiohead", "Creep", artistId: "1"),
-            Row("dz-4", "Radiohead", "Zebra", artistId: "3"));
+            Row("dz-1", "Radiohead", "Creep"),
+            Row("dz-2", "Radiohead", "Karma Police"),
+            Row("dz-3", "Radiohead", "Creep"),
+            Row("dz-4", "Radiohead", "Zebra"));
         var sut = CreateSut();
 
         var result = await sut.SearchTitleRemoteAsync("radiohead", []);
@@ -204,7 +203,7 @@ public class SongSuggestionServiceGroupingTests
     public async Task SearchTitleRemoteAsync_TwentyFiveRowsOfSixSongs_ShowsFive()
     {
         var rows = Enumerable.Range(0, 25)
-            .Select(i => Row($"dz-{i}", "Radiohead", $"Song {i % 6}", artistId: "1"))
+            .Select(i => Row($"dz-{i}", "Radiohead", $"Song {i % 6}"))
             .ToArray();
         SetupDeezer(rows);
         var sut = CreateSut();
@@ -221,8 +220,8 @@ public class SongSuggestionServiceGroupingTests
     public async Task SearchTitleRemoteAsync_RowsWithoutArtistId_MergedByTitleAndArtistName()
     {
         SetupDeezer(
-            Row("dz-1", "Radiohead", "Creep", artistId: null),
-            Row("dz-2", "Radiohead", "Creep", artistId: null));
+            Row("dz-1", "Radiohead", "Creep"),
+            Row("dz-2", "Radiohead", "Creep"));
         var sut = CreateSut();
 
         var result = await sut.SearchTitleRemoteAsync("creep", []);

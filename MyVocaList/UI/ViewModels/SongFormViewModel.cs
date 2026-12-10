@@ -116,7 +116,6 @@ public partial class SongFormViewModel : ViewModelBase, ISharedLinkForm
     private LyricsLookupResult? _pickLyricsLookup;       // REQ-SLD-26: the outcome of the pick lookup of the held pick
     private string? _pendingImageUrl;        // REQ-ART-11: MusicBrainz cover held between a pick and Save
     private string? _pendingArtistImageUrl;  // REQ-ART-11: MusicBrainz artist picture held between a pick and Save
-    private string? _pendingArtistExternalId; // REQ-MSRC-13: MusicBrainz artist id held between a pick and Save
     private const string SongPlaceholderIcon = "music_note_outlined";
     private const string ArtistPlaceholderIcon = "account_circle_outlined";
     private const string LibrarySourceText = "Library";
@@ -147,12 +146,11 @@ public partial class SongFormViewModel : ViewModelBase, ISharedLinkForm
     private string? FormImageReference =>
         _imageRemoved ? null : _uploadedImageReference ?? (IsEditMode ? _storedImageReference : _pendingImageUrl);
 
-    private string? _pendingReleaseMbid;           // REQ-MSRC-16: release of the held MusicBrainz pick (album cover fallback)
-    private string? _fallbackArtistImageReference; // REQ-MSRC-16: the song's artist picture (display fallback only, never saved)
+    private string? _fallbackArtistImageReference; // REQ-WIKI-11: the song's artist picture (display fallback only, never saved)
 
-    /// <summary>What the picture shows: the form picture, else the album cover, else the artist picture (REQ-MSRC-16).</summary>
+    /// <summary>What the picture shows: the form picture, else the artist picture (REQ-WIKI-11).</summary>
     private string? FormDisplayReference =>
-        SongImageResolver.Resolve(FormImageReference, _pendingReleaseMbid, _fallbackArtistImageReference);
+        SongImageResolver.Resolve(FormImageReference, _fallbackArtistImageReference);
 
     /// <summary>Display source of the form picture, large size (REQ-PIC-13); null shows the placeholder.</summary>
     public string? FormImageSource => _imageStore.ResolveDisplaySource(FormImageReference, ImageSize.Large);
@@ -515,8 +513,6 @@ public partial class SongFormViewModel : ViewModelBase, ISharedLinkForm
         SelectedProvider = string.Empty;
         _pendingImageUrl = null;             // REQ-ART-13: X on Artist drops both pending images
         _pendingArtistImageUrl = null;
-        _pendingArtistExternalId = null;     // REQ-MSRC-13
-        _pendingReleaseMbid = null;          // REQ-MSRC-16
         _fallbackArtistImageReference = null;
         _pickedTitle = null;
         _pickedArtistName = null;
@@ -606,9 +602,7 @@ public partial class SongFormViewModel : ViewModelBase, ISharedLinkForm
         SelectedProvider = dto.ExternalProvider ?? string.Empty;
         _pendingImageUrl = dto.ImageUrl;   // REQ-ART-11: the cover, not the row-image fallback
         _pendingArtistImageUrl = dto.ArtistImageUrl;
-        _pendingArtistExternalId = dto.ArtistExternalId;   // REQ-MSRC-13
-        _pendingReleaseMbid = dto.ReleaseMbid;               // REQ-MSRC-16: album cover fallback, built with no call
-        _fallbackArtistImageReference = dto.ArtistImageUrl;  // REQ-MSRC-16
+        _fallbackArtistImageReference = dto.ArtistImageUrl;  // REQ-WIKI-11
         _imageRemoved = false;                       // REQ-PIC-20: a later pick sets a picture again
         _pickedTitle = dto.Title;                    // REQ-PIC-27: the identity survives an unchanged Title
         NotifyArtistFrozenChanged();                 // REQ-SLD-14: the pick now holds the identity
@@ -923,8 +917,7 @@ public partial class SongFormViewModel : ViewModelBase, ISharedLinkForm
                 IsArtistLocked = true;
 
                 _storedImageReference = song.ImageUrl;   // REQ-PIC-18 (2): edit mode shows the stored picture
-                _fallbackArtistImageReference = song.OriginalArtist?.ImageUrl;   // REQ-MSRC-16
-                _pendingReleaseMbid = song.ReleaseMbid;   // REQ-MSRC-16: stored release feeds the display fallback
+                _fallbackArtistImageReference = song.OriginalArtist?.ImageUrl;   // REQ-WIKI-11
                 NotifyFormImageChanged();
             }
             finally
@@ -1085,11 +1078,6 @@ public partial class SongFormViewModel : ViewModelBase, ISharedLinkForm
             ? _pendingArtistImageUrl
             : null;
 
-        // REQ-MSRC-13: the MusicBrainz artist id travels under the same rule as the artist picture.
-        var artistExternalId = !IsEditMode && string.Equals(ArtistSearchText, _pickedArtistName, StringComparison.Ordinal)
-            ? _pendingArtistExternalId
-            : null;
-
         return new SongFormSaveRequest(
             SongId,
             title,
@@ -1108,10 +1096,7 @@ public partial class SongFormViewModel : ViewModelBase, ISharedLinkForm
             ArtistImageUrl: artistImage,
             ImageChanged: IsEditMode && (_uploadedImageReference is not null || _imageRemoved),
             // REQ-SLD-26: the outcome of the held pick's lookup; the Service decides the origin from it.
-            PickLyricsLookup: IsEditMode ? null : _pickLyricsLookup,
-            ArtistExternalId: artistExternalId,
-            // REQ-MSRC-16: the held pick's release id, so lists can show the album cover; a null keeps the stored one.
-            ReleaseMbid: HoldsRemotePick ? _pendingReleaseMbid : null);
+            PickLyricsLookup: IsEditMode ? null : _pickLyricsLookup);
     }
 
     /// <summary>Maps the Service outcome to fields, sheets, the snackbar and navigation (REQ-SFT-51).</summary>
@@ -1441,10 +1426,8 @@ public partial class SongFormViewModel : ViewModelBase, ISharedLinkForm
             _imageRemoved = false;
             _storedImageReference = null;
             _fallbackArtistImageReference = null;
-            _pendingReleaseMbid = null;
             _pendingImageUrl = null;
             _pendingArtistImageUrl = null;
-            _pendingArtistExternalId = null;
             _storedSongLoaded = false;
             _storedIsRemoteSong = false;
             _storedArtistId = 0;
