@@ -7,5 +7,5 @@
 - [x] T4 Song form: navigate to the page with the linked and pending ids, receive the picked video, keep form entries on return, remove `CanLaunchYouTubeSearch` (REQ-YTS-01, 03, 04, 06, 07; see `design.md` § Rules for the song form) — depends T3
 - [ ] T5 Phone E2E and task-log traceability matrix — depends T4
 - [x] T6 Top-bar arrow leaves the page at once; Android Back keeps walking the web history (REQ-YTS-07) — depends T3
-- [~] T7 Video row without details shows YouTube's thumbnail and "YouTube video", never the id, test first (REQ-YTS-10) — depends T4
+- [x] T7 Video row without details shows YouTube's thumbnail and "YouTube video", never the id, test first (REQ-YTS-10) — depends T4
 - [~] T8 Warning in the "Find videos" bar when YouTube refuses the open video's details, test first (REQ-YTS-05) — depends T3
