@@ -45,8 +45,7 @@ public class CatalogRepository : ICatalogRepository
                 s.OriginalArtist.Name,
                 s.ExternalProvider,
                 s.ImageUrl,
-                s.OriginalArtist.ImageUrl,
-                s.ReleaseMbid))
+                s.OriginalArtist.ImageUrl))
             .ToListAsync(ct);
 
         return (items, totalCount);

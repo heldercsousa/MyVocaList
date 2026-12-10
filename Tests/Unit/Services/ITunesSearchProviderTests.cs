@@ -68,8 +68,6 @@ public class ITunesSearchProviderTests
         Assert.Equal("https://is1.mzstatic.com/image/thumb/Music/250x250bb.jpg", row.ImageUrl);
         Assert.Equal("1440803", row.ExternalId);
         Assert.Equal("iTunes", row.Provider);
-        Assert.Null(row.ExternalArtistId);
-        Assert.Null(row.ReleaseMbid);
     }
 
     [Fact]

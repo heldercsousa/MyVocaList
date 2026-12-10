@@ -84,7 +84,7 @@ public class SongSuggestionServiceImageTests
     }
 
     [Fact]
-    public async Task SearchTitleLocalAsync_NoSongImage_RowImageFallsBackToArtistImage()
+    public async Task SuggestionRow_LocalSong_UsesArtistPicture()
     {
         // [AC] REQ-ART-06: without a song image the row image is the artist image
         SetupCandidates("creep", Hit(5, "Creep", "Radiohead", 3, null, "https://img/artist.jpg"));

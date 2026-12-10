@@ -256,7 +256,7 @@ public class SongSuggestionService : ISongSuggestionService
                 null, r.SongTitle ?? string.Empty, r.ArtistName, artist?.Id,
                 isITunes ? null : r.ExternalId, isITunes ? null : r.Provider,
                 true, artist?.Name, null, null, r.AlbumTitle,   // REQ-WIKI-12: no provider art
-                r.DurationSeconds, r.ExternalArtistId, r.ReleaseMbid);
+                r.DurationSeconds);
         }).ToList();
     }
 }

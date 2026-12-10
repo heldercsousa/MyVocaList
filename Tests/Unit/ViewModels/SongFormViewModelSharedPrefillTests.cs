@@ -12,7 +12,6 @@ public class SongFormViewModelSharedPrefillTests
 {
     private const string VideoId = "dQw4w9WgXcQ";
     private const string Link = "https://youtu.be/" + VideoId;
-    private const string ArtistMbid = "0383dadf-2a4e-4d10-a46a-e9e041da8eb3";
 
     private readonly Mock<ISharedVideoService> _sharedVideo = new();
     private readonly Mock<ISongKaraokeUrlService> _urlService = new();
@@ -51,7 +50,7 @@ public class SongFormViewModelSharedPrefillTests
     }
 
     private static SongSuggestionDto Match(string title = "Bohemian Rhapsody", string artist = "Queen")
-        => new(null, title, artist, null, "rec-1", "MusicBrainz", true, null, null, null, "A Night at the Opera", 354, ArtistMbid);
+        => new(null, title, artist, null, "rec-1", "MusicBrainz", true, null, null, null, "A Night at the Opera", 354);
 
     private void PrefillReturns(VideoPrefill? prefill)
         => _sharedVideo.Setup(s => s.PrefillAsync(VideoId, It.IsAny<CancellationToken>())).ReturnsAsync(prefill);
@@ -166,38 +165,6 @@ public class SongFormViewModelSharedPrefillTests
 
         Assert.Equal("My own title", sut.SongTitle);
         _sharedVideo.Verify(s => s.PrefillAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Never);
-    }
-
-    // [AC] REQ-MSRC-13: Save sends the MusicBrainz artist id of the pick, so the new artist is created with it
-    [Fact]
-    public async Task Save_AfterSharedPrefill_SendsArtistMusicBrainzId()
-    {
-        PrefillReturns(new VideoPrefill("Queen - Bohemian Rhapsody", Match()));
-        var sut = CreateSut();
-        await sut.ApplyPendingSharedLinkAsync();
-        await sut.SharedPrefillTask;
-
-        await sut.SaveCommand.ExecuteAsync(null);
-
-        _songService.Verify(s => s.SaveFromFormAsync(
-            It.Is<SongFormSaveRequest>(r => r.ArtistExternalId == ArtistMbid && r.ArtistText == "Queen" && r.ExternalId == "rec-1"),
-            It.IsAny<CancellationToken>()), Times.Once);
-    }
-
-    // [AC] REQ-MSRC-13: an artist name the user changed after the pick no longer carries the picked artist's id
-    [Fact]
-    public async Task Save_ArtistTextChangedAfterPick_DoesNotSendArtistMusicBrainzId()
-    {
-        PrefillReturns(new VideoPrefill("Queen - Bohemian Rhapsody", Match()));
-        var sut = CreateSut();
-        await sut.ApplyPendingSharedLinkAsync();
-        await sut.SharedPrefillTask;
-        sut.ArtistSearchText = "Someone Else";
-
-        await sut.SaveCommand.ExecuteAsync(null);
-
-        _songService.Verify(s => s.SaveFromFormAsync(
-            It.Is<SongFormSaveRequest>(r => r.ArtistExternalId == null), It.IsAny<CancellationToken>()), Times.Once);
     }
 
     // [AC] REQ-MSRC-30: what YouTube cannot give stays blank and editable; a title/artist read from YouTube is text, never a locked pick

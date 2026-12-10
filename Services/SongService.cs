@@ -222,7 +222,7 @@ public class SongService : ISongService
         int? artistId, string? newArtistName,
         CancellationToken ct,
         bool imageChanged = false, string? songImageReference = null,
-        string? artistImageUrl = null, bool fillArtistImage = false, string? releaseMbid = null,
+        string? artistImageUrl = null, bool fillArtistImage = false,
         IReadOnlyList<string>? pendingUrls = null)
     {
         // REQ-SFT-28 / REQ-SFT-21: at most one of artistId / newArtistName (blank name = not
@@ -348,10 +348,6 @@ public class SongService : ISongService
             if (imageChanged)
                 song.ImageUrl = songImageReference;
 
-            // REQ-MSRC-16: a new MusicBrainz pick replaces the stored release id; no pick keeps it.
-            if (releaseMbid is not null)
-                song.ReleaseMbid = releaseMbid;
-
             await songRepository.UpdateAsync(song, ct);
 
             // REQ-CATPROP-03: an author change moves the derived row, after every refusal above. A row the
@@ -446,7 +442,7 @@ public class SongService : ISongService
         string? lyrics, string? externalId, string? externalProvider,
         IEnumerable<string> urls, CancellationToken ct,
         string? songImageUrl = null, string? artistImageUrl = null, bool fillArtistImage = false,
-        LyricsLookupResult? pickLyricsLookup = null, string? artistExternalId = null, string? releaseMbid = null)
+        LyricsLookupResult? pickLyricsLookup = null)
     {
         // REQ-SFT-21: exactly one of artistId / newArtistName. Pure input validation — it stays
         // OUTSIDE the lambda (REQ-UOW-41), so a rejected call opens no DI scope and writes nothing.
@@ -486,9 +482,7 @@ public class SongService : ISongService
                 // and the unit of work skips the save and rolls back.
                 var artistService = sp.GetRequiredService<IArtistService>();
                 var (artistCreated, artistMessage, newArtist) =
-                    await artistService.CreateArtistAsync(
-                        newArtistName!, artistExternalId,
-                        artistExternalId is null ? null : MyVocaList.Domain.Constants.ProviderNames.MusicBrainz, ct);   // REQ-MSRC-13
+                    await artistService.CreateArtistAsync(newArtistName!, null, null, ct);
                 if (!artistCreated || newArtist is null)
                     return (false, artistMessage, null, SaveField.Artist);
 
@@ -540,7 +534,6 @@ public class SongService : ISongService
                 ExternalId = externalId,
                 ExternalProvider = externalProvider,
                 ImageUrl = songImageUrl,
-                ReleaseMbid = releaseMbid,   // REQ-MSRC-16
                 CreatedAt = DateTime.UtcNow,
                 UpdatedAt = DateTime.UtcNow
             };
@@ -608,9 +601,6 @@ public class SongService : ISongService
 
         var isAddMode = request.SongId is null;
 
-        // REQ-MSRC-13: the MusicBrainz artist id of the pick travels in add mode only; a blank one is no id.
-        var artistMbid = isAddMode && !string.IsNullOrWhiteSpace(request.ArtistExternalId) ? request.ArtistExternalId.Trim() : null;
-
         // Rules 2–3 are reads only. SaveFromFormAsync opens no write unit of work (REQ-SFT-46): the
         // only writes are CreateSongWithUrlsAsync / UpdateSongAsync below, each with its own unit of
         // work. Resolving the governed services from sp (REQ-UOW-37) also keeps SongService free of
@@ -671,16 +661,14 @@ public class SongService : ISongService
                 resolved.ArtistId, resolved.NewArtistName, request.Title,
                 request.Lyrics, externalId, externalProvider,
                 request.PendingUrls ?? [], ct,
-                songImageUrl, artistImageUrl, resolved.FillArtistImage, request.PickLyricsLookup,
-                resolved.NewArtistName is null ? null : artistMbid,
-                releaseMbid: string.IsNullOrWhiteSpace(request.ReleaseMbid) ? null : request.ReleaseMbid.Trim());
+                songImageUrl, artistImageUrl, resolved.FillArtistImage, request.PickLyricsLookup);
 
             if (!created || song is null)
                 return SaveFailed(createMessage, failedField);
 
             // REQ-MSRC-13: the artist this Save created gets its profile photo now (after the commit, never fails the save).
-            if (artistMbid is not null && resolved.NewArtistName is not null)
-                await AdoptNewArtistPhotoAsync(song.ArtistId, artistMbid, ct);
+            if (resolved.NewArtistName is not null)
+                await AdoptNewArtistPhotoAsync(song.ArtistId, artistMbid: null, ct);
 
             return SaveSucceeded(createMessage, song.Id);
         }
@@ -695,7 +683,6 @@ public class SongService : ISongService
             artistId: resolved.ArtistId, newArtistName: resolved.NewArtistName, ct: ct,
             imageChanged: request.ImageChanged, songImageReference: songImageUrl,
             artistImageUrl: artistImageUrl, fillArtistImage: resolved.FillArtistImage,
-            releaseMbid: string.IsNullOrWhiteSpace(request.ReleaseMbid) ? null : request.ReleaseMbid.Trim(),
             pendingUrls: request.PendingUrls);
 
         return updated
@@ -707,8 +694,10 @@ public class SongService : ISongService
     /// REQ-MSRC-13/15: fetches the MusicBrainz profile of an artist this Save created and adopts its photo. The profile
     /// service is resolved only when there is an artist id to look up. Any failure is logged and the save stands.
     /// </summary>
-    private async Task AdoptNewArtistPhotoAsync(int artistId, string artistMbid, CancellationToken ct)
+    private async Task AdoptNewArtistPhotoAsync(int artistId, string? artistMbid, CancellationToken ct)
     {
+        if (artistMbid is null) return;
+
         try
         {
             var profileService = await _uow.ExecuteReadAsync<IArtistProfileService?>(
@@ -739,9 +728,6 @@ public class SongService : ISongService
     private async Task<SaveFormResolution> ResolveFormArtistAsync(
         IServiceProvider sp, SongFormSaveRequest request, CancellationToken ct)
     {
-        // REQ-MSRC-13: the artist's own MusicBrainz id (never the song's identity, REQ-SFT-41) lets the resolver reuse a known artist.
-        var artistMbid = request.SongId is null && !string.IsNullOrWhiteSpace(request.ArtistExternalId) ? request.ArtistExternalId.Trim() : null;
-
         if (request.ArtistId is { } pickedArtistId)
             return SaveFormResolution.Proceed(pickedArtistId, newArtistName: null);
 
@@ -763,10 +749,7 @@ public class SongService : ISongService
 
         var artistResolutionService = sp.GetRequiredService<IArtistResolutionService>();
         var resolution = await artistResolutionService.ResolveAsync(
-            new ArtistCandidate(
-                typedName,
-                ExternalProvider: artistMbid is null ? null : MyVocaList.Domain.Constants.ProviderNames.MusicBrainz,
-                ExternalId: artistMbid), ct);
+            new ArtistCandidate(typedName, ExternalProvider: null, ExternalId: null), ct);
 
         switch (resolution.Kind)
         {

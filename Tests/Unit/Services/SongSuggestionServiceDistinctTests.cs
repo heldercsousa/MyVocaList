@@ -44,18 +44,17 @@ public class SongSuggestionServiceDistinctTests
             .Setup(p => p.SearchSongsAsync(It.IsAny<string>(), It.IsAny<string?>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(results.ToList());
 
-    private static MusicSearchResultDto Row(string id, string artist, string title, string? artistId)
-        => new(ExternalId: id, Provider: ProviderNames.ITunes, ArtistName: artist, SongTitle: title, ExternalArtistId: artistId);
+    private static MusicSearchResultDto Row(string id, string artist, string title)
+        => new(ExternalId: id, Provider: ProviderNames.ITunes, ArtistName: artist, SongTitle: title);
 
-    // [AC] REQ-MSRC-17: the same (title, artist name) under different provider artist ids is one row.
-    // Rows without an artist id stay unmerged (REQ-SLD-11).
+    // [AC] REQ-MSRC-17: the same (title, artist name) on several provider rows is one row (REQ-SLD-11).
     [Fact]
-    public async Task SearchTitleRemoteAsync_SameTitleAndArtistNameWithDifferentArtistIds_OneRow()
+    public async Task SearchTitleRemoteAsync_SameTitleAndArtistName_OneRow()
     {
         Setup(
-            Row("r1", "Cazuza", "Beber até morrer", "a1"),
-            Row("r2", "Cazuza", "Beber até morrer", "a2"),
-            Row("r3", "Cazuza", "Beber até morrer", "a3"));
+            Row("r1", "Cazuza", "Beber até morrer"),
+            Row("r2", "Cazuza", "Beber até morrer"),
+            Row("r3", "Cazuza", "Beber até morrer"));
 
         var result = await CreateSut().SearchTitleRemoteAsync("beber até morrer", []);
 
@@ -67,9 +66,9 @@ public class SongSuggestionServiceDistinctTests
     public async Task SearchTitleRemoteAsync_SameTitleDifferentArtistName_TwoRows()
     {
         Setup(
-            Row("r1", "Cazuza", "Beber até morrer", "a1"),
-            Row("r2", "Cazuza", "Beber até morrer", "a2"),
-            Row("r3", "Outro", "Beber até morrer", "a3"));
+            Row("r1", "Cazuza", "Beber até morrer"),
+            Row("r2", "Cazuza", "Beber até morrer"),
+            Row("r3", "Outro", "Beber até morrer"));
 
         var result = await CreateSut().SearchTitleRemoteAsync("beber até morrer", []);
 
