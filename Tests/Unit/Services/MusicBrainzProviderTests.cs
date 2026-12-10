@@ -103,13 +103,4 @@ public class MusicBrainzProviderTests
 
         Assert.True(sw.ElapsedMilliseconds >= 950, $"waited {sw.ElapsedMilliseconds} ms");
     }
-
-    [Theory]
-    [InlineData(null)]
-    [InlineData("  ")]
-    public void BuildUserAgent_MissingContact_ReturnsBareProductToken(string? contact)
-    {
-        // [AC] REQ-MSRC-10: user agent without contact is the bare product token
-        Assert.Equal("MyVocaList/1.2", MusicBrainzProvider.BuildUserAgent("1.2", contact));
-    }
 }

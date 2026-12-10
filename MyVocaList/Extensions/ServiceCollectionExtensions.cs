@@ -44,7 +44,7 @@ public static class ServiceCollectionExtensions
         {
             client.BaseAddress = new Uri("https://musicbrainz.org/ws/2/");
             var version = typeof(MusicBrainzProvider).Assembly.GetName().Version?.ToString(2) ?? "1.0";
-            client.DefaultRequestHeaders.UserAgent.ParseAdd(MusicBrainzProvider.BuildUserAgent(version, contact));
+            client.DefaultRequestHeaders.UserAgent.ParseAdd(UserAgentBuilder.Build(version, contact));
             if (string.IsNullOrWhiteSpace(contact) && Interlocked.Exchange(ref missingContactWarned, 1) == 0)
                 sp.GetRequiredService<ILoggerFactory>().CreateLogger<MusicBrainzProvider>()
                     .LogWarning("UserAgent:Contact is not configured; MusicBrainz requests are sent without a contact in the User-Agent.");
@@ -69,9 +69,18 @@ public static class ServiceCollectionExtensions
         services.AddHttpClient<ArtistProfileService>(client =>
         {
             var version = typeof(ArtistProfileService).Assembly.GetName().Version?.ToString(2) ?? "1.0";
-            client.DefaultRequestHeaders.UserAgent.ParseAdd(MusicBrainzProvider.BuildUserAgent(version, contact));
+            client.DefaultRequestHeaders.UserAgent.ParseAdd(UserAgentBuilder.Build(version, contact));
         });
         services.AddScoped<IArtistProfileService>(sp => sp.GetRequiredService<ArtistProfileService>());
+
+        // Wikidata artist name search (REQ-WIKI-04). Typed client, same rule as above (BUG-082).
+        services.AddHttpClient<WikidataArtistSearch>(client =>
+        {
+            var version = typeof(WikidataArtistSearch).Assembly.GetName().Version?.ToString(2) ?? "1.0";
+            client.DefaultRequestHeaders.UserAgent.ParseAdd(UserAgentBuilder.Build(version, contact));
+            client.Timeout = TimeSpan.FromMilliseconds(MyVocaList.Domain.Constants.SearchConstants.PlaceLookupTimeoutMilliseconds);
+        });
+        services.AddScoped<IWikidataArtistSearch>(sp => sp.GetRequiredService<WikidataArtistSearch>());
 
         // Place lookup (venue map picker, REQ-VEN-25..28, 34). Same typed-client rule as MusicBrainz above (BUG-082):
         // the provider is resolved through its typed HttpClient, never AddScoped<IGeocodingProvider, NominatimGeocodingProvider>().
