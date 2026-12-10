@@ -17,3 +17,17 @@ Seen once: returning to the song form refocused the title field and opened the k
 ## Not verified
 
 Physical phone, consent screen (none appeared), iOS, private videos on oEmbed.
+
+## Phone check by Helder (2026-12-10, Galaxy S23 Ultra, same spike build)
+
+| Check | Result |
+|-------|--------|
+| Consent screen | None appeared. |
+| Changing the search | Easy with YouTube's own box (not noticed at first). |
+| Playback, related video | Work. The address change was logged for each video. Ads: not reported. |
+| "Abrir app" | Nothing happens. Log shows the `intent:` link blocked; it carried the previous video's id. |
+| Back | Closes the comments panel, then walks the web history, then returns to the form. Native and MAUI `CanGoBack` agreed here (they did not on the emulator: keep the native one). |
+| Return to the form | No keyboard until a field was focused. |
+| Label below the page | Visible. The keyboard-open case was not reported. |
+
+Still not verified: ads, keyboard-open layout, iOS, consent screen, Premium (T1b).
