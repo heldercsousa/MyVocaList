@@ -39,6 +39,10 @@ YouTube's mobile site changes address without a full page load, so MAUI's `Navig
 
 > **Spec updated [2026-12-10]:** `IYouTubeAddressService.Evaluate(address, addedVideoIds)` returns `YouTubeAddressEvaluation(Status, VideoId)`; it is synchronous and stateless, so no late answer can occur inside it (the embed check that made answers asynchronous is deferred). <!-- impl decision: T2 -->
 
+## Rows without details
+
+> **Spec updated [2026-12-10]:** REQ-YTS-10 is resolved in `SongKaraokeUrlDto` (`DisplayTitle`, `DisplayThumbnailUrl`, `DefaultThumbnailUrl`), which also supplies the thumbnail stored by Save and by Undo re-add. "YouTube video" is never stored, so untitled rows are still looked up again. <!-- impl decision: T7 -->
+
 ## Tests
 
 Level A: the evaluating service (each result, offline) and the view models (add, duplicate, message with another request id). Level B: search text (title only, artist only, both, neither). Platform handlers and Back are verified on the phone.

@@ -57,6 +57,7 @@ public class SongKaraokeUrlService : ISongKaraokeUrlService
         int songId, string videoId, string? label, CancellationToken ct)
     {
         // REQ-MSRC-14: the network call stays outside the transaction; a failure leaves the row without a title.
+        // REQ-YTS-10: such a row still gets the standard thumbnail (Undo re-add included).
         var info = await _oEmbed.GetVideoInfoAsync(videoId, ct);
 
         return await _uow.ExecuteAsync<(bool success, string message, SongKaraokeUrlDto? url)>(async sp =>
@@ -74,7 +75,7 @@ public class SongKaraokeUrlService : ISongKaraokeUrlService
                 Label = label?.Trim() is { Length: > 0 } l ? l : null,
                 AddedAt = DateTime.UtcNow,
                 Title = info?.Title,
-                ThumbnailUrl = info?.ThumbnailUrl
+                ThumbnailUrl = info?.ThumbnailUrl ?? SongKaraokeUrlDto.DefaultThumbnailUrl(videoId)
             };
 
             await repo.AddAsync(entity, ct);

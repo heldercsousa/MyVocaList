@@ -429,7 +429,7 @@ public class SongService : ISongService
                 if (videoId is null || result.ContainsKey(videoId)) continue;
 
                 var info = await urlService.GetVideoInfoAsync(videoId, ct);
-                result[videoId] = info ?? new YouTubeVideoInfo(null!, $"https://i.ytimg.com/vi/{videoId}/hqdefault.jpg");
+                result[videoId] = info ?? new YouTubeVideoInfo(null!, SongKaraokeUrlDto.DefaultThumbnailUrl(videoId));
             }
 
             return result;
