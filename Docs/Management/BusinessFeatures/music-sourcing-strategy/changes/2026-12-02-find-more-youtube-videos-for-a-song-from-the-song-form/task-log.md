@@ -106,3 +106,25 @@ E2E: not run, the page is not reachable until T4; requires verification then.
 ### Build notes
 Tests: 2298 passed, 0 failed (the 12 new tests failed before the change). Android: C# and XAML compile (`-t:Compile`) 0 errors; APK packaging NOT verified, it failed with "No space left on device" (C: full). Not installed on any device.
 Re-read after edit: view model diff, XAML button, design note.
+
+---
+## Task: T6 — top-bar arrow leaves "Find videos" at once
+**Plan:** `plan.md`
+**Status:** Check build
+**Started:** 2026-12-10
+**Completed:** 2026-12-10
+
+### Changed files:
+- `MyVocaList/UI/Pages/Songs/YouTubeSearchPage.xaml.cs`
+- `task-log.md`
+
+### AC traceability
+| AC ID | Criterion | Implementation | Tests |
+|-------|-----------|----------------|-------|
+| REQ-YTS-07 | The arrow returns to the form at once; Android Back walks the web page first | `Shell.SetBackButtonBehavior` Command in the constructor; `OnBackButtonPressed` unchanged | Device only (no view model or service logic) |
+
+MAUI 10.0.110 source: the Android toolbar click runs the Command (`ShellToolbarTracker.OnClick`); `Shell.OnBackButtonPressed` runs it only under `WINDOWS || !PLATFORM`, so hardware Back still reaches the page override.
+
+### Build notes
+Android build: 0 errors. Tests: 2298 passed, 0 failed.
+E2E: not run (no device install); check the arrow, its default icon, and hardware/gesture Back on the phone.
