@@ -57,7 +57,7 @@ Waves (max 4): W1 = 1, 4, 5 · W2 = 2 · W3 = 3 · W4 = 6 · W5 = 7 · W6 = 8, 9
 
 ## Phase 3 — Services
 
-- [~] **2. Wikidata artist search** [SEQUENTIAL]
+- [x] **2. Wikidata artist search** [SEQUENTIAL]
   - Depends: 1
   - Produces: `WikidataArtistSearch`, `UserAgentBuilder`
   - Consumes: Task 1
@@ -66,7 +66,7 @@ Waves (max 4): W1 = 1, 4, 5 · W2 = 2 · W3 = 3 · W4 = 6 · W5 = 7 · W6 = 8, 9
   - Demo: service tests pass
   - Review lane: Standard
 
-- [ ] **3. Wikidata artist suggestions; delete MusicBrainz provider** [SEQUENTIAL]
+- [~] **3. Wikidata artist suggestions; delete MusicBrainz provider** [SEQUENTIAL]
   - Depends: 2, 5
   - Produces: `ArtistSuggestionDto.Description`
   - Consumes: `IWikidataArtistSearch`

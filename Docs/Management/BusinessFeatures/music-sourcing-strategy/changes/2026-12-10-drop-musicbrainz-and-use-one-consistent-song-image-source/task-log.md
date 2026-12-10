@@ -6,10 +6,10 @@ Authorization: plan, implement in worktrees, test and merge to develop. Not cove
 
 ### Checkpoint (live — overwrite on each ping)
 **Pinged:** 2026-12-10
-**Branch / worktree:** develop (docs) / three agent worktrees for Wave 1
-**Step:** wave 2 of 12 — last completed: wave 1 merged — now attempting: task 2
-**Build/test state:** develop 2331/2331 on rerun, Android build 0 errors
-**Next command:** when task 2 reports, merge, test, then task 3
+**Branch / worktree:** develop (docs) / one agent worktree per running task
+**Step:** wave 3 of 12 — last completed: task 2 merged — now attempting: task 3
+**Build/test state:** develop 2338/2338
+**Next command:** when task 3 reports, merge, test, then task 6
 
 **Context manifest (read ONLY these to resume — no Glob):**
 - `Docs/Management/BusinessFeatures/music-sourcing-strategy/changes/2026-12-10-drop-musicbrainz-and-use-one-consistent-song-image-source/tasks.md` — waves and state
@@ -28,3 +28,10 @@ Merged into develop (fc185562, ac207183, d2d22dcc).
 ### Verification
 - Merged develop: first test run 2330/2331; the failure was `SongFormViewModelFrozenArtistTests.EditMode_LocalOnlySongAfterLoad_ArtistBecomesEditableAndNotifies` (known flaky, "Collection was modified" inside the test). Rerun 2331/2331. Android build 0 errors.
 - Not yet checked on a device (task 16b).
+
+## Wave 2 — task 2 — Status: To Review
+
+Merged into develop (b9b49798). Merged develop tests 2338/2338.
+
+### Changed files
+- `Services/WikidataArtistSearch.cs`, `Services/UserAgentBuilder.cs`, `Services/MusicBrainzProvider.cs`, `MyVocaList/Extensions/ServiceCollectionExtensions.cs`, three test files
