@@ -7,9 +7,9 @@ Authorization: plan, implement in worktrees, test and merge to develop. Not cove
 ### Checkpoint (live — overwrite on each ping)
 **Pinged:** 2026-12-10
 **Branch / worktree:** develop (docs) / one agent worktree per running task
-**Step:** wave 3 of 12 — last completed: task 2 merged — now attempting: task 3
-**Build/test state:** develop 2338/2338
-**Next command:** when task 3 reports, merge, test, then task 6
+**Step:** wave 4 of 12 — last completed: task 3 merged — now attempting: task 6
+**Build/test state:** develop 2331/2331 (count dropped: deleted MusicBrainz tests)
+**Next command:** when task 6 reports, merge, test, then task 7
 
 **Context manifest (read ONLY these to resume — no Glob):**
 - `Docs/Management/BusinessFeatures/music-sourcing-strategy/changes/2026-12-10-drop-musicbrainz-and-use-one-consistent-song-image-source/tasks.md` — waves and state
@@ -35,3 +35,10 @@ Merged into develop (b9b49798). Merged develop tests 2338/2338.
 
 ### Changed files
 - `Services/WikidataArtistSearch.cs`, `Services/UserAgentBuilder.cs`, `Services/MusicBrainzProvider.cs`, `MyVocaList/Extensions/ServiceCollectionExtensions.cs`, three test files
+
+## Wave 3 — task 3 — Status: To Review
+
+Merged into develop (5de1fb29). Implementor saw `PersonRepositoryTests.GetPagedAsync_WithQuery_FiltersResults` fail once and pass on rerun (possibly flaky, not investigated).
+
+### Changed files
+- `ArtistSuggestionService`, `ArtistSuggestionDto`, `ServiceCollectionExtensions`, related tests; `MusicBrainzProvider` and its tests deleted
