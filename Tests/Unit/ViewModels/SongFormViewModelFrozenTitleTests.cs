@@ -57,7 +57,7 @@ public class SongFormViewModelFrozenTitleTests
             _suggestionsMock.Object,
             TestImageStore.PassThrough().Object,
             _pickerMock.Object,
-            _lyricsMock.Object);
+            _lyricsMock.Object, new CommunityToolkit.Mvvm.Messaging.WeakReferenceMessenger());
         sut.CompleteHydration();
         return sut;
     }

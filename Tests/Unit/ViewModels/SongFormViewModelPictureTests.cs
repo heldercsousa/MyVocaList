@@ -57,7 +57,7 @@ public class SongFormViewModelPictureTests
             _suggestionsMock.Object,
             _imageStoreMock.Object,
             _pickerMock.Object,
-            new Mock<ISongLyricsService>().Object);
+            new Mock<ISongLyricsService>().Object, new CommunityToolkit.Mvvm.Messaging.WeakReferenceMessenger());
         sut.CompleteHydration();
         return sut;
     }

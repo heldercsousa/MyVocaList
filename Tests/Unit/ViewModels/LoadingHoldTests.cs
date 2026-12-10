@@ -141,7 +141,7 @@ public class LoadingHoldTests
             suggestions.Object,
             TestImageStore.PassThrough().Object,
             new Mock<IPhotoPicker>().Object,
-            new Mock<ISongLyricsService>().Object);
+            new Mock<ISongLyricsService>().Object, new CommunityToolkit.Mvvm.Messaging.WeakReferenceMessenger());
         sut.CompleteHydration();
         return sut;
     }

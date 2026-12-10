@@ -409,8 +409,7 @@
                                         <buttons:SfButton Text="🔍 Search on YouTube"
                                                           Style="{StaticResource SfOutlinedButton}"
                                                           HorizontalOptions="Fill"
-                                                          Command="{Binding LaunchYouTubeSearchCommand}"
-                                                          IsEnabled="{Binding CanLaunchYouTubeSearch}" />
+                                                          Command="{Binding LaunchYouTubeSearchCommand}" />
 
                                         <Label Text="Or paste a YouTube URL"
                                                StyleClass="Body.Small"

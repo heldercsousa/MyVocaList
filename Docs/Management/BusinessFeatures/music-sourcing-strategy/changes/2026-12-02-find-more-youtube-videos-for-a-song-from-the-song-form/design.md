@@ -19,6 +19,8 @@ Rules for the song form:
 - Returning to the form must not reset what the user changed. `OnAppearing` runs `InitializeArtistField()`, which restores the navigation artist; this needs a fix and a regression test (REQ-YTS-07).
 - The starting search uses the artist currently in the form, not `ArtistName`, which only comes from navigation (REQ-YTS-01).
 
+> **Spec updated [2026-12-10]:** the navigation artist is applied once per form. The `songTitle` query is accepted only before the form first appears, because Shell can apply the query again when the search page pops (to confirm on the phone). A pick leaves the paste field and its error untouched; a duplicate pick shows the existing "already added" error. <!-- impl decision: T4 -->
+
 > **Spec updated [2026-12-10]:** route `Routes.YouTubeSearch` with query `requestId`, `q` (starting search text, URL-escaped by the caller; blank searches `karaoke`) and `added` (comma-separated video ids). The Shell navigation bar is the small app bar, titled "Find videos". Every link scheme other than `http`, `https`, `about`, `data` and `blob` is blocked. <!-- impl decision: T3 -->
 
 ## Address changes
