@@ -33,3 +33,7 @@ Method: 37 well-known artist names (18 international, 19 Brazilian) → Wikidata
 - The first run had 35: the matching rule missed "quartet" (ABBA) and accepted an album (Legião Urbana). Counts are after fixing the rule for those two; an app would need the same care.
 - Licences of the 36 photos: 18 CC BY-SA, 13 CC BY, 5 public domain. 31 of 36 therefore need a visible credit. 2 are flagged for personality rights (Evanescence, Belo).
 - Limits: matches judged by Wikidata description only; photos not viewed (age, framing, quality unknown); famous names are the best case, so a real catalog will have more gaps.
+
+## The spec's matching rule (2026-12-10)
+
+Re-run with the exact rule in `requirements.md` (word list, album/song exclusion, name equal to label or alias): 37 of 37. A run just before gave 36 (Metallica missed); it matched alone and in the repeat. Cause unknown.
