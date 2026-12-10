@@ -225,6 +225,109 @@ public class ArtistServiceTests
         Assert.NotEmpty(message);
     }
 
+    // [AC] REQ-WIKI-05: renaming keeps the stored Wikidata ID and the removed-photo mark.
+    [Fact]
+    public async Task UpdateArtist_Rename_KeepsWikidataIdAndDecline()
+    {
+        var artist = new Artist
+        {
+            Id = 1, Name = "Old Name", ExternalId = "Q1299", ExternalProvider = "Wikidata", PhotoDeclined = true
+        };
+        _artistRepoMock.Setup(r => r.GetByIdAsync(1, It.IsAny<CancellationToken>())).ReturnsAsync(artist);
+
+        var (success, _) = await CreateSut().UpdateArtistAsync(1, "New Name");
+
+        Assert.True(success);
+        _artistRepoMock.Verify(r => r.UpdateAsync(
+            It.Is<Artist>(a => a.ExternalId == "Q1299" && a.ExternalProvider == "Wikidata" && a.PhotoDeclined),
+            It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    // ── SetArtistImageAsync (photo credit) ────────────────────────────────
+
+    private Artist SetupArtistWithPicture(string imageUrl, string photoCredit = null)
+    {
+        var artist = new Artist
+        {
+            Id = 1,
+            Name = "Artist",
+            ImageUrl = imageUrl,
+            PhotoCredit = photoCredit,
+            PhotoLicenseUrl = photoCredit is null ? null : "https://creativecommons.org/licenses/by-sa/4.0/"
+        };
+        _artistRepoMock.Setup(r => r.GetByIdAsync(1, It.IsAny<CancellationToken>())).ReturnsAsync(artist);
+        return artist;
+    }
+
+    // [AC] REQ-WIKI-08: an upload over an automatic photo clears the stored author, licence and link.
+    [Fact]
+    public async Task SetArtistImage_Upload_ClearsCredit()
+    {
+        var artist = SetupArtistWithPicture("https://example.org/photo.jpg", "Jane Doe, CC BY-SA 4.0");
+
+        var (success, _) = await CreateSut().SetArtistImageAsync(1, "https://example.org/upload.jpg");
+
+        Assert.True(success);
+        Assert.Equal("https://example.org/upload.jpg", artist.ImageUrl);
+        Assert.Null(artist.PhotoCredit);
+        Assert.Null(artist.PhotoLicenseUrl);
+        Assert.False(artist.PhotoDeclined);
+    }
+
+    // [AC] REQ-WIKI-10: removing an automatic photo marks the artist so it is not fetched again.
+    [Fact]
+    public async Task SetArtistImage_RemoveAutomaticPhoto_ClearsCreditAndDeclines()
+    {
+        var artist = SetupArtistWithPicture("https://example.org/photo.jpg", "Jane Doe, CC BY-SA 4.0");
+
+        var (success, _) = await CreateSut().SetArtistImageAsync(1, null);
+
+        Assert.True(success);
+        Assert.Null(artist.ImageUrl);
+        Assert.Null(artist.PhotoCredit);
+        Assert.Null(artist.PhotoLicenseUrl);
+        Assert.True(artist.PhotoDeclined);
+    }
+
+    // [AC] REQ-WIKI-10: removing a picture without credit (an upload) does not decline the automatic photo.
+    [Fact]
+    public async Task SetArtistImage_RemoveUpload_NotDeclined()
+    {
+        var artist = SetupArtistWithPicture("https://example.org/upload.jpg");
+
+        await CreateSut().SetArtistImageAsync(1, null);
+
+        Assert.Null(artist.ImageUrl);
+        Assert.False(artist.PhotoDeclined);
+    }
+
+    // [AC] REQ-WIKI-08: saving the unchanged picture keeps its credit.
+    [Fact]
+    public async Task SetArtistImage_SameReference_KeepsCredit()
+    {
+        var artist = SetupArtistWithPicture("https://example.org/photo.jpg", "Jane Doe, CC BY-SA 4.0");
+
+        await CreateSut().SetArtistImageAsync(1, "https://example.org/photo.jpg");
+
+        Assert.Equal("Jane Doe, CC BY-SA 4.0", artist.PhotoCredit);
+        Assert.Equal("https://creativecommons.org/licenses/by-sa/4.0/", artist.PhotoLicenseUrl);
+        Assert.False(artist.PhotoDeclined);
+    }
+
+    // [AC] REQ-WIKI-10: uploading a picture still works after an automatic photo was removed.
+    [Fact]
+    public async Task SetArtistImage_UploadAfterDecline_Saved()
+    {
+        var artist = SetupArtistWithPicture(null);
+        artist.PhotoDeclined = true;
+
+        var (success, _) = await CreateSut().SetArtistImageAsync(1, "https://example.org/upload.jpg");
+
+        Assert.True(success);
+        Assert.Equal("https://example.org/upload.jpg", artist.ImageUrl);
+        _artistRepoMock.Verify(r => r.UpdateAsync(artist, It.IsAny<CancellationToken>()), Times.Once);
+    }
+
     // ── Search normalization (REQ-TRIM-01/03) ──────────────────────────────
 
     [Fact]
