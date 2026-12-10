@@ -24,12 +24,6 @@ public sealed class MusicBrainzProvider : IMusicMetadataProvider
     /// <inheritdoc />
     public string ProviderName => ProviderNames.MusicBrainz;
 
-    /// <summary>Builds <c>MyVocaList/&lt;version&gt; (&lt;contact&gt;)</c>; the bare product token when contact is blank (REQ-MSRC-10).</summary>
-    public static string BuildUserAgent(string version, string? contact) =>
-        string.IsNullOrWhiteSpace(contact)
-            ? $"MyVocaList/{version}"
-            : $"MyVocaList/{version} ({contact.Trim()})";
-
     /// <inheritdoc />
     public async Task<IEnumerable<MusicSearchResultDto>> SearchArtistsAsync(string term, CancellationToken ct = default)
     {
