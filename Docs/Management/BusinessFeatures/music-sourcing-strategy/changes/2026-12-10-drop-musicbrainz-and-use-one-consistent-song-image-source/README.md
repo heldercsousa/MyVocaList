@@ -17,6 +17,7 @@ MusicBrainz is no longer used anywhere; the song image is the same while picking
 - Abandon MusicBrainz entirely.
 - One reliable image source, used in all situations.
 - Prefer the album cover of the autocomplete pick, only if allowed and legal; otherwise the artist picture.
+- Free options only; no paying for now. This drops Music Story and paid TheAudioDB (see `findings.md`).
 
 ## What the terms say (read 2026-12-10; not a legal opinion)
 
