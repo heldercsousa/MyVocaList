@@ -7,7 +7,7 @@ Authorization: plan, implement in worktrees, test and merge to develop. Not cove
 ### Checkpoint (live — overwrite on each ping)
 **Pinged:** 2026-12-10
 **Branch / worktree:** develop (docs) / one agent worktree per running task
-**Step:** wave 12 of 12 — last completed: task 16a merged — now attempting: task 16b (emulator check, traceability)
+**Step:** wave 12 of 12 — last completed: task 16a merged — now attempting: task 16b (fix emulator findings, re-check)
 **Build/test state:** develop 2386/2386
 **Next command:** emulator check on develop, then AC matrix, then Google Drive debug deploy
 
@@ -131,6 +131,18 @@ Merged into develop (2bec8a08 plus merge commit). Android build 0 errors, 2386/2
 
 ### Changed files
 - 23 files; deleted `Services/MusicBrainzRateLimiter.cs`, `Services/MusicBrainzResponses.cs`
+
+## Task 16b — emulator check — Status: To Review
+Emulator, develop f9ddaa34, upgraded in place over the existing database.
+
+Passed: app opens after the upgrade, own upload kept, artist suggestions with description, artist photo and credit, licence link opens the browser (it stopped at the browser first-run screen), song picture and credit, photo still there after reopening (BUG-102), lists show images, video rows keep thumbnails, artist suggestions in the song form (BUG-092 not reproduced).
+
+Not verified: removal of web-address song pictures (the database had none); list image recycling (only 3 songs and 5 artists).
+
+Findings (being fixed): app froze and stopped responding after picking a suggested artist on New Artist; credit and description unreadable in dark theme; description in Portuguese on an English device; first launch hit one startup "not responding". Seen, cause not checked: with the keyboard open on New Song the header slides under the status bar.
+
+### Changed files
+None (verification only).
 
 ## AC traceability (REQ-WIKI)
 
