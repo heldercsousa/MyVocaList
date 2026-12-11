@@ -38,7 +38,7 @@ public class SongFormViewModelResetRegressionTests
             new Mock<IArtistService>().Object, (songService ?? _songService).Object, new Mock<ISnackbarComponent>().Object,
             new Mock<ILogger<SongFormViewModel>>().Object, _urlService.Object, _inbox.Object, _sharedVideo.Object,
             new Mock<INavigationService>().Object, new Mock<ISongSuggestionService>().Object,
-            TestImageStore.PassThrough().Object, new Mock<IPhotoPicker>().Object, new Mock<ISongLyricsService>().Object, new CommunityToolkit.Mvvm.Messaging.WeakReferenceMessenger());
+            TestImageStore.PassThrough().Object, new Mock<IPhotoPicker>().Object, new Mock<ISongLyricsService>().Object, new CommunityToolkit.Mvvm.Messaging.WeakReferenceMessenger(), new Mock<IArtistProfileService>().Object);
 
     private static async Task WaitUntilAsync(Func<bool> condition)
     {

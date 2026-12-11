@@ -37,7 +37,7 @@ public class SongFormViewModelTests
             _suggestionsMock.Object,
             TestImageStore.PassThrough().Object,
             new Mock<IPhotoPicker>().Object,
-            new Mock<ISongLyricsService>().Object, new CommunityToolkit.Mvvm.Messaging.WeakReferenceMessenger());
+            new Mock<ISongLyricsService>().Object, new CommunityToolkit.Mvvm.Messaging.WeakReferenceMessenger(), new Mock<IArtistProfileService>().Object);
     }
 
     // ── Resolution sheet: Open existing (Task 5.1) ─────────────────────────

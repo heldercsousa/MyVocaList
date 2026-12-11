@@ -52,7 +52,7 @@ public class SongFormViewModelFrozenArtistTests
             _suggestionsMock.Object,
             TestImageStore.PassThrough().Object,
             _pickerMock.Object,
-            new Mock<ISongLyricsService>().Object, new CommunityToolkit.Mvvm.Messaging.WeakReferenceMessenger());
+            new Mock<ISongLyricsService>().Object, new CommunityToolkit.Mvvm.Messaging.WeakReferenceMessenger(), new Mock<IArtistProfileService>().Object);
         sut.CompleteHydration();
         return sut;
     }
