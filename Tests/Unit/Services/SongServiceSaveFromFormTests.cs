@@ -74,7 +74,7 @@ public class SongServiceSaveFromFormTests
         _urlServiceMock.Object,
         PassthroughUnitOfWork.Over(
             _songRepoMock, _artistRepoMock, _urlRepoMock, _urlServiceMock, _catalogRepoMock.Object, _artistServiceMock,
-            artistResolution ?? _artistResolutionMock.Object, _songResolutionMock),
+            artistResolution ?? _artistResolutionMock.Object, _songResolutionMock, new FakeArtistPhotoLookupQueue()),
         _loggerMock.Object);
 
     private static SongFormSaveRequest NewRequest(
