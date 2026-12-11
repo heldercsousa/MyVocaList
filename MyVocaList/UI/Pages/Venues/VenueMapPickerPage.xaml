@@ -34,7 +34,7 @@
         </inputlayout:SfTextInputLayout>
 
         <!-- Results list: visible while there are results -->
-        <!-- BindableLayout, not DXCollectionView: a tap recognizer inside a DXCollectionView row does not fire (emulator check). -->
+        <!-- BindableLayout, not a virtualized collection control: a tap recognizer inside its rows did not fire (emulator check). -->
         <ScrollView Grid.Row="1"
                     IsVisible="{Binding HasResults}"
                     MaximumHeightRequest="240">

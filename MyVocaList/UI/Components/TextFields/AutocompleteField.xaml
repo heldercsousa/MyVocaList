@@ -33,7 +33,7 @@
     </ContentView.Resources>
 
     <!-- MD3 exposed dropdown menu (text field + menu of options), built on SfAutocomplete inside an outlined
-         SfTextInputLayout. Lock mechanism B as in AutocompleteDXField: while locked the input is read-only and the X is
+         SfTextInputLayout. Lock mechanism B: while locked the input is read-only and the X is
          the trailing view; while editable the X is the built-in clear button. Read-only, icon and menu state are
          applied in code-behind (ApplyMode), never by triggers. Only the X colour uses a trigger (HasError -> Error).
          The menu shows exactly what the field's search returns (FilterBehavior and SearchBehavior are set in code-behind):

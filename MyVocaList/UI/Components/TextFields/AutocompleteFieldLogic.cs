@@ -33,10 +33,10 @@ internal enum PickRoute
 }
 
 /// <summary>
-/// Pure decision rules for the shared autocomplete field (`AutocompleteDXField`).
+/// Pure decision rules for the shared autocomplete field (`AutocompleteField`).
 /// No component-library or MAUI types are referenced here — see `design.md § 4`.
 /// </summary>
-internal static class AutocompleteDXFieldLogic
+internal static class AutocompleteFieldLogic
 {
     /// <summary>
     /// Computes the current <see cref="FieldMode"/>. With <paramref name="isPickLockEnabled"/> false the
@@ -73,8 +73,8 @@ internal static class AutocompleteDXFieldLogic
 
     /// <summary>
     /// Decides whether a request is the echo of a pick: its normalised query equals the normalised text the
-    /// pick left in the editor. DX issues that request ~300 ms after the consumer writes the picked name
-    /// (T7 run 3, line 9). The caller clears the pick text on the first real keystroke. REQ-ACF-25.
+    /// pick left in the editor. Such a request is for the picked name the consumer wrote, not for user
+    /// input, so no search runs for it. The caller clears the pick text on the first real keystroke. REQ-ACF-25.
     /// </summary>
     internal static bool IsPickEcho(string? query, string? textAtPick) =>
         textAtPick is not null && SearchQuery(query) == SearchQuery(textAtPick);

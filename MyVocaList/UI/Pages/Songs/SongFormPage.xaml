@@ -320,7 +320,7 @@
                                 </textfields:TapToEditField>
 
                                 <!-- Lyrics: multiline Editor (design § Control mapping: MultilineEdit -> SfTextInputLayout + Editor).
-                                     The DX original shows no character counter, so none is added. -->
+                                     No character counter is shown here. -->
                                 <inputlayout:SfTextInputLayout Hint="Lyrics"
                                                                ContainerType="Outlined">
                                     <inputlayout:SfTextInputLayout.HintLabelStyle>

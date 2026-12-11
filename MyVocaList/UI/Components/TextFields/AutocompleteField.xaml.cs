@@ -6,11 +6,11 @@ namespace MyVocaList.UI.Components.TextFields;
 /// <summary>
 /// The shared autocomplete field: an MD3 <em>exposed dropdown menu</em> (a text field plus a menu of
 /// options, m3.material.io/components/menus) built on one Syncfusion <c>SfAutocomplete</c> inside an outlined
-/// <c>SfTextInputLayout</c>. Syncfusion copy of <see cref="AutocompleteDXField"/>, with the same public API.
+/// <c>SfTextInputLayout</c>.
 /// It owns all autocomplete glue (REQ-ACF-11): the options request, pick routing, pick-lock,
 /// the X (clear) icon, blur forwarding, menu-open control, debounce and minimum query length.
 /// A picked option is read-only until X is tapped (lock mechanism B, <c>findings.md § T1c</c>).
-/// Every decision is delegated to <see cref="AutocompleteDXFieldLogic"/>; this class only maps Syncfusion
+/// Every decision is delegated to <see cref="AutocompleteFieldLogic"/>; this class only maps Syncfusion
 /// events to those rules and forwards to consumer commands. It validates nothing, creates nothing
 /// and navigates nowhere (REQ-ACF-12).
 /// </summary>
@@ -22,7 +22,7 @@ namespace MyVocaList.UI.Components.TextFields;
 ///   <item>A pick is routed from <c>SelectionChanging</c> and cancelled there, so the control's
 ///   <c>SelectedItem</c> stays <c>null</c>: resetting it after a pick would empty the text (the control writes
 ///   the selected item's text, or an empty one, into the editor). The field writes the option's
-///   <c>Headline</c> itself, as the DX original did through <c>DisplayMember</c>.</item>
+///   <c>Headline</c> itself.</item>
 ///   <item><c>SfAutocomplete</c> has no read-only property; read-only and locked set its inner entry's
 ///   <c>IsReadOnly</c> and the control's <c>InputTransparent</c>, as the control does itself for a non-editable
 ///   combo box.</item>
@@ -319,7 +319,7 @@ public partial class AutocompleteField : ContentView
     }
 
     /// <summary>
-    /// Test seam (same pattern as the DX original's <c>skipXamlInitForTests</c>): <c>true</c> skips the XAML load,
+    /// Test seam: <c>true</c> skips the XAML load,
     /// which needs app resources, so the search routine can be driven in unit tests. Not a usable UI in that mode.
     /// </summary>
     internal AutocompleteField(bool skipXamlInitForTests)
@@ -387,7 +387,7 @@ public partial class AutocompleteField : ContentView
 
     // ── Mode application (design.md § 4, § 5 mechanism B) ─────────────────
 
-    private FieldMode CurrentMode => AutocompleteDXFieldLogic.Mode(IsReadOnly, IsLocked, Text, IsPickLockEnabled);
+    private FieldMode CurrentMode => AutocompleteFieldLogic.Mode(IsReadOnly, IsLocked, Text, IsPickLockEnabled);
 
     // Called from the Text, IsLocked and IsReadOnly callbacks, so the result does not depend on the
     // order in which the binding engine assigns them (Review Focus 4).
@@ -410,7 +410,7 @@ public partial class AutocompleteField : ContentView
                 // Mechanism B: true read-only text; the X is the trailing view.
                 SetInputReadOnly(true);
                 editor.IsClearButtonVisible = false;
-                layout.ShowTrailingView = AutocompleteDXFieldLogic.ShowClearIcon(mode, Text);
+                layout.ShowTrailingView = AutocompleteFieldLogic.ShowClearIcon(mode, Text);
                 IsDropDownOpen = false;
                 break;
 
@@ -441,12 +441,12 @@ public partial class AutocompleteField : ContentView
         if (layout is null)
             return;
 
-        layout.HelperText = AutocompleteDXFieldLogic.BottomSupportingText(HasError, SupportingText);
+        layout.HelperText = AutocompleteFieldLogic.BottomSupportingText(HasError, SupportingText);
         ApplyOutline();
     }
 
-    // View-only state: MD3 outlined text field colors per state (outline, focused, error), as the DX original applied
-    // BorderColor / FocusedBorderColor / its error color. The Community-suite layout does not read the app's
+    // View-only state: MD3 outlined text field colors per state (outline, focused, error).
+    // The Community-suite layout does not read the app's
     // SfTextInputLayout* theme keys, so they are set here. Called from HasError, Focused and Unfocused.
     private void ApplyOutline()
     {
@@ -526,7 +526,7 @@ public partial class AutocompleteField : ContentView
 
         // RC-B: a keystroke whose text is not the pick echo is a real edit: it ends the pick text and the
         // pick-blur flag (REQ-ACF-25, REQ-ACF-30).
-        if (!AutocompleteDXFieldLogic.IsPickEcho(text, _textAtPick))
+        if (!AutocompleteFieldLogic.IsPickEcho(text, _textAtPick))
         {
             _textAtPick = null;
             _pickBlurPending = false;
@@ -534,9 +534,9 @@ public partial class AutocompleteField : ContentView
 
         // A rejected query (pick echo, below threshold, no source, search off, locked or read-only) closes the menu
         // at once. A qualifying query leaves an open menu as it is until its options arrive (no blink while typing).
-        var query = AutocompleteDXFieldLogic.SearchQuery(text);
-        if (AutocompleteDXFieldLogic.IsPickEcho(query, _textAtPick)
-            || !AutocompleteDXFieldLogic.ShouldRequestOptions(CurrentMode, IsSearchEnabled, OptionSource, query))
+        var query = AutocompleteFieldLogic.SearchQuery(text);
+        if (AutocompleteFieldLogic.IsPickEcho(query, _textAtPick)
+            || !AutocompleteFieldLogic.ShouldRequestOptions(CurrentMode, IsSearchEnabled, OptionSource, query))
         {
             return null;
         }
@@ -567,10 +567,10 @@ public partial class AutocompleteField : ContentView
             return null;
 
         // Review Focus 1: the field may have locked (or search turned off) while the search ran.
-        if (!AutocompleteDXFieldLogic.ShouldRequestOptions(CurrentMode, IsSearchEnabled, source, query))
+        if (!AutocompleteFieldLogic.ShouldRequestOptions(CurrentMode, IsSearchEnabled, source, query))
             return null;
 
-        if (!AutocompleteDXFieldLogic.ShowsMenu(options))
+        if (!AutocompleteFieldLogic.ShowsMenu(options))
             return null;
 
         ApplyRowHeight(options);
@@ -578,15 +578,15 @@ public partial class AutocompleteField : ContentView
     }
 
     // A search that failed with anything but a cancellation: AutocompleteFilterSf shows no options and reports it
-    // here, because the control would swallow it (the DX original's faulted search reached GlobalExceptionHandler).
+    // here, because the control would swallow it.
     private static void LogSearchFailure(Exception exception) =>
         Serilog.Log.ForContext("SourceContext", nameof(AutocompleteField))
             .Error(exception, "Autocomplete option search failed");
 
     // ── Menu row height (view-only) ────────────────────────────────────────
 
-    // The control gives every menu row one height (its auto-fit is internal), while the DX original sized each row
-    // to its content. So the row template is measured for each row shape in the options (leading image / avatar /
+    // The control gives every menu row one height (its auto-fit is internal), while each row must fit
+    // its content. So the row template is measured for each row shape in the options (leading image / avatar /
     // none, with or without supporting and trailing text), and the tallest shape sets the height. The measurement
     // uses the real template, type styles and font scale, so large-font settings and the 56 dp song image fit.
     // Cached per shape; a font-scale change recreates the activity (MainActivity does not handle fontScale).
@@ -641,7 +641,7 @@ public partial class AutocompleteField : ContentView
     private void OnSelectionChanging(object? sender, SfSelectionChangingEventArgs e)
     {
         var option = e.CurrentSelection is { Count: > 0 } selection ? selection[0] : null;
-        var route = AutocompleteDXFieldLogic.RoutePick(option);
+        var route = AutocompleteFieldLogic.RoutePick(option);
         if (route == PickRoute.None)
             return; // not a pick (e.g. the control clearing a selection): let it proceed.
 
@@ -650,13 +650,13 @@ public partial class AutocompleteField : ContentView
         _pickCount++; // REQ-ACF-26: invalidates in-flight option requests.
         _filter.Cancel(); // T12: a pending search must not open the menu after the pick.
 
-        // The text the DX original wrote through DisplayMember before raising the pick. Recorded first, so the
+        // The picked text is written before SelectCommand runs. Recorded first, so the
         // programmatic-text check and any echo request treat it as the pick's own text.
         var suggestion = (AutocompleteSuggestion)option!;
         _textAtPick = suggestion.Headline;
         Text = suggestion.Headline;
 
-        if (AutocompleteDXFieldLogic.LockAfterPick(route, IsPickLockEnabled))
+        if (AutocompleteFieldLogic.LockAfterPick(route, IsPickLockEnabled))
             IsLocked = true;
 
         var command = SelectCommand;
@@ -711,7 +711,7 @@ public partial class AutocompleteField : ContentView
         var isPickBlur = _pickBlurPending;
         _pickBlurPending = false;
 
-        if (!AutocompleteDXFieldLogic.ShouldForwardBlur(editor.SelectedItem, CurrentMode, isPickBlur))
+        if (!AutocompleteFieldLogic.ShouldForwardBlur(editor.SelectedItem, CurrentMode, isPickBlur))
             return;
 
         var command = BlurWithoutPickCommand;
@@ -743,7 +743,7 @@ public partial class AutocompleteField : ContentView
     }
 
     // The built-in clear button is the X while editable. Syncfusion raises the event AFTER it has emptied the text
-    // and focused the editor, so ClearCommand runs directly (the DX original needed a dispatch). REQ-ACF-09.
+    // and focused the editor, so ClearCommand runs directly, with no dispatch. REQ-ACF-09.
     private void OnClearButtonClicked(object? sender, EventArgs e)
     {
         if (CurrentMode != FieldMode.Editable)

@@ -15,7 +15,7 @@
     x:Name="self">
 
     <ContentView.Resources>
-        <!-- MD3 FAB (medium, 56x56, CornerRadius 16 = ShapeKeyTokens.CornerLarge), same look as the DX Fab style:
+        <!-- MD3 FAB (medium, 56x56, CornerRadius 16 = ShapeKeyTokens.CornerLarge), the app's FAB look:
              Primary container, OnPrimary icon, PrimaryContainer while pressed. Stock ImageButton (SfIconButton base)
              because an SfButton cannot tint SVG icons. Positioning is the caller's responsibility. -->
         <Style x:Key="SfFab" TargetType="ImageButton" BasedOn="{StaticResource SfIconButton}">
@@ -72,9 +72,9 @@
     <!-- Confirm sheet (outer) > item actions sheet (inner) > whole layout (search, filters, list, toolbar, FAB).
          SfBottomSheet hosts the body in Content and the panel in BottomSheetContent, so the sheets wrap the
          whole control: the modal overlay covers the search and filter rows, and HalfExpandedRatio is measured
-         against the full control height. Ratios: the DX ratios (against the window) rescaled to the control
-         height so the action rows fit with the 30dp grabber area. State and IsOpen are both bound to the
-         DX-typed VM state through the migration converters (design § Sheet-state bridge); a drag down ends
+         against the full control height. Ratios: fractions of the control height (not of the window),
+         sized so the action rows fit with the 30dp grabber area. State and IsOpen are both bound to the
+         VM's SheetState through the sheet-state converters (design § Sheet-state bridge); a drag down ends
          in Collapsed, which converts back to Hidden. -->
     <bottomsheet:SfBottomSheet x:Name="confirmSheet"
                                State="{Binding ConfirmSheetState, Converter={StaticResource SheetStateToSf}, Mode=TwoWay}"
@@ -188,7 +188,7 @@
                                 </pulltorefresh:SfPullToRefresh.PullableContent>
                             </pulltorefresh:SfPullToRefresh>
 
-                            <!-- Loading skeleton: stock Border bones (SfShimmer CustomView renders white; the DX skeleton is custom-shaped,
+                            <!-- Loading skeleton: stock Border bones (SfShimmer CustomView renders white; this skeleton is custom-shaped,
                                  so the design § Control mapping fallback applies). Opaque Surface overlay while IsInitialLoading;
                                  the opacity pulse runs in code-behind. -->
                             <Grid x:Name="skeletonHost"
