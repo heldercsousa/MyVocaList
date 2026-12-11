@@ -338,8 +338,9 @@ public class SongFormViewModelFrozenArtistTests
         sut.SongIdRaw = LocalOnlySong().Id.ToString();
         await Task.Yield();
 
-        var raised = new List<string?>();
-        sut.PropertyChanged += (_, e) => raised.Add(e.PropertyName);
+        // Thread-safe: the load continuation raises on a thread-pool thread while this thread reads.
+        var raised = new System.Collections.Concurrent.ConcurrentQueue<string?>();
+        sut.PropertyChanged += (_, e) => raised.Enqueue(e.PropertyName);
 
         load.SetResult(LocalOnlySong());
         for (var i = 0; i < 500 && !raised.Contains(nameof(SongFormViewModel.IsArtistEditable)); i++)

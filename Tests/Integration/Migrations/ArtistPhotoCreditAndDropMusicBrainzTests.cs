@@ -175,10 +175,9 @@ public class ArtistPhotoCreditAndDropMusicBrainzTests : IAsyncDisposable
     {
         foreach (var c in _contexts)
         {
-            var path = c.Database.GetDbConnection().DataSource;
+            var connectionString = c.Database.GetConnectionString();
             await c.DisposeAsync();
-            Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
-            try { File.Delete(path); } catch { }
+            try { SqliteTestDatabase.Delete(connectionString); } catch { }
         }
     }
 }

@@ -280,11 +280,10 @@ public class RemoveSongVersionMigrationTests : IAsyncDisposable
 
     public async ValueTask DisposeAsync()
     {
-        var paths = _contexts.Select(c => c.Database.GetDbConnection().DataSource).ToList();
+        var connectionStrings = _contexts.Select(c => c.Database.GetConnectionString()).ToList();
         foreach (var c in _contexts) await c.DisposeAsync();
-        SqliteConnection.ClearAllPools();
-        foreach (var p in paths)
-            if (File.Exists(p)) File.Delete(p);
+        foreach (var cs in connectionStrings)
+            SqliteTestDatabase.Delete(cs);
         GC.SuppressFinalize(this);
     }
 }
