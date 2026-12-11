@@ -36,7 +36,7 @@ Statuses: 💡 Pending → 📋 Spec → 🗺️ Plan → 🟢 Ready → 🟡 In
 | 2026-12-02 | ↳ Find more YouTube videos for a song from the song form | 🟡 In Progress |
 | 2026-12-10 | ↳ Drop MusicBrainz and use one consistent song image source | 🟡 In Progress |
 | — | **Cross-cutting** | — |
-| 2026-12-02 | ↳ Unsaved-changes guard on navigation | 💡 Pending |
+| 2026-12-02 | ↳ Unsaved-changes guard on navigation | 🟡 In Progress |
 <!-- BACKLOG:GENERATED:END business-features -->
 
 ---
