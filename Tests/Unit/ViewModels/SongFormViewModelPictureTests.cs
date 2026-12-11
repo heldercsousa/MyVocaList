@@ -230,6 +230,20 @@ public class SongFormViewModelPictureTests
     // ── REQ-PIC-13 / 16: size and hint ───────────────────────────────────
 
     [Fact]
+    public async Task ImageHintText_ArtistPictureShown_IsEmpty()
+    {
+        // [AC] REQ-IMGH-01: with an image in the picture field (here the artist's) there is no helper line.
+        var sut = CreateSut();
+        var changed = new List<string?>();
+        sut.PropertyChanged += (_, e) => changed.Add(e.PropertyName);
+
+        await sut.SelectTitleCommand.ExecuteAsync(Pick(RemoteDto(image: null, artistImage: ArtistPic)));
+
+        Assert.Equal(string.Empty, sut.ImageHintText);
+        Assert.Contains(nameof(sut.ImageHintText), changed);
+    }
+
+    [Fact]
     public async Task FormPicture_Sources_LargeAndThumbnailSizesOfTheReference()
     {
         // [AC] REQ-PIC-13: the form picture uses the large size (the thumbnail is drawn under it).

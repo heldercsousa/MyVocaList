@@ -192,8 +192,8 @@ public partial class SongFormViewModel : ViewModelBase, ISharedLinkForm
     /// <summary>True when the form has a picture (REQ-PIC-15/16 switch the buttons and the hint).</summary>
     public bool HasFormImage => FormImageReference is not null;
 
-    /// <summary>REQ-PIC-16: the size hint shown while there is no form picture.</summary>
-    public string ImageHintText => ImageHint;
+    /// <summary>REQ-IMGH-01: the helper line; empty while the field shows any picture, a preview included.</summary>
+    public string ImageHintText => FormDisplayReference is null ? ImageHint : string.Empty;
 
     // ── Save-outcome sheets (Task 5.3, REQ-SFT-19, REQ-SFT-22/23) ─────────
     private const string ExactDuplicateSheetTitle = "This looks like an existing song";
@@ -880,6 +880,7 @@ public partial class SongFormViewModel : ViewModelBase, ISharedLinkForm
         OnPropertyChanged(nameof(FormImageThumbnailSource));
         OnPropertyChanged(nameof(FormDisplayImageSource));
         OnPropertyChanged(nameof(FormDisplayThumbnailSource));
+        OnPropertyChanged(nameof(ImageHintText));
         OnPropertyChanged(nameof(HasFormImage));
         OnPropertyChanged(nameof(PhotoCreditText));
         OnPropertyChanged(nameof(PhotoLicenseUrl));
