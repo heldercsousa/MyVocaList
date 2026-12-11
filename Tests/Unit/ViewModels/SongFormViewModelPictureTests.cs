@@ -244,12 +244,12 @@ public class SongFormViewModelPictureTests
     }
 
     [Fact]
-    public void ImageHintText_IsTheSizeHint()
+    public void ImageHintText_IsOneShortLine()
     {
-        // [AC] REQ-PIC-16: the hint reads "Square picture (1:1), 512 x 512 px or larger. Other shapes are cropped to the centre."
+        // [AC] REQ-IMGH-01: the helper text is one short line.
         var sut = CreateSut();
 
-        Assert.Equal("Square picture (1:1), 512 x 512 px or larger. Other shapes are cropped to the centre.", sut.ImageHintText);
+        Assert.Equal("Tap to add a picture.", sut.ImageHintText);
     }
 
     // ── REQ-PIC-19: an upload outlives picks ─────────────────────────────

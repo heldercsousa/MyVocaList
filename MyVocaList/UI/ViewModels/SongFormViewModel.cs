@@ -124,7 +124,7 @@ public partial class SongFormViewModel : ViewModelBase, ISharedLinkForm
     private const string RemoteSourceText = "Apple Music";
 
     // ── Form picture (REQ-PIC-17..22) ─────────────────────────────────────
-    private const string ImageHint = "Square picture (1:1), 512 x 512 px or larger. Other shapes are cropped to the centre.";
+    private const string ImageHint = "Tap to add a picture.";   // REQ-IMGH-01
     private const string ImagePickFailedMessage = "Could not use this picture.";
     private const string SongLoadFailedMessage = "This song could not be loaded.";   // REQ-SLD-34
 
