@@ -131,3 +131,24 @@ Merged into develop (2bec8a08 plus merge commit). Android build 0 errors, 2386/2
 
 ### Changed files
 - 23 files; deleted `Services/MusicBrainzRateLimiter.cs`, `Services/MusicBrainzResponses.cs`
+
+## AC traceability (REQ-WIKI)
+
+| AC | Implementation | Test |
+|---|---|---|
+| 01 no MusicBrainz request | Tasks 3–6, 16a | WikidataRegistrationTests.AddAppServices_RegistersNoMusicBrainzProvider |
+| 02 no releases list | Task 4 | ArtistProfileServiceTests.ArtistProfile_Lookup_RequestsOnlyWikimediaHosts; list absence by code removal |
+| 03 data edited in place | migration (7) | ArtistPhotoCreditAndDropMusicBrainzTests.Up_ClearsMusicBrainzIdentity_KeepsRowsNamesLinks |
+| 04 Wikidata suggestions | Wikidata client/provider (1–3) | WikidataRegistrationTests; suggestion-service tests |
+| 05 picked ID stored | ArtistService, ArtistFormViewModel | ArtistServiceTests.UpdateArtist_Rename_KeepsWikidataIdAndDecline |
+| 06 Commons photo, licence required | ArtistProfileService | ArtistProfileServiceTests.GetProfile_NoLicence_NoPhoto |
+| 07 when looked up | ArtistPhotoLookupQueue, SongService | SongServiceSaveFromFormArtistProfileTests.SaveFromForm_NewArtist_Enqueues |
+| 08 credit stored, upload kept | ArtistService, ArtistProfileService | ArtistServiceTests.SetArtistImage_Upload_ClearsCredit |
+| 09 automatic match | MusicActRules | MusicActRulesTests.AutomaticMatch_* |
+| 10 removed photo not refetched | ArtistService | ArtistServiceTests.SetArtistImage_RemoveAutomaticPhoto_ClearsCreditAndDeclines |
+| 11 song picture order | SongImageResolver, projections | SongListItemProjectionTests.*_UsesArtistPicture |
+| 12 no iTunes art | SongSuggestionService | SongSuggestionITunesTests; SongFormViewModelImageTests |
+| 13 preview | form ViewModels | ArtistFormViewModelImageTests.Preview_* |
+| 14 credit shown | form pages and ViewModels | ArtistFormViewModelImageTests.Credit_* |
+| 15 video thumbnails kept | unchanged | SongServiceSaveFromFormVideoInfoTests (not tagged REQ-WIKI-15) |
+| 16 web song pictures cleared | migration | ArtistPhotoCreditAndDropMusicBrainzTests.Up_ClearsWebSongPictures_KeepsUploadsAndArtistPictures |
