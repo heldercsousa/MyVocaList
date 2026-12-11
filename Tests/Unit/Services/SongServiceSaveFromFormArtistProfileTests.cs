@@ -6,13 +6,15 @@ using MyVocaList.Tests.Infrastructure;
 namespace MyVocaList.Tests.Unit.Services;
 
 /// <summary>
-/// Level A tests for REQ-MSRC-13: an artist created by a Save from a MusicBrainz pick carries its MusicBrainz id,
-/// and its profile photo is fetched at that moment (REQ-MSRC-15 adoption).
+/// Level A tests for REQ-WIKI-07: a successful song Save that creates an artist or gives a song its artist
+/// enqueues the artist photo lookup, which never fails the Save.
 /// </summary>
 public class SongServiceSaveFromFormArtistProfileTests
 {
     private const int NewArtistId = 12;
-    private const string ArtistMbid = "0383dadf-2a4e-4d10-a46a-e9e041da8eb3";
+    private const int StoredArtistId = 5;
+    private const int OtherArtistId = 7;
+    private const int StoredSongId = 99;
 
     private readonly Mock<ISongRepository> _songRepoMock = new();
     private readonly Mock<ICatalogRepository> _catalogRepoMock = new();
@@ -22,13 +24,12 @@ public class SongServiceSaveFromFormArtistProfileTests
     private readonly Mock<IArtistService> _artistServiceMock = new();
     private readonly Mock<IArtistResolutionService> _artistResolutionMock = new();
     private readonly Mock<ISongResolutionService> _songResolutionMock = new();
-    private readonly Mock<IArtistProfileService> _profileMock = new();
+    private readonly FakeArtistPhotoLookupQueue _queue = new();
     private readonly Mock<ILogger<SongService>> _loggerMock = new();
 
     private string? CreatedExternalId { get; set; }
     private string? CreatedExternalProvider { get; set; }
     private ArtistCandidate? ResolvedCandidate { get; set; }
-    private static readonly ArtistProfileDto Profile = new("https://commons.example/queen.jpg", "credit", "https://license", null, null);
 
     public SongServiceSaveFromFormArtistProfileTests()
     {
@@ -50,19 +51,20 @@ public class SongServiceSaveFromFormArtistProfileTests
             .Setup(r => r.ResolveAsync(It.IsAny<SongCandidate>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(new SongResolution(ResolutionKind.NoMatch, null, []));
 
+        _artistRepoMock.Setup(r => r.GetByIdAsync(StoredArtistId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new Artist { Id = StoredArtistId, Name = "Queen" });
+
         _songRepoMock
             .Setup(r => r.AddAsync(It.IsAny<Song>(), It.IsAny<CancellationToken>()))
             .Callback<Song, CancellationToken>((song, _) => song.Id = 99)
             .Returns(Task.CompletedTask);
-
-        _profileMock.Setup(p => p.GetAsync(ArtistMbid, It.IsAny<CancellationToken>())).ReturnsAsync(Profile);
     }
 
-    private SongService CreateSut() => new(
+    private SongService CreateSut(IArtistPhotoLookupQueue? queue = null) => new(
         _songRepoMock.Object, _artistRepoMock.Object, _urlRepoMock.Object, _urlServiceMock.Object,
         PassthroughUnitOfWork.Over(
             _songRepoMock, _artistRepoMock, _urlRepoMock, _urlServiceMock, _catalogRepoMock.Object, _artistServiceMock,
-            _artistResolutionMock.Object, _songResolutionMock, _profileMock),
+            _artistResolutionMock.Object, _songResolutionMock, queue ?? _queue),
         _loggerMock.Object);
 
     private static SongFormSaveRequest PickRequest()
@@ -84,42 +86,104 @@ public class SongServiceSaveFromFormArtistProfileTests
         Assert.Null(CreatedExternalProvider);
     }
 
-    // [AC] REQ-MSRC-13: an artist that already exists locally is not created, so nothing is fetched or adopted
+    // [AC] REQ-WIKI-07: a Save that creates the artist enqueues its photo lookup
     [Fact]
-    public async Task SaveFromForm_ExistingArtistMatched_NoProfileFetch()
+    public async Task SaveFromForm_NewArtist_Enqueues()
     {
-        _artistResolutionMock
-            .Setup(r => r.ResolveAsync(It.IsAny<ArtistCandidate>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(new ArtistResolution(ResolutionKind.ExactExternalMatch, 5, []));
-        _artistRepoMock.Setup(r => r.GetByIdAsync(5, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(new Artist { Id = 5, Name = "Queen" });
-
         var outcome = await CreateSut().SaveFromFormAsync(PickRequest());
 
         Assert.Equal(SongFormSaveKind.Saved, outcome.Kind);
-        _profileMock.Verify(p => p.GetAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Never);
+        Assert.Equal([NewArtistId], _queue.ArtistIds);
     }
 
-    // [AC] REQ-MSRC-13: a failed profile lookup never fails the save
+    // [AC] REQ-WIKI-07: a Save that gives a new song an existing artist enqueues that artist
     [Fact]
-    public async Task SaveFromForm_ProfileLookupFails_StillSaved()
+    public async Task SaveFromForm_ExistingArtistOnNewSong_Enqueues()
     {
-        _profileMock.Setup(p => p.GetAsync(ArtistMbid, It.IsAny<CancellationToken>())).ReturnsAsync((ArtistProfileDto?)null);
-
-        var outcome = await CreateSut().SaveFromFormAsync(PickRequest());
+        var outcome = await CreateSut().SaveFromFormAsync(PickRequest() with { ArtistId = StoredArtistId });
 
         Assert.Equal(SongFormSaveKind.Saved, outcome.Kind);
-        _profileMock.Verify(p => p.AdoptPhotoIfMissingAsync(It.IsAny<int>(), It.IsAny<ArtistProfileDto>(), It.IsAny<CancellationToken>()), Times.Never);
+        Assert.Equal([StoredArtistId], _queue.ArtistIds);
     }
 
-    // [AC] REQ-MSRC-13: an exception from the profile service never fails the save
+    // [AC] REQ-WIKI-07: an edit that gives the song another artist enqueues that artist
     [Fact]
-    public async Task SaveFromForm_ProfileServiceThrows_StillSaved()
+    public async Task SaveFromForm_EditChangesArtist_Enqueues()
     {
-        _profileMock.Setup(p => p.GetAsync(ArtistMbid, It.IsAny<CancellationToken>())).ThrowsAsync(new InvalidOperationException("boom"));
+        SetupStoredSong();
 
-        var outcome = await CreateSut().SaveFromFormAsync(PickRequest());
+        var outcome = await CreateSut().SaveFromFormAsync(EditRequest(OtherArtistId));
 
         Assert.Equal(SongFormSaveKind.Saved, outcome.Kind);
+        Assert.Equal([OtherArtistId], _queue.ArtistIds);
+    }
+
+    // [AC] REQ-WIKI-07: an edit that creates the artist enqueues the created artist
+    [Fact]
+    public async Task SaveFromForm_EditCreatesArtist_Enqueues()
+    {
+        SetupStoredSong();
+
+        var outcome = await CreateSut().SaveFromFormAsync(EditRequest(artistId: null));
+
+        Assert.Equal(SongFormSaveKind.Saved, outcome.Kind);
+        Assert.Equal([NewArtistId], _queue.ArtistIds);
+    }
+
+    // [AC] REQ-WIKI-07: an edit that keeps the artist enqueues nothing
+    [Fact]
+    public async Task SaveFromForm_EditSameArtist_DoesNotEnqueue()
+    {
+        SetupStoredSong();
+
+        var outcome = await CreateSut().SaveFromFormAsync(EditRequest(StoredArtistId));
+
+        Assert.Equal(SongFormSaveKind.Saved, outcome.Kind);
+        Assert.Empty(_queue.ArtistIds);
+    }
+
+    // [AC] REQ-WIKI-07: a refused Save (add or edit) enqueues nothing
+    [Theory]
+    [InlineData(null)]
+    [InlineData(StoredSongId)]
+    public async Task SaveFromForm_Failed_DoesNotEnqueue(int? songId)
+    {
+        SetupStoredSong();
+        _songRepoMock
+            .Setup(r => r.FindIdByTitleForArtistAsync(OtherArtistId, It.IsAny<string>(), It.IsAny<int?>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(1);
+        _songRepoMock
+            .Setup(r => r.ExistsByTitleForArtistAsync(OtherArtistId, It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(true);
+
+        var outcome = await CreateSut().SaveFromFormAsync(
+            EditRequest(OtherArtistId) with { SongId = songId, SongDecision = SongDecision.SaveAsNewSong });
+
+        Assert.Equal(SongFormSaveKind.Failed, outcome.Kind);
+        Assert.Empty(_queue.ArtistIds);
+    }
+
+    // [AC] REQ-WIKI-07: a failure to enqueue never blocks the Save
+    [Fact]
+    public async Task SaveFromForm_EnqueueThrows_StillSaved()
+    {
+        var queue = new Mock<IArtistPhotoLookupQueue>();
+        queue.Setup(q => q.Enqueue(It.IsAny<int>())).Throws(new InvalidOperationException("boom"));
+
+        var outcome = await CreateSut(queue.Object).SaveFromFormAsync(PickRequest());
+
+        Assert.Equal(SongFormSaveKind.Saved, outcome.Kind);
+        queue.Verify(q => q.Enqueue(NewArtistId), Times.Once);
+    }
+
+    private static SongFormSaveRequest EditRequest(int? artistId)
+        => PickRequest() with { SongId = StoredSongId, ArtistId = artistId };
+
+    private void SetupStoredSong()
+    {
+        _songRepoMock.Setup(r => r.GetByIdAsync(StoredSongId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(() => new Song { Id = StoredSongId, ArtistId = StoredArtistId, Title = "Bohemian Rhapsody" });
+        _artistRepoMock.Setup(r => r.GetByIdAsync(OtherArtistId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new Artist { Id = OtherArtistId, Name = "Queen II" });
     }
 }

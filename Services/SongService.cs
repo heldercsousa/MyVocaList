@@ -223,7 +223,8 @@ public class SongService : ISongService
         CancellationToken ct,
         bool imageChanged = false, string? songImageReference = null,
         string? artistImageUrl = null, bool fillArtistImage = false,
-        IReadOnlyList<string>? pendingUrls = null)
+        IReadOnlyList<string>? pendingUrls = null,
+        Action<int>? onArtistChanged = null)
     {
         // REQ-SFT-28 / REQ-SFT-21: at most one of artistId / newArtistName (blank name = not
         // supplied). Pure input validation stays OUTSIDE the lambda (REQ-UOW-41).
@@ -355,6 +356,9 @@ public class SongService : ISongService
             // the unit of work's connection, so a failed save rolls them back (REQ-CATPROP-04).
             if (effectiveArtistId != oldArtistId)
             {
+                // Reported before the commit: the caller acts on it only after a successful result.
+                onArtistChanged?.Invoke(effectiveArtistId);
+
                 var catalogRepository = sp.GetRequiredService<ICatalogRepository>();
                 await catalogRepository.RemoveAsync(oldArtistId, song.Id, ct);
                 if (!await catalogRepository.ExistsAsync(effectiveArtistId, song.Id, ct))
@@ -666,9 +670,7 @@ public class SongService : ISongService
             if (!created || song is null)
                 return SaveFailed(createMessage, failedField);
 
-            // REQ-MSRC-13: the artist this Save created gets its profile photo now (after the commit, never fails the save).
-            if (resolved.NewArtistName is not null)
-                await AdoptNewArtistPhotoAsync(song.ArtistId, artistMbid: null, ct);
+            await EnqueueArtistPhotoLookupAsync(song.ArtistId);
 
             return SaveSucceeded(createMessage, song.Id);
         }
@@ -677,45 +679,41 @@ public class SongService : ISongService
         // whatever the request carries. REQ-PIC-21: the song picture is written only when the form changed
         // it; REQ-PIC-40: the pending artist picture follows the REQ-ART-16 rule inside the same write.
         var songId = request.SongId!.Value;
+        int? changedArtistId = null;
         var (updated, updateMessage, updateFailedField) = await UpdateSongCoreAsync(
             songId, request.Title, request.Lyrics,
             externalId: null, externalProvider: null,
             artistId: resolved.ArtistId, newArtistName: resolved.NewArtistName, ct: ct,
             imageChanged: request.ImageChanged, songImageReference: songImageUrl,
             artistImageUrl: artistImageUrl, fillArtistImage: resolved.FillArtistImage,
-            pendingUrls: request.PendingUrls);
+            pendingUrls: request.PendingUrls,
+            onArtistChanged: artistId => changedArtistId = artistId);
 
-        return updated
-            ? SaveSucceeded(updateMessage, songId)
-            : SaveFailed(updateMessage, updateFailedField);
+        if (!updated)
+            return SaveFailed(updateMessage, updateFailedField);
+
+        if (changedArtistId is { } newSongArtistId)
+            await EnqueueArtistPhotoLookupAsync(newSongArtistId);
+
+        return SaveSucceeded(updateMessage, songId);
     }
 
     /// <summary>
-    /// REQ-MSRC-13/15: fetches the MusicBrainz profile of an artist this Save created and adopts its photo. The profile
-    /// service is resolved only when there is an artist id to look up. Any failure is logged and the save stands.
+    /// REQ-WIKI-07: starts the artist photo lookup after a committed Save, without waiting for it. The token of the
+    /// Save is not used and any failure is only logged, because the song is already stored.
     /// </summary>
-    private async Task AdoptNewArtistPhotoAsync(int artistId, string? artistMbid, CancellationToken ct)
+    private async Task EnqueueArtistPhotoLookupAsync(int artistId)
     {
-        if (artistMbid is null) return;
-
         try
         {
-            var profileService = await _uow.ExecuteReadAsync<IArtistProfileService?>(
-                sp => Task.FromResult<IArtistProfileService?>(sp.GetService<IArtistProfileService>()), ct);
-            if (profileService is null) return;
-
-            var profile = await profileService.GetAsync(artistMbid, ct);
-            if (profile is null) return;
-
-            await profileService.AdoptPhotoIfMissingAsync(artistId, profile, ct);
-        }
-        catch (OperationCanceledException) when (ct.IsCancellationRequested)
-        {
-            throw;
+            var queue = await _uow.ExecuteReadAsync<IArtistPhotoLookupQueue?>(
+                sp => Task.FromResult<IArtistPhotoLookupQueue?>(sp.GetService<IArtistPhotoLookupQueue>()),
+                CancellationToken.None);
+            queue?.Enqueue(artistId);
         }
         catch (Exception ex)
         {
-            _logger.LogWarning(ex, "Adopting the profile photo of new artist {ArtistId} failed", artistId);
+            _logger.LogWarning(ex, "Starting the photo lookup of artist {ArtistId} failed", artistId);
         }
     }
 
