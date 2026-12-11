@@ -7,9 +7,9 @@ Authorization: plan, implement in worktrees, test and merge to develop. Not cove
 ### Checkpoint (live — overwrite on each ping)
 **Pinged:** 2026-12-10
 **Branch / worktree:** develop (docs) / one agent worktree per running task
-**Step:** wave 7 of 12 — last completed: tasks 8 and 9 merged — now attempting: task 10
-**Build/test state:** develop 2356/2356 on rerun
-**Next command:** when task 10 reports, merge, test, then tasks 11, 12a, 13
+**Step:** wave 8 of 12 — last completed: task 10 merged — now attempting: tasks 11, 12a, 13 in parallel
+**Build/test state:** develop 2362/2362
+**Next command:** when 11, 12a, 13 report, merge, test, then task 12b
 
 **Context manifest (read ONLY these to resume — no Glob):**
 - `Docs/Management/BusinessFeatures/music-sourcing-strategy/changes/2026-12-10-drop-musicbrainz-and-use-one-consistent-song-image-source/tasks.md` — waves and state
@@ -71,3 +71,11 @@ Red: `System.InvalidOperationException : Boolean carries no success signal. Impl
 ### Calls made during implementation
 - Saving the same picture reference still updates `UpdatedAt`; "change nothing" applies to the credit fields.
 - `GetProfileForArtistAsync` returns an empty profile for an artist that no longer exists.
+
+## Wave 7 — task 10 — Status: To Review
+
+Merged into develop (3b151df0 plus merge commit). Merged run 2362/2362. The implementor saw one failure on its branch in `SongServiceSaveFromFormPictureRealStackTests.SaveFromFormAsync_EditChangesToExistingArtistWithoutPicture_PersistsTheFill`, which passed on rerun; cause not investigated.
+
+### Changed files
+- `Domain/ServicesInterfaces/IArtistPhotoLookupQueue.cs`, `Services/ArtistPhotoLookupQueue.cs`, `MyVocaList/Extensions/ServiceCollectionExtensions.cs`
+- `Tests/Unit/Services/ArtistPhotoLookupQueueTests.cs`, `Tests/Infrastructure/{FakeArtistPhotoLookupQueue,UnitOfWorkTestHost}.cs`
