@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!--
+    The question asked before a form with unsaved changes is left (REQ-GUARD-04/05/09). The page puts its body in
+    Content (the SfBottomSheet host pattern). Texts and button taps are wired in code-behind: bindings by
+    RelativeSource do not work inside a bottom sheet.
+-->
+<bottomsheet:SfBottomSheet xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+                           xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+                           xmlns:bottomsheet="clr-namespace:Syncfusion.Maui.Toolkit.BottomSheet;assembly=Syncfusion.Maui.Toolkit"
+                           xmlns:buttons="clr-namespace:Syncfusion.Maui.Toolkit.Buttons;assembly=Syncfusion.Maui.Toolkit"
+                           x:Class="MyVocaList.UI.Components.Sheets.UnsavedChangesSheet"
+                           AllowedState="All"
+                           HalfExpandedRatio="0.5"
+                           ContentPadding="0"
+                           IsModal="True"
+                           ShowGrabber="True"
+                           CornerRadius="28,28,0,0">
+    <bottomsheet:SfBottomSheet.Background>
+        <SolidColorBrush Color="{StaticResource Surface}" />
+    </bottomsheet:SfBottomSheet.Background>
+
+    <bottomsheet:SfBottomSheet.BottomSheetContent>
+        <VerticalStackLayout Padding="0,0,0,24">
+            <Label x:Name="titleLabel"
+                   Style="{StaticResource BottomSheetTitle}"
+                   Margin="24,20,24,8" />
+            <Label x:Name="messageLabel"
+                   StyleClass="Body.Large"
+                   TextColor="{StaticResource OnSurface}"
+                   Margin="24,0,24,16" />
+            <BoxView Style="{StaticResource Divider}" />
+            <buttons:SfButton x:Name="discardButton"
+                              Style="{StaticResource SfOutlinedButton}"
+                              Margin="24,12,24,0"
+                              Clicked="OnDiscardClicked" />
+            <buttons:SfButton x:Name="keepButton"
+                              Style="{StaticResource SfBottomSheetCancelAction}"
+                              Clicked="OnKeepClicked" />
+        </VerticalStackLayout>
+    </bottomsheet:SfBottomSheet.BottomSheetContent>
+</bottomsheet:SfBottomSheet>

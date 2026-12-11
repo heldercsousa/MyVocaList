@@ -18,7 +18,6 @@ public partial class SongFormPage : ContentPage
     // is closed programmatically in response to the flag it was opened by.
     private bool _isSyncingResolutionSheet;
     private bool _isSyncingArtistMatchSheet;
-    private bool _isSyncingLeaveSheet;
 
     public SongFormPage(SongFormViewModel viewModel)
     {
@@ -27,6 +26,7 @@ public partial class SongFormPage : ContentPage
         // REQ-ITS-05: the title field waits 350 ms after the last keystroke before the iTunes search (artist field keeps the shared debounce).
         titleField.DebounceMilliseconds = MyVocaList.Domain.Constants.SearchConstants.RemoteTitleDebounceMilliseconds;
         viewModel.PropertyChanged += OnViewModelPropertyChanged;
+        Shell.SetBackButtonBehavior(this, new BackButtonBehavior { Command = new Command(LeaveByBack) });
     }
 
     protected override void OnAppearing()
@@ -80,7 +80,15 @@ public partial class SongFormPage : ContentPage
             return true;
         }
 
-        return base.OnBackButtonPressed();
+        LeaveByBack();
+        return true;
+    }
+
+    // REQ-GUARD-04/06: the top-bar arrow and Android Back leave the same way as Cancel (asks only when changed).
+    private void LeaveByBack()
+    {
+        if (ViewModel.CancelCommand.CanExecute(null))
+            ViewModel.CancelCommand.Execute(null);
     }
 
     // BUG-023: the sheets are driven from the ViewModel flags in code-behind, mirroring the confirmed pattern
@@ -95,9 +103,6 @@ public partial class SongFormPage : ContentPage
             case nameof(SongFormViewModel.IsArtistMatchSheetVisible):
                 SyncArtistMatchSheetState();
                 break;
-            case nameof(SongFormViewModel.IsLeaveSheetVisible):
-                SyncLeaveSheetState();
-                break;
             case nameof(SongFormViewModel.HasPasteUrlError):
                 // BUG-100: a link rejected as already added shows its message under the URL field; bring that field into view.
                 if (ViewModel.HasPasteUrlError)
@@ -107,52 +112,6 @@ public partial class SongFormPage : ContentPage
                 // The load can flip the flag off the UI thread; animations must start on it.
                 Dispatcher.Dispatch(ApplySkeletonPulse);
                 break;
-        }
-    }
-
-    // BUG-094 (REQ-MSRC-22): same flag-driven pattern as the artist-match sheet; scrim, swipe or Back = keep editing.
-    private void SyncLeaveSheetState()
-    {
-        if (_isSyncingLeaveSheet) return;
-
-        _isSyncingLeaveSheet = true;
-        try
-        {
-            if (ViewModel.IsLeaveSheetVisible)
-            {
-                leaveSheet.State = SfSheetState.HalfExpanded;
-                leaveSheet.IsOpen = true;
-            }
-            else
-            {
-                leaveSheet.IsOpen = false;
-                leaveSheet.State = SfSheetState.Hidden;
-            }
-        }
-        finally
-        {
-            _isSyncingLeaveSheet = false;
-        }
-    }
-
-    private void OnLeaveSheetStateChanged(object? sender, Syncfusion.Maui.Toolkit.BottomSheet.StateChangedEventArgs e)
-    {
-        if (_isSyncingLeaveSheet) return;
-
-        var closed = e.NewState is SfSheetState.Hidden or SfSheetState.Collapsed;
-        if (closed && ViewModel.IsLeaveSheetVisible)
-        {
-            _isSyncingLeaveSheet = true;
-            try
-            {
-                ViewModel.KeepEditingCommand.Execute(null);
-                leaveSheet.IsOpen = false;
-                leaveSheet.State = SfSheetState.Hidden;
-            }
-            finally
-            {
-                _isSyncingLeaveSheet = false;
-            }
         }
     }
 
