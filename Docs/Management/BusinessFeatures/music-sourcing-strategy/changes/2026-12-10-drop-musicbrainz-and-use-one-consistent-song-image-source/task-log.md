@@ -144,6 +144,18 @@ Findings (being fixed): app froze and stopped responding after picking a suggest
 ### Changed files
 None (verification only).
 
+## Emulator findings — fixes — Status: To Review
+- Unreadable credit and description (e20c03c3): the labels had no text colour. UI only; manual check on the emulator.
+- Portuguese description (a5e3cc5e): `ArtistProfileService` preferred the `pt` description. Now `en` only (REQ-WIKI-02); test seen failing first. Three older assertions that encoded the Portuguese preference were updated with the requirement.
+- Freeze after picking a suggested artist: cause not proven, nothing changed. The log has no main-thread stack; emulator was under heavy disk and memory load. Ruled out by reading the code: pick loop, database or image work on the UI thread.
+- 2,392 tests passed; Android build 0 errors.
+
+### Changed files
+- MyVocaList/UI/Pages/Artists/ArtistFormPage.xaml
+- MyVocaList/UI/Pages/Songs/SongFormPage.xaml
+- Services/ArtistProfileService.cs
+- Tests/Unit/Services/ArtistProfileServiceTests.cs
+
 ## AC traceability (REQ-WIKI)
 
 | AC | Implementation | Test |
