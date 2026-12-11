@@ -28,7 +28,7 @@ public class VenueFormViewModelProfileTests
     private VenueFormViewModel CreateSut() =>
         new(_serviceMock.Object, _snackMock.Object, _loggerMock.Object,
             _imageStoreMock.Object, _photoPickerMock.Object, _messenger,
-            _pictureLookupMock.Object, _fetcherMock.Object);
+            _pictureLookupMock.Object, _fetcherMock.Object, new Mock<INavigationService>().Object);
 
     private void StubPickedPhoto(string reference)
     {

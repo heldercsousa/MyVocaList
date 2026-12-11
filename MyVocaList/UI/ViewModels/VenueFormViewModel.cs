@@ -14,8 +14,8 @@ namespace MyVocaList.UI.ViewModels
     /// Receives venue ID via shell query parameter; null = create mode.
     /// </summary>
     [QueryProperty(nameof(VenueIdRaw), "venueId")]
-    [QueryProperty(nameof(VenueName), "venueName")]
-    public partial class VenueFormViewModel : ViewModelBase
+    [QueryProperty(nameof(VenueNameRaw), "venueName")]
+    public partial class VenueFormViewModel : ViewModelBase, IUnsavedChangesForm
     {
         // REQ-VEN-09: the size hint shown while there is no form picture.
         private const string ImageHint = "Square picture (1:1), 512 x 512 px or larger. Other shapes are cropped to the centre.";
@@ -30,9 +30,22 @@ namespace MyVocaList.UI.ViewModels
         private readonly IMessenger _messenger;
         private readonly IVenuePictureLookupService _pictureLookup;
         private readonly IRemoteImageFetcher _remoteImageFetcher;
+        private readonly INavigationService _navigation;
 
         // Shell passes all query parameters as strings; parse manually to avoid InvalidCastException.
         public string VenueIdRaw { set => VenueId = int.TryParse(value, out var id) ? id : null; }
+
+        // Shell applies the route again when the map picker pops back, so the name is taken once and never over stored data.
+        public string VenueNameRaw
+        {
+            set
+            {
+                if (_isOpened) return;
+                _isOpened = true;
+                VenueName = value;
+                _loadedValues = _loadedValues with { Name = value ?? string.Empty };   // REQ-GUARD-03: app-filled
+            }
+        }
 
         [ObservableProperty] private int? _venueId;
         [ObservableProperty] private string _venueName = string.Empty;
@@ -115,7 +128,8 @@ namespace MyVocaList.UI.ViewModels
             IPhotoPicker photoPicker,
             IMessenger messenger,
             IVenuePictureLookupService pictureLookup,
-            IRemoteImageFetcher remoteImageFetcher)
+            IRemoteImageFetcher remoteImageFetcher,
+            INavigationService navigation)
         {
             _venueService = venueService;
             _snackbarService = snackbarService;
@@ -125,6 +139,7 @@ namespace MyVocaList.UI.ViewModels
             _messenger = messenger;
             _pictureLookup = pictureLookup;
             _remoteImageFetcher = remoteImageFetcher;
+            _navigation = navigation;
 
             // REQ-VEN-30: the map picker sends the confirmed place; the form takes it in.
             _messenger.Register<VenuePlacePickedMessage>(this,
@@ -234,7 +249,7 @@ namespace MyVocaList.UI.ViewModels
                 }
 
                 await _snackbarService.ShowSuccessAsync(IsEditMode ? "Venue updated" : "Venue created");
-                await (Shell.Current?.GoToAsync("..") ?? Task.CompletedTask);
+                await _navigation.GoToAsync("..");
             }
             finally
             {
@@ -242,7 +257,58 @@ namespace MyVocaList.UI.ViewModels
             }
         }
 
-        private Task CancelAsync() => Shell.Current?.GoToAsync("..") ?? Task.CompletedTask;
+        private async Task CancelAsync()
+        {
+            // REQ-GUARD-04/06: the one way out by Cancel, the top-bar back arrow and Android Back.
+            if (HasUnsavedChanges && !await ConfirmLeaveAsync()) return;
+            await _navigation.GoToAsync("..");
+        }
+
+        // ── Unsaved changes (REQ-GUARD-01..07) ────────────────────────────────
+
+        /// <summary>The user-editable values, as compared to tell whether the form has unsaved changes.</summary>
+        private sealed record EditableValues(string Name, string AddressLine1, string AddressLine2, string City,
+            string Region, string PostalCode, string Country, double? Latitude, double? Longitude, string Picture);
+
+        // What the app put in the form (blank or stored); anything different is the user's.
+        private EditableValues _loadedValues = ToValues(string.Empty, VenueAddress.Empty, null, null, null);
+        private bool _isOpened;
+        private TaskCompletionSource<bool>? _leaveDecision;
+
+        [ObservableProperty] private bool _isLeaveSheetVisible;
+
+        private static EditableValues ToValues(string? name, VenueAddress address, double? latitude, double? longitude,
+            string? picture) =>
+            new(name ?? string.Empty, address.Line1 ?? string.Empty, address.Line2 ?? string.Empty,
+                address.City ?? string.Empty, address.Region ?? string.Empty, address.PostalCode ?? string.Empty,
+                address.Country ?? string.Empty, latitude, longitude, picture ?? string.Empty);
+
+        /// <inheritdoc />
+        public bool HasUnsavedChanges =>
+            ToValues(VenueName, CurrentAddress(), Latitude, Longitude, FormImageReference) != _loadedValues;
+
+        /// <inheritdoc />
+        public Task<bool> ConfirmLeaveAsync()
+        {
+            _leaveDecision?.TrySetResult(false);
+            var decision = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+            _leaveDecision = decision;
+            RunOnUiThread(() => IsLeaveSheetVisible = true);
+            return decision.Task;
+        }
+
+        [RelayCommand]
+        private void KeepEditing() => ResolveLeave(false);
+
+        [RelayCommand]
+        private void LeaveForm() => ResolveLeave(true);
+
+        private void ResolveLeave(bool leave)
+        {
+            IsLeaveSheetVisible = false;
+            _leaveDecision?.TrySetResult(leave);
+            _leaveDecision = null;
+        }
 
         // ── Picture commands (REQ-VEN-08..11) ─────────────────────────────────
 
@@ -322,7 +388,7 @@ namespace MyVocaList.UI.ViewModels
         }
 
         [RelayCommand]
-        private Task PickOnMap() => Shell.Current?.GoToAsync(MapPickerRoute) ?? Task.CompletedTask;
+        private Task PickOnMap() => _navigation.GoToAsync(MapPickerRoute);
 
         /// <summary>REQ-VEN-30: a confirmed place fills the form through the rules; the form holds no merge rule of its own.</summary>
         private void OnPlacePicked(VenuePlace place) => RunOnUiThread(() =>
@@ -409,7 +475,7 @@ namespace MyVocaList.UI.ViewModels
             if (venue is null)
             {
                 await _snackbarService.ShowErrorAsync(VenueNotFoundMessage);
-                await (Shell.Current?.GoToAsync("..") ?? Task.CompletedTask);
+                await _navigation.GoToAsync("..");
                 return;
             }
 
@@ -426,6 +492,10 @@ namespace MyVocaList.UI.ViewModels
                 Longitude = venue.Longitude;
                 _storedImageReference = venue.ImageUrl;
                 NotifyFormImageChanged();
+
+                // REQ-GUARD-01/03: what was stored is not a change.
+                _isOpened = true;
+                _loadedValues = ToValues(venue.Name, venue.Address, venue.Latitude, venue.Longitude, venue.ImageUrl);
             });
         }
 
