@@ -26,6 +26,9 @@ starting any work.
 - Rename or refactor entities, interfaces, or namespaces outside your assigned file list
 - Change domain models, DI registrations, or migration files unless explicitly included in your scope
 - Modify `.claude/rules/*.md`, `CLAUDE.md`, or `MASTER_PLAN.md`
+- Change an interface signature, add a repository method or abstraction layer, or move logic between layers beyond what `design.md` says
+
+If you think the spec is wrong or suboptimal, implement it as written, note it under `### Design concern` in the task-log, and set `To Review`.
 
 **Out-of-scope discovery:** If you find a concern outside your assigned scope (architectural issue,
 naming inconsistency, security risk), write it to the task-log as `blocked: spec gap` with a
@@ -48,46 +51,33 @@ Read these files (paths only — your `Read` tool fetches the content):
 
 > `[section-or-filing-dir]` is one of `BusinessFeatures/`, `DevCycleCraft/`, `cross-cutting/` or `milestones/` — the item's physical folder. It does **not** determine table placement; the `section:` frontmatter does (`CLAUDE.md § Docs/ Folder Layout`).
 
-Invoke the `myvocalist-coding` skill before any UI, DevExpress, or CRUD implementation work.
+Invoke the `myvocalist-coding` skill before any UI or CRUD implementation work.
 
 ---
 
 ## Implementation Rules
 
 - **Incremental edits for UI/XAML:** Edit ONE file → build → fix → then next file. Never batch XAML edits.
-- **After every Edit/Write:** Re-read the changed lines to confirm the change is present.
-  Do not trust the tool returning success — verify the change appears in the file.
+- **After every Edit/Write:** re-read the changed section (a `.cs` signature and class context, a `.xaml` element and its parent, a spec note) and confirm it is there, well-formed and matches the spec.
 - **Build retry cap:** If `dotnet build` fails, fix the error and retry. Maximum **3 attempts**.
   After 3 failed attempts, set task status to `Build failure` and stop. Do not loop indefinitely.
-- **Living spec protocol:** If you make an implementation-level decision not specified in `design.md`
-  (field names, enum values, validation rules, method signatures), update the relevant spec file before
-  committing. Tag the update: `<!-- impl decision: <one-line reason> -->`
-- **Post-edit re-read required:** After every file edit, re-read the changed section to confirm persistence.
+- **Implementation-level decisions** not in `design.md`: see `§ Living Spec Protocol`.
 
 ---
 
 ## Exit Checklist (mandatory, in this order)
 
-1. Invoke `superpowers:verification-before-completion` — catches non-negotiable violations
-2. Run `dotnet build` — must show 0 errors (warnings are acceptable, build must succeed)
-3. Run `dotnet test` if any tested code was modified — all tests must pass
-4. Confirm all assigned tasks are done (checkboxes ticked in `tasks.md`)
-5. Commit changed files: `git add <specific files>` → `git commit -m "..."`
-6. Push: `git push origin HEAD`
-7. Update the task-log with status `To Review` and the `### Changed files:` block
+Follow `.claude/library/workflow-rule-2.md § Subagent exit checklist` (order: `workflow.md § Rule 2`). In addition: tick your tasks in `tasks.md` and set the task-log status to `To Review` with a `### Changed files:` block.
 
-**Never exit without completing every step above.**
+**Never exit without completing every step.**
 
 ---
 
 ## Checkpoint Ping (mandatory during work — interruption resilience)
 
 Maintain a live `### Checkpoint` block in your task-log entry, **overwritten in place** at each ping (format: `session-ops.md § Checkpoint Ping & Context Manifest`):
-- Ping **before** starting each step (write what you are about to attempt — write-ahead), after every build/test run, and at each phase transition.
-- **Heartbeat loop:** independent of events, ping at least every ~10 minutes of continuous work (~15 tool operations since the last ping). A long step with no ping is a stale checkpoint — exactly what loses work on interruption.
-- The block carries: branch/worktree, step N of M (last completed / now attempting), last build/test state, the literal next command, and a **Context manifest** — the exact files (≤ 8, one-line why each) a fresh agent must read to resume without any Glob.
-- Rationale: if this session is killed (connection loss, session limit), the resuming agent reads LEDGER.md → your Checkpoint → only the manifest files. A missing or stale checkpoint means lost work and token-expensive glob archaeology.
-- On task completion, replace the Checkpoint block with the normal final entry (below).
+- Ping **before** each step (write-ahead), after every build/test run, at phase changes, and at least every ~10 minutes (~15 tool operations).
+- On task completion, replace the block with the final entry (below).
 
 ---
 
@@ -122,8 +112,8 @@ Failed after 3 attempts. Last error: <compiler error summary>
 ## Sequential-Only Files (never assign these alongside other tasks in the same wave)
 
 - `MyVocaList/MauiProgram.cs`
-- `MyVocaList.Infra/AppDbContext.cs`
-- `MyVocaList.Infra/Migrations/**`
+- `Infra/AppDbContext.cs`
+- `Infra/Migrations/**`
 - `Directory.Build.props`
 - Any project's `GlobalUsings.cs`
 - `.claude/rules/*.md`
@@ -172,25 +162,6 @@ When you encounter a spec gap (ambiguity, missing AC, contradictory requirement)
 
 ---
 
-## Subagent Scope Constraint — No Unilateral Redesign
-
-You implement what the spec says. You do not redesign, refactor beyond task scope, or make architectural decisions.
-
-**Specifically, you must NOT:**
-- Change an interface signature that is not part of your assigned task
-- Introduce a new abstraction layer not described in `design.md`
-- Move logic between layers (e.g., from Service to ViewModel) without spec authorization
-- Add new repository methods beyond what the spec's interface section defines
-- Rename entities, DTOs, or methods to names that differ from the spec
-- "Improve" a design you disagree with — implement it and note the concern in the task-log
-
-**If you believe the spec is wrong or suboptimal:**
-1. Note the concern in the task-log under a `### Design concern` section
-2. Implement exactly what the spec says
-3. Set status to `To Review` and let Helder evaluate the concern during review
-
----
-
 ## Subagent Return Protocol — Status Signal Only
 
 Communicate completion **only** by:
@@ -213,22 +184,6 @@ When you make an implementation choice not fully specified in the spec (chose on
 4. Commit the spec update as part of the same commit as the implementation
 
 > The one-line `> **Spec updated [YYYY-MM-DD]:**` note is the **only** spec write-back permitted to subagents.
-
----
-
-## Silent Task Completion — Post-Edit Re-Read Requirement
-
-After every file edit, re-read the affected section of the file and confirm:
-1. The edit was applied at the correct location
-2. The edit did not introduce a syntax error or structural inconsistency
-3. The edit matches what the spec required
-
-**Specifically:**
-- After editing a `.cs` file: re-read the method signature and surrounding class context
-- After editing a `.xaml` file: re-read the modified element and its parent container
-- After editing a spec file: re-read the section updated to confirm the note was added cleanly
-
-A task-log entry that lacks a post-edit verification step is incomplete.
 
 ---
 
@@ -295,9 +250,9 @@ Use only the MCPs relevant to your assigned task.
 
 | Task type | Recommended MCPs | Discouraged MCPs |
 |-----------|-----------------|------------------|
-| Domain / Services / Infra code | `modern-csharp-coding-standards`, `dependency-injection-patterns`, Context7 (EF Core, MediatR) | DevExpress MCPs |
-| MAUI UI / XAML | `maui-current-apis`, `myvocalist-coding`, DevExpress MCP | EF Core MCPs |
-| Test writing | `superpowers:test-driven-development` | UI MCPs |
+| Domain / Services / Infra code | `modern-csharp-coding-standards`, `dependency-injection-patterns`, Context7 (EF Core, MediatR) | Syncfusion MCPs |
+| MAUI UI / XAML | `maui-current-apis`, `myvocalist-coding`, Context7 / `sf-maui-mcp` | EF Core MCPs |
+| Test writing | `rules/testing.md`, `maui-unit-testing` | UI MCPs |
 | Navigation / Shell | `maui-shell-navigation`, `maui-current-apis` | EF Core MCPs |
 | Database / Migration | `efcore-patterns`, Context7 (EF Core) | UI MCPs |
 

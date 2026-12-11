@@ -24,7 +24,7 @@ dotnet tool install -g dotnet-stryker
 ```bash
 # From solution root — targets Services project, reports to TestResults/
 dotnet stryker --project MyVocaList.Services/MyVocaList.Services.csproj \
-               --test-project MyVocaList.Tests/MyVocaList.Tests.csproj \
+               --test-project Tests/MyVocaList.Tests.csproj \
                --reporter html \
                --output TestResults/Stryker
 ```

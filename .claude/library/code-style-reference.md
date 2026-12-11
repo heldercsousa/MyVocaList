@@ -85,7 +85,7 @@ public sealed class VenueService : IVenueService
   | `Infra/` | `MyVocaList.Infra.csproj` | `MyVocaList.Infra` |
   | `Extensions/` | `MyVocaList.Extensions.csproj` | `MyVocaList.Extensions` (e.g. `MyVocaList.Extensions.Strings`) |
   | `MyVocaList/` | `MyVocaList.csproj` (MAUI app) | `MyVocaList` |
-  | `MyVocaList.Tests/` | `MyVocaList.Tests.csproj` | `MyVocaList.Tests` |
+  | `Tests/` | `MyVocaList.Tests.csproj` | `MyVocaList.Tests` |
 
 - A new layer project follows the same rule: folder `<Layer>/`, project `MyVocaList.<Layer>.csproj`.
   A `ProjectReference` uses the folder path, e.g. `..\Extensions\MyVocaList.Extensions.csproj`.
@@ -174,53 +174,7 @@ catch (Exception ex)
 
 ## Global Usings
 
-### Directory.Build.props (all projects)
-```csharp
-System
-System.Collections.Generic
-System.Collections.ObjectModel
-System.Linq
-System.Threading
-System.Threading.Tasks
-System.Windows.Input
-```
-
-> *Verify against the project's `Directory.Build.props` — this list is a snapshot, not the authoritative source.*
-
-### MyVocaList (MAUI) — GlobalUsings.cs
-```csharp
-CommunityToolkit.Mvvm.ComponentModel
-CommunityToolkit.Mvvm.Input
-DevExpress.Maui
-DevExpress.Maui.CollectionView
-DevExpress.Maui.Controls
-DevExpress.Maui.Core
-Microsoft.Extensions.Logging
-MyVocaList.Contracts.DTOs.List
-MyVocaList.Navigation
-MyVocaList.Services
-MyVocaList.UI.Models
-MyVocaList.UI.Pages.*  (all page namespaces)
-MyVocaList.UI.Services
-MyVocaList.UI.ViewModels
-```
-
-> *Verify against the project's `GlobalUsings.cs` — this list is a snapshot, not the authoritative source.*
-
-### Services — GlobalUsings.cs
-```csharp
-Microsoft.Extensions.Logging
-```
-
-> *Verify against the project's `GlobalUsings.cs` — this list is a snapshot, not the authoritative source.*
-
-### Infra — GlobalUsings.cs
-```csharp
-Microsoft.Extensions.Logging
-System.Text
-```
-
-> *Verify against the project's `GlobalUsings.cs` — this list is a snapshot, not the authoritative source.*
+The current lists are `Directory.Build.props` (all projects) and each project's `GlobalUsings.cs`; read them, they are not restated here.
 
 ### Rule for new usings
 - Applies to 2+ types in one project → add to that project's `GlobalUsings.cs`
@@ -238,36 +192,14 @@ Never declare a local `const int PageSize` or hardcode `20` — always reference
 ## UI Thread Performance — ObservableRangeCollection
 
 `ObservableRangeCollection.ReplaceRange` and `ClearRange` fire `CollectionChanged(Reset)`.
-Each `Reset` inside a `RunOnUiThread` block triggers a full DXCollectionView re-render of all items.
+Each `Reset` inside a `RunOnUiThread` block triggers a full list re-render of all items.
 
 **Rules:**
 - Never call `ReplaceRange` more than once per `RunOnUiThread` block. Two calls = two full render passes = ANR risk.
 - After a list refresh or search, **clear selection** (`ClearRange` + `SelectedCount = 0`) — never restore selection via `ReplaceRange`. Restoring selection fires a second `Reset` and is confusing UX (selection crossing a data reload boundary).
 - All collection mutations that must happen together belong in a single `RunOnUiThread(() => { ... })` call — but keep the work inside minimal: no LINQ queries, no service calls, only collection operations and property assignments.
 
-```csharp
-// Correct — single Reset, selection cleared
-RunOnUiThread(() =>
-{
-    Venues.ReplaceRange(list);
-    if (SelectedVenues.Count > 0)
-    {
-        SelectedVenues.ClearRange();
-        SelectedCount = 0;
-    }
-    NotifyEmptyStates();
-});
-
-// Wrong — two Resets, two full re-renders, ANR risk
-RunOnUiThread(() =>
-{
-    Venues.ReplaceRange(list);
-    var restored = Venues.Where(v => selectedIds.Contains(v.Id)).ToList(); // LINQ on UI thread
-    SelectedVenues.ReplaceRange(restored); // second Reset
-    SelectedCount = SelectedVenues.Count;
-    NotifyEmptyStates();
-});
-```
+Live example: how `CrudListViewModelBase` (`MyVocaList/UI/ViewModels/`) applies a loaded page.
 
 ## Loading Pattern — Lists and Data Loads
 
@@ -278,10 +210,10 @@ RunOnUiThread(() =>
 **Lists — never hand-roll loading.**
 - Every list ViewModel derives from `CrudListViewModelBase<TItem>` and overrides only `FetchPageAsync` / `FetchMoreAsync` (one service call each, passing the `CancellationToken`). Every list page derives from `CrudListPageBase` and uses `CrudListView`.
 - The base owns: the fetch inside `Task.Run` (Microsoft.Data.Sqlite runs "async" calls synchronously, so a direct await freezes the UI thread), the 400 ms search debounce, the shimmer flag bound by `CrudListView`, result application in one `RunOnUiThread` block, and the debug-build hold. A list that needs other loading behaviour changes the base in its own task — never a copy in the derived class.
-- Shimmer: shown whenever the list replaces its rows (first load, later visit, search, filter reload) until the new rows are applied, in **every build**. Pull-to-refresh keeps the DevExpress refresh circle and load-more keeps the DevExpress load-more indicator; neither shows the shimmer.
+- Shimmer: shown whenever the list replaces its rows (first load, later visit, search, filter reload) until the new rows are applied, in **every build**. Pull-to-refresh keeps the `SfPullToRefresh` indicator and load-more keeps the list load-more indicator; neither shows the shimmer.
 
 **Any other screen that loads data before it can be used** (an edit form, a picker):
-- The service call runs off the UI thread (`Task.Run`); a loading flag is set before it and cleared only after the results are applied on the UI thread (`RunOnUiThreadAsync`); the page shows a `dx:ShimmerView` (or the DX loading control of that screen) bound to the flag.
+- The service call runs off the UI thread (`Task.Run`); a loading flag is set before it and cleared only after the results are applied on the UI thread (`RunOnUiThreadAsync`); the page shows an `SfShimmer` (or the loading control of that screen) bound to the flag.
 - Commands that would write (Save) do nothing while the flag is true. A failed load is caught, logged, shown with a message, and the screen navigates back — it never stays open half-filled.
 - Tests wait for the load to end (`WaitUntilAsync(() => !vm.IsXxxLoading)` or an exposed load task), never `Task.Yield()` alone.
 

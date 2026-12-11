@@ -30,8 +30,8 @@ import sys
 # (Container + SoftInput). Direct children only - inputs hidden inside custom components
 # are not detected, so "All" is also accepted on pages where none is found.
 _TEXT_INPUTS = {
-    "Entry", "Editor", "SearchBar", "TextEdit", "MultilineEdit", "PasswordEdit",
-    "NumericEdit", "AutoCompleteEdit", "AutocompleteDXField", "AutocompleteField",
+    "Entry", "Editor", "SearchBar", "SfAutocomplete", "SfNumericEntry", "SfMaskedEntry",
+    "AutocompleteField",
 }
 
 # Commit subjects (type before ':' or '(') that must carry an `Item: <backlog-id>` trailer.

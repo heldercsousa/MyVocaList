@@ -68,7 +68,7 @@
 
 ## How to add entries
 
-When a session discovers a new constraint — a DevExpress behavior, an EF Core migration limit, a MAUI platform quirk, a SQLite performance requirement — add an entry here before ending the session:
+When a session discovers a new constraint — a Syncfusion behavior, an EF Core migration limit, a MAUI platform quirk, a SQLite performance requirement — add an entry here before ending the session:
 
 1. Place it under the appropriate section header (create one if needed).
 2. One bullet per constraint. Include the symptom, the rule, and a reference file in parentheses if one exists.

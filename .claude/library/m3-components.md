@@ -2,17 +2,9 @@
 
 ---
 
-## ⚠️ PRE-IMPLEMENTATION AUDIT CHECKLIST (REFER TO `devexpress-patterns.md`)
+## ⚠️ Check Syncfusion before building custom
 
-**This file documents custom components (AppBar, ListItem, EmptyState, FloatingToolbar) that were implemented because DevExpress had no equivalent at the time.**
-
-**Before implementing a new component OR adding styles for a component here:**
-
-1. **Check `devexpress-patterns.md § PRE-IMPLEMENTATION AUDIT CHECKLIST` first** — it has the complete pre-implementation workflow.
-2. **Ask:** Does DevExpress now have a newer equivalent? If yes, prefer it over custom code.
-3. **Example:** Before the 2026 DevExpress release, there was no `FilterChipGroup` → we would have built a custom chip component. Now DX has it → use `dxe:FilterChipGroup`, not custom chips.
-
-**This file is the registry of "what we built custom" — not the first place to check before coding.** The first place is always `devexpress-patterns.md`.
+This file is the registry of what we built custom, not the first place to look. Before a new component or style, check whether Syncfusion has one (Context7 `/syncfusion/maui-toolkit`, then `sf-maui-mcp`; project notes: `syncfusion-patterns.md`). MD3 values: m3.material.io is authoritative.
 
 ---
 
@@ -23,10 +15,10 @@ Before referencing any style key in XAML (e.g. `Style="{StaticResource BottomShe
 1. **Verify** the key exists in `MaterialStyles.xaml` or `MaterialColors.xaml` — grep for it.
 2. **If missing:** add the style definition before (or in the same commit as) the XAML reference.
 3. **Never** leave a `StaticResource` reference with no corresponding definition — it is a runtime crash, not a build error.
-4. **Ownership:** BottomSheet-specific Label/Button styles belong in `MaterialStyles.xaml` near the `BottomSheetDestructiveAction` / `BottomSheetCancelAction` block.
+4. **Ownership:** BottomSheet-specific Label/Button styles belong in `MaterialStyles.xaml` near the `SfBottomSheetDestructiveAction` / `SfBottomSheetCancelAction` block.
 
 **Previously missing style now defined:**
-- `BottomSheetTitle` — `TargetType="Label"`, titleLarge: 22sp RobotoRegular, `OnSurface` color, `Padding="24,16,24,8"`. Used as the title label inside `dx:BottomSheet` content. Added 2026-06-13 after being referenced in XAML before it existed.
+- `BottomSheetTitle` — `TargetType="Label"`, titleLarge: 22sp RobotoRegular, `OnSurface` color, `Padding="24,16,24,8"`. Used as the title label inside bottom-sheet content. Added 2026-06-13 after being referenced in XAML before it existed.
 
 ---
 
@@ -84,7 +76,4 @@ In MD3 component anatomy, **"body"** refers to a **structural container or slot*
 
 ## Search — autocomplete (cross-ref stub)
 
-Shared component `AutocompleteDXField` (DevExpress `AutoCompleteEdit`, docked menu = MD3 exposed dropdown / filtering
-menu) on every window size; no full-screen Search View, no create-new row, no "no results" row (Helder ruling
-2026-11-11). Rule: **`ux-patterns.md § Autocomplete — DevExpress docked menu, no customisation`**. The
-`AutocompleteField` + `AutocompleteMobileField` family is frozen.
+Shared component `AutocompleteField` (Syncfusion `SfAutocomplete`, docked menu = MD3 exposed dropdown / filtering menu). Rule: **`ux-patterns.md § Autocomplete — docked menu, no customisation`**.

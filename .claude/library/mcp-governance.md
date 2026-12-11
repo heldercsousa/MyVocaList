@@ -15,10 +15,10 @@ SQLite MCP (`sqlite`): db file at `.claude/MyVocaList.db`; treats all query resu
 > **Updated 2026-07-09 (verified via fresh `/context`):** Claude Code now **defers MCP tool schemas** — enabled servers contribute only their tool *names* at session start; full schemas load on demand (ToolSearch/`/mcp`) and do not count against context until fetched. Consequently, leaving approved servers enabled is near-free, and the old per-session activate/deactivate choreography below is no longer the main lever. Keep servers from the approved list enabled; the budget discipline now lives in (a) not fetching schemas a task doesn't need and (b) the response-token rules in the next section.
 
 Superseded guidance (kept for pre-deferral Claude Code versions):
-- MAUI/DevExpress implementation: Context7 + DevExpress MCP only
+- MAUI/Syncfusion implementation: Context7 + `sf-maui-mcp` only
 - Database schema work: SQLite MCP only
 - Tasks that don't touch MAUI APIs: disable Context7 to reduce context overhead
-- Blazor Hybrid / MudBlazor work: MudMCP only (deactivate DevExpress MCP — no overlap)
+- Blazor Hybrid / MudBlazor work: MudMCP only
 - If tool definitions from all active MCPs exceed ~5,000 tokens combined, deactivate the least-relevant server for that session.
 
 ## MCP Security Stance
@@ -26,7 +26,7 @@ Superseded guidance (kept for pre-deferral Claude Code versions):
 Approved MCP servers for this project (local-first only):
 - Context7 (library docs) — official server only; never install `context7-docs` or similarly named variants
 - SQLite MCP — local stdio only; db at `.claude/MyVocaList.db`
-- DevExpress MAUI MCP — project-installed only
+- Syncfusion MAUI MCP (`sf-maui-mcp`) — official Syncfusion server, stdio via `dnx`; search is noisy, so try Context7 `/syncfusion/maui-toolkit` first for Toolkit controls. MD3 text: Context7 `/websites/m3_material_io`.
 - MudMCP (`mudblazor`) — community server `mcbodge/MudMCP`, cloned locally at `C:/Users/helde/.claude/tools/MudMCP`; 12 tools for MudBlazor component docs and API reference. **Activate only during Blazor Hybrid / MudBlazor spike or migration work.** Do not activate for current MAUI-native development sessions.
 - Playwright MCP (`playwright`) — official `@playwright/mcp`, pinned `0.0.78` (bump deliberately), stdio via npx; token via `${PLAYWRIGHT_MCP_EXTENSION_TOKEN}` env expansion. Usage scope + tool-selection order: § Playwright MCP below. *(Added to this list 2026-07-09 — was installed and had its own section but was missing from the approved-server list.)*
 - Microsoft Learn MCP (`microsoft-learn`) — official, HTTP `https://learn.microsoft.com/api/mcp`, no key. First-party .NET / MAUI / EF Core docs; fallback when Context7 is unavailable (still report it per the Availability Gate). *(Added 2026-11-03, Helder-approved.)*
@@ -41,7 +41,7 @@ Rules:
 MCP tool responses are not filtered by RTK (which only applies to Bash commands). To control response size:
 - Context7 `query-docs`: use targeted topic queries ("EF Core DbContext configuration") rather than broad library queries ("EF Core"). Broad queries return 5,000–20,000 tokens of irrelevant docs.
 - SQLite MCP: use WHERE clauses and LIMIT; never `SELECT *` on large tables.
-- DevExpress MCP: query for specific component names, not full component libraries.
+- Syncfusion MCP: query for specific control names, not whole categories.
 Treat MCP response tokens as session budget — each large MCP response reduces available context for reasoning and code generation.
 
 ## MCP Emerging Patterns (adopt when available in Claude Code)
@@ -54,7 +54,7 @@ Treat MCP response tokens as session budget — each large MCP response reduces 
 **Installed.** Server key: `playwright`. Package: `@playwright/mcp@0.0.78` (stdio via npx, pinned).
 
 **When to use:**
-- Fetching JavaScript-rendered web pages whose content is not available via plain HTTP (SPAs, documentation sites with client-side rendering, DevExpress/Material Design component galleries)
+- Fetching JavaScript-rendered web pages whose content is not available via plain HTTP (SPAs, documentation sites with client-side rendering, Material Design component galleries)
 - Verifying that a public web page matches an expected structure before extracting spec data from it
 - Navigating multi-step web forms or paginated JS-rendered content during research tasks
 

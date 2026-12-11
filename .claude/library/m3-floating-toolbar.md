@@ -28,7 +28,7 @@
 | Screen margin bottom | **16dp** above OS bottom bar (40dp total including ~24dp OS nav bar) |
 | Elevation | Omitted — tint conveys elevation in dark mode |
 | Icon button tap zone | **48×48dp** (confirmed by spec: "minimum 48×48dp target area") |
-| Icon size | 24dp (DXButton default) |
+| Icon size | 24dp |
 | Icon color (rest) | **OnSecondaryContainer** |
 | Icon bg (selected) | **SurfaceContainer** (toggle tonal) |
 | Icon color (selected) | **OnSurface** |
@@ -60,13 +60,13 @@
 
 ### Anatomy
 ```
-[DXBorder: pill, 64dp tall, CornerRadius=32, SecondaryContainer (vibrant), Padding="8,0"]
+[Border: pill, 64dp tall, CornerRadius=32, SecondaryContainer (vibrant), Padding="8,0"]
   └── HorizontalStackLayout (Spacing="4")
-        ├── Slot 1: DXButton 48×48 (hidden if ActionNIcon empty)
-        ├── Slot 2: DXButton 48×48
-        ├── Slot 3: DXButton 48×48
-        ├── Slot 4: DXButton 48×48
-        └── Slot 5: DXButton 48×48
+        ├── Slot 1: ImageButton 48×48 (hidden if ActionNIcon empty)
+        ├── Slot 2: ImageButton 48×48
+        ├── Slot 3: ImageButton 48×48
+        ├── Slot 4: ImageButton 48×48
+        └── Slot 5: ImageButton 48×48
 ```
 
 ### Component
@@ -79,64 +79,17 @@ BindableProperties per slot (N = 1–5):
 - `ActionNDescription` (string) — SemanticProperties.Description for TalkBack
 - `ActionNIsSelected` (bool) — toggle actions only; applies `SurfaceContainer` bg + `OnSurface` icon (MD3 toggle tonal) when selected
 
-### Page integration pattern
+### Page integration
 
-Toolbar and FAB are placed in a single `HorizontalStackLayout`, centered at the bottom.
-FAB is to the RIGHT of the toolbar. `VerticalOptions=Center` on both aligns them vertically
-(toolbar 64dp > FAB 56dp — center alignment keeps them visually level).
-
-```xml
-<!-- Root: single-cell Grid (toolbar+FAB row overlays content) -->
-<Grid>
-    <!-- Content list — bottom margin clears the combined bar -->
-    <!-- Formula: max(toolbar 64dp, FAB 56dp) + 16dp margin + 8dp breathing = 88dp -->
-    <dxcv:DXCollectionView Margin="0,0,0,88" ... />
-
-    <!-- Combined toolbar + FAB row — centered, 16dp above safe area bottom -->
-    <HorizontalStackLayout HorizontalOptions="Center"
-                           VerticalOptions="End"
-                           Margin="0,0,0,16"
-                           Spacing="8">
-        <toolbars:FloatingToolbar
-            VerticalOptions="Center"
-            Action1Icon="edit_outlined"
-            Action1Command="{Binding EditCommand}"
-            Action1Description="Edit"
-            Action2Icon="delete_outlined"
-            Action2Command="{Binding DeleteCommand}"
-            Action2Description="Delete" />
-        <dx:DXButton Style="{StaticResource Fab}"
-                     Icon="add_outlined"
-                     VerticalOptions="Center"
-                     Command="{Binding AddCommand}" />
-    </HorizontalStackLayout>
-</Grid>
-```
-
-**Never** use independent overlays (FAB at bottom-right with Margin formula, toolbar separately centered). That pattern is retired.
-
-### FAB coexistence
-FAB is placed to the RIGHT of `FloatingToolbar` inside a shared `HorizontalStackLayout`.
-The whole unit is `HorizontalOptions=Center`, not independently positioned.
-`DXCollectionView.Margin="0,0,0,88"` — max(toolbar 64dp, FAB 56dp) + 16dp margin + 8dp breathing.
+CRUD lists get the toolbar + FAB from `MyVocaList/UI/Components/CrudListView.xaml` — read it for the layout. The FAB sits to the RIGHT of the toolbar in one centered `HorizontalStackLayout`, 16dp above the safe-area bottom; the list keeps a bottom margin of max(toolbar 64dp, FAB 56dp) + 16 + 8 = 88dp. **Never** use independent overlays for FAB and toolbar (retired).
 
 ### Accessibility
 - Every `ActionNDescription` is mandatory — TalkBack reads it as the button label
-- Touch targets: 48×48dp (DXButton WidthRequest/HeightRequest)
-- Focus order: left-to-right (HorizontalStackLayout natural order)
+- Touch targets: 48×48dp
+- Focus order: left-to-right
 
 ### Scroll animation — deliberately omitted
-`DXCollectionView.CollectionViewScrolled` fires every frame. Multiple overlapping
-`TranslateTo` calls create animation jitter. Debounce via `CancellationTokenSource` adds
-race condition risk between scroll callbacks and animation state. For a queue management
-admin app the UX benefit is marginal. Persistent toolbar is valid per MD3 spec.
+Persistent toolbar is valid per MD3; scroll-driven animation adds jitter and race risk for marginal benefit.
 
-### Global using
-Add `MyVocaList.UI.Components.Toolbars` to `GlobalUsings.cs` **only when 2+ pages use it**.
-Reference the namespace directly per-page until then.
-
-### No DX/MAUI built-in
-DevExpress MAUI has no Toolbar component. .NET MAUI `ToolbarItem` adds to Shell top bar only.
-FloatingToolbar is always a custom `ContentView` — same approach as AppBars.
-
----
+### Why custom
+Neither .NET MAUI (`ToolbarItem` only adds to the Shell top bar) nor Syncfusion provides this floating toolbar, so `FloatingToolbar` is a custom `ContentView`.

@@ -4,42 +4,20 @@
 
 ## Test Project Structure
 
-### Project: `MyVocaList.Tests`
+### Project: `Tests/MyVocaList.Tests.csproj`
 
-```
-MyVocaList.Tests/
-├── MyVocaList.Tests.csproj
-├── GlobalUsings.cs
-├── Unit/
-│   ├── Services/              ← pure business logic, Moq dependencies
-│   │   └── VenueServiceTests.cs
-│   └── ViewModels/            ← ViewModel commands + state, Moq services
-│       └── VenuesViewModelTests.cs
-├── Integration/
-│   └── Repositories/          ← real SQLite temp DB, no containers
-│       └── VenueRepositoryTests.cs
-└── Infrastructure/
-    └── TestDbContextFactory.cs ← shared DB setup/teardown helper
-```
+| Folder | Holds |
+|--------|-------|
+| `Tests/Unit/<Services\|ViewModels\|Domain\|Components\|...>/` | Unit tests; Moq for dependencies |
+| `Tests/Integration/<Repositories\|Services\|UnitOfWork\|Migrations>/` | Real SQLite temp DB |
+| `Tests/Architecture/` | Structural guards |
+| `Tests/Infrastructure/` | Shared helpers (`TestDbContextFactory`, `SqliteTestDatabase`, fakes) |
 
 ### .csproj — project-specific deltas only
 
-Generic test-project setup (csproj skeleton, xUnit/Moq/coverlet packages, conditional `OutputType` trick for referencing the app head) → **`maui-unit-testing` skill § Test Project Setup**. MyVocaList-specific facts:
+Generic test-project setup → **`maui-unit-testing` skill § Test Project Setup**. MyVocaList-specific facts (versions and references: read the `.csproj`):
 
 - **TFM is `net10.0` only** (NOT `net10.0-android`) so tests run on the desktop host.
-- Add `Microsoft.EntityFrameworkCore.Sqlite` `10.*` (repository integration tests use real SQLite).
-- Reference the five non-MAUI projects: `MyVocaList.Domain`, `MyVocaList.Contracts`, `MyVocaList.Infra`, `MyVocaList.Services`, `MyVocaList.Extensions` (folder `Extensions/`; folder naming: `code-style-reference.md § C# Style › Projects and folders`).
-- Do NOT reference `MyVocaList.csproj` (MAUI head) unless ViewModel tests are needed; if referenced, apply the skill's conditional `<OutputType>Library</OutputType>` on the `net10.0` TFM.
-
-### GlobalUsings.cs
-
-```csharp
-global using Xunit;
-global using Moq;
-global using MyVocaList.Domain.Entities;
-global using MyVocaList.Domain.Interfaces;
-global using MyVocaList.Contracts.DTOs.List;
-global using MyVocaList.Services;
-```
+- Shared usings live in `Tests/GlobalUsings.cs`.
 
 ---

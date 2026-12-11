@@ -2,7 +2,7 @@
 """PreToolUse guard: block Edit/Write on generated files and secrets.
 
 Blocked: EF migration designers + model snapshot (regenerate with `dotnet ef`),
-`.env*` files (except `*.example`), DevExpress license files.
+`.env*` files (except `*.example`).
 Exit 2 + stderr blocks the tool call; any error fails open (exit 0).
 """
 import json
@@ -17,8 +17,6 @@ RULES = [
      "The EF model snapshot is generated - use `dotnet ef migrations`."),
     (re.compile(r"(^|[\\/])\.env(\.[^\\/]*)?$", re.I),
      ".env files hold secrets - edit them by hand."),
-    (re.compile(r"DevExpress_License\.txt$", re.I),
-     "DevExpress license files hold secrets - edit them by hand."),
 ]
 
 

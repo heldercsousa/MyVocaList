@@ -10,16 +10,15 @@ Every list ViewModel shall have:
 |--------------------|---------|
 | `ObservableRangeCollection<TDto> Items` | The list data |
 | `ObservableRangeCollection<TDto> SelectedItems` | Selected rows |
-| `IList SelectedItemsRaw` | Non-generic wrapper for DXCollectionView binding |
+| `IList SelectedItemsRaw` | Non-generic wrapper for list selection binding |
 | `bool IsInitialLoading` | Drives `ShimmerView` |
 | `bool IsRefreshing` | Drives pull-to-refresh |
 | `bool HasMoreItems` | Drives load-more |
-| `string SearchText` | Bound to `SearchAppBar` (if search is present) |
-| `bool IsSearchMode` | Controls SmallAppBar ↔ SearchAppBar swap (if search is present) |
+| `string SearchText` | Bound to `CrudListView.SearchText` (if search is present) |
 | `bool IsScrolled` | Drives `IsElevated` on both app bars |
 | `int SelectedCount` | Updated by `OnSelectionChanged` in code-behind |
 | `string AppBarTitle` | Derived: entity name or "N selected" |
-| `bool IsSelectionMode` | `SelectedCount > 0` — inherited from `CrudListViewModelBase` (drives DX `SelectionMode` + toolbar visibility) |
+| `bool IsSelectionMode` | `SelectedCount > 0` — inherited from `CrudListViewModelBase` (drives list `SelectionMode` + toolbar visibility) |
 | `bool CanDeleteSelected` | `SelectedCount > 0` (if delete is supported) |
 | `BottomSheetState ConfirmSheetState` | Drives `ConfirmSheet` component (if destructive action exists) |
 | `RefreshCommand`, `LoadMoreCommand`, `AddCommand` | Standard list commands |

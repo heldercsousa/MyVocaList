@@ -64,6 +64,6 @@ Write and run **one test** before proceeding to the next. Do not write all tests
 
 ## Running Tests
 
-Test project path: `MyVocaList.Tests/MyVocaList.Tests.csproj` — e.g. `dotnet test MyVocaList.Tests/MyVocaList.Tests.csproj`. Filter/verbosity/coverage command variants → **`maui-unit-testing` skill § Running Tests**.
+Test project path: `Tests/MyVocaList.Tests.csproj` — e.g. `dotnet test Tests/MyVocaList.Tests.csproj`. Filter/verbosity/coverage command variants → **`maui-unit-testing` skill § Running Tests**.
 
 ---

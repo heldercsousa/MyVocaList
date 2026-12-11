@@ -11,8 +11,8 @@ Use when migrating an existing CRUD list page to `CrudListView` (or building a n
 - [ ] `xmlns:views="clr-namespace:MyVocaList.UI.Components"` declared for CrudListView
 - [ ] `SafeAreaEdges="Container"` (or `"All"` on pages with text input) present on the root element
 - [ ] `Shell.BackButtonBehavior IsVisible="False" IsEnabled="False"` present
-- [ ] `Shell.TitleView` contains `Grid` with `SmallAppBar` + `SearchAppBar`
-- [ ] Single `<views:CrudListView>` element as page content — no manual ShimmerView, DXCollectionView, FloatingToolbar, EmptyState, or BottomSheet in the page XAML
+- [ ] `Shell.TitleView` contains only `SmallAppBar` (search is the `SearchBar` inside `CrudListView`; see `crud-appbar-list-toolbar.md`)
+- [ ] Single `<views:CrudListView>` element as page content — no manual shimmer, list, FloatingToolbar, EmptyState, or BottomSheet in the page XAML
 - [ ] All required BindableProperties set (`ItemsSource`, `SelectedItemsSource`, `IsEmptyNoItems`, `EmptyNoItemsIllustration`, `EmptyNoItemsHeadline`, `FabCommand`, `FabDescription`)
 - [ ] `ItemTemplate` and `SelectedItemTemplate` slots defined with entity-specific DataTemplates
 

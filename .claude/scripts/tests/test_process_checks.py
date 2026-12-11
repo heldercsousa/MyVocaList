@@ -15,8 +15,8 @@ BS = chr(92)
 PAGE_OK = '<?xml version="1.0"?>\n<ContentPage xmlns="x" SafeAreaEdges="Container">\n</ContentPage>'
 PAGE_NONE = '<?xml version="1.0"?>\n<ContentPage xmlns="x">\n</ContentPage>'
 VIEW = '<ContentView xmlns="x"></ContentView>'
-PAGE_FORM_CONTAINER = '<ContentPage xmlns:dxe="y" SafeAreaEdges="Container"><dxe:TextEdit/></ContentPage>'
-PAGE_FORM_ALL = '<ContentPage xmlns:dxe="y" SafeAreaEdges="All"><dxe:TextEdit/></ContentPage>'
+PAGE_FORM_CONTAINER = '<ContentPage xmlns:inputs="y" SafeAreaEdges="Container"><inputs:SfAutocomplete/></ContentPage>'
+PAGE_FORM_ALL = '<ContentPage xmlns:inputs="y" SafeAreaEdges="All"><inputs:SfAutocomplete/></ContentPage>'
 PAGE_NO_INPUT_ALL = '<ContentPage SafeAreaEdges="All"><Label/></ContentPage>'
 PAGE_NONE_VALUE = '<ContentPage SafeAreaEdges="None"><Label/></ContentPage>'
 
@@ -63,7 +63,7 @@ class SafeAreaCheck(unittest.TestCase):
     def test_container_on_text_input_page_fails(self):
         out = self.m.check_safearea("P.xaml", PAGE_FORM_CONTAINER)
         self.assertIn("text input", out)
-        self.assertIn("TextEdit", out)
+        self.assertIn("SfAutocomplete", out)
 
     def test_all_without_detected_input_passes(self):
         self.assertIsNone(self.m.check_safearea("P.xaml", PAGE_NO_INPUT_ALL))
@@ -76,7 +76,7 @@ class SafeAreaCheck(unittest.TestCase):
         self.assertIsNotNone(self.m.check_safearea("P.xaml", xaml))
 
     def test_commented_out_input_not_counted(self):
-        xaml = '<ContentPage SafeAreaEdges="Container"><!-- <dxe:TextEdit/> --><Label/></ContentPage>'
+        xaml = '<ContentPage SafeAreaEdges="Container"><!-- <inputs:SfAutocomplete/> --><Label/></ContentPage>'
         self.assertIsNone(self.m.check_safearea("P.xaml", xaml))
 
 

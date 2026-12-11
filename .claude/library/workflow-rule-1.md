@@ -169,28 +169,11 @@ A **spike** is a time-boxed exploration task used when the right implementation 
 
 ### Discovery mode
 
-When the right solution is unknown and exploration is needed before committing to a spec:
-
-1. **Create a spike task** in `tasks.md` with the prefix `[SPIKE]`.
-2. Work freely — write throwaway code, try approaches, read docs.
-3. At the end of the spike, create `Docs/Management/[section-or-filing-dir]/[feature]/findings.md` (see `session-ops.md`).
-4. Delete all throwaway code before transitioning to spec-first implementation.
-5. Write the spec based on findings — do not skip spec-writing because "we already know the solution."
+When the right solution is unknown, run a spike (above), delete its code, then write the spec from `findings.md`. Do not skip spec-writing because "we already know the solution."
 
 ### Bug fix pattern — commit message as spec
 
-Bug fixes do not require a three-file spec. The commit message IS the specification.
-
-**Required commit message format:**
-```
-fix: [component] — [symptom]
-
-Root cause: [one sentence]
-Fix: [one sentence]
-Regression risk: [None | Low | Medium — reason]
-```
-
-If the bug reveals a missing acceptance criterion, add it to `requirements.md` as part of the fix commit.
+See `workflow.md § Bug Fix Pattern`.
 
 ### Brownfield rule — spec new code only
 

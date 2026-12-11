@@ -72,7 +72,7 @@ Some files must never be edited by more than one agent at a time:
 
 Every subagent must complete ALL of these steps in order before stopping:
 
-1. **Invoke `superpowers:verification-before-completion`** — catches non-negotiable violations (DevExpress-first, SafeAreaEdges, English-only, no DisplayAlert, etc.)
+1. **Invoke `superpowers:verification-before-completion`** — catches non-negotiable violations (Syncfusion-first, SafeAreaEdges, English-only, no DisplayAlert, etc.)
 2. **Build:** Run `dotnet build` and confirm 0 errors. If build fails, apply the build retry cap (max 3 attempts). Document result in Verification evidence.
 3. **Test:** If any `.cs` implementation file was changed, run `dotnet test` and confirm 0 failures. Document result. Skip only if no code files were modified.
 4. **Post-edit re-read:** Re-read the affected section of every edited file and confirm correctness.
@@ -84,16 +84,11 @@ Every subagent must complete ALL of these steps in order before stopping:
 
 **The `Stop` hook warns if uncommitted changes remain. Treat it as a hard gate.**
 
-A subagent that stops without completing all 8 steps has not finished the task.
+A subagent that stops without completing every step has not finished the task.
 
 ### Post-wave verification — main agent runs build independently
 
-After every wave completes, the main agent must run the build and tests independently:
-
-1. Run `dotnet build` — confirm 0 errors. Do not proceed to the next wave if there are errors.
-2. Run `dotnet test` — confirm 0 failures. Investigate any new failures before proceeding.
-3. Review the task-log entries from the wave — confirm all entries have Verification evidence and Changed files.
-4. If a subagent reported `Build failure` or `blocked: spec gap`, resolve before dispatching the next wave.
+Steps: `.claude/agents/orchestrator.md § Post-Wave Verification`. Never rely on a subagent's own verification.
 
 ---
 
