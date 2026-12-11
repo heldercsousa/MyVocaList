@@ -2,6 +2,7 @@ using MyVocaList.Contracts.DTOs;
 using CommunityToolkit.Mvvm.Messaging;
 using MyVocaList.Contracts.DTOs.Suggestions;
 using MyVocaList.Contracts.Models;
+using MyVocaList.Domain.Constants;
 using MyVocaList.Navigation;
 using MyVocaList.Services;
 using MyVocaList.UI.Services;
@@ -23,11 +24,21 @@ public class ArtistFormViewModelTests
     private readonly Mock<INavigationService> _navigationMock = new();
     private readonly Mock<IArtistSuggestionService> _suggestionsMock = new();
     private readonly Mock<IArtistProfileService> _profileMock = new();
+    private readonly Mock<IArtistPhotoLookupQueue> _lookupMock = new();
+
+    public ArtistFormViewModelTests()
+    {
+        _lookupMock.Setup(q => q.RunAsync(It.IsAny<int>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((true, string.Empty, (string?)null));
+        _profileMock.Setup(p => p.GetProfileForArtistAsync(It.IsAny<int>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new ArtistProfileDto(null, null, null, null, null));
+    }
 
     private ArtistFormViewModel CreateSut() =>
         new(_serviceMock.Object, _snackMock.Object, _loggerMock.Object, _messengerMock.Object,
             _navigationMock.Object, _suggestionsMock.Object,
-            new Mock<IImageStore>().Object, new Mock<IPhotoPicker>().Object, _profileMock.Object);
+            new Mock<IImageStore>().Object, new Mock<IPhotoPicker>().Object, _profileMock.Object,
+            _lookupMock.Object);
 
     // ── Blur validation (ValidateNameCommand) ────────────────────────────────
 
@@ -308,7 +319,7 @@ public class ArtistFormViewModelTests
 
         Assert.Collection(options,
             o => { Assert.Equal("Metallica", o.Headline); Assert.Equal("In your library", o.SupportingText); },
-            o => { Assert.Equal("Metallica Tribute", o.Headline); Assert.Equal("MusicBrainz", o.SupportingText); });
+            o => { Assert.Equal("Metallica Tribute", o.Headline); Assert.Equal("Wikidata", o.SupportingText); });
     }
 
     // ── Local pick opens the artist ────────────────────────────────────────────
@@ -550,63 +561,152 @@ public class ArtistFormViewModelTests
         Assert.Equal(string.Empty, sut.NameSupportingText);
     }
 
-    // ── Artist profile (REQ-MSRC-08, -09, -10) ─────────────────────────────────
+    // -- Wikidata suggestions and picked id (REQ-WIKI-04, 05) --------------------
 
-    [Fact]
-    public async Task LoadProfileAsync_NoProfile_ShowsInitialsPlaceholder()
+    private static ArtistSuggestionDto WikidataArtistRow(string name, string? description) =>
+        new(null, name, "Q15862", ProviderNames.Wikidata, true, Description: description);
+
+    [Theory]
+    [InlineData("British rock band", "Wikidata · British rock band")]
+    [InlineData(null, "Wikidata")]
+    // [AC] REQ-WIKI-04: a remote row is labelled "Wikidata" with its description.
+    public async Task SupportingText_Wikidata(string? description, string expected)
     {
-        // [AC] REQ-MSRC-08: no free image -> initials placeholder
-        var sut = CreateSut();
-        sut.ArtistName = "The Beatles";
-        _profileMock.Setup(p => p.GetAsync("mbid", It.IsAny<CancellationToken>()))
-            .ReturnsAsync(new ArtistProfileDto(null, null, null, "English band", null));
+        var sut = CreateAddFormSut();
+        SetupNameSearch("queen", NoRows(), RemoteResult(RemoteSearchStatus.Ok, WikidataArtistRow("Queen", description)));
 
-        await sut.LoadProfileAsync("mbid");
+        var options = await sut.NameOptionSource.SearchAsync("queen", CancellationToken.None);
 
-        Assert.False(sut.HasProfileImage);
-        Assert.Equal("TB", sut.ArtistInitials);
-        Assert.Equal("English band", sut.ProfileDescription);
+        Assert.Equal(expected, Assert.Single(options).SupportingText);
+    }
+
+    private async Task<ArtistFormViewModel> PickQueenAsync()
+    {
+        var sut = CreateAddFormSut();
+        _serviceMock.Setup(s => s.ValidateNameInput(It.IsAny<string>())).Returns((true, ""));
+        _serviceMock
+            .Setup(s => s.CreateArtistAsync(It.IsAny<string>(), It.IsAny<string?>(), It.IsAny<string?>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((true, "Artist created", new Artist { Id = 42, Name = "Queen" }));
+        await sut.SelectNameCommand.ExecuteAsync(Pick(WikidataArtistRow("Queen", "British rock band")));
+        return sut;
     }
 
     [Fact]
-    public async Task LoadProfileAsync_ProfileFails_ShowsNonBlockingMessage()
+    // [AC] REQ-WIKI-05: a picked Wikidata artist saved with the name unchanged stores that Wikidata ID.
+    public async Task Save_PickedNameUnchanged_StoresWikidataId()
     {
-        // [AC] REQ-MSRC-10: network failure shows a non-blocking message and no profile
-        var sut = CreateSut();
-        _profileMock.Setup(p => p.GetAsync("mbid", It.IsAny<CancellationToken>())).ReturnsAsync((ArtistProfileDto?)null);
+        var sut = await PickQueenAsync();
+        sut.ArtistName = " Queen ";
 
-        await sut.LoadProfileAsync("mbid");
+        await sut.SaveCommand.ExecuteAsync(null);
 
-        _snackMock.Verify(s => s.ShowErrorAsync(It.IsAny<string>()), Times.Once);
-        Assert.False(sut.HasProfile);
-        Assert.False(sut.HasProfileImage);
+        _serviceMock.Verify(
+            s => s.CreateArtistAsync("Queen", "Q15862", ProviderNames.Wikidata, It.IsAny<CancellationToken>()), Times.Once);
     }
 
     [Fact]
-    public async Task LoadProfileAsync_FullProfile_ExposesImageAndCredit()
+    // [AC] REQ-WIKI-05: a changed name stores no Wikidata ID.
+    public async Task Save_NameChanged_StoresNoId()
     {
-        // [AC] REQ-MSRC-08: photo + credit are exposed to the page
+        var sut = await PickQueenAsync();
+        sut.IsNameLocked = false;
+        sut.ArtistName = "Queen Tribute";
+
+        await sut.SaveCommand.ExecuteAsync(null);
+
+        _serviceMock.Verify(
+            s => s.CreateArtistAsync("Queen Tribute", null, null, It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    // -- Photo lookup and description (REQ-WIKI-07, 09) --------------------------
+
+    private const string ProfileMessage = "Could not load the artist profile. Showing your saved data.";
+    private const string Photo = "local:artists/0123456789abcdef0123456789abcdef";
+
+    [Fact]
+    // [AC] REQ-WIKI-07: a Save that creates the artist asks for the photo lookup.
+    public async Task Save_Add_Enqueues()
+    {
+        var sut = await PickQueenAsync();
+
+        await sut.SaveCommand.ExecuteAsync(null);
+
+        _lookupMock.Verify(q => q.Enqueue(42), Times.Once);
+    }
+
+    /// <summary>Artist 5 as stored; each read returns the next picture, then the last one again.</summary>
+    private void StoredArtist(params string?[] imagePerRead)
+    {
+        var reads = 0;
+        _serviceMock
+            .Setup(s => s.GetArtistByIdAsync(5, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(() => new Artist
+            {
+                Id = 5, Name = "Queen", ImageUrl = imagePerRead[Math.Min(reads++, imagePerRead.Length - 1)]
+            });
+    }
+
+    /// <summary>Opens the edit form. Every mock answers with a completed task, so the load ends before this returns.</summary>
+    private ArtistFormViewModel OpenEditForm()
+    {
         var sut = CreateSut();
-        _profileMock.Setup(p => p.GetAsync("mbid", It.IsAny<CancellationToken>()))
-            .ReturnsAsync(new ArtistProfileDto("https://x/y.jpg", "Jane, CC BY", "https://cc", null, null));
-
-        await sut.LoadProfileAsync("mbid");
-
-        Assert.True(sut.HasProfileImage);
-        Assert.Equal("Jane, CC BY", sut.ProfileImageCredit);
+        sut.ArtistId = 5;
+        return sut;
     }
 
     [Fact]
-    public async Task LoadProfileAsync_EditModeWithPhoto_AsksServiceToAdoptAndShowsIt()
+    // [AC] REQ-WIKI-07: opening an artist with no picture looks the photo up and shows it.
+    public void Open_NoPicture_RunsLookupAndShowsPhoto()
     {
-        // [AC] REQ-MSRC-15: the loaded profile photo is adopted by the service and shown in the form
-        var sut = CreateSut();
-        var dto = new ArtistProfileDto("https://x/y.jpg", "Jane, CC BY", "https://cc", null, null);
-        _profileMock.Setup(p => p.GetAsync("mbid", It.IsAny<CancellationToken>())).ReturnsAsync(dto);
-        _profileMock.Setup(p => p.AdoptPhotoIfMissingAsync(5, dto, It.IsAny<CancellationToken>())).ReturnsAsync("img/a.jpg");
+        StoredArtist(null, Photo);
 
-        await sut.LoadProfileAsync("mbid", 5);
+        var sut = OpenEditForm();
 
-        _profileMock.Verify(p => p.AdoptPhotoIfMissingAsync(5, dto, It.IsAny<CancellationToken>()), Times.Once);
+        _lookupMock.Verify(q => q.RunAsync(5, It.IsAny<CancellationToken>()), Times.Once);
+        Assert.True(sut.HasFormImage);
+    }
+
+    [Fact]
+    // [AC] REQ-WIKI-07: an artist that already has a picture is not looked up.
+    public void Open_HasPicture_RunsNoLookup()
+    {
+        StoredArtist(Photo);
+
+        OpenEditForm();
+
+        _lookupMock.Verify(q => q.RunAsync(It.IsAny<int>(), It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    // [AC] REQ-WIKI-07: a failed lookup on the artist page shows the REQ-MSRC-10 message, once at most.
+    public void Open_LookupFails_ShowsMessage(bool descriptionLoads)
+    {
+        StoredArtist((string?)null);
+        _lookupMock.Setup(q => q.RunAsync(5, It.IsAny<CancellationToken>()))
+            .ReturnsAsync((false, "failed", (string?)null));
+        if (!descriptionLoads)
+            _profileMock.Setup(p => p.GetProfileForArtistAsync(5, It.IsAny<CancellationToken>()))
+                .ReturnsAsync((ArtistProfileDto?)null);
+
+        OpenEditForm();
+
+        _snackMock.Verify(s => s.ShowErrorAsync(ProfileMessage), Times.Once);
+    }
+
+    [Fact]
+    // [AC] REQ-WIKI-09: the artist page description comes from the stored artist, whatever its identity.
+    public void Open_Description_UsesProfileForArtist()
+    {
+        StoredArtist(Photo);
+        _profileMock.Setup(p => p.GetProfileForArtistAsync(5, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new ArtistProfileDto(null, null, null, "British rock band", "Q15862"));
+
+        var sut = OpenEditForm();
+
+        Assert.Equal("British rock band", sut.ProfileDescription);
+        Assert.True(sut.HasProfileDescription);
+        _snackMock.Verify(s => s.ShowErrorAsync(It.IsAny<string>()), Times.Never);
     }
 }

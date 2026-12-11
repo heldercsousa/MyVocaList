@@ -23,6 +23,7 @@ public partial class ArtistFormViewModel : ViewModelBase
     private readonly IImageStore _imageStore;
     private readonly IPhotoPicker _photoPicker;
     private readonly IArtistProfileService _artistProfile;
+    private readonly IArtistPhotoLookupQueue _photoLookup;
 
     public string ArtistIdRaw { set => ArtistId = int.TryParse(value, out var id) ? id : null; }
 
@@ -42,7 +43,7 @@ public partial class ArtistFormViewModel : ViewModelBase
     // Offline wording stays local (artists); the unavailable note is SearchNotes.Unavailable (UI/Constants), shared with the Song form.
     private const string OfflineNote = "You're offline — showing artists from your library only.";
 
-    /// <summary>Name field option source: local artists ("In your library"), then MusicBrainz ("MusicBrainz") (REQ-SFT-47).</summary>
+    /// <summary>Name field option source: local artists ("In your library"), then Wikidata music acts (REQ-WIKI-04).</summary>
     public IMenuOptionSource NameOptionSource { get; }
 
     [ObservableProperty] private string _nameSupportingText = string.Empty;
@@ -61,10 +62,10 @@ public partial class ArtistFormViewModel : ViewModelBase
 
     private string? _uploadedImageReference;   // REQ-PIC-35 (1): the picture uploaded in this form
     private string? _storedImageReference;     // REQ-PIC-35 (2), edit mode: the artist's stored picture
-    private string? _pendingImageUrl;          // REQ-PIC-35 (2), add mode: the picture of the picked MusicBrainz artist
+    private string? _pendingImageUrl;          // REQ-PIC-35 (2), add mode: the picture of the picked remote artist
     private bool _imageRemoved;                // REQ-PIC-20: "Remove picture" until a later pick or upload
 
-    // REQ-PIC-37: the Name the last MusicBrainz pick wrote. The MusicBrainz picture belongs to the form only while
+    // REQ-PIC-37 / REQ-WIKI-05: the Name the last remote pick wrote. Its picture and identity apply only while
     // Name still equals it. An exact (ordinal) comparison that decides which pending value applies; it is
     // not search or de-duplication.
     private string? _pickedName;
@@ -75,7 +76,7 @@ public partial class ArtistFormViewModel : ViewModelBase
 
     /// <summary>
     /// The form picture's reference (REQ-PIC-35, 20, 37): the upload; else the stored picture (edit mode) or
-    /// the picked MusicBrainz artist's picture while Name is unchanged (add mode); null after "Remove picture".
+    /// the picked remote artist's picture while Name is unchanged (add mode); null after "Remove picture".
     /// </summary>
     private string? FormImageReference =>
         _imageRemoved ? null : _uploadedImageReference ?? (IsEditMode ? _storedImageReference : PickedImageReference);
@@ -122,7 +123,8 @@ public partial class ArtistFormViewModel : ViewModelBase
         IArtistSuggestionService artistSuggestions,
         IImageStore imageStore,
         IPhotoPicker photoPicker,
-        IArtistProfileService artistProfile)
+        IArtistProfileService artistProfile,
+        IArtistPhotoLookupQueue photoLookup)
     {
         _artistService = artistService;
         _snackbarService = snackbarService;
@@ -133,6 +135,7 @@ public partial class ArtistFormViewModel : ViewModelBase
         _imageStore = imageStore;
         _photoPicker = photoPicker;
         _artistProfile = artistProfile;
+        _photoLookup = photoLookup;
 
         NameOptionSource = new MenuOptionSource(SearchNameAsync);
 
@@ -158,7 +161,10 @@ public partial class ArtistFormViewModel : ViewModelBase
             _ = LoadArtistForEditAsync(value.Value);
     }
 
-    /// <summary>Edit mode: loads the stored picture so the form shows it (REQ-PIC-35). The name comes from the route.</summary>
+    /// <summary>
+    /// Edit mode: shows the stored picture (REQ-PIC-35), looks the photo up when the artist has none (REQ-WIKI-07),
+    /// then loads the description. The name comes from the route.
+    /// </summary>
     private async Task LoadArtistForEditAsync(int artistId)
     {
         var artist = await _artistService.GetArtistByIdAsync(artistId);
@@ -168,15 +174,30 @@ public partial class ArtistFormViewModel : ViewModelBase
             return;
         }
 
+        ShowStoredImage(artist.ImageUrl);
+
+        var lookupFailed = false;
+        // A pending upload or removal decides the picture at the next Save, so nothing is looked up for it.
+        if (string.IsNullOrEmpty(artist.ImageUrl) && !IsImageChanged)
+        {
+            var (success, _, _) = await _photoLookup.RunAsync(artistId);
+            lookupFailed = !success;
+            if (lookupFailed)
+                await _snackbarService.ShowErrorAsync(ProfileUnavailableMessage);
+
+            var reloaded = await _artistService.GetArtistByIdAsync(artistId);
+            ShowStoredImage(reloaded?.ImageUrl);
+        }
+
+        await LoadProfileAsync(artistId, showFailure: !lookupFailed);
+    }
+
+    private void ShowStoredImage(string? imageReference) =>
         RunOnUiThread(() =>
         {
-            _storedImageReference = artist.ImageUrl;
+            _storedImageReference = imageReference;
             NotifyFormImageChanged();
         });
-
-        if (artist.ExternalProvider == ProviderNames.MusicBrainz && !string.IsNullOrEmpty(artist.ExternalId))
-            await LoadProfileAsync(artist.ExternalId, artistId);
-    }
 
     // ── Artist profile (REQ-MSRC-08, -09, -10): runtime only, never stored ─────────
     private const string ProfileUnavailableMessage = "Could not load the artist profile. Showing your saved data.";
@@ -194,13 +215,17 @@ public partial class ArtistFormViewModel : ViewModelBase
         string.Concat((ArtistName ?? string.Empty).Split(' ', StringSplitOptions.RemoveEmptyEntries)
             .Take(2).Select(w => char.ToUpperInvariant(w[0])));
 
-    /// <summary>Loads the profile for a MusicBrainz artist id; a failure shows a non-blocking message (REQ-MSRC-10).</summary>
-    public async Task LoadProfileAsync(string mbid, int? adoptForArtistId = null)
+    /// <summary>
+    /// Loads the profile of the stored artist (REQ-WIKI-09). A failure shows a non-blocking message (REQ-MSRC-10),
+    /// unless the page already showed it.
+    /// </summary>
+    private async Task LoadProfileAsync(int artistId, bool showFailure)
     {
-        var profile = await _artistProfile.GetAsync(mbid);
+        var profile = await _artistProfile.GetProfileForArtistAsync(artistId);
         if (profile is null)
         {
-            await _snackbarService.ShowErrorAsync(ProfileUnavailableMessage);
+            if (showFailure)
+                await _snackbarService.ShowErrorAsync(ProfileUnavailableMessage);
             return;
         }
 
@@ -213,18 +238,6 @@ public partial class ArtistFormViewModel : ViewModelBase
             OnPropertyChanged(nameof(HasProfileDescription));
             OnPropertyChanged(nameof(HasProfile));
         });
-
-        // REQ-MSRC-15: the service adopts the photo only when the artist has no picture of its own.
-        if (adoptForArtistId is int artistId && _uploadedImageReference is null && !_imageRemoved)
-        {
-            var adopted = await _artistProfile.AdoptPhotoIfMissingAsync(artistId, profile);
-            if (adopted is not null)
-                RunOnUiThread(() =>
-                {
-                    _storedImageReference = adopted;
-                    NotifyFormImageChanged();
-                });
-        }
     }
 
     partial void OnIsBusyChanged(bool value) => SaveCommand.NotifyCanExecuteChanged();
@@ -256,7 +269,7 @@ public partial class ArtistFormViewModel : ViewModelBase
         // so the counter never reports an error the validator would not.
         UpdateCharacterCounter(value?.Trim().Length ?? 0);
 
-        // REQ-PIC-37: the picked MusicBrainz picture follows whether Name still equals the picked name.
+        // REQ-PIC-37: the picked remote picture follows whether Name still equals the picked name.
         if (_pendingImageUrl is not null)
             NotifyFormImageChanged();
 
@@ -316,7 +329,12 @@ public partial class ArtistFormViewModel : ViewModelBase
             else
             {
                 var imageReference = FormImageReference;   // read before the Name could change
-                var (success, message, artist) = await _artistService.CreateArtistAsync(name, _pickedExternalId, _pickedExternalProvider);
+                // REQ-WIKI-05: the picked identity is stored only while the name is still the picked one.
+                var isPickedName = string.Equals(name, _pickedName?.Trim(), StringComparison.Ordinal);
+                var (success, message, artist) = await _artistService.CreateArtistAsync(
+                    name,
+                    isPickedName ? _pickedExternalId : null,
+                    isPickedName ? _pickedExternalProvider : null);
                 if (!success)
                 {
                     ApplyAsyncFailure(message);
@@ -330,6 +348,9 @@ public partial class ArtistFormViewModel : ViewModelBase
                     KeepCreatedArtistInEditMode(artist.Id, imageReference);
                     return;
                 }
+
+                if (artist is not null)
+                    _photoLookup.Enqueue(artist.Id);   // REQ-WIKI-07: Save does not wait for the photo
 
                 await _snackbarService.ShowSuccessAsync("Artist created");
                 await (Shell.Current?.GoToAsync("..") ?? Task.CompletedTask);
@@ -475,9 +496,14 @@ public partial class ArtistFormViewModel : ViewModelBase
         }
 
         return local.Select(dto => ToNameOption(dto, "In your library"))
-                    .Concat(remote.Remote.Select(dto => ToNameOption(dto, "MusicBrainz")))
+                    .Concat(remote.Remote.Select(dto => ToNameOption(dto, RemoteSupportingText(dto))))
                     .ToList();
     }
+
+    private static string RemoteSupportingText(ArtistSuggestionDto dto) =>
+        string.IsNullOrWhiteSpace(dto.Description)
+            ? ProviderNames.Wikidata
+            : $"{ProviderNames.Wikidata} · {dto.Description}";
 
     /// <summary>REQ-PIC-34 / 39: a leading avatar with the artist's picture (thumbnail), or the placeholder.</summary>
     private AutocompleteSuggestion ToNameOption(ArtistSuggestionDto dto, string supportingText) =>
@@ -489,8 +515,8 @@ public partial class ArtistFormViewModel : ViewModelBase
         };
 
     /// <summary>
-    /// Local pick opens that artist's edit form, replacing the add form (REQ-SFT-48). MusicBrainz pick fills
-    /// and locks Name and keeps the provider identity, stored on Save (REQ-MSRC-03).
+    /// Local pick opens that artist's edit form, replacing the add form (REQ-SFT-48). A Wikidata pick fills
+    /// and locks Name and keeps the Wikidata identity, stored on Save (REQ-WIKI-05).
     /// </summary>
     [RelayCommand]
     private Task SelectName(AutocompleteSuggestion? option)
@@ -517,7 +543,7 @@ public partial class ArtistFormViewModel : ViewModelBase
             $"../{Routes.ArtistForm}?artistId={dto.LocalId.Value}&artistName={Uri.EscapeDataString(dto.Name)}");
     }
 
-    /// <summary>X on Name: empties and unlocks it, drops the note (REQ-SFT-06/49) and the MusicBrainz picture, not an upload (REQ-PIC-35).</summary>
+    /// <summary>X on Name: empties and unlocks it, drops the note (REQ-SFT-06/49) and the picked picture, not an upload (REQ-PIC-35).</summary>
     [RelayCommand]
     private void ClearName()
     {
