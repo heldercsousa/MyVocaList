@@ -7,6 +7,7 @@
     xmlns:bottomsheet="clr-namespace:Syncfusion.Maui.Toolkit.BottomSheet;assembly=Syncfusion.Maui.Toolkit"
     xmlns:sfinputs="clr-namespace:Syncfusion.Maui.Inputs;assembly=Syncfusion.Maui.Inputs"
     xmlns:textfields="clr-namespace:MyVocaList.UI.Components.TextFields"
+    xmlns:sheets="clr-namespace:MyVocaList.UI.Components.Sheets"
     xmlns:vm="clr-namespace:MyVocaList.UI.ViewModels"
     xmlns:models="clr-namespace:MyVocaList.Contracts.Models;assembly=MyVocaList.Contracts"
     x:Class="MyVocaList.UI.Pages.People.PersonFormPage"
@@ -110,129 +111,136 @@
         </bottomsheet:SfBottomSheet.BottomSheetContent>
 
         <bottomsheet:SfBottomSheet.Content>
-            <ScrollView>
-                <VerticalStackLayout Padding="24" Spacing="16">
+            <!-- Leave-form question (REQ-GUARD-04/05): Keep editing (also Back, scrim, drag down) stays; Discard leaves. -->
+            <sheets:UnsavedChangesSheet IsQuestionOpen="{Binding IsLeaveSheetVisible}"
+                                        DiscardCommand="{Binding LeaveFormCommand}"
+                                        KeepEditingCommand="{Binding KeepEditingCommand}">
+                <sheets:UnsavedChangesSheet.Content>
+                    <ScrollView>
+                        <VerticalStackLayout Padding="24" Spacing="16">
 
-                    <!-- Full Name with autocomplete suggestions (dedup) -->
-                    <textfields:AutocompleteField x:Name="nameField"
-                                                    LabelText="Full Name"
-                                                    PlaceholderText="First and last name"
-                                                    Text="{Binding PersonName, Mode=TwoWay}"
-                                                    HasError="{Binding NameHasError}"
-                                                    ErrorText="{Binding NameErrorText}"
-                                                    OptionSource="{Binding NameOptionSource}"
-                                                    IsDropDownOpen="{Binding IsNameDropDownOpen, Mode=TwoWay}"
-                                                    SelectCommand="{Binding SuggestionSelectedCommand}"
-                                                    IsPickLockEnabled="False"
-                                                    BlurWithoutPickCommand="{Binding ValidateNameCommand}" />
+                            <!-- Full Name with autocomplete suggestions (dedup) -->
+                            <textfields:AutocompleteField x:Name="nameField"
+                                                            LabelText="Full Name"
+                                                            PlaceholderText="First and last name"
+                                                            Text="{Binding PersonName, Mode=TwoWay}"
+                                                            HasError="{Binding NameHasError}"
+                                                            ErrorText="{Binding NameErrorText}"
+                                                            OptionSource="{Binding NameOptionSource}"
+                                                            IsDropDownOpen="{Binding IsNameDropDownOpen, Mode=TwoWay}"
+                                                            SelectCommand="{Binding SuggestionSelectedCommand}"
+                                                            IsPickLockEnabled="False"
+                                                            BlurWithoutPickCommand="{Binding ValidateNameCommand}" />
 
-                    <!-- Character counter -->
-                    <Label Text="{Binding CharacterCounterText}"
-                           IsVisible="{Binding ShowCharacterCounter}"
-                           StyleClass="Body.Small"
-                           HorizontalOptions="End">
-                        <Label.Triggers>
-                            <DataTrigger TargetType="Label"
-                                         Binding="{Binding IsCharacterCounterError}"
-                                         Value="True">
-                                <Setter Property="TextColor" Value="{StaticResource Error}" />
-                            </DataTrigger>
-                            <DataTrigger TargetType="Label"
-                                         Binding="{Binding IsCharacterCounterWarning}"
-                                         Value="True">
-                                <Setter Property="TextColor" Value="{StaticResource Warning}" />
-                            </DataTrigger>
-                        </Label.Triggers>
-                    </Label>
+                            <!-- Character counter -->
+                            <Label Text="{Binding CharacterCounterText}"
+                                   IsVisible="{Binding ShowCharacterCounter}"
+                                   StyleClass="Body.Small"
+                                   HorizontalOptions="End">
+                                <Label.Triggers>
+                                    <DataTrigger TargetType="Label"
+                                                 Binding="{Binding IsCharacterCounterError}"
+                                                 Value="True">
+                                        <Setter Property="TextColor" Value="{StaticResource Error}" />
+                                    </DataTrigger>
+                                    <DataTrigger TargetType="Label"
+                                                 Binding="{Binding IsCharacterCounterWarning}"
+                                                 Value="True">
+                                        <Setter Property="TextColor" Value="{StaticResource Warning}" />
+                                    </DataTrigger>
+                                </Label.Triggers>
+                            </Label>
 
-                    <!-- Birthday (optional): day and month dropdowns, no year -->
-                    <Grid ColumnDefinitions="*,*" ColumnSpacing="16">
-                        <inputlayout:SfTextInputLayout Grid.Column="0"
-                                                       Hint="Birth month"
-                                                       IsHintAlwaysFloated="True"
-                                                       ContainerType="Outlined"
-                                                       HasError="{Binding BirthdayErrorOnMonth}"
-                                                       ErrorText="{Binding BirthdayErrorText}">
-                            <inputlayout:SfTextInputLayout.HintLabelStyle>
-                                <inputlayout:LabelStyle TextColor="{StaticResource OnSurfaceVariant}" />
-                            </inputlayout:SfTextInputLayout.HintLabelStyle>
-                            <sfinputs:SfComboBox ItemsSource="{Binding Months}"
-                                                 DisplayMemberPath="Name"
-                                                 TextMemberPath="Name"
-                                                 SelectedItem="{Binding SelectedBirthMonth, Mode=TwoWay}"
-                                                 IsEditable="False"
-                                                 IsClearButtonVisible="True"
-                                                 ShowBorder="False"
-                                                 TextColor="{StaticResource OnSurface}"
-                                                 Background="{StaticResource Surface}"
-                                                 DropDownBackground="{StaticResource SurfaceContainer}"
-                                                 DropDownItemTextColor="{StaticResource OnSurface}"
-                                                 DropDownIconColor="{StaticResource OnSurfaceVariant}"
-                                                 SelectedDropDownItemBackground="{StaticResource PrimaryContainer}">
-                                <sfinputs:SfComboBox.SelectedDropDownItemTextStyle>
-                                    <sfinputs:DropDownTextStyle TextColor="{StaticResource OnPrimaryContainer}" />
-                                </sfinputs:SfComboBox.SelectedDropDownItemTextStyle>
-                            </sfinputs:SfComboBox>
-                        </inputlayout:SfTextInputLayout>
+                            <!-- Birthday (optional): day and month dropdowns, no year -->
+                            <Grid ColumnDefinitions="*,*" ColumnSpacing="16">
+                                <inputlayout:SfTextInputLayout Grid.Column="0"
+                                                               Hint="Birth month"
+                                                               IsHintAlwaysFloated="True"
+                                                               ContainerType="Outlined"
+                                                               HasError="{Binding BirthdayErrorOnMonth}"
+                                                               ErrorText="{Binding BirthdayErrorText}">
+                                    <inputlayout:SfTextInputLayout.HintLabelStyle>
+                                        <inputlayout:LabelStyle TextColor="{StaticResource OnSurfaceVariant}" />
+                                    </inputlayout:SfTextInputLayout.HintLabelStyle>
+                                    <sfinputs:SfComboBox ItemsSource="{Binding Months}"
+                                                         DisplayMemberPath="Name"
+                                                         TextMemberPath="Name"
+                                                         SelectedItem="{Binding SelectedBirthMonth, Mode=TwoWay}"
+                                                         IsEditable="False"
+                                                         IsClearButtonVisible="True"
+                                                         ShowBorder="False"
+                                                         TextColor="{StaticResource OnSurface}"
+                                                         Background="{StaticResource Surface}"
+                                                         DropDownBackground="{StaticResource SurfaceContainer}"
+                                                         DropDownItemTextColor="{StaticResource OnSurface}"
+                                                         DropDownIconColor="{StaticResource OnSurfaceVariant}"
+                                                         SelectedDropDownItemBackground="{StaticResource PrimaryContainer}">
+                                        <sfinputs:SfComboBox.SelectedDropDownItemTextStyle>
+                                            <sfinputs:DropDownTextStyle TextColor="{StaticResource OnPrimaryContainer}" />
+                                        </sfinputs:SfComboBox.SelectedDropDownItemTextStyle>
+                                    </sfinputs:SfComboBox>
+                                </inputlayout:SfTextInputLayout>
 
-                        <inputlayout:SfTextInputLayout Grid.Column="1"
-                                                       Hint="Birth day"
-                                                       IsHintAlwaysFloated="True"
-                                                       ContainerType="Outlined"
-                                                       HasError="{Binding BirthdayErrorOnDay}"
-                                                       ErrorText="{Binding BirthdayErrorText}">
-                            <inputlayout:SfTextInputLayout.HintLabelStyle>
-                                <inputlayout:LabelStyle TextColor="{StaticResource OnSurfaceVariant}" />
-                            </inputlayout:SfTextInputLayout.HintLabelStyle>
-                            <sfinputs:SfComboBox ItemsSource="{Binding Days}"
-                                                 SelectedItem="{Binding SelectedBirthDay, Mode=TwoWay}"
-                                                 IsEditable="False"
-                                                 IsClearButtonVisible="True"
-                                                 ShowBorder="False"
-                                                 TextColor="{StaticResource OnSurface}"
-                                                 Background="{StaticResource Surface}"
-                                                 DropDownBackground="{StaticResource SurfaceContainer}"
-                                                 DropDownItemTextColor="{StaticResource OnSurface}"
-                                                 DropDownIconColor="{StaticResource OnSurfaceVariant}"
-                                                 SelectedDropDownItemBackground="{StaticResource PrimaryContainer}">
-                                <sfinputs:SfComboBox.SelectedDropDownItemTextStyle>
-                                    <sfinputs:DropDownTextStyle TextColor="{StaticResource OnPrimaryContainer}" />
-                                </sfinputs:SfComboBox.SelectedDropDownItemTextStyle>
-                            </sfinputs:SfComboBox>
-                        </inputlayout:SfTextInputLayout>
-                    </Grid>
+                                <inputlayout:SfTextInputLayout Grid.Column="1"
+                                                               Hint="Birth day"
+                                                               IsHintAlwaysFloated="True"
+                                                               ContainerType="Outlined"
+                                                               HasError="{Binding BirthdayErrorOnDay}"
+                                                               ErrorText="{Binding BirthdayErrorText}">
+                                    <inputlayout:SfTextInputLayout.HintLabelStyle>
+                                        <inputlayout:LabelStyle TextColor="{StaticResource OnSurfaceVariant}" />
+                                    </inputlayout:SfTextInputLayout.HintLabelStyle>
+                                    <sfinputs:SfComboBox ItemsSource="{Binding Days}"
+                                                         SelectedItem="{Binding SelectedBirthDay, Mode=TwoWay}"
+                                                         IsEditable="False"
+                                                         IsClearButtonVisible="True"
+                                                         ShowBorder="False"
+                                                         TextColor="{StaticResource OnSurface}"
+                                                         Background="{StaticResource Surface}"
+                                                         DropDownBackground="{StaticResource SurfaceContainer}"
+                                                         DropDownItemTextColor="{StaticResource OnSurface}"
+                                                         DropDownIconColor="{StaticResource OnSurfaceVariant}"
+                                                         SelectedDropDownItemBackground="{StaticResource PrimaryContainer}">
+                                        <sfinputs:SfComboBox.SelectedDropDownItemTextStyle>
+                                            <sfinputs:DropDownTextStyle TextColor="{StaticResource OnPrimaryContainer}" />
+                                        </sfinputs:SfComboBox.SelectedDropDownItemTextStyle>
+                                    </sfinputs:SfComboBox>
+                                </inputlayout:SfTextInputLayout>
+                            </Grid>
 
-                    <!-- Email (optional) -->
-                    <inputlayout:SfTextInputLayout Hint="Email (optional)"
-                                                   ContainerType="Outlined"
-                                                   HasError="{Binding EmailHasError}"
-                                                   ErrorText="{Binding EmailErrorText}">
-                        <inputlayout:SfTextInputLayout.HintLabelStyle>
-                            <inputlayout:LabelStyle TextColor="{StaticResource OnSurfaceVariant}" />
-                        </inputlayout:SfTextInputLayout.HintLabelStyle>
-                        <Entry x:Name="emailEdit"
-                               Text="{Binding PersonEmail, Mode=TwoWay}"
-                               Placeholder="singer@example.com"
-                               PlaceholderColor="{StaticResource OnSurfaceVariant}"
-                               TextColor="{StaticResource OnSurface}"
-                               Keyboard="Email"
-                               Unfocused="OnEmailUnfocused" />
-                    </inputlayout:SfTextInputLayout>
+                            <!-- Email (optional) -->
+                            <inputlayout:SfTextInputLayout Hint="Email (optional)"
+                                                           ContainerType="Outlined"
+                                                           HasError="{Binding EmailHasError}"
+                                                           ErrorText="{Binding EmailErrorText}">
+                                <inputlayout:SfTextInputLayout.HintLabelStyle>
+                                    <inputlayout:LabelStyle TextColor="{StaticResource OnSurfaceVariant}" />
+                                </inputlayout:SfTextInputLayout.HintLabelStyle>
+                                <Entry x:Name="emailEdit"
+                                       Text="{Binding PersonEmail, Mode=TwoWay}"
+                                       Placeholder="singer@example.com"
+                                       PlaceholderColor="{StaticResource OnSurfaceVariant}"
+                                       TextColor="{StaticResource OnSurface}"
+                                       Keyboard="Email"
+                                       Unfocused="OnEmailUnfocused" />
+                            </inputlayout:SfTextInputLayout>
 
-                    <!-- Action buttons -->
-                    <HorizontalStackLayout HorizontalOptions="End" Spacing="8">
-                        <buttons:SfButton Text="Cancel"
-                                          Style="{StaticResource SfOutlinedButton}"
-                                          Padding="24,0"
-                                          Command="{Binding CancelCommand}" />
-                        <buttons:SfButton Text="Save"
-                                          Style="{StaticResource SfFilledButton}"
-                                          Padding="24,0"
-                                          Command="{Binding SaveCommand}" />
-                    </HorizontalStackLayout>
+                            <!-- Action buttons -->
+                            <HorizontalStackLayout HorizontalOptions="End" Spacing="8">
+                                <buttons:SfButton Text="Cancel"
+                                                  Style="{StaticResource SfOutlinedButton}"
+                                                  Padding="24,0"
+                                                  Command="{Binding CancelCommand}" />
+                                <buttons:SfButton Text="Save"
+                                                  Style="{StaticResource SfFilledButton}"
+                                                  Padding="24,0"
+                                                  Command="{Binding SaveCommand}" />
+                            </HorizontalStackLayout>
 
-                </VerticalStackLayout>
-            </ScrollView>
+                        </VerticalStackLayout>
+                    </ScrollView>
+                </sheets:UnsavedChangesSheet.Content>
+            </sheets:UnsavedChangesSheet>
         </bottomsheet:SfBottomSheet.Content>
 
     </bottomsheet:SfBottomSheet>
