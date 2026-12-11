@@ -188,14 +188,13 @@ public class ArtistFormViewModelImageTests
     public async Task PickImage_ImportFails_ShowsMessageAndKeepsFormPicture()
     {
         var sut = CreateSut();
-        await sut.SelectNameCommand.ExecuteAsync(Pick(RemoteArtist("Metallica Tribute", DeezerPic)));
-        PickerReturnsPhoto();
+        await UploadAsync(sut);
         ImportReturns(false, PickFailed, null);
 
         await sut.PickImageCommand.ExecuteAsync(null);
 
         _snackMock.Verify(s => s.ShowErrorAsync(PickFailed), Times.Once);
-        Assert.Equal($"{ImageSize.Large}:{DeezerPic}", sut.FormImageSource);
+        Assert.Equal($"{ImageSize.Large}:{Upload}", sut.FormImageSource);
         Assert.False(sut.IsImageBusy);
     }
 
@@ -226,18 +225,6 @@ public class ArtistFormViewModelImageTests
     }
 
     [Fact]
-    // [AC] REQ-PIC-35: add mode, a Deezer pick makes the picked artist's picture the form picture.
-    public async Task FormPicture_AddModeDeezerPick_IsTheDeezerPicture()
-    {
-        var sut = CreateSut();
-
-        await sut.SelectNameCommand.ExecuteAsync(Pick(RemoteArtist("Metallica Tribute", DeezerPic)));
-
-        Assert.True(sut.HasFormImage);
-        Assert.Equal($"{ImageSize.Large}:{DeezerPic}", sut.FormImageSource);
-    }
-
-    [Fact]
     // [AC] REQ-PIC-35: a Deezer pick made after an upload keeps the upload as the form picture (REQ-PIC-19).
     public async Task FormPicture_DeezerPickAfterUpload_KeepsTheUpload()
     {
@@ -247,18 +234,6 @@ public class ArtistFormViewModelImageTests
         await sut.SelectNameCommand.ExecuteAsync(Pick(RemoteArtist("Metallica Tribute", DeezerPic)));
 
         Assert.Equal($"{ImageSize.Large}:{Upload}", sut.FormImageSource);
-    }
-
-    [Fact]
-    // [AC] REQ-PIC-35: X on Name drops the Deezer picture.
-    public async Task FormPicture_ClearNameAfterDeezerPick_DropsTheDeezerPicture()
-    {
-        var sut = CreateSut();
-        await sut.SelectNameCommand.ExecuteAsync(Pick(RemoteArtist("Metallica Tribute", DeezerPic)));
-
-        sut.ClearNameCommand.Execute(null);
-
-        Assert.False(sut.HasFormImage);
     }
 
     [Fact]
@@ -286,19 +261,6 @@ public class ArtistFormViewModelImageTests
 
         Assert.False(sut.HasFormImage);
         Assert.Null(sut.FormImageSource);
-    }
-
-    [Fact]
-    // [AC] REQ-PIC-35: after "Remove picture", a later Deezer pick sets a picture again (REQ-PIC-20).
-    public async Task FormPicture_DeezerPickAfterRemove_SetsThePictureAgain()
-    {
-        var sut = CreateSut();
-        await UploadAsync(sut);
-        sut.RemoveImageCommand.Execute(null);
-
-        await sut.SelectNameCommand.ExecuteAsync(Pick(RemoteArtist("Metallica Tribute", DeezerPic)));
-
-        Assert.Equal($"{ImageSize.Large}:{DeezerPic}", sut.FormImageSource);
     }
 
     [Fact]
@@ -351,19 +313,6 @@ public class ArtistFormViewModelImageTests
         await sut.SaveCommand.ExecuteAsync(null);
 
         _serviceMock.Verify(s => s.SetArtistImageAsync(42, Upload, It.IsAny<CancellationToken>()), Times.Once);
-    }
-
-    [Fact]
-    // [AC] REQ-PIC-36: add mode, a Deezer pick stores the picked artist's picture on the new artist.
-    public async Task Save_AddModeDeezerPick_StoresTheDeezerPicture()
-    {
-        var sut = CreateSut();
-        await sut.SelectNameCommand.ExecuteAsync(Pick(RemoteArtist("Metallica Tribute", DeezerPic)));
-        CreateSucceeds(newId: 42);
-
-        await sut.SaveCommand.ExecuteAsync(null);
-
-        _serviceMock.Verify(s => s.SetArtistImageAsync(42, DeezerPic, It.IsAny<CancellationToken>()), Times.Once);
     }
 
     [Fact]
@@ -530,21 +479,6 @@ public class ArtistFormViewModelImageTests
         sut.IsNameEditing = true;
 
         Assert.Equal("Metallica Tribute", sut.ArtistName);
-        Assert.True(sut.HasFormImage);
-    }
-
-    [Fact]
-    // [AC] REQ-PIC-37: a released Deezer Name saved unchanged keeps the Deezer picture.
-    public async Task Save_ReleasedDeezerNameUnchanged_StoresTheDeezerPicture()
-    {
-        var sut = CreateSut();
-        await sut.SelectNameCommand.ExecuteAsync(Pick(RemoteArtist("Metallica Tribute", DeezerPic)));
-        sut.IsNameLocked = false;
-        CreateSucceeds(newId: 42);
-
-        await sut.SaveCommand.ExecuteAsync(null);
-
-        _serviceMock.Verify(s => s.SetArtistImageAsync(42, DeezerPic, It.IsAny<CancellationToken>()), Times.Once);
     }
 
     [Fact]
@@ -577,5 +511,151 @@ public class ArtistFormViewModelImageTests
         await sut.SaveCommand.ExecuteAsync(null);
 
         _serviceMock.Verify(s => s.SetArtistImageAsync(42, Upload, It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    // ── Photo preview and credit (REQ-WIKI-13, REQ-WIKI-14) ────────────────────
+
+    private const string CommonsPic = "https://commons.test/queen.jpg";
+    private const string Credit = "Jane Doe, CC BY-SA 4.0";
+    private const string License = "https://license.test/by-sa";
+
+    private static ArtistSuggestionDto WikidataQueen() => new(null, "Queen", "Q15862", "Wikidata", true);
+
+    private static ArtistPictureDto Commons() => new(CommonsPic, Credit, License);
+
+    private void PreviewReturns(string name, string? wikidataId, ArtistPictureDto? picture) =>
+        _profileMock.Setup(p => p.PreviewAsync(null, name, wikidataId, It.IsAny<CancellationToken>())).ReturnsAsync(picture);
+
+    [Fact]
+    // [AC] REQ-WIKI-13: a picked artist's photo shows before Save, is not a form picture and is not saved.
+    public async Task Preview_Pick_ShowsPhotoNotSaved()
+    {
+        PreviewReturns("Queen", "Q15862", Commons());
+        CreateSucceeds();
+        var sut = CreateSut();
+
+        await sut.SelectNameCommand.ExecuteAsync(Pick(WikidataQueen()));
+        await sut.ArtistPreviewTask;
+
+        Assert.Equal($"{ImageSize.Large}:{CommonsPic}", sut.FormDisplayImageSource);
+        Assert.Equal($"{ImageSize.Thumbnail}:{CommonsPic}", sut.FormDisplayThumbnailSource);
+        Assert.False(sut.HasFormImage);   // nothing to remove before Save
+
+        await sut.SaveCommand.ExecuteAsync(null);
+
+        VerifyNoImageStored();
+    }
+
+    [Fact]
+    // [AC] REQ-WIKI-13: a typed name is previewed when the field loses focus.
+    public async Task Preview_TypedThenBlur_Shows()
+    {
+        PreviewReturns("Queen", null, Commons());
+        var sut = CreateSut();
+        sut.ArtistName = " Queen ";
+
+        sut.ValidateNameCommand.Execute(null);
+        await sut.ArtistPreviewTask;
+
+        Assert.Equal($"{ImageSize.Large}:{CommonsPic}", sut.FormDisplayImageSource);
+    }
+
+    [Fact]
+    // [AC] REQ-WIKI-13: a late answer for a previous artist is ignored.
+    public async Task Preview_LateAnswer_Ignored()
+    {
+        var late = new TaskCompletionSource<ArtistPictureDto?>(TaskCreationOptions.RunContinuationsAsynchronously);
+        _profileMock.Setup(p => p.PreviewAsync(null, "Queen", "Q15862", It.IsAny<CancellationToken>())).Returns(late.Task);
+        var sut = CreateSut();
+        await sut.SelectNameCommand.ExecuteAsync(Pick(WikidataQueen()));
+        var previous = sut.ArtistPreviewTask;
+
+        sut.ClearNameCommand.Execute(null);
+        late.SetResult(Commons());
+        await previous;
+
+        Assert.Null(sut.FormDisplayImageSource);
+        Assert.False(sut.HasPhotoCredit);
+    }
+
+    [Fact]
+    // [AC] REQ-WIKI-13: a changed name drops the previous artist's preview at once.
+    public async Task Preview_NameChanged_DropsThePhoto()
+    {
+        PreviewReturns("Queen", "Q15862", Commons());
+        var sut = CreateSut();
+        await sut.SelectNameCommand.ExecuteAsync(Pick(WikidataQueen()));
+        await sut.ArtistPreviewTask;
+
+        sut.ArtistName = "Queens";
+
+        Assert.Null(sut.FormDisplayImageSource);
+    }
+
+    [Fact]
+    // [AC] REQ-WIKI-13: an uploaded picture is shown instead of any preview.
+    public async Task Preview_UploadWins()
+    {
+        PreviewReturns("Queen", "Q15862", Commons());
+        var sut = CreateSut();
+        await UploadAsync(sut);
+
+        await sut.SelectNameCommand.ExecuteAsync(Pick(WikidataQueen()));
+        await sut.ArtistPreviewTask;
+
+        Assert.Equal($"{ImageSize.Large}:{Upload}", sut.FormDisplayImageSource);
+    }
+
+    [Fact]
+    // [AC] REQ-WIKI-13: the preview is for add mode; edit mode asks for none.
+    public void Preview_EditModeBlur_NoRequest()
+    {
+        StoredArtist(5, StoredPic);
+        var sut = CreateSut(artistId: 5);
+        sut.ArtistName = "Metallica";
+
+        sut.ValidateNameCommand.Execute(null);
+
+        _profileMock.Verify(p => p.PreviewAsync(
+            It.IsAny<int?>(), It.IsAny<string?>(), It.IsAny<string?>(), It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    [Fact]
+    // [AC] REQ-WIKI-14: the credit shows under a Commons preview and is hidden under an upload.
+    public async Task Credit_CommonsShown_UploadHidden()
+    {
+        PreviewReturns("Queen", "Q15862", Commons());
+        var sut = CreateSut();
+        await sut.SelectNameCommand.ExecuteAsync(Pick(WikidataQueen()));
+        await sut.ArtistPreviewTask;
+
+        Assert.Equal(Credit, sut.PhotoCreditText);
+        Assert.Equal(License, sut.PhotoLicenseUrl);
+        Assert.True(sut.HasPhotoCredit);
+        Assert.True(sut.HasPhotoLicenseUrl);
+
+        await UploadAsync(sut);
+
+        Assert.False(sut.HasPhotoCredit);
+        Assert.False(sut.HasPhotoLicenseUrl);
+    }
+
+    [Fact]
+    // [AC] REQ-WIKI-14: edit mode shows the stored artist's credit, and none once the picture is removed.
+    public void Credit_EditModeStoredPhoto_ShownUntilRemoved()
+    {
+        _serviceMock.Setup(s => s.GetArtistByIdAsync(5, It.IsAny<CancellationToken>()))
+                    .ReturnsAsync(new Artist { Id = 5, Name = "Queen", ImageUrl = StoredPic, PhotoCredit = Credit, PhotoLicenseUrl = License });
+        var sut = CreateSut(artistId: 5);
+
+        Assert.Equal(Credit, sut.PhotoCreditText);
+        Assert.Equal(License, sut.PhotoLicenseUrl);
+        Assert.Equal($"{ImageSize.Large}:{StoredPic}", sut.FormDisplayImageSource);
+
+        sut.RemoveImageCommand.Execute(null);
+
+        Assert.False(sut.HasPhotoCredit);
+        Assert.False(sut.HasPhotoLicenseUrl);
+        Assert.Null(sut.FormDisplayImageSource);
     }
 }

@@ -3,6 +3,7 @@ using MyVocaList.Contracts.DTOs;
 using MyVocaList.Contracts.DTOs.Suggestions;
 using MyVocaList.Contracts.Models;
 using MyVocaList.Domain.Constants;
+using MyVocaList.Domain.Entity;
 using MyVocaList.Domain.ReadModels;
 using MyVocaList.Domain.Rules;
 using MyVocaList.UI.Constants;
@@ -62,29 +63,35 @@ public partial class ArtistFormViewModel : ViewModelBase
 
     private string? _uploadedImageReference;   // REQ-PIC-35 (1): the picture uploaded in this form
     private string? _storedImageReference;     // REQ-PIC-35 (2), edit mode: the artist's stored picture
-    private string? _pendingImageUrl;          // REQ-PIC-35 (2), add mode: the picture of the picked remote artist
+    private string? _storedPhotoCredit;        // REQ-WIKI-14, edit mode: credit of the stored Commons photo
+    private string? _storedPhotoLicenseUrl;
     private bool _imageRemoved;                // REQ-PIC-20: "Remove picture" until a later pick or upload
 
-    // REQ-PIC-37 / REQ-WIKI-05: the Name the last remote pick wrote. Its picture and identity apply only while
-    // Name still equals it. An exact (ordinal) comparison that decides which pending value applies; it is
-    // not search or de-duplication.
+    // REQ-WIKI-05: the Name the last remote pick wrote. Its identity applies only while Name still equals it.
+    // An exact (ordinal) comparison that decides which pending value applies; it is not search or de-duplication.
     private string? _pickedName;
     private string? _pickedExternalId;
     private string? _pickedExternalProvider;
 
+    // REQ-WIKI-13, add mode: the previewed picture of the artist being typed. Display only, never stored.
+    private ArtistPictureDto? _artistPreview;
+    private int _previewSerial;                // a late answer for a previous name is ignored
+
+    /// <summary>The latest artist picture preview; completed when none is running.</summary>
+    public Task ArtistPreviewTask { get; private set; } = Task.CompletedTask;
+
     [ObservableProperty] private bool _isImageBusy;
 
     /// <summary>
-    /// The form picture's reference (REQ-PIC-35, 20, 37): the upload; else the stored picture (edit mode) or
-    /// the picked remote artist's picture while Name is unchanged (add mode); null after "Remove picture".
+    /// The form picture's reference, the one Save stores (REQ-PIC-35, 20): the upload; else the stored picture
+    /// (edit mode); null after "Remove picture". A previewed photo is never part of it (REQ-WIKI-13).
     /// </summary>
     private string? FormImageReference =>
-        _imageRemoved ? null : _uploadedImageReference ?? (IsEditMode ? _storedImageReference : PickedImageReference);
+        _imageRemoved ? null : _uploadedImageReference ?? (IsEditMode ? _storedImageReference : null);
 
-    private string? PickedImageReference =>
-        _pendingImageUrl is not null && string.Equals(ArtistName?.Trim(), _pickedName?.Trim(), StringComparison.Ordinal)
-            ? _pendingImageUrl
-            : null;
+    // REQ-WIKI-13: what the page shows. In add mode the preview shows while there is no upload.
+    private string? FormDisplayReference =>
+        FormImageReference ?? (IsEditMode ? null : _artistPreview?.ImageReference);
 
     // REQ-PIC-36 (edit mode): the stored reference changes only after an upload or a removal.
     private bool IsImageChanged => _uploadedImageReference is not null || _imageRemoved;
@@ -97,6 +104,27 @@ public partial class ArtistFormViewModel : ViewModelBase
 
     /// <summary>True when the form has a picture (REQ-PIC-15/16 switch the buttons and the hint).</summary>
     public bool HasFormImage => FormImageReference is not null;
+
+    /// <summary>Display source of the shown picture, large size: the form picture or the preview (REQ-WIKI-13).</summary>
+    public string? FormDisplayImageSource => _imageStore.ResolveDisplaySource(FormDisplayReference, ImageSize.Large);
+
+    /// <summary>Display source of the shown picture, thumbnail size, drawn under the large one.</summary>
+    public string? FormDisplayThumbnailSource => _imageStore.ResolveDisplaySource(FormDisplayReference, ImageSize.Thumbnail);
+
+    /// <summary>Author and licence of the shown Commons photo (REQ-WIKI-14); null for any other picture.</summary>
+    public string? PhotoCreditText =>
+        IsEditMode
+            ? (IsImageChanged ? null : _storedPhotoCredit)
+            : (FormImageReference is null ? _artistPreview?.Credit : null);
+
+    /// <summary>Licence link of the shown Commons photo (REQ-WIKI-14).</summary>
+    public string? PhotoLicenseUrl =>
+        IsEditMode
+            ? (IsImageChanged ? null : _storedPhotoLicenseUrl)
+            : (FormImageReference is null ? _artistPreview?.LicenseUrl : null);
+
+    public bool HasPhotoCredit => !string.IsNullOrWhiteSpace(PhotoCreditText);
+    public bool HasPhotoLicenseUrl => !string.IsNullOrWhiteSpace(PhotoLicenseUrl);
 
     /// <summary>REQ-PIC-16: the size hint shown while there is no form picture.</summary>
     public string ImageHintText => ImageHint;
@@ -174,7 +202,7 @@ public partial class ArtistFormViewModel : ViewModelBase
             return;
         }
 
-        ShowStoredImage(artist.ImageUrl);
+        ShowStoredImage(artist);
 
         var lookupFailed = false;
         // A pending upload or removal decides the picture at the next Save, so nothing is looked up for it.
@@ -186,16 +214,18 @@ public partial class ArtistFormViewModel : ViewModelBase
                 await _snackbarService.ShowErrorAsync(ProfileUnavailableMessage);
 
             var reloaded = await _artistService.GetArtistByIdAsync(artistId);
-            ShowStoredImage(reloaded?.ImageUrl);
+            ShowStoredImage(reloaded);
         }
 
         await LoadProfileAsync(artistId, showFailure: !lookupFailed);
     }
 
-    private void ShowStoredImage(string? imageReference) =>
+    private void ShowStoredImage(Artist? artist) =>
         RunOnUiThread(() =>
         {
-            _storedImageReference = imageReference;
+            _storedImageReference = artist?.ImageUrl;
+            _storedPhotoCredit = artist?.PhotoCredit;
+            _storedPhotoLicenseUrl = artist?.PhotoLicenseUrl;
             NotifyFormImageChanged();
         });
 
@@ -250,12 +280,17 @@ public partial class ArtistFormViewModel : ViewModelBase
     public void CompleteHydration() => _isHydrating = false;
 
     /// <summary>
-    /// Blur handler (invoked from the page's <c>Unfocused</c> event). Validates the name field
-    /// only when it is dirty — a pristine field the user only tabbed through is left untouched.
+    /// Blur handler (invoked from the page's <c>Unfocused</c> event). Previews the artist's picture in add mode
+    /// (REQ-WIKI-13) and validates the name field only when it is dirty — a pristine field the user only tabbed
+    /// through is left untouched.
     /// </summary>
     [RelayCommand]
     private void ValidateName()
     {
+        // The Wikidata identity of the last pick applies only while Name is unchanged (REQ-WIKI-05).
+        var isPickedName = string.Equals(ArtistName?.Trim(), _pickedName?.Trim(), StringComparison.Ordinal);
+        StartArtistPreview(isPickedName ? _pickedExternalId : null);
+
         if (!_nameDirty)
             return;
 
@@ -269,9 +304,13 @@ public partial class ArtistFormViewModel : ViewModelBase
         // so the counter never reports an error the validator would not.
         UpdateCharacterCounter(value?.Trim().Length ?? 0);
 
-        // REQ-PIC-37: the picked remote picture follows whether Name still equals the picked name.
-        if (_pendingImageUrl is not null)
+        // REQ-WIKI-13: another name is another artist; drop the preview and ignore an answer still on its way.
+        _previewSerial++;
+        if (_artistPreview is not null)
+        {
+            _artistPreview = null;
             NotifyFormImageChanged();
+        }
 
         if (_isHydrating)
             return;   // edit-mode / picker pre-population — do not mark dirty
@@ -394,7 +433,6 @@ public partial class ArtistFormViewModel : ViewModelBase
     private void KeepCreatedArtistInEditMode(int artistId, string imageReference)
     {
         _uploadedImageReference = imageReference;
-        _pendingImageUrl = null;
         _pickedName = null;
         _pickedExternalId = null;
         _pickedExternalProvider = null;
@@ -451,7 +489,6 @@ public partial class ArtistFormViewModel : ViewModelBase
     private void RemoveImage()
     {
         _uploadedImageReference = null;
-        _pendingImageUrl = null;
         _imageRemoved = true;
         NotifyFormImageChanged();
     }
@@ -461,6 +498,46 @@ public partial class ArtistFormViewModel : ViewModelBase
         OnPropertyChanged(nameof(FormImageSource));
         OnPropertyChanged(nameof(FormImageThumbnailSource));
         OnPropertyChanged(nameof(HasFormImage));
+        OnPropertyChanged(nameof(FormDisplayImageSource));
+        OnPropertyChanged(nameof(FormDisplayThumbnailSource));
+        OnPropertyChanged(nameof(PhotoCreditText));
+        OnPropertyChanged(nameof(PhotoLicenseUrl));
+        OnPropertyChanged(nameof(HasPhotoCredit));
+        OnPropertyChanged(nameof(HasPhotoLicenseUrl));
+    }
+
+    // ── Artist picture preview (REQ-WIKI-13), add mode only ───────────────
+
+    private void StartArtistPreview(string? wikidataId)
+    {
+        var name = ArtistName?.Trim();
+        if (IsEditMode || string.IsNullOrEmpty(name))
+            return;
+
+        ArtistPreviewTask = LoadArtistPreviewAsync(name, wikidataId);
+    }
+
+    private async Task LoadArtistPreviewAsync(string name, string? wikidataId)
+    {
+        var serial = ++_previewSerial;
+        try
+        {
+            var preview = await Task.Run(() => _artistProfile.PreviewAsync(null, name, wikidataId));
+            await RunOnUiThreadAsync(() =>
+            {
+                if (serial == _previewSerial)
+                {
+                    _artistPreview = preview;
+                    NotifyFormImageChanged();
+                }
+                return Task.CompletedTask;
+            });
+        }
+        catch (Exception ex)
+        {
+            // A preview is optional: the form stays usable without it.
+            _logger.LogWarning(ex, "Previewing the artist picture failed");
+        }
     }
 
     private Task CancelAsync() => Shell.Current?.GoToAsync("..") ?? Task.CompletedTask;
@@ -526,9 +603,8 @@ public partial class ArtistFormViewModel : ViewModelBase
 
         if (dto.IsRemote || !dto.LocalId.HasValue)
         {
-            // REQ-PIC-35: the picked artist's picture becomes the form picture (an upload stays first);
-            // a pick after "Remove picture" sets a picture again (REQ-PIC-20).
-            _pendingImageUrl = dto.ImageUrl;
+            // REQ-WIKI-13: the picked artist's picture is previewed (an upload stays first);
+            // a pick after "Remove picture" allows a picture again (REQ-PIC-20).
             _pickedName = dto.Name;
             _pickedExternalId = dto.ExternalId;
             _pickedExternalProvider = dto.ExternalProvider;
@@ -536,6 +612,7 @@ public partial class ArtistFormViewModel : ViewModelBase
             ArtistName = dto.Name;
             IsNameLocked = true;
             NotifyFormImageChanged();
+            StartArtistPreview(dto.ExternalId);
             return Task.CompletedTask;
         }
 
@@ -543,11 +620,10 @@ public partial class ArtistFormViewModel : ViewModelBase
             $"../{Routes.ArtistForm}?artistId={dto.LocalId.Value}&artistName={Uri.EscapeDataString(dto.Name)}");
     }
 
-    /// <summary>X on Name: empties and unlocks it, drops the note (REQ-SFT-06/49) and the picked picture, not an upload (REQ-PIC-35).</summary>
+    /// <summary>X on Name: empties and unlocks it, drops the note (REQ-SFT-06/49) and the previewed photo, not an upload (REQ-PIC-35).</summary>
     [RelayCommand]
     private void ClearName()
     {
-        _pendingImageUrl = null;
         _pickedName = null;
         _pickedExternalId = null;
         _pickedExternalProvider = null;
