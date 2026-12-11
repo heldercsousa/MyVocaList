@@ -44,4 +44,27 @@ public class NavigationService : INavigationService
     }
 
     public Task PopAsync() => Shell.Current.Navigation.PopAsync();
+
+    public void CloseFlyout() => Shell.Current.FlyoutIsPresented = false;
+
+    // Shell keeps a null entry for the root page in the stack, hence the null-conditional access.
+    public IReadOnlyList<IUnsavedChangesForm> GetChangedForms() =>
+        Shell.Current.Navigation.NavigationStack
+            .Reverse()
+            .Select(page => page?.BindingContext)
+            .OfType<IUnsavedChangesForm>()
+            .Where(form => form.HasUnsavedChanges)
+            .ToList();
+
+    public async Task PopToAsync(IUnsavedChangesForm form)
+    {
+        var navigation = Shell.Current.Navigation;
+        while (navigation.NavigationStack.Count > 1
+               && !ReferenceEquals(navigation.NavigationStack[^1]?.BindingContext, form))
+        {
+            await navigation.PopAsync(animated: false);
+        }
+    }
+
+    public Task PopToRootAsync() => Shell.Current.Navigation.PopToRootAsync(animated: false);
 }

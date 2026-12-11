@@ -54,16 +54,31 @@ public class AppShellViewModel : ViewModelBase
 
     private async Task NavigateAsync(string route)
     {
-        Shell.Current.FlyoutIsPresented = false;
+        _navigationService.CloseFlyout();
 
         if (route == Routes.Exit)
         {
-            await Shell.Current.Navigation.PopToRootAsync(animated: false);
+            if (!await ConfirmDiscardChangesAsync()) return;
+            await _navigationService.PopToRootAsync();
             ExitRequested?.Invoke();
             return;
         }
 
         // BUG-086 round 3: flyout pages and in-app sub-pages share one push mechanism (INavigationService.PushAsync).
         await _navigationService.PushAsync(route);
+    }
+
+    /// <summary>Asks about each changed form before Exit discards it (REQ-GUARD-08).</summary>
+    /// <returns>False when the user chose to keep editing; that form is then on top.</returns>
+    private async Task<bool> ConfirmDiscardChangesAsync()
+    {
+        // Topmost first, so only unchanged or already discarded pages are popped to reach the next one.
+        foreach (var form in _navigationService.GetChangedForms())
+        {
+            await _navigationService.PopToAsync(form);
+            if (!await form.ConfirmLeaveAsync()) return false;
+        }
+
+        return true;
     }
 }
