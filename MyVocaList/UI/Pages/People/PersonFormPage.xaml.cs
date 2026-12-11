@@ -19,6 +19,13 @@ public partial class PersonFormPage : ContentPage
     {
         InitializeComponent();
         _viewModel = viewModel;
+        // REQ-GUARD-04: close the keyboard before the leave question opens, or it covers the sheet. Every path that
+        // asks sets this flag; subscribed before BindingContext so it runs ahead of the sheet's binding.
+        viewModel.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(PersonFormViewModel.IsLeaveSheetVisible) && viewModel.IsLeaveSheetVisible)
+                SoftKeyboard.Dismiss(this);
+        };
         BindingContext = _viewModel;
         _viewModel.PropertyChanged += OnViewModelPropertyChanged;
         Shell.SetBackButtonBehavior(this, new BackButtonBehavior { Command = new Command(LeaveByBack) });

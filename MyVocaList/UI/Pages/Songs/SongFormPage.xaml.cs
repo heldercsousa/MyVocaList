@@ -22,6 +22,13 @@ public partial class SongFormPage : ContentPage
     public SongFormPage(SongFormViewModel viewModel)
     {
         InitializeComponent();
+        // REQ-GUARD-04: close the keyboard before the leave question opens, or it covers the sheet. Every path that
+        // asks sets this flag; subscribed before BindingContext so it runs ahead of the sheet's binding.
+        viewModel.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(SongFormViewModel.IsLeaveSheetVisible) && viewModel.IsLeaveSheetVisible)
+                SoftKeyboard.Dismiss(this);
+        };
         BindingContext = viewModel;
         // REQ-ITS-05: the title field waits 350 ms after the last keystroke before the iTunes search (artist field keeps the shared debounce).
         titleField.DebounceMilliseconds = MyVocaList.Domain.Constants.SearchConstants.RemoteTitleDebounceMilliseconds;
