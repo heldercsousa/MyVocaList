@@ -20,6 +20,7 @@ Any reusable custom UI component consumed by 2+ pages/views. Current set (non-ex
 | `EmptyState` | `UI/Components/` |
 | `AutocompleteField` | `UI/Components/` |
 | `CrudListView` | `UI/Components/` |
+| `UnsavedChangesSheet` | `UI/Components/Sheets/` |
 | `SearchBar` | `UI/Components/AppBars/` |
 | `ListItemCheckbox` | `UI/Components/Lists/` |
 | `ListItemLeadingImage` | `UI/Components/Lists/` |
