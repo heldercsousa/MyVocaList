@@ -7,7 +7,7 @@ Decisions (Helder, 2026-12-10): abandon MusicBrainz; free sources only; Wikimedi
 ## A. MusicBrainz is gone
 
 - **REQ-WIKI-01** The app SHALL make no request to MusicBrainz or Cover Art Archive.
-- **REQ-WIKI-02** The artist page SHALL show no releases list. The description from Wikidata stays.
+- **REQ-WIKI-02** The artist page SHALL show no releases list. The description from Wikidata stays, in English only; with no English description, none is shown.
 - **REQ-WIKI-03** Existing data is edited in place: stored MusicBrainz identities of songs and artists and stored release IDs are cleared. No song or artist row is deleted or recreated; names, links and pictures are kept. Songs that had a MusicBrainz identity get an editable Title and Artist.
 
 ## B. Artist name suggestions (artist page, add mode)
