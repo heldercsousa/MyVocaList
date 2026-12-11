@@ -104,8 +104,21 @@ public class ArtistProfileServiceTests
         // [AC] REQ-WIKI-06: the photo is the Commons picture of the artist's Wikidata entry
         var profile = await Create(Server()).GetProfileAsync(Qid, "A");
 
-        Assert.Equal(new ArtistProfileDto(PhotoUrl, Credit, LicenseLink, "banda inglesa", Qid), profile);
+        Assert.Equal(new ArtistProfileDto(PhotoUrl, Credit, LicenseLink, "English band", Qid), profile);
         _search.Verify(s => s.SearchMusicActsAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    [Theory]
+    [InlineData("""{"pt":{"value":"banda inglesa"},"en":{"value":"English band"}}""", "English band")]
+    [InlineData("""{"pt":{"value":"banda inglesa"}}""", null)]
+    public async Task GetProfile_Description_IsEnglishOrNone(string descriptions, string? expected)
+    {
+        // [AC] REQ-WIKI-02: the Wikidata description is shown in English (English-only UI), or not at all
+        var json = "{\"entities\":{\"" + Qid + "\":{\"claims\":{},\"descriptions\":" + descriptions + "}}}";
+
+        var profile = await Create(_ => Json(json)).GetProfileAsync(Qid, "A");
+
+        Assert.Equal(expected, profile!.Description);
     }
 
     [Fact]
@@ -381,7 +394,7 @@ public class ArtistProfileServiceTests
 
         var profile = await Create(Server()).GetProfileForArtistAsync(7);
 
-        Assert.Equal("banda inglesa", profile!.Description);
+        Assert.Equal("English band", profile!.Description);
         Assert.Equal((Qid, ProviderNames.Wikidata), (artist.ExternalId, artist.ExternalProvider));
         Assert.Null(artist.ImageUrl);
         _artists.Verify(a => a.UpdateAsync(artist, It.IsAny<CancellationToken>()), Times.Once);
@@ -397,7 +410,7 @@ public class ArtistProfileServiceTests
 
         var profile = await Create(Server()).GetProfileForArtistAsync(7);
 
-        Assert.Equal("banda inglesa", profile!.Description);
+        Assert.Equal("English band", profile!.Description);
         Assert.Null(artist.ExternalId);
         VerifyNothingWritten();
     }

@@ -21,7 +21,7 @@ public sealed partial class ArtistProfileService : IArtistProfileService
     private const string WikidataApi = "https://www.wikidata.org/w/api.php";
     private const string CommonsApi = "https://commons.wikimedia.org/w/api.php";
     private const int ThumbnailWidth = 500;
-    private static readonly string[] DescriptionLanguages = ["pt", "en"];
+    private const string DescriptionLanguage = "en"; // English-only UI
     private static readonly ArtistProfileDto EmptyProfile = new(null, null, null, null, null);
 
     private readonly HttpClient _httpClient;
@@ -184,7 +184,7 @@ public sealed partial class ArtistProfileService : IArtistProfileService
     private async Task<ArtistProfileDto> ReadProfileAsync(string qid, CancellationToken ct)
     {
         using var wd = await GetJsonAsync(
-            $"{WikidataApi}?action=wbgetentities&ids={qid}&props=claims%7Cdescriptions&languages=pt%7Cen&format=json", ct);
+            $"{WikidataApi}?action=wbgetentities&ids={qid}&props=claims%7Cdescriptions&languages={DescriptionLanguage}&format=json", ct);
 
         string? description = null, imageUrl = null, credit = null, licenseUrl = null;
         if (wd.RootElement.TryGetProperty("entities", out var entities) && entities.TryGetProperty(qid, out var entity))
@@ -314,15 +314,10 @@ public sealed partial class ArtistProfileService : IArtistProfileService
         return await JsonDocument.ParseAsync(await response.Content.ReadAsStreamAsync(ct), cancellationToken: ct);
     }
 
-    private static string? ReadDescription(JsonElement entity)
-    {
-        if (!entity.TryGetProperty("descriptions", out var descriptions))
-            return null;
-        foreach (var lang in DescriptionLanguages)
-            if (descriptions.TryGetProperty(lang, out var d) && Str(d, "value") is { Length: > 0 } value)
-                return value;
-        return null;
-    }
+    private static string? ReadDescription(JsonElement entity) =>
+        entity.TryGetProperty("descriptions", out var descriptions)
+        && descriptions.TryGetProperty(DescriptionLanguage, out var d)
+        && Str(d, "value") is { Length: > 0 } value ? value : null;
 
     private static string? ReadP18(JsonElement entity)
     {
