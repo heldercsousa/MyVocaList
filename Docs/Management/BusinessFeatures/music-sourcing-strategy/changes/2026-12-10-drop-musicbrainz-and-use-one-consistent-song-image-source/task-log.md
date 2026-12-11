@@ -7,9 +7,9 @@ Authorization: plan, implement in worktrees, test and merge to develop. Not cove
 ### Checkpoint (live — overwrite on each ping)
 **Pinged:** 2026-12-10
 **Branch / worktree:** develop (docs) / one agent worktree per running task
-**Step:** wave 8 of 12 — last completed: task 10 merged — now attempting: tasks 11, 12a, 13 in parallel
-**Build/test state:** develop 2362/2362
-**Next command:** when 11, 12a, 13 report, merge, test, then task 12b
+**Step:** wave 9 of 12 — last completed: tasks 11, 12a, 13 merged — now attempting: task 12b
+**Build/test state:** develop 2383/2383
+**Next command:** when 12b reports, merge, test, then tasks 14 and 15 (XAML, one at a time)
 
 **Context manifest (read ONLY these to resume — no Glob):**
 - `Docs/Management/BusinessFeatures/music-sourcing-strategy/changes/2026-12-10-drop-musicbrainz-and-use-one-consistent-song-image-source/tasks.md` — waves and state
@@ -79,3 +79,17 @@ Merged into develop (3b151df0 plus merge commit). Merged run 2362/2362. The impl
 ### Changed files
 - `Domain/ServicesInterfaces/IArtistPhotoLookupQueue.cs`, `Services/ArtistPhotoLookupQueue.cs`, `MyVocaList/Extensions/ServiceCollectionExtensions.cs`
 - `Tests/Unit/Services/ArtistPhotoLookupQueueTests.cs`, `Tests/Infrastructure/{FakeArtistPhotoLookupQueue,UnitOfWorkTestHost}.cs`
+
+## Wave 8 — tasks 11, 12a, 13 — Status: To Review
+
+Merged into develop (a6cf571d, ffe91b30, 624e7708 plus merge commits). Merged run 2383/2383.
+
+### Changed files
+- Task 11: `Services/SongService.cs`, `Tests/Unit/Services/{SongServiceSaveFromFormArtistProfileTests,SongServiceSaveFromFormTests}.cs`
+- Task 12a: `MyVocaList/UI/ViewModels/ArtistFormViewModel.cs`, `Tests/Unit/ViewModels/{ArtistFormViewModelTests,ArtistFormViewModelImageTests}.cs`
+- Task 13: `SongFormViewModel.cs` (new `IArtistProfileService` dependency), `SongFormViewModelPictureTests.cs`, 15 test files (constructor argument)
+
+### Calls made during implementation
+- Editing an artist skips the automatic lookup while an upload or removal is pending.
+- Adding an artist queues no lookup if storing the picked picture fails.
+- Task 13: no failing (Red) run was observed before the tests passed.

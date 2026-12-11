@@ -102,7 +102,7 @@ Waves (max 4): W1 = 1, 4, 5 · W2 = 2 · W3 = 3 · W4 = 6 · W5 = 7 · W6 = 8, 9
   - Demo: queue tests pass
   - Review lane: Elevated
 
-- [~] **11. Song Save enqueues the lookup** [P]
+- [x] **11. Song Save enqueues the lookup** [P]
   - Depends: 6, 10
   - Produces: lookup after Save
   - Consumes: `IArtistPhotoLookupQueue`
@@ -113,7 +113,7 @@ Waves (max 4): W1 = 1, 4, 5 · W2 = 2 · W3 = 3 · W4 = 6 · W5 = 7 · W6 = 8, 9
 
 ## Phase 4 — UI
 
-- [~] **12a. Artist form ViewModel: lookup and Save** [P]
+- [x] **12a. Artist form ViewModel: lookup and Save** [P]
   - Depends: 3, 4, 9, 10
   - Produces: lookup on open and after Save
   - Consumes: lookup, queue, suggestions
@@ -122,7 +122,7 @@ Waves (max 4): W1 = 1, 4, 5 · W2 = 2 · W3 = 3 · W4 = 6 · W5 = 7 · W6 = 8, 9
   - Demo: ViewModel tests pass
   - Review lane: Standard
 
-- [ ] **12b. Artist form ViewModel: preview and credit** [SEQUENTIAL]
+- [~] **12b. Artist form ViewModel: preview and credit** [SEQUENTIAL]
   - Depends: 12a
   - Produces: display and credit properties
   - Consumes: `PreviewAsync`
@@ -131,7 +131,7 @@ Waves (max 4): W1 = 1, 4, 5 · W2 = 2 · W3 = 3 · W4 = 6 · W5 = 7 · W6 = 8, 9
   - Demo: ViewModel tests pass
   - Review lane: Standard
 
-- [~] **13. Song form ViewModel** [P]
+- [x] **13. Song form ViewModel** [P]
   - Depends: 6, 9
   - Produces: preview and credit properties
   - Consumes: `PreviewAsync`
