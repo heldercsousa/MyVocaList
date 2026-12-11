@@ -24,7 +24,7 @@ public class SongRepositoryListSearchTests : IAsyncLifetime
 
     public async Task DisposeAsync()
     {
-        await _db.Database.EnsureDeletedAsync();
+        await _db.DeleteTestDatabaseAsync();
         await _db.DisposeAsync();
     }
 
@@ -159,7 +159,7 @@ public class SongRepositoryListSearchTests : IAsyncLifetime
         }
         finally
         {
-            await plain.Database.EnsureDeletedAsync();
+            await plain.DeleteTestDatabaseAsync();
         }
     }
 

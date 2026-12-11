@@ -85,12 +85,10 @@ public sealed class UnitOfWorkTestHost : IAsyncDisposable
     {
         Scope.Dispose();
         await _root.DisposeAsync();
-        // Multiple scopes/UnitOfWork calls against this temp file may leave pooled physical
-        // connections open (Microsoft.Data.Sqlite connection pooling survives logical Dispose) —
-        // clear the pool BEFORE touching the file, or EnsureDeletedAsync/File.Delete can block on
-        // Windows for the full SQLite busy-timeout waiting for a handle that never comes back.
-        SqliteConnection.ClearAllPools();
-        try { File.Delete(_dbPath); } catch (IOException) { /* temp file, best effort */ }
+        // Pooled physical connections survive logical Dispose, so release this database's pool
+        // before deleting the file. Only this one: other test classes run in parallel.
+        try { SqliteTestDatabase.Delete($"Data Source={_dbPath}"); }
+        catch (IOException) { /* temp file, best effort */ }
     }
 }
 

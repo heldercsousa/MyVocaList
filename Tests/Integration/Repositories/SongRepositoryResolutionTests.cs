@@ -23,7 +23,7 @@ public class SongRepositoryResolutionTests : IAsyncLifetime
 
     public async Task DisposeAsync()
     {
-        await _db.Database.EnsureDeletedAsync();
+        await _db.DeleteTestDatabaseAsync();
         await _db.DisposeAsync();
     }
 
