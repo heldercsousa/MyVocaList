@@ -1,0 +1,32 @@
+# Task log — Remove DevExpress leftovers and slim the guidelines
+
+## 2026-12-11 — Plan sections A to D (To Review)
+
+### Changed files
+
+- Guides and tooling: commits `c6ab18f1` (DevExpress guidance removed) and `4df7f048` (stale samples and duplicates replaced with pointers; `plansDirectory` is now `.claude/plans`).
+- Code: commit `08150359`, merged by `8c4e89ee`. `AutocompleteDXFieldLogic` and its tests renamed to `AutocompleteFieldLogic`; DevExpress mentions removed from comments in `AutocompleteField`, `CrudListView`, `ListItemLeadingMonogram`, `Menu`, `FloatingToolbar`, `SongFormPage.xaml`, `VenueMapPickerPage.xaml` and `AutocompleteFilterSfTests`.
+- Pending Helder review, not committed: `CLAUDE.md`, `.claude/rules/constraints-registry.md`.
+
+### Consumer map and risk (component-change governance)
+
+| Component | Consumers | Risk and check |
+|---|---|---|
+| `AutocompleteField` | `ArtistFormPage`, `PersonFormPage`, `SongFormPage` | Logic class renamed, public API unchanged: build and tests |
+| `CrudListView` | `ArtistsPage`, `PeoplePage`, `SongsPage`, `VenuesPage` | Comments only: build |
+| `Menu` | `CrudListView` | Comment only: build |
+| `FloatingToolbar` | `CrudListView` | Comment only: build |
+| `ListItemLeadingMonogram` | `PeoplePage` | Comment only: build |
+
+### Verification evidence
+
+- Android build on merged `develop`: exit 0.
+- `dotnet test` on merged `develop`: 2470 passed, 0 failed, 0 skipped.
+- Hook and script tests: 122 passed. `claude plugin validate .claude/skills`: passed.
+- No emulator run: no behaviour or markup change.
+
+### Deviations and follow-ups
+
+- `md3-autocomplete-mobile-ux-guideline.md` stays in place: it already carries an ABANDONED banner and shipped history links to it.
+- `FloatingToolbar` is missing from the governed list in `component-safety-gate.md`, although four pages use it through `CrudListView`.
+- Plan section E (agent and guidance loading) is proposed, not approved.
