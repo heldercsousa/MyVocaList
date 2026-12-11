@@ -2,10 +2,10 @@
 
 ### Checkpoint (live — overwrite on each ping)
 **Pinged:** 2026-12-11
-**Branch / worktree:** develop (docs) / one agent worktree per running task
-**Step:** tasks 2 and 5 running in one agent
-**Build/test state:** develop after tasks 1, 3, 4: 2448/2448
-**Next command:** merge the agent branch, then emulator check and deploy
+**Branch / worktree:** develop (docs) / `worktree-agent-a66552061676ae5b6` (task 7, WIP 17dd31a1)
+**Step:** blocked: builds and the emulator were stopped for low system memory; waiting for Helder's go-ahead
+**Build/test state:** develop 2470/2470; task 7 not built, not tested
+**Next command:** build and test task 7, merge to develop, check Edit Venue with the keyboard open, then Google Drive debug deploy
 **Context manifest:** requirements.md, design.md, tasks.md
 
 ## Task 1 — interface, sheet, song form — Status: To Review
@@ -33,3 +33,40 @@ Commit ee882d34. No red run. PersonEmail became a manual property. Back does not
 - MyVocaList/UI/ViewModels/PersonFormViewModel.cs
 - MyVocaList/UI/Pages/People/PersonFormPage.xaml(.cs)
 - Tests/Unit/ViewModels/PersonFormViewModelUnsavedChangesTests.cs (new)
+
+## Task 2 — artist form — Status: To Review
+Commit d40aea46. No red run. 17 tests.
+
+### Changed files
+- MyVocaList/UI/ViewModels/ArtistFormViewModel.cs
+- MyVocaList/UI/Pages/Artists/ArtistFormPage.xaml(.cs)
+- Tests/Unit/ViewModels/ArtistFormViewModelUnsavedChangesTests.cs (new)
+
+## Task 5 — flyout Exit — Status: To Review
+Commit 46198aec. Red run done. 5 tests. INavigationService gained `CloseFlyout`, `GetChangedForms`, `PopToAsync`, `PopToRootAsync` so Exit is testable without Shell.Current. One new test first hung because it never answered the sheet; no existing test changed.
+
+### Changed files
+- MyVocaList/UI/ViewModels/AppShellViewModel.cs
+- MyVocaList/UI/Services/NavigationService.cs and its INavigationService interface
+- Tests/Unit/ViewModels/AppShellViewModelExitTests.cs (new)
+
+## Task 6 — emulator check — Status: Partial (deploy blocked)
+Emulator, develop build:
+- Pass: Venue new (clean Back, changed Back, Back on the question, Keep editing, Discard); Singer edit (clean, Cancel, Keep editing, edge-swipe Back, Discard); Artist edit (clean, Remove picture asks, Discard keeps the picture); Song edit (clean song with picture, Remove picture asks, Discard keeps the picture); menu Exit with nothing changed.
+- Shared link over a changed venue form: the song opens on top, the venue text is still there on return.
+- Fail, fixed by task 7: with the keyboard open, the top back arrow showed the question under the keyboard.
+- Not checkable by hand: REQ-GUARD-08 with a changed form (the menu cannot be opened from a form); unit tests only.
+- Not checked: the shared-link question itself, a new artist, the phone.
+
+### Acceptance criteria traceability
+| AC | Implementation | Example test (of those tagged) |
+|----|----------------|--------------------------------|
+| REQ-GUARD-01 | form ViewModel snapshots | HasUnsavedChanges_NewFormUpload_IsTrue |
+| REQ-GUARD-02 | form ViewModel snapshots | HasUnsavedChanges_NameReverted_IsFalse |
+| REQ-GUARD-03 | form ViewModel snapshots | HasUnsavedChanges_LookedUpPhoto_IsFalse |
+| REQ-GUARD-04 | form pages, UnsavedChangesSheet | Cancel_ChangedForm_AsksAndStaysUntilAnswered; keyboard clause: manual check pending |
+| REQ-GUARD-05 | form ViewModels | Cancel_KeepEditing_StaysWithValues |
+| REQ-GUARD-06 | form ViewModels | Cancel_CleanForm_LeavesWithoutAsking |
+| REQ-GUARD-07 | form ViewModels | Save_ChangedForm_LeavesWithoutAsking |
+| REQ-GUARD-08 | AppShellViewModel | Exit_ChangedForm_BringsItToTopThenAsks |
+| REQ-GUARD-09 | SongFormViewModel | SharedLinkQuestion_KeepsItsWording |
