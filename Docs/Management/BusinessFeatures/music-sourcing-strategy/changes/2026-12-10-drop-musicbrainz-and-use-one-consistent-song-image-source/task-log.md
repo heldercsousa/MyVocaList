@@ -7,9 +7,9 @@ Authorization: plan, implement in worktrees, test and merge to develop. Not cove
 ### Checkpoint (live — overwrite on each ping)
 **Pinged:** 2026-12-10
 **Branch / worktree:** develop (docs) / one agent worktree per running task
-**Step:** wave 10 of 12 — last completed: task 14 merged — now attempting: task 15 (plus a test-flakiness fix, tests only)
+**Step:** wave 11 of 12 — last completed: task 15 and test-flakiness fix merged — now attempting: task 16a
 **Build/test state:** develop 2386/2386
-**Next command:** when 15 reports, merge, test, then task 16a
+**Next command:** when 16a reports, merge, test, then 16b
 
 **Context manifest (read ONLY these to resume — no Glob):**
 - `Docs/Management/BusinessFeatures/music-sourcing-strategy/changes/2026-12-10-drop-musicbrainz-and-use-one-consistent-song-image-source/tasks.md` — waves and state
@@ -110,3 +110,17 @@ Merged into develop (1642ce2b plus merge commit). Android build 0 errors on the 
 
 ### Changed files
 - `MyVocaList/UI/Pages/Artists/ArtistFormPage.xaml(.cs)`, `MyVocaList/UI/ViewModels/ArtistFormViewModel.cs`
+
+## Task 15 — song page credit — Status: To Review
+
+Merged into develop (2bec8a08 plus merge commit). Android build 0 errors, 2386/2386 on the branch; emulator check is part of 16b.
+
+### Changed files
+- `MyVocaList/UI/Pages/Songs/SongFormPage.xaml(.cs)`
+
+## Intermittent tests — Status: To Review
+
+555b6faf merged; develop 2386/2386; five branch runs green. Tests only. The four failures did not reproduce in 8 baseline runs, so the causes are inferred: one shared list written by two threads; teardowns clearing every SQLite pool, including parallel tests' connections.
+
+### Changed files
+- `Tests/` (32 files, incl. new `Tests/Infrastructure/SqliteTestDatabase.cs`)
