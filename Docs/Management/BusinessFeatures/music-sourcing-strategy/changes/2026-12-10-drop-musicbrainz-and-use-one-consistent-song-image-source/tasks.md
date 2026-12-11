@@ -140,7 +140,7 @@ Waves (max 4): W1 = 1, 4, 5 · W2 = 2 · W3 = 3 · W4 = 6 · W5 = 7 · W6 = 8, 9
   - Demo: ViewModel tests pass
   - Review lane: Standard
 
-- [~] **14. Artist page credit** [SEQUENTIAL]
+- [x] **14. Artist page credit** [SEQUENTIAL]
   - Depends: 12b
   - Produces: credit under the picture
   - Consumes: Task 12b properties
@@ -149,7 +149,7 @@ Waves (max 4): W1 = 1, 4, 5 · W2 = 2 · W3 = 3 · W4 = 6 · W5 = 7 · W6 = 8, 9
   - Demo: credit and licence link under a Commons photo
   - Review lane: Standard
 
-- [ ] **15. Song page credit** [SEQUENTIAL]
+- [~] **15. Song page credit** [SEQUENTIAL]
   - Depends: 13, 14
   - Produces: credit under the picture
   - Consumes: Task 13 properties
