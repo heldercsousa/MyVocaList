@@ -13,7 +13,7 @@ namespace MyVocaList.UI.ViewModels;
 
 [QueryProperty(nameof(ArtistIdRaw), "artistId")]
 [QueryProperty(nameof(ArtistName), "artistName")]
-public partial class ArtistFormViewModel : ViewModelBase
+public partial class ArtistFormViewModel : ViewModelBase, IUnsavedChangesForm
 {
     private readonly IArtistService _artistService;
     private readonly ISnackbarComponent _snackbarService;
@@ -226,6 +226,7 @@ public partial class ArtistFormViewModel : ViewModelBase
             _storedImageReference = artist?.ImageUrl;
             _storedPhotoCredit = artist?.PhotoCredit;
             _storedPhotoLicenseUrl = artist?.PhotoLicenseUrl;
+            _loadedValues = _loadedValues with { Picture = artist?.ImageUrl ?? string.Empty };   // REQ-GUARD-03
             NotifyFormImageChanged();
         });
 
@@ -299,7 +300,10 @@ public partial class ArtistFormViewModel : ViewModelBase
         }
 
         if (_isHydrating)
+        {
+            _loadedValues = _loadedValues with { Name = value ?? string.Empty };   // REQ-GUARD-03: route-filled
             return;   // edit-mode / picker pre-population — do not mark dirty
+        }
 
         _nameDirty = true;
 
@@ -343,6 +347,8 @@ public partial class ArtistFormViewModel : ViewModelBase
                     ApplyAsyncFailure(message);
                     return;
                 }
+
+                _loadedValues = _loadedValues with { Name = ArtistName ?? string.Empty };   // REQ-GUARD-01: stored
 
                 // REQ-PIC-36: edit mode stores the picture only after an upload or a removal.
                 if (IsImageChanged && !await TryStoreImageAsync(artistId, FormImageReference))
@@ -424,6 +430,7 @@ public partial class ArtistFormViewModel : ViewModelBase
         _pickedExternalProvider = null;
         _storedImageReference = null;
         _imageRemoved = false;
+        _loadedValues = new(ArtistName ?? string.Empty, string.Empty);   // the name is stored, the picture is not
         ArtistId = artistId;
     }
 
@@ -527,7 +534,50 @@ public partial class ArtistFormViewModel : ViewModelBase
         }
     }
 
-    private Task CancelAsync() => Shell.Current?.GoToAsync("..") ?? Task.CompletedTask;
+    private async Task CancelAsync()
+    {
+        // REQ-GUARD-04/06: the one way out by Cancel, the top-bar back arrow and Android Back.
+        if (HasUnsavedChanges && !await ConfirmLeaveAsync()) return;
+        await _navigationService.GoToAsync("..");
+    }
+
+    // ── Unsaved changes (REQ-GUARD-01..07) ────────────────────────────────
+
+    /// <summary>The user-editable values, as compared to tell whether the form has unsaved changes.</summary>
+    private sealed record EditableValues(string Name, string Picture);
+
+    // What the app put in the form (blank, stored or route-filled); anything different is the user's.
+    private EditableValues _loadedValues = new(string.Empty, string.Empty);
+    private TaskCompletionSource<bool>? _leaveDecision;
+
+    [ObservableProperty] private bool _isLeaveSheetVisible;
+
+    /// <inheritdoc />
+    public bool HasUnsavedChanges =>
+        new EditableValues(ArtistName ?? string.Empty, FormImageReference ?? string.Empty) != _loadedValues;
+
+    /// <inheritdoc />
+    public Task<bool> ConfirmLeaveAsync()
+    {
+        _leaveDecision?.TrySetResult(false);
+        var decision = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+        _leaveDecision = decision;
+        RunOnUiThread(() => IsLeaveSheetVisible = true);
+        return decision.Task;
+    }
+
+    [RelayCommand]
+    private void KeepEditing() => ResolveLeave(false);
+
+    [RelayCommand]
+    private void LeaveForm() => ResolveLeave(true);
+
+    private void ResolveLeave(bool leave)
+    {
+        IsLeaveSheetVisible = false;
+        _leaveDecision?.TrySetResult(leave);
+        _leaveDecision = null;
+    }
 
     private Task SelectDuplicateAsync(ArtistListItem artist)
     {
