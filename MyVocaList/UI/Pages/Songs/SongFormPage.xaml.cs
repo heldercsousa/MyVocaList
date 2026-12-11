@@ -259,6 +259,12 @@ public partial class SongFormPage : ContentPage
         }
     }
 
+    private async void OnViewLicenseTapped(object? sender, TappedEventArgs e)
+    {
+        if (!string.IsNullOrEmpty(ViewModel.PhotoLicenseUrl))
+            await Launcher.OpenAsync(ViewModel.PhotoLicenseUrl);
+    }
+
     /// <summary>Starts the skeleton opacity pulse while a stored song loads; stops it otherwise (view-only state).</summary>
     private void ApplySkeletonPulse()
     {

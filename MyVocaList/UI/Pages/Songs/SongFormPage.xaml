@@ -292,6 +292,26 @@
                                                           RemoveCommand="{Binding RemoveImageCommand}"
                                                           IsBusy="{Binding IsImageBusy}" />
 
+                                <!-- Credit of the shown Commons photo (REQ-WIKI-14); hidden for uploads and the placeholder. -->
+                                <Label Text="{Binding PhotoCreditText}"
+                                       IsVisible="{Binding HasPhotoCredit}"
+                                       StyleClass="Body.Small"
+                                       HorizontalTextAlignment="Center" />
+                                <Label Text="View license"
+                                       IsVisible="{Binding HasPhotoLicenseUrl}"
+                                       StyleClass="Body.Small"
+                                       TextColor="{StaticResource Primary}"
+                                       TextDecorations="Underline"
+                                       HorizontalOptions="Center"
+                                       VerticalTextAlignment="Center"
+                                       MinimumHeightRequest="48"
+                                       Padding="12,0"
+                                       SemanticProperties.Hint="Opens the photo license in the browser">
+                                    <Label.GestureRecognizers>
+                                        <TapGestureRecognizer Tapped="OnViewLicenseTapped" />
+                                    </Label.GestureRecognizers>
+                                </Label>
+
                                 <!-- Artist (REQ-SFT-01): a MusicBrainz song shows the artist as plain text that cannot be edited
                                      (REQ-SLD-12); a local-only song keeps the tap-to-edit field (REQ-SLD-13). A defined Artist shows as
                                      Title Large text; a tap opens the editor with the text kept and releases the picked artist, in
