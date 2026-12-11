@@ -24,7 +24,7 @@ The app's catalog and registration side is built. **The queue itself is not buil
 |------|-----------|
 | **Venues** | Create, edit, delete and search. International address fields; pick the place on a map to fill in the name and address (OpenStreetMap Nominatim); venue picture. A venue is a duplicate only if both name and address match. |
 | **Singers** | Create, edit, delete and search. Birthday as day + month dropdowns; the list shows birthday and email. |
-| **Songs & artists** | A catalog where you type the title first, with one search across local songs and Deezer. A Deezer pick fills in the artist, artwork and (via LRCLIB) the lyrics. Fuzzy near-duplicate detection, YouTube karaoke links and a YouTube search, and pictures with automatic crop. **Artist catalogs** stay in sync with the songs automatically: a saved song (new or edited) appears in its artist's catalog, a changed artist moves it, and a deleted song leaves it. Adding cover songs to a catalog by hand is not built yet. |
+| **Songs & artists** | A catalog where you type the title first, with suggestions from your own songs and the iTunes Search API; a pick fills in the artist and (via LRCLIB) the lyrics. Artist suggestions come from Wikidata. A song shows your own picture, else the artist's Wikimedia Commons photo with its credit, else a note placeholder. Fuzzy near-duplicate detection, YouTube karaoke links and an in-app YouTube search. **Artist catalogs** stay in sync with the songs automatically: a saved song (new or edited) appears in its artist's catalog, a changed artist moves it, and a deleted song leaves it. Adding cover songs to a catalog by hand is not built yet. |
 | **Lists** | One shared CRUD list pattern across pages: off-UI-thread loading with a shimmer, persistent search bar, multi-select gestures, MD3 overflow menus. |
 | **App infrastructure** | Settings, backup & restore (local bundle, Tiers 1 + 3), crash and error reporting (Sentry), What's New release notes, update check, in-app suggestions, About page. |
 
@@ -55,7 +55,7 @@ The single source of truth for versions is [`Directory.Packages.props`](Director
 | Other | Scrutor (DI scanning) · FuzzySharp (similarity) · Plugin.LocalNotification · MinVer (versions from git tags) |
 | Tests | xUnit 2 · Moq 4 · FsCheck 2 (property-based) · real-SQLite integration tests |
 
-**External services:** Deezer API (song/artist search, artwork) · LRCLIB (lyrics) · YouTube Data API v3 (karaoke video search, using your own API key set in the app's Settings) · OpenStreetMap Nominatim (venue address lookup) · Sentry (crash reporting).
+**External services:** iTunes Search API (song title suggestions) · Wikidata and Wikimedia Commons (artist search, photos and credits) · LRCLIB (lyrics) · YouTube (in-app search page and video titles, no API key) · OpenStreetMap Nominatim (venue address lookup) · Sentry (crash reporting).
 
 ## Architecture
 
