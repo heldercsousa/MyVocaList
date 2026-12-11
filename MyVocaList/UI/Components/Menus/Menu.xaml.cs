@@ -134,7 +134,7 @@ public partial class Menu : ContentView
         }
         else if (PlacementTarget is { } target)
         {
-            // DX aligned the menu right edge with the anchor right edge. AlignBottom puts the popup below the anchor with the left
+            // The menu right edge aligns with the anchor right edge. AlignBottom puts the popup below the anchor with the left
             // edges aligned, so shift it left by (anchor width - menu width) to line the right edges up.
             var menuWidth = itemsHost.Measure(itemsHost.MaximumWidthRequest, double.PositiveInfinity).Width;
             popup.ShowRelativeToView(target, PopupRelativePosition.AlignBottom, target.Width - menuWidth, 0);

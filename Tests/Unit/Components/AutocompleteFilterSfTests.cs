@@ -8,7 +8,7 @@ public class AutocompleteFilterSfTests
     private static readonly AutocompleteSuggestion First = new("Johnny Cash", "JC", null!);
     private static readonly AutocompleteSuggestion Second = new("John Denver", "JD", null!);
 
-    // [AC] REQ-UIMIG-01: the Sf menu shows the same items in the same order as the DX original (the search's own result).
+    // [AC] REQ-UIMIG-01: the Sf menu shows the search's own result, same items in the same order.
     [Fact]
     public async Task FilterAsync_SearchReturnsOptions_ReturnsThemInTheSameOrder()
     {
@@ -20,7 +20,7 @@ public class AutocompleteFilterSfTests
         Assert.Equal(options, Assert.IsAssignableFrom<IEnumerable<AutocompleteSuggestion>>(result));
     }
 
-    // [AC] REQ-UIMIG-01: the Sf search runs for the text the user typed, as the DX original does.
+    // [AC] REQ-UIMIG-01: the Sf search runs for the text the user typed.
     [Fact]
     public async Task FilterAsync_PassesTheTypedTextToTheSearch()
     {
@@ -115,7 +115,7 @@ public class AutocompleteFilterSfTests
         Assert.Empty(Assert.IsAssignableFrom<IEnumerable<AutocompleteSuggestion>>(result));
     }
 
-    // [AC] REQ-UIMIG-01: a failing search is logged, as the DX original's faulted search reached the global handler.
+    // [AC] REQ-UIMIG-01: a failing search is logged.
     [Fact]
     public async Task FilterAsync_SearchFails_ReportsTheException()
     {
@@ -130,7 +130,7 @@ public class AutocompleteFilterSfTests
         Assert.Same(failure, reported);
     }
 
-    // [AC] REQ-UIMIG-01: the Sf menu pre-selects no row, as the DX original (no highlight, no auto-appended text).
+    // [AC] REQ-UIMIG-01: the Sf menu pre-selects no row (no highlight, no auto-appended text).
     [Fact]
     public void GetHighlightIndex_ReturnsNoHighlight()
     {

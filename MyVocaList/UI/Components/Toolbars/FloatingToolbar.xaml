@@ -8,7 +8,7 @@
 
     <ContentView.Resources>
         <!-- MD3 icon button on the vibrant toolbar: state layer (pressed) over SecondaryContainer.
-             Pressed uses SurfaceContainerHighest, as the DX VibrantToolbarIconButton did.
+             Pressed uses SurfaceContainerHighest.
              A locally set background (selected state, see ApplySelectedState) outranks this setter,
              so the code-behind Pressed/Released handlers cover that case. -->
         <Style x:Key="SfToolbarIconButton" TargetType="ImageButton" BasedOn="{StaticResource SfIconButton}">

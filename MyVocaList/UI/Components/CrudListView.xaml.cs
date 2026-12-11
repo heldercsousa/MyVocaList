@@ -301,7 +301,7 @@ public partial class CrudListView : ContentView, IMenuHost
         SyncListSelectionFromSource();
     }
 
-    /// <summary>Load-more on scroll only while the ViewModel has more pages (DX: IsLoadMoreEnabled="{Binding HasMoreItems}").</summary>
+    /// <summary>Load-more on scroll only while the ViewModel has more pages (<c>HasMoreItems</c>).</summary>
     private void ApplyLoadMoreOption()
     {
         if (listView == null)

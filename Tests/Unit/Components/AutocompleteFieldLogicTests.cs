@@ -4,7 +4,7 @@ using MyVocaList.UI.Models;
 
 namespace MyVocaList.Tests.Unit.Components;
 
-public class AutocompleteDXFieldLogicTests
+public class AutocompleteFieldLogicTests
 {
     private static readonly IMenuOptionSource Source =
         new MenuOptionSource((_, _) => Task.FromResult<IReadOnlyList<AutocompleteSuggestion>>([]));
@@ -19,7 +19,7 @@ public class AutocompleteDXFieldLogicTests
     [InlineData(false, "")]
     public void Mode_ReadOnly_ReturnsReadOnly_WhateverLockAndText(bool isLocked, string text)
     {
-        var mode = AutocompleteDXFieldLogic.Mode(isReadOnly: true, isLocked, text);
+        var mode = AutocompleteFieldLogic.Mode(isReadOnly: true, isLocked, text);
 
         Assert.Equal(FieldMode.ReadOnly, mode);
     }
@@ -28,7 +28,7 @@ public class AutocompleteDXFieldLogicTests
     [Fact]
     public void Mode_LockedWithText_ReturnsLocked()
     {
-        var mode = AutocompleteDXFieldLogic.Mode(isReadOnly: false, isLocked: true, "Johnny Cash");
+        var mode = AutocompleteFieldLogic.Mode(isReadOnly: false, isLocked: true, "Johnny Cash");
 
         Assert.Equal(FieldMode.Locked, mode);
     }
@@ -40,7 +40,7 @@ public class AutocompleteDXFieldLogicTests
     [InlineData("   ")]
     public void Mode_LockedWithEmptyOrWhitespaceText_ReturnsEditable(string? text)
     {
-        var mode = AutocompleteDXFieldLogic.Mode(isReadOnly: false, isLocked: true, text);
+        var mode = AutocompleteFieldLogic.Mode(isReadOnly: false, isLocked: true, text);
 
         Assert.Equal(FieldMode.Editable, mode);
     }
@@ -49,7 +49,7 @@ public class AutocompleteDXFieldLogicTests
     [Fact]
     public void Mode_NotLockedWithText_ReturnsEditable()
     {
-        var mode = AutocompleteDXFieldLogic.Mode(isReadOnly: false, isLocked: false, "Johnny Cash");
+        var mode = AutocompleteFieldLogic.Mode(isReadOnly: false, isLocked: false, "Johnny Cash");
 
         Assert.Equal(FieldMode.Editable, mode);
     }
@@ -58,7 +58,7 @@ public class AutocompleteDXFieldLogicTests
     [Fact]
     public void BottomSupportingText_NoError_ReturnsSupportingText()
     {
-        var result = AutocompleteDXFieldLogic.BottomSupportingText(hasError: false, "Online search unavailable");
+        var result = AutocompleteFieldLogic.BottomSupportingText(hasError: false, "Online search unavailable");
 
         Assert.Equal("Online search unavailable", result);
     }
@@ -67,7 +67,7 @@ public class AutocompleteDXFieldLogicTests
     [Fact]
     public void BottomSupportingText_HasError_ReturnsEmpty()
     {
-        var result = AutocompleteDXFieldLogic.BottomSupportingText(hasError: true, "Online search unavailable");
+        var result = AutocompleteFieldLogic.BottomSupportingText(hasError: true, "Online search unavailable");
 
         Assert.Equal(string.Empty, result);
     }
@@ -76,7 +76,7 @@ public class AutocompleteDXFieldLogicTests
     [Fact]
     public void BottomSupportingText_NoErrorNullText_ReturnsEmpty()
     {
-        var result = AutocompleteDXFieldLogic.BottomSupportingText(hasError: false, null);
+        var result = AutocompleteFieldLogic.BottomSupportingText(hasError: false, null);
 
         Assert.Equal(string.Empty, result);
     }
@@ -85,7 +85,7 @@ public class AutocompleteDXFieldLogicTests
     [Fact]
     public void ShowClearIcon_EditableWithText_ReturnsTrue()
     {
-        var result = AutocompleteDXFieldLogic.ShowClearIcon(FieldMode.Editable, "jo");
+        var result = AutocompleteFieldLogic.ShowClearIcon(FieldMode.Editable, "jo");
 
         Assert.True(result);
     }
@@ -94,7 +94,7 @@ public class AutocompleteDXFieldLogicTests
     [Fact]
     public void ShowClearIcon_LockedWithText_ReturnsTrue()
     {
-        var result = AutocompleteDXFieldLogic.ShowClearIcon(FieldMode.Locked, "Johnny Cash");
+        var result = AutocompleteFieldLogic.ShowClearIcon(FieldMode.Locked, "Johnny Cash");
 
         Assert.True(result);
     }
@@ -105,7 +105,7 @@ public class AutocompleteDXFieldLogicTests
     [InlineData("")]
     public void ShowClearIcon_EmptyText_ReturnsFalse(string? text)
     {
-        var result = AutocompleteDXFieldLogic.ShowClearIcon(FieldMode.Editable, text);
+        var result = AutocompleteFieldLogic.ShowClearIcon(FieldMode.Editable, text);
 
         Assert.False(result);
     }
@@ -114,7 +114,7 @@ public class AutocompleteDXFieldLogicTests
     [Fact]
     public void ShowClearIcon_ReadOnlyWithText_ReturnsFalse()
     {
-        var result = AutocompleteDXFieldLogic.ShowClearIcon(FieldMode.ReadOnly, "Don't Cry");
+        var result = AutocompleteFieldLogic.ShowClearIcon(FieldMode.ReadOnly, "Don't Cry");
 
         Assert.False(result);
     }
@@ -125,7 +125,7 @@ public class AutocompleteDXFieldLogicTests
     [InlineData(" ab ")]
     public void ShouldRequestOptions_EditableSearchOnTrimmedTwoChars_ReturnsTrue(string query)
     {
-        var result = AutocompleteDXFieldLogic.ShouldRequestOptions(FieldMode.Editable, isSearchEnabled: true, Source, query);
+        var result = AutocompleteFieldLogic.ShouldRequestOptions(FieldMode.Editable, isSearchEnabled: true, Source, query);
 
         Assert.True(result);
     }
@@ -140,7 +140,7 @@ public class AutocompleteDXFieldLogicTests
     [InlineData("   ")]
     public void ShouldRequestOptions_BelowTrimmedThreshold_ReturnsFalse(string? query)
     {
-        var result = AutocompleteDXFieldLogic.ShouldRequestOptions(FieldMode.Editable, isSearchEnabled: true, Source, query);
+        var result = AutocompleteFieldLogic.ShouldRequestOptions(FieldMode.Editable, isSearchEnabled: true, Source, query);
 
         Assert.False(result);
     }
@@ -149,7 +149,7 @@ public class AutocompleteDXFieldLogicTests
     [Fact]
     public void ShouldRequestOptions_Locked_ReturnsFalse()
     {
-        var result = AutocompleteDXFieldLogic.ShouldRequestOptions(FieldMode.Locked, isSearchEnabled: true, Source, "Johnny Cash");
+        var result = AutocompleteFieldLogic.ShouldRequestOptions(FieldMode.Locked, isSearchEnabled: true, Source, "Johnny Cash");
 
         Assert.False(result);
     }
@@ -158,7 +158,7 @@ public class AutocompleteDXFieldLogicTests
     [Fact]
     public void ShouldRequestOptions_SearchDisabled_ReturnsFalse()
     {
-        var result = AutocompleteDXFieldLogic.ShouldRequestOptions(FieldMode.Editable, isSearchEnabled: false, Source, "ab");
+        var result = AutocompleteFieldLogic.ShouldRequestOptions(FieldMode.Editable, isSearchEnabled: false, Source, "ab");
 
         Assert.False(result);
     }
@@ -167,7 +167,7 @@ public class AutocompleteDXFieldLogicTests
     [Fact]
     public void ShouldRequestOptions_ReadOnly_ReturnsFalse()
     {
-        var result = AutocompleteDXFieldLogic.ShouldRequestOptions(FieldMode.ReadOnly, isSearchEnabled: true, Source, "ab");
+        var result = AutocompleteFieldLogic.ShouldRequestOptions(FieldMode.ReadOnly, isSearchEnabled: true, Source, "ab");
 
         Assert.False(result);
     }
@@ -176,7 +176,7 @@ public class AutocompleteDXFieldLogicTests
     [Fact]
     public void ShouldRequestOptions_NullSource_ReturnsFalse()
     {
-        var result = AutocompleteDXFieldLogic.ShouldRequestOptions(FieldMode.Editable, isSearchEnabled: true, source: null, "ab");
+        var result = AutocompleteFieldLogic.ShouldRequestOptions(FieldMode.Editable, isSearchEnabled: true, source: null, "ab");
 
         Assert.False(result);
     }
@@ -185,7 +185,7 @@ public class AutocompleteDXFieldLogicTests
     [Fact]
     public void RoutePick_AutocompleteSuggestion_ReturnsSelect()
     {
-        var route = AutocompleteDXFieldLogic.RoutePick(Suggestion);
+        var route = AutocompleteFieldLogic.RoutePick(Suggestion);
 
         Assert.Equal(PickRoute.Select, route);
     }
@@ -197,7 +197,7 @@ public class AutocompleteDXFieldLogicTests
     [InlineData(42)]
     public void RoutePick_NullOrNonSuggestion_ReturnsNone(object? selectedItem)
     {
-        var route = AutocompleteDXFieldLogic.RoutePick(selectedItem);
+        var route = AutocompleteFieldLogic.RoutePick(selectedItem);
 
         Assert.Equal(PickRoute.None, route);
     }
@@ -206,7 +206,7 @@ public class AutocompleteDXFieldLogicTests
     [Fact]
     public void LockAfterPick_Select_ReturnsTrue()
     {
-        var result = AutocompleteDXFieldLogic.LockAfterPick(PickRoute.Select);
+        var result = AutocompleteFieldLogic.LockAfterPick(PickRoute.Select);
 
         Assert.True(result);
     }
@@ -215,7 +215,7 @@ public class AutocompleteDXFieldLogicTests
     [Fact]
     public void LockAfterPick_None_ReturnsFalse()
     {
-        var result = AutocompleteDXFieldLogic.LockAfterPick(PickRoute.None);
+        var result = AutocompleteFieldLogic.LockAfterPick(PickRoute.None);
 
         Assert.False(result);
     }
@@ -224,7 +224,7 @@ public class AutocompleteDXFieldLogicTests
     [Fact]
     public void ShouldForwardBlur_NoPickEditable_ReturnsTrue()
     {
-        var result = AutocompleteDXFieldLogic.ShouldForwardBlur(null, FieldMode.Editable);
+        var result = AutocompleteFieldLogic.ShouldForwardBlur(null, FieldMode.Editable);
 
         Assert.True(result);
     }
@@ -233,7 +233,7 @@ public class AutocompleteDXFieldLogicTests
     [Fact]
     public void ShouldForwardBlur_WithSelectedItem_ReturnsFalse()
     {
-        var result = AutocompleteDXFieldLogic.ShouldForwardBlur(Suggestion, FieldMode.Editable);
+        var result = AutocompleteFieldLogic.ShouldForwardBlur(Suggestion, FieldMode.Editable);
 
         Assert.False(result);
     }
@@ -242,7 +242,7 @@ public class AutocompleteDXFieldLogicTests
     [Fact]
     public void ShouldForwardBlur_Locked_ReturnsFalse()
     {
-        var result = AutocompleteDXFieldLogic.ShouldForwardBlur(null, FieldMode.Locked);
+        var result = AutocompleteFieldLogic.ShouldForwardBlur(null, FieldMode.Locked);
 
         Assert.False(result);
     }
@@ -251,7 +251,7 @@ public class AutocompleteDXFieldLogicTests
     [Fact]
     public void ShouldForwardBlur_ReadOnly_ReturnsFalse()
     {
-        var result = AutocompleteDXFieldLogic.ShouldForwardBlur(null, FieldMode.ReadOnly);
+        var result = AutocompleteFieldLogic.ShouldForwardBlur(null, FieldMode.ReadOnly);
 
         Assert.False(result);
     }
@@ -260,7 +260,7 @@ public class AutocompleteDXFieldLogicTests
     [Fact]
     public void Mode_PickLockDisabled_LockedWithText_ReturnsEditable()
     {
-        var mode = AutocompleteDXFieldLogic.Mode(isReadOnly: false, isLocked: true, "Ana Silva", isPickLockEnabled: false);
+        var mode = AutocompleteFieldLogic.Mode(isReadOnly: false, isLocked: true, "Ana Silva", isPickLockEnabled: false);
 
         Assert.Equal(FieldMode.Editable, mode);
     }
@@ -269,7 +269,7 @@ public class AutocompleteDXFieldLogicTests
     [Fact]
     public void Mode_PickLockDisabled_ReadOnly_ReturnsReadOnly()
     {
-        var mode = AutocompleteDXFieldLogic.Mode(isReadOnly: true, isLocked: true, "x", isPickLockEnabled: false);
+        var mode = AutocompleteFieldLogic.Mode(isReadOnly: true, isLocked: true, "x", isPickLockEnabled: false);
 
         Assert.Equal(FieldMode.ReadOnly, mode);
     }
@@ -278,7 +278,7 @@ public class AutocompleteDXFieldLogicTests
     [Fact]
     public void LockAfterPick_PickLockDisabled_Select_ReturnsFalse()
     {
-        var result = AutocompleteDXFieldLogic.LockAfterPick(PickRoute.Select, isPickLockEnabled: false);
+        var result = AutocompleteFieldLogic.LockAfterPick(PickRoute.Select, isPickLockEnabled: false);
 
         Assert.False(result);
     }
@@ -287,7 +287,7 @@ public class AutocompleteDXFieldLogicTests
     [Fact]
     public void LockAfterPick_PickLockDisabled_None_ReturnsFalse()
     {
-        var result = AutocompleteDXFieldLogic.LockAfterPick(PickRoute.None, isPickLockEnabled: false);
+        var result = AutocompleteFieldLogic.LockAfterPick(PickRoute.None, isPickLockEnabled: false);
 
         Assert.False(result);
     }
@@ -299,7 +299,7 @@ public class AutocompleteDXFieldLogicTests
     [InlineData(null, "")]
     public void SearchQuery_TrimsAndCollapsesWhitespace(string? text, string expected)
     {
-        var result = AutocompleteDXFieldLogic.SearchQuery(text);
+        var result = AutocompleteFieldLogic.SearchQuery(text);
 
         Assert.Equal(expected, result);
     }
@@ -311,7 +311,7 @@ public class AutocompleteDXFieldLogicTests
     [InlineData("a\t")]
     public void ShouldRequestOptions_NormalisedQueryBelowMinimum_ReturnsFalse(string query)
     {
-        var result = AutocompleteDXFieldLogic.ShouldRequestOptions(FieldMode.Editable, isSearchEnabled: true, Source, query);
+        var result = AutocompleteFieldLogic.ShouldRequestOptions(FieldMode.Editable, isSearchEnabled: true, Source, query);
 
         Assert.False(result);
     }
@@ -320,7 +320,7 @@ public class AutocompleteDXFieldLogicTests
     [Fact]
     public void ShouldRequestOptions_PaddedTwoCharsNormalised_ReturnsTrue()
     {
-        var result = AutocompleteDXFieldLogic.ShouldRequestOptions(FieldMode.Editable, isSearchEnabled: true, Source, " an ");
+        var result = AutocompleteFieldLogic.ShouldRequestOptions(FieldMode.Editable, isSearchEnabled: true, Source, " an ");
 
         Assert.True(result);
     }
@@ -329,7 +329,7 @@ public class AutocompleteDXFieldLogicTests
     [Fact]
     public void ShouldForwardBlur_PickBlur_ReturnsFalse()
     {
-        var result = AutocompleteDXFieldLogic.ShouldForwardBlur(null, FieldMode.Editable, isPickBlur: true);
+        var result = AutocompleteFieldLogic.ShouldForwardBlur(null, FieldMode.Editable, isPickBlur: true);
 
         Assert.False(result);
     }
@@ -338,19 +338,19 @@ public class AutocompleteDXFieldLogicTests
     [Fact]
     public void ShouldForwardBlur_NotPickBlur_ReturnsTrue()
     {
-        var result = AutocompleteDXFieldLogic.ShouldForwardBlur(null, FieldMode.Editable, isPickBlur: false);
+        var result = AutocompleteFieldLogic.ShouldForwardBlur(null, FieldMode.Editable, isPickBlur: false);
 
         Assert.True(result);
     }
 
-    // [AC] REQ-ACF-25: the request DX issues for the text written after a pick (the picked name) is an echo.
+    // [AC] REQ-ACF-25: a request for the text written after a pick (the picked name) is an echo.
     [Theory]
     [InlineData("Helder Sousa", "Helder Sousa")]
     [InlineData("  Helder   Sousa ", "Helder Sousa")]
     [InlineData("Helder Sousa", "  Helder Sousa  ")]
     public void IsPickEcho_QueryMatchesTextAtPick_ReturnsTrue(string query, string textAtPick)
     {
-        var result = AutocompleteDXFieldLogic.IsPickEcho(query, textAtPick);
+        var result = AutocompleteFieldLogic.IsPickEcho(query, textAtPick);
 
         Assert.True(result);
     }
@@ -359,7 +359,7 @@ public class AutocompleteDXFieldLogicTests
     [Fact]
     public void IsPickEcho_NoPick_ReturnsFalse()
     {
-        var result = AutocompleteDXFieldLogic.IsPickEcho("Helder Sousa", null);
+        var result = AutocompleteFieldLogic.IsPickEcho("Helder Sousa", null);
 
         Assert.False(result);
     }
@@ -368,7 +368,7 @@ public class AutocompleteDXFieldLogicTests
     [Fact]
     public void IsPickEcho_QueryDiffersFromTextAtPick_ReturnsFalse()
     {
-        var result = AutocompleteDXFieldLogic.IsPickEcho("Helder Sousa Silva", "Helder Sousa");
+        var result = AutocompleteFieldLogic.IsPickEcho("Helder Sousa Silva", "Helder Sousa");
 
         Assert.False(result);
     }
@@ -377,7 +377,7 @@ public class AutocompleteDXFieldLogicTests
     [Fact]
     public void ShowsMenu_NullOptions_ReturnsFalse()
     {
-        var result = AutocompleteDXFieldLogic.ShowsMenu(null);
+        var result = AutocompleteFieldLogic.ShowsMenu(null);
 
         Assert.False(result);
     }
@@ -386,7 +386,7 @@ public class AutocompleteDXFieldLogicTests
     [Fact]
     public void ShowsMenu_EmptyOptions_ReturnsFalse()
     {
-        var result = AutocompleteDXFieldLogic.ShowsMenu([]);
+        var result = AutocompleteFieldLogic.ShowsMenu([]);
 
         Assert.False(result);
     }
@@ -395,7 +395,7 @@ public class AutocompleteDXFieldLogicTests
     [Fact]
     public void ShowsMenu_OneOption_ReturnsTrue()
     {
-        var result = AutocompleteDXFieldLogic.ShowsMenu([Suggestion]);
+        var result = AutocompleteFieldLogic.ShowsMenu([Suggestion]);
 
         Assert.True(result);
     }
