@@ -35,7 +35,6 @@ The full list is generated from item frontmatter in [`Docs/Management/BACKLOG.md
 **Before the MVP release**
 - **Queue management**: the queue page becomes the list of events. Creating an event opens queue management (rounds, participation/absence, reordering, completion estimate).
 - Catalog follow-ups: a picker for adding cover songs to an artist's catalog by hand; a grouped catalog grid filled in automatically from karaoke participations (built together with the queue pages); loading indicators for remote searches.
-- **Licensing of the UI component library**: the DevExpress free offer ended, so DevExpress 25.2 is paid. Syncfusion Community is being evaluated. This blocks the MVP.
 - Play Store / Samsung Galaxy Store pre-submission compliance, a full pre-release mobile test pass, and a large-volume data stress test.
 
 **After the MVP:** singer self-registration and self check-in, social features, Wi-Fi backup mirror, in-app tutorial, a project website, and richer Deezer browsing.
@@ -48,7 +47,7 @@ The single source of truth for versions is [`Directory.Packages.props`](Director
 |------|-----------|
 | Framework | .NET 10 · .NET MAUI 10 (`net10.0-android`, `net10.0-ios`) |
 | Language | C# (SDK default for .NET 10); nullable reference types disabled on purpose |
-| UI components | DevExpress .NET MAUI 25.2 (DevExpress first; stock MAUI only where DevExpress has no equivalent) · Material Design 3 |
+| UI components | Syncfusion .NET MAUI: Toolkit + Community-License suite (Syncfusion first; stock MAUI only where it has no equivalent) · Material Design 3 |
 | MVVM | CommunityToolkit.Mvvm 8 · CommunityToolkit.Maui 14 |
 | Persistence | EF Core 10 + SQLite (DB-side collation for search and dedup; no normalized shadow columns) |
 | Logging & crashes | Serilog 4 · Sentry 5 |
@@ -71,15 +70,15 @@ Tests/       MyVocaList.Tests       unit, integration (real SQLite) and architec
 
 These constraints are enforced mechanically by hooks and tests (full list in [`CLAUDE.md`](CLAUDE.md)):
 - Business logic lives in Services, never in ViewModels or pages.
-- No native dialogs; every dialog is a DevExpress `BottomSheet`.
+- No native dialogs; every dialog is a Syncfusion `SfBottomSheet`.
 - Every `ContentPage` declares `SafeAreaEdges`.
 - Code, comments, logs and UI text are in English only.
 
 ## Getting started
 
-**Setting up a machine from scratch** (toolchain, DevExpress feed and license, git hooks, Claude Code, MCP servers): follow [`Docs/DevEnv/devenv-setup.md`](Docs/DevEnv/devenv-setup.md). It is the only setup guide; the commands below are a quick reference.
+**Setting up a machine from scratch** (toolchain, Syncfusion license key, git hooks, Claude Code, MCP servers): follow [`Docs/DevEnv/devenv-setup.md`](Docs/DevEnv/devenv-setup.md). It is the only setup guide; the commands below are a quick reference.
 
-**Requirements:** .NET 10 SDK or newer with the MAUI workload (Visual Studio 2026), the Android SDK (or the iOS toolchain on macOS), and access to the DevExpress NuGet feed with a valid DevExpress license.
+**Requirements:** .NET 10 SDK or newer with the MAUI workload (Visual Studio 2026) and the Android SDK (or the iOS toolchain on macOS). Release builds also need a Syncfusion license key.
 
 ```bash
 git clone https://github.com/heldercsousa/MyVocaList.git
@@ -109,7 +108,7 @@ MyVocaList is a solo project. **Helder Sousa** owns the product and acts as **ar
 
 **What Helder does**
 - **Product owner.** Defines the vision, the features and their priority (the backlog), and the acceptance criteria.
-- **Architect.** Makes every architectural decision and trade-off. Examples: Clean Architecture layering, DevExpress-first UI, DB-side collation instead of normalized columns, and the UI-library licensing review. Claude Code never makes these decisions on its own.
+- **Architect.** Makes every architectural decision and trade-off. Examples: Clean Architecture layering, Syncfusion-first UI, DB-side collation instead of normalized columns, and the UI-library licensing review. Claude Code never makes these decisions on its own.
 - **Gatekeeper.** Approves every spec and plan before implementation starts. A fresh-context `spec-reviewer` and `plan-reviewer` check each one first. Changes to shared UI components need his recorded approval.
 - **Auditor and tester.** Reviews delivered work, runs on-device and emulator verification gates, and decides when a fix is really fixed.
 - **Designer of the process.** Writes and reviews the governance that steers the AI. Context files (`CLAUDE.md`, `.claude/rules/`) must be authored or reviewed by a human, and every rule change is an `amend:` commit with its rationale.

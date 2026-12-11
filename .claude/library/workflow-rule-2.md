@@ -72,7 +72,7 @@ Some files must never be edited by more than one agent at a time:
 
 Every subagent must complete ALL of these steps in order before stopping:
 
-1. **Invoke `superpowers:verification-before-completion`** — catches non-negotiable violations (DevExpress-first, SafeAreaEdges, English-only, no DisplayAlert, etc.)
+1. **Invoke `superpowers:verification-before-completion`** — catches non-negotiable violations (Syncfusion-first, SafeAreaEdges, English-only, no DisplayAlert, etc.)
 2. **Build:** Run `dotnet build` and confirm 0 errors. If build fails, apply the build retry cap (max 3 attempts). Document result in Verification evidence.
 3. **Test:** If any `.cs` implementation file was changed, run `dotnet test` and confirm 0 failures. Document result. Skip only if no code files were modified.
 4. **Post-edit re-read:** Re-read the affected section of every edited file and confirm correctness.

@@ -10,7 +10,7 @@ develop is the docs + integration branch. Worktree edits pass automatically
 Guard 2: blocks a Write/Edit that would INTRODUCE a native-dialog call into a
 .cs / .xaml / .xaml.cs file. Native dialogs (DisplayAlert / DisplayActionSheet
 / DisplayPromptAsync) are forbidden by CLAUDE.md
-(Constitutional Constraints -> Native dialogs, [Unamendable]). Use dx:BottomSheet.
+(Constitutional Constraints -> Native dialogs, [Unamendable]). Use SfBottomSheet.
 
 Guard 3 (ITF bounds, added 2026-07-21): enforces the Inline Trivial Fix lane's
 mechanical conditions (C1 / C3 / C4 / C5 -- workflow.md Rule 2 "Inline Trivial
@@ -315,7 +315,7 @@ def main() -> int:
                 f"Native dialogs (DisplayAlert / DisplayActionSheet / DisplayPromptAsync) "
                 f"are forbidden — they bypass the app theme, violate MD3 interaction "
                 f"patterns, and are not back-gesture dismissible on Android.\n"
-                f"Use `dx:BottomSheet` instead — see the `myvocalist-coding` skill "
+                f"Use `SfBottomSheet` instead — see the `myvocalist-coding` skill "
                 f"(dialogs-validation.md). This constraint requires architecture review "
                 f"to change; it cannot be relaxed at session level.\n"
             )

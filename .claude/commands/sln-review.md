@@ -20,7 +20,7 @@ Test quality criteria per `testing.md` must also pass (see Test Quality Audit Ch
 
 ### 2. Code Quality
 - [ ] 🔴 No `DisplayAlert`, `DisplayActionSheet`, or `DisplayPromptAsync` in modified files
-- [ ] 🔴 No hardcoded colors (use `{StaticResource X}` or `{dx:ThemeColor X}`)
+- [ ] 🔴 No hardcoded colors (use `{StaticResource X}` or `{AppThemeBinding}`)
 - [ ] 🟡 No hardcoded font sizes or magic numbers without a comment
 - [ ] 🟡 No hardcoded strings in UI (Text must be a resource or binding, not a raw string literal in logic)
 - [ ] 🔴 No non-English text introduced in code, comments, or UI strings
@@ -37,9 +37,9 @@ Test quality criteria per `testing.md` must also pass (see Test Quality Audit Ch
 - [ ] 🟡 New `using` statements that apply to 2+ types in a project → added to that project's `GlobalUsings.cs`
 - [ ] 🟡 New `using` statements that apply across 2+ projects → added to `Directory.Build.props`
 
-### 5. DevExpress
-- [ ] 🔴 Check `.claude/rules/devexpress-patterns.md` — no stock MAUI control used where a DX equivalent exists
-- [ ] 🟡 No inline styles on DevExpress controls where a Style exists in `MaterialStyles.xaml`
+### 5. Syncfusion
+- [ ] 🔴 Check `.claude/library/syncfusion-patterns.md` — no stock MAUI control used where a Syncfusion equivalent exists
+- [ ] 🟡 No inline styles on Syncfusion controls where a Style exists in `MaterialStyles.xaml`
 
 ---
 
@@ -118,7 +118,7 @@ Note: Internal refactors that do not change external behavior do NOT require spe
 **This step is performed by the main agent after the subagent commits and stops.** Subagents do not perform this step — it is outside their exit checklist scope. See `.claude/agents/verifier.md` for the authoritative enhancement checklist.
 
 This step is **not optional**. If the task revealed:
-- A new confirmed DevExpress pattern → add to `devexpress-patterns.md`
+- A new confirmed Syncfusion pattern → add to `syncfusion-patterns.md`
 - A new code principle confirmed → add to `code-principles.md`
 - A new dialog/validation pattern → add to `dialogs-validation.md`
 - A new architecture decision → update `CLAUDE.md`

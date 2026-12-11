@@ -12,10 +12,6 @@
       "type": "http",
       "url": "https://learn.microsoft.com/api/mcp"
     },
-    "devexpress-maui": {
-      "type": "http",
-      "url": "https://gitmcp.io/DevExpress/maui-demo-app"
-    },
     "playwright": {
       "command": "cmd",
       "args": [ "/c", "npx", "-y", "@playwright/mcp@0.0.78", "--extension" ],

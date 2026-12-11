@@ -5,7 +5,7 @@
 ## Confirm-Delete BottomSheet
 
 > **Note:** As of Step 7, the confirm BottomSheet lives inside `CrudListView`. Do not add a
-> `dx:BottomSheet` to page XAML. The ViewModel properties `ConfirmSheetState`, `ConfirmMessage`,
+> a bottom sheet to page XAML. The ViewModel properties `ConfirmSheetState`, `ConfirmMessage`,
 > `ConfirmActionText`, `ConfirmActionCommand`, and `DismissConfirmCommand` are still required on
 > the ViewModel — CrudListView binds them in its internal XAML directly via `BindingContext`
 > (runtime binding — these are NOT on `ICrudListViewModel`; they resolve through the concrete VM).
@@ -29,7 +29,7 @@ See `dialogs-validation.md` for the XAML snippet (internal to CrudListView — d
 Skeleton bones match the `ListItem` height: `HeightRequest="56"`, `CornerRadius="0"`, `Margin="0,1"` (1dp separator gap). Use 6 bones. Apply the `SkeletonBone` named style — no inline props needed (internal reference):
 
 ```xml
-<dx:DXBorder Style="{StaticResource SkeletonBone}" />
+<Border Style="{StaticResource SkeletonBone}" />
 ```
 
 Always `await Task.Yield()` before the first data fetch in `InitializeAsync()` so the shimmer renders before the load begins.

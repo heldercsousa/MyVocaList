@@ -2,15 +2,7 @@
 
 ## Theme Setup
 
-DevExpress is initialized in `MauiProgram.cs` with:
-```csharp
-.UseDevExpress(useLocalization: false)
-.UseDevExpressCollectionView()
-.UseDevExpressControls()
-.UseDevExpressEditors()
-```
-
-No `ThemeManager` call is used. The app is **dark mode only** (light mode is planned for v2.0).
+Syncfusion is initialised in `MauiProgram.cs` (license registration, `ConfigureSyncfusionCore`, `ConfigureSyncfusionToolkit`). `Resources/Styles/SyncfusionTheme.xaml` (merged in `App.xaml`) maps Syncfusion theme keys to the semantic tokens below. The app is **dark mode only** (light mode is planned for v2.0).
 
 ## Theme Approach
 
@@ -24,7 +16,7 @@ No `ThemeManager` call is used. The app is **dark mode only** (light mode is pla
 
 The app uses a Material Design 3 color system defined in:
 - `Resources/Styles/MaterialColors.xaml` — tonal palettes + semantic tokens
-- `Resources/Styles/MaterialStyles.xaml` — styles for DX controls, Shell, typography
+- `Resources/Styles/MaterialStyles.xaml` — styles for controls, Shell, typography
 
 Both are merged in `App.xaml` via `ResourceDictionary.MergedDictionaries`.
 
@@ -73,19 +65,7 @@ Both are merged in `App.xaml` via `ResourceDictionary.MergedDictionaries`.
 
 ## Referencing Colors
 
-**In XAML — two valid ways:**
-
-```xml
-<!-- StaticResource (compile-time resolved, preferred for defined tokens) -->
-BackgroundColor="{StaticResource Surface}"
-TextColor="{StaticResource OnSurface}"
-
-<!-- dx:ThemeColor (DevExpress runtime token, required for some DX properties) -->
-CheckedCheckBoxColor="{dx:ThemeColor Primary}"
-BorderColor="{dx:ThemeColor Primary}"
-```
-
-**Rule:** Prefer `{StaticResource X}` for layout properties. Use `{dx:ThemeColor X}` when DevExpress requires it (e.g., `CheckEdit.CheckedCheckBoxColor`, `DXButton.IconColor` in certain contexts). Both token names are identical.
+Use `{StaticResource <Token>}`.
 
 **Never use:** raw hex colors, `Color.FromArgb`, or `Colors.X` in XAML.
 
@@ -109,17 +89,8 @@ StyleClass="Label.Large"     <!-- 14pt RobotoMedium -->
 
 ## Defined Styles (MaterialStyles.xaml)
 
-### DXButton styles
-- `FilledButton` — Primary background, OnPrimary text, CornerRadius=20
-- `FilledTonalButton` — SecondaryContainer background
-- `OutlinedButton` — Transparent + Outline border
-- `TextButton` — Transparent, Primary text
-- `FlyoutMenuButton` — Navigation drawer items
-
-### TextEdit (implicit style)
-- `BoxMode="Outlined"`, `FocusedBorderColor=Primary`, `BorderColor=Outline`
-- `BackgroundColor=SurfaceContainerHighest`, `TextColor=OnSurface`
-- Note: `BoxCornerRadius` removed in DevExpress 25.1.3+
+### Button and input styles
+Read `Resources/Styles/MaterialStyles.xaml`: `SfFilledButton`, `SfOutlinedButton`, `SfTextButton`, `SfFlyoutMenuButton`, `SfIconButton`, plus implicit styles for `SfTextInputLayout`, `SfBottomSheet`, `SfChipGroup`, `SfPopup`, `SfShimmer`.
 
 ### Shell (implicit style)
 - `BackgroundColor=Surface`, `ForegroundColor=OnSurface`
@@ -131,11 +102,11 @@ StyleClass="Label.Large"     <!-- 14pt RobotoMedium -->
 
 ## Locale
 
-`useLocalization: false` is set in `UseDevExpress()`. No localization framework is active.
+No localization framework is active.
 All text is English only. No `.resx` files exist yet.
 
 **Date input/display format is locale-dependent.** English speakers expect `MM/dd/yyyy`; Brazilian
 Portuguese expects `dd/MM/yyyy` (future); Japanese is TBD. The app plans 6 languages, so the
 **Form Validation Standard** (`dialogs-validation.md § Masked inputs — dates`) forbids hard-coding a single
-date format. Because localization is currently disabled (`useLocalization:false`, no `.resx`), locale-aware
+date format. Because localization is currently disabled (no `.resx`), locale-aware
 date masks are **future work** — the standard states the intent; implementation waits on localization.

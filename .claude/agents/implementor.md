@@ -48,7 +48,7 @@ Read these files (paths only — your `Read` tool fetches the content):
 
 > `[section-or-filing-dir]` is one of `BusinessFeatures/`, `DevCycleCraft/`, `cross-cutting/` or `milestones/` — the item's physical folder. It does **not** determine table placement; the `section:` frontmatter does (`CLAUDE.md § Docs/ Folder Layout`).
 
-Invoke the `myvocalist-coding` skill before any UI, DevExpress, or CRUD implementation work.
+Invoke the `myvocalist-coding` skill before any UI or CRUD implementation work.
 
 ---
 
@@ -295,8 +295,8 @@ Use only the MCPs relevant to your assigned task.
 
 | Task type | Recommended MCPs | Discouraged MCPs |
 |-----------|-----------------|------------------|
-| Domain / Services / Infra code | `modern-csharp-coding-standards`, `dependency-injection-patterns`, Context7 (EF Core, MediatR) | DevExpress MCPs |
-| MAUI UI / XAML | `maui-current-apis`, `myvocalist-coding`, DevExpress MCP | EF Core MCPs |
+| Domain / Services / Infra code | `modern-csharp-coding-standards`, `dependency-injection-patterns`, Context7 (EF Core, MediatR) | Syncfusion MCPs |
+| MAUI UI / XAML | `maui-current-apis`, `myvocalist-coding`, Context7 / `sf-maui-mcp` | EF Core MCPs |
 | Test writing | `superpowers:test-driven-development` | UI MCPs |
 | Navigation / Shell | `maui-shell-navigation`, `maui-current-apis` | EF Core MCPs |
 | Database / Migration | `efcore-patterns`, Context7 (EF Core) | UI MCPs |

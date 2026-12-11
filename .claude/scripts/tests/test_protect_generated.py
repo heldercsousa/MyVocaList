@@ -22,7 +22,6 @@ class ProtectGeneratedTests(unittest.TestCase):
             "Infra/Data/Migrations/AppDbContextModelSnapshot.cs",
             r"C:\repo\.env.local",
             ".env",
-            r"C:\Users\x\AppData\Roaming\DevExpress\DevExpress_License.txt",
         ]:
             self.assertIsNotNone(self.m.blocked_reason(p), p)
 

@@ -18,7 +18,7 @@ Build the MyVocaList .NET MAUI 10 Android project and verify it is clean.
    - XAML compile errors → check `maui-current-apis` skill
    - Binding/ViewModel errors → check `maui-data-binding` skill
    - DI/service errors → check `maui-dependency-injection` skill
-   - DevExpress errors → check `.claude/rules/devexpress-patterns.md`
+   - Syncfusion errors → check `.claude/library/syncfusion-patterns.md`, then Context7
 
 4. **After 3 consecutive failed fix attempts on the same error:**
    - Stop looping.

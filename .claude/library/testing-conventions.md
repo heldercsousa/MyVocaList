@@ -25,7 +25,7 @@ All three parts are required. No generic names like `Test1`, `CreateVenue_Works`
 | Layer | Test | Skip |
 |---|---|---|
 | **Service** | Validation logic, business rules, tuple return values, error messages | Framework plumbing, DI wiring |
-| **ViewModel** | Command execution, state after commands, derived properties (AppBarTitle, IsEmpty*), CanExecute gates | XAML bindings, Shell.Current calls, DX control state |
+| **ViewModel** | Command execution, state after commands, derived properties (AppBarTitle, IsEmpty*), CanExecute gates | XAML bindings, Shell.Current calls, third-party control state |
 | **Repository** | CRUD operations, search/filter queries, unique constraint enforcement, EF configuration | EF migration internals, DTO mapping done by services |
 
 ### Service — what defines a test boundary

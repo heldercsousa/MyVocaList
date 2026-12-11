@@ -18,7 +18,7 @@ Any reusable custom UI component consumed by 2+ pages/views. Current set (non-ex
 | `SmallAppBar` | `UI/Components/` |
 | `ListItem` | `UI/Components/` |
 | `EmptyState` | `UI/Components/` |
-| `AutocompleteField` | `UI/Components/` |
+| `AutocompleteField` | `UI/Components/TextFields/` |
 | `CrudListView` | `UI/Components/` |
 | `UnsavedChangesSheet` | `UI/Components/Sheets/` |
 | `SearchBar` | `UI/Components/AppBars/` |
@@ -26,7 +26,6 @@ Any reusable custom UI component consumed by 2+ pages/views. Current set (non-ex
 | `ListItemLeadingImage` | `UI/Components/Lists/` |
 | `ListItemLeadingAvatar` | `UI/Components/Lists/` |
 | `ListItemOverflowButton` | `UI/Components/Lists/` |
-| `AutocompleteDXField` | `UI/Components/TextFields/` |
 | `TapToEditField` | `UI/Components/TextFields/` |
 | `ImagePickerField` | `UI/Components/Media/` |
 | `Menu` | `UI/Components/Menus/` |

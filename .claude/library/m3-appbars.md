@@ -21,7 +21,7 @@
 
 Same container specs as Small Top App Bar (64dp, same columns). Only the center slot differs.
 
-### Search input slot (TextEdit)
+### Search input slot (text input)
 | Property | Value |
 |---|---|
 | Typography | bodyLarge: 16sp, RobotoRegular |
@@ -68,12 +68,12 @@ Shipped as `MyVocaList/UI/Components/AppBars/SearchBar.xaml(.cs)`, subclassing `
 | Diff from SearchAppBar | Standalone value |
 |---|---|
 | Height | 56dp (not 64dp) |
-| Shape | Pill: DXBorder CornerRadius="28" |
+| Shape | Pill: corner radius 28 |
 | Background | SurfaceContainerLow (not Surface); elevated → SurfaceContainer |
 | Margins | 16dp horizontal, 8dp vertical |
 | Leading icon | `search_outlined`, OnSurfaceVariant, non-interactive (no button, no back-arrow toggle) |
 
-Differs from the bar-swap `SearchAppBar` beyond size/shape: no `BackCommand`, no auto-focus on visibility, no leading-icon toggle — it never hides or replaces another bar, so none of that state machinery applies. TextEdit properties (typography, clear icon, keyboard, ReturnType) are transplanted unchanged from `SearchAppBar`'s search input slot; reuses `AppBarBase.IsElevated`/`UpdateContainerColor()`.
+Differs from the bar-swap `SearchAppBar` beyond size/shape: no `BackCommand`, no auto-focus on visibility, no leading-icon toggle — it never hides or replaces another bar, so none of that state machinery applies. Input properties (typography, clear icon, keyboard, ReturnType) are transplanted unchanged from `SearchAppBar`'s search input slot; reuses `AppBarBase.IsElevated`/`UpdateContainerColor()`.
 
 ## Shared Base Class Pattern
 

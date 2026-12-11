@@ -67,7 +67,7 @@ public class VenueServiceTests
 
 **What:** ViewModel commands, state transitions, notification of derived properties.
 **Scope:** Commands (`ExecuteAsync`, `CanExecute`), ObservableProperty chains, empty-state flags.
-**Do NOT:** Test XAML bindings, Shell navigation directly (mock via interface), or DX control behavior.
+**Do NOT:** Test XAML bindings, Shell navigation directly (mock via interface), or third-party control behavior.
 
 Generic scaffolding (mock fields + `CreateSut()` factory, `[Fact]`/`[Theory]`, command-execution pattern, mocking MAUI services table) → **`maui-unit-testing` skill § ViewModel Testing Pattern**. Project-specific test targets for MyVocaList list ViewModels:
 

@@ -31,10 +31,10 @@ Active branch: `develop`
 
 ## Top Constraints (quick reference)
 
-1. **DisplayAlert is banned** — use `dx:BottomSheet` only (CLAUDE.md Non-Negotiables)
+1. **DisplayAlert is banned** — use `SfBottomSheet` only (CLAUDE.md Non-Negotiables)
 2. **Business logic in Services only** — never in ViewModels or pages (code-principles.md)
 3. **SafeAreaEdges="Container"** required on every `ContentPage` (MAUI 10 breaking change)
-4. **DXCollectionView** — max one `ReplaceRange` per `RunOnUiThread` block (ANR risk)
+4. **Lists** — max one `ReplaceRange` per `RunOnUiThread` block (ANR risk)
 5. **Repository interfaces in Domain; implementations in Infra** — only MAUI references Infra
 
 ---

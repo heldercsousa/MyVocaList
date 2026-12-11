@@ -5,7 +5,7 @@
 ## M3 Lists — list item component
 
 ### Official M3 terminology
-- Component: **Lists** (container = `DXCollectionView`, no wrapper needed)
+- Component: **Lists** (container = `SfListView`, no wrapper needed)
 - Row: **list item** → `ListItem` component
 - Anatomy slots: **Container**, **Headline** (required), **Overline text** (optional),
   **Supporting text** (optional), **Leading element** (optional), **Trailing element** (optional)
@@ -30,16 +30,16 @@
 
 ### Interactive vs Non-interactive
 
-- `IsInteractive="True"` (default): participates in DXCollectionView tap/ripple, keyboard focus
+- `IsInteractive="True"` (default): participates in list tap/ripple, keyboard focus
 - `IsInteractive="False"`: `InputTransparent=True`, no state layer, display-only
   → Use for: section headers embedded in list, info-only rows, category labels
 
 ### Single-action vs Multi-action lists
 
-- **Single-action**: entire row is one tap target → `DXCollectionView.Tap` event handles it
+- **Single-action**: entire row is one tap target → the list tap event handles it
 - **Multi-action**: row + independently tappable trailing element
-  → Place `DXButton` (with its own `Command`) in `TrailingContent`
-  → In MAUI, `InputTransparent=False` on a child element intercepts touch before DXCollectionView
+  → Place `ListItemOverflowButton` or an `ImageButton` (with its own `Command`) in `TrailingContent`
+  → In MAUI, `InputTransparent=False` on a child element intercepts touch before the list
   → No special component change — same `ListItem`
 
 ### Text-only selection — checkbox placement rule (M3)
@@ -52,19 +52,7 @@
 | With leading element (icon/avatar/image), no trailing action | `TrailingContent` (RIGHT) | Leading slot occupied by element; checkbox stays trailing — MD3 spec: "With leading icon and trailing checkbox" |
 | With trailing action button (multi-action row) | `LeadingContent` (LEFT) | Trailing slot is taken by the independent action button; checkbox moves left — MD3 multi-action pattern. The leading icon is dropped to avoid crowding. |
 
-**Multi-action row layout (e.g. Artist row with Catalog button):**
-```xml
-<lists:ListItem.LeadingContent>
-    <!-- Checkbox is the ONLY leading element — person icon removed to avoid crowding -->
-    <dx:CheckEdit IsChecked="False" InputTransparent="True" VerticalOptions="Center" />
-</lists:ListItem.LeadingContent>
-<lists:ListItem.TrailingContent>
-    <!-- Catalog navigation button gets its own independent touch target -->
-    <dx:DXButton Style="{StaticResource IconButton}"
-                 Icon="queue_music_outlined"
-                 InputTransparent="False" />
-</lists:ListItem.TrailingContent>
-```
+Row templates: `MyVocaList/UI/Pages/Venues/VenuesPage.xaml` (leading image, checkbox, overflow button) and `ArtistsPage.xaml`.
 
 `IsSelected=true` → container `BackgroundColor=SecondaryContainer` (applies regardless).
 
@@ -95,7 +83,7 @@ Namespace: `xmlns:lists="clr-namespace:MyVocaList.UI.Components.Lists"`
       <lists:ListItemLeadingIcon Icon="person_outlined" />
   </lists:ListItem.LeadingContent>
   ```
-- `IsSelected` drives row bg only — consumer must also update `CheckEdit.IsChecked` separately
+- `IsSelected` drives row bg only — consumer must also update the `ListItemCheckbox` separately
 - For multi-action trailing: bind via `Source={x:Reference page}` (compiled binding issue in DataTemplate)
 
 ---

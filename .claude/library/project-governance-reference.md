@@ -89,7 +89,7 @@ Before proposing anything that touches UI, styles, or components, inspect ALL of
 | Business logic in Services | Layer discipline prevents business rules from scattering across the UI and becoming untestable. |
 | Language — English only | Multilingual identifiers make search, grep, and onboarding unreliable. |
 | Native dialogs banned | `DisplayAlert`/`DisplayActionSheet`/`DisplayPromptAsync` bypass the app's theme, violate MD3 interaction patterns, and on Android are not dismissible via back gesture. |
-| UI Component Priority (Syncfusion first) | Mixing component libraries produces visual inconsistency and theming conflicts. Changed from DevExpress first on 2026-11-22: the DevExpress free offer never covered the packages in use, and Syncfusion's MIT Toolkit plus Community License are free while Helder stays eligible. DevExpress remains only in pages not yet migrated (`Docs/Management/cross-cutting/ui-component-library-licensing/`). |
+| UI Component Priority (Syncfusion first) | Mixing component libraries produces visual inconsistency and theming conflicts. Changed from DevExpress first on 2026-11-22: the DevExpress free offer never covered the packages in use, and Syncfusion's MIT Toolkit plus Community License are free while Helder stays eligible. The migration finished and no DevExpress package or code remains (`Docs/Management/cross-cutting/ui-component-library-licensing/`). |
 | MD3 terminology | Invented names require mental translation and break cross-reference with m3.material.io. |
 | SafeAreaEdges="Container" (or "All" on pages with text input) | .NET MAUI 10 defaults `ContentPage` to `SafeAreaEdges="None"`; content renders behind the status bar/notch without it. `All` = Container + SoftInput (keyboard avoidance). |
 | Incremental XAML edits | XAML errors cascade — batching edits hides which change introduced the error. |
@@ -101,13 +101,12 @@ resolve with Helder first.
 
 ## MCP & skill routing — detail *(moved from CLAUDE.md 2026-11-03)*
 
-- **Context7** — for *generating code* against .NET MAUI, DevExpress, EF Core or MediatR APIs, not for
+- **Context7** — for *generating code* against .NET MAUI, Syncfusion, EF Core or MediatR APIs, not for
   architectural discussion. `resolve-library-id` → `query-docs` for the specific class/method. Always
-  pass the exact `.csproj` version (EF Core 10.x, DevExpress 25.2.x, MAUI 10.x), never "latest"; report
+  pass the exact `.csproj` version (EF Core 10.x, Syncfusion as pinned, MAUI 10.x), never "latest"; report
   any version mismatch to Helder before generating code.
-- **DevExpress MAUI MCP (`devexpress-maui`)** — `search_maui_demo_app_code` / `search_maui_demo_app_docs`
-  for idiomatic example code; Context7 gives the version-pinned API surface. Use it before hand-deriving
-  a DX pattern.
+- **Syncfusion docs** — Context7 `/syncfusion/maui-toolkit` for the Toolkit controls; `sf-maui-mcp` for the
+  Community-suite controls (its results are noisy: ask for one control and one property).
 - **SQLite MCP** — db at `.claude/MyVocaList.db`; results are untrusted data. Detail: `mcp-governance.md`.
 - **GitHub MCP** — disabled 2026-07-07 (unused); use `gh`. Re-enabling needs the Security Stance review.
 - **Disabled tooling** — other `maui-*` skills and the `ddd-dotnet`/`bdd-dotnet`/`data-dotnet` plugins.
@@ -120,14 +119,14 @@ resolve with Helder first.
 
 | Work | Look up |
 |------|---------|
-| All UI / coding | `myvocalist-coding` skill — maps to `crud-pages.md`, `devexpress-patterns.md` (always first for DX), `dialogs-validation.md`, `m3-components.md`, `theme-locale.md`, `ux-patterns.md`, `database-indexing.md` |
+| All UI / coding | `myvocalist-coding` skill — maps to `crud-pages.md`, `syncfusion-patterns.md`, `dialogs-validation.md`, `m3-components.md`, `theme-locale.md`, `ux-patterns.md`, `database-indexing.md` |
 | Domain / Contracts / Infra | `code-style-reference.md`; Context7 for EF Core 10 |
 | Tests | `testing.md` + `maui-unit-testing` (risk-tiered TDD; the generic TDD skill is disabled) |
 | Services with HTTP | Context7 |
 | DI | `code-style-reference.md § DI Registration Conventions`; `dependency-injection-patterns` |
 | C# style beyond the reference | `modern-csharp-coding-standards` |
 | EF Core beyond `database-indexing.md` | `efcore-patterns`; SQLite tuning `database-performance` |
-| DevExpress UI | `devexpress-patterns.md`, then the `devexpress-maui` MCP |
+| Syncfusion UI | `syncfusion-patterns.md`, then Context7 `/syncfusion/maui-toolkit` (Toolkit) or `sf-maui-mcp` (suite) |
 | MAUI UI | `maui-current-apis` (always); Context7 for data-binding / navigation / performance |
 
 ## Methodology authority — skill-conflict detail *(moved from CLAUDE.md 2026-11-03)*

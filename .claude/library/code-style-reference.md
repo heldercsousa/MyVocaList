@@ -191,10 +191,6 @@ System.Windows.Input
 ```csharp
 CommunityToolkit.Mvvm.ComponentModel
 CommunityToolkit.Mvvm.Input
-DevExpress.Maui
-DevExpress.Maui.CollectionView
-DevExpress.Maui.Controls
-DevExpress.Maui.Core
 Microsoft.Extensions.Logging
 MyVocaList.Contracts.DTOs.List
 MyVocaList.Navigation
@@ -238,7 +234,7 @@ Never declare a local `const int PageSize` or hardcode `20` — always reference
 ## UI Thread Performance — ObservableRangeCollection
 
 `ObservableRangeCollection.ReplaceRange` and `ClearRange` fire `CollectionChanged(Reset)`.
-Each `Reset` inside a `RunOnUiThread` block triggers a full DXCollectionView re-render of all items.
+Each `Reset` inside a `RunOnUiThread` block triggers a full list re-render of all items.
 
 **Rules:**
 - Never call `ReplaceRange` more than once per `RunOnUiThread` block. Two calls = two full render passes = ANR risk.
@@ -278,10 +274,10 @@ RunOnUiThread(() =>
 **Lists — never hand-roll loading.**
 - Every list ViewModel derives from `CrudListViewModelBase<TItem>` and overrides only `FetchPageAsync` / `FetchMoreAsync` (one service call each, passing the `CancellationToken`). Every list page derives from `CrudListPageBase` and uses `CrudListView`.
 - The base owns: the fetch inside `Task.Run` (Microsoft.Data.Sqlite runs "async" calls synchronously, so a direct await freezes the UI thread), the 400 ms search debounce, the shimmer flag bound by `CrudListView`, result application in one `RunOnUiThread` block, and the debug-build hold. A list that needs other loading behaviour changes the base in its own task — never a copy in the derived class.
-- Shimmer: shown whenever the list replaces its rows (first load, later visit, search, filter reload) until the new rows are applied, in **every build**. Pull-to-refresh keeps the DevExpress refresh circle and load-more keeps the DevExpress load-more indicator; neither shows the shimmer.
+- Shimmer: shown whenever the list replaces its rows (first load, later visit, search, filter reload) until the new rows are applied, in **every build**. Pull-to-refresh keeps the `SfPullToRefresh` indicator and load-more keeps the list load-more indicator; neither shows the shimmer.
 
 **Any other screen that loads data before it can be used** (an edit form, a picker):
-- The service call runs off the UI thread (`Task.Run`); a loading flag is set before it and cleared only after the results are applied on the UI thread (`RunOnUiThreadAsync`); the page shows a `dx:ShimmerView` (or the DX loading control of that screen) bound to the flag.
+- The service call runs off the UI thread (`Task.Run`); a loading flag is set before it and cleared only after the results are applied on the UI thread (`RunOnUiThreadAsync`); the page shows an `SfShimmer` (or the loading control of that screen) bound to the flag.
 - Commands that would write (Save) do nothing while the flag is true. A failed load is caught, logged, shown with a message, and the screen navigates back — it never stays open half-filled.
 - Tests wait for the load to end (`WaitUntilAsync(() => !vm.IsXxxLoading)` or an exposed load task), never `Task.Yield()` alone.
 

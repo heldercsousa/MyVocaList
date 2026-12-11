@@ -48,7 +48,7 @@ The DevFlow agent package (`Redth.MauiDevFlow.Agent`) is already referenced by
 
 ## 2. Syncfusion license key (Release builds only)
 
-The UI is migrating to **Syncfusion .NET MAUI**. Its license key is read at build time from the
+The UI uses **Syncfusion .NET MAUI**. Its license key is read at build time from the
 user environment variable `SYNCFUSION_LICENSE_KEY` and compiled into a generated file under
 `obj/`. The key is never committed.
 
@@ -101,7 +101,7 @@ run on the desktop for the app to work.
    to `.env.local`, fill in `CONTEXT7_API_KEY` and `PLAYWRIGHT_MCP_EXTENSION_TOKEN`, run
    `load-env.ps1`, then restart the terminal host.
 2. **MCP servers.** These are already declared in the committed [`.mcp.json`](../../.mcp.json):
-   Context7, Microsoft Learn, DevExpress MAUI (GitMCP), Playwright, SQLite and MudBlazor.
+   Context7, Microsoft Learn, Syncfusion MAUI (`sf-maui-mcp`), Playwright, SQLite and MudBlazor.
    - **SQLite:** `--db-path` is an absolute path into the author's clone. Point it at
      `<your clone>/.claude/MyVocaList.db`, then create that database as described in
      `.claude/library/database-setup.md` ("Initial Setup").
