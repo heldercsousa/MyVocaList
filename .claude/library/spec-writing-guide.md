@@ -166,54 +166,21 @@ Create `Docs/Management/[section-or-filing-dir]/[feature]/spec-changelog.md` the
 
 ## Architecture reversibility documentation
 
-For every significant architectural decision in `design.md`, document its **reversibility**:
+Rate every Key Decision: **Easily reversible** (no migration, no interface change) · **Reversible with effort** (migration or interface update) · **Hard to reverse** (data migration and consumers change) · **Irreversible** (data loss or breaking change).
 
-| Reversibility level | Description | Example |
-|--------------------|-------------|---------|
-| **Easily reversible** | Change with no data migration, no interface change | Switching a sort algorithm |
-| **Reversible with effort** | Requires migration or interface update | Adding a required column to an existing table |
-| **Hard to reverse** | Requires data migration + downstream consumers to change | Changing an entity's primary key type |
-| **Irreversible** | Cannot be undone without data loss or breaking changes | Removing a feature that users rely on |
-
-**Rule:** Any decision rated "Hard to reverse" or "Irreversible" must be explicitly flagged in `design.md` under Key Decisions, and must be approved by Helder before implementation begins. Subagents must not make hard-to-reverse decisions unilaterally — they must escalate to the main agent.
+**Rule:** "Hard to reverse" and "Irreversible" decisions are flagged under Key Decisions in `design.md` and approved by Helder before implementation. Subagents escalate; they never decide these alone.
 
 ---
 
 ## Spec format portability rule
 
-Spec files must be written in **plain Markdown** with no tool-specific formatting, no embedded code that requires execution, and no links to external services that may become unavailable.
-
-**Portability requirements:**
-- All spec files must be readable by any Markdown viewer (GitHub, VS Code, plain text editor)
-- No embedded Mermaid diagrams that require a specific renderer to be meaningful — if you use Mermaid, also include a plain-text description of the diagram's content
-- No links to Confluence, Notion, Jira, Linear, or other external tools — if a decision is important, it must be in the spec file itself
-- No placeholders that require another tool to fill in (e.g., `{JIRA-123}`, `{{TICKET}}`)
-- No relative path assumptions — all file references should be absolute from the repository root
-
-**Why portability matters:** Specs are the long-term memory of this project. A spec that only works in one specific tool is a spec that will become unreadable when the tool changes. Claude Code reads specs from the filesystem — it cannot authenticate to external services or render tool-specific formats.
-
-**For diagrams:** Prefer ASCII state machines and ASCII tables over Mermaid when the diagram is simple. For complex diagrams where Mermaid adds real value, include both the Mermaid block AND a prose description below it that captures the same information in plain text.
-
-**Example — portable state machine:**
-```
-QueueEntry states:
-  Waiting → Singing  (triggered by: admin taps "Start singing")
-  Singing → Done     (triggered by: admin taps "Done")
-  Singing → Absent   (triggered by: admin taps "Mark absent")
-  Absent  → Waiting  (triggered by: admin taps "Return to queue")
-```
+Plain Markdown only. A Mermaid diagram also needs a prose description. No links to external tools or ticket placeholders. File paths start at the repository root.
 
 ---
 
 ## Failure-mode analysis
 
-Before finalizing a spec, perform a brief failure-mode analysis:
-
-1. **For each acceptance criterion:** What happens if the operation fails? Is the failure mode documented in the spec?
-2. **For each integration point:** What happens if the external system is unavailable or returns an error?
-3. **For each state transition:** What happens if the transition is attempted from an invalid state?
-
-Failure modes that are not in the spec will be handled inconsistently by subagents. Document them explicitly.
+Before finalizing, document what happens on failure for each acceptance criterion, each integration point and each state transition (including an invalid starting state).
 
 ---
 
@@ -253,65 +220,25 @@ Subagents implement what the spec says. They do not write, rewrite, or significa
 
 ## Tacit knowledge capture
 
-Specs only capture what people consciously describe. Tacit knowledge — "of course it works that way" assumptions — is the primary source of spec gaps.
-
-**Protocol:** When writing a spec, explicitly ask these questions before finalizing:
-1. What would break if a new developer implemented this from scratch using only the spec?
-2. What do I know about this feature that isn't written down yet?
-3. What edge cases have I seen in similar features in this codebase?
-4. What integrations or dependencies are assumed but not stated?
-
-**LLM-assisted extraction technique:** After drafting a spec, prompt Claude with:
-> "What assumptions are implicit in this spec that a developer would need to know but aren't written here? What edge cases are unaddressed?"
-
-Review Claude's output and add any valid tacit knowledge to the spec before implementation starts. This technique surfaces hidden constraints before they become bugs.
+Before finalizing, ask what a developer working only from the spec would get wrong (unstated assumptions, edge cases, dependencies) and write the answers into it.
 
 ---
 
 ## Over-specification guard
 
-A spec that is too long is as harmful as one that is too short. Over-specified specs:
-- Take longer to maintain than to implement
-- Constrain implementation details that should be left to the developer's judgment
-- Become stale faster because they describe the how, not the what
-
-**Thin spec standard:** A good spec specifies outcomes, not implementations.
-
-| Over-specified (avoid) | Thin (prefer) |
-|------------------------|---------------|
-| "The VenueRepository will use a LEFT JOIN with parameterized WHERE clause" | "Venues are searchable by name (case-insensitive)" |
-| "The ViewModel will call `ReplaceRange` in a `RunOnUiThread` block" | "The list updates immediately after a venue is added" |
-| "The button will have a 48dp minimum touch target" | "All touch targets meet platform UX standards" |
-
-**Spec length guideline:** `requirements.md` should not exceed 2 pages. `design.md` should not exceed 3 pages. If you find yourself writing more, split the feature into sub-features.
+Thin spec: specify outcomes, not implementations. `requirements.md` ≤ 2 pages, `design.md` ≤ 3 pages; beyond that, split the feature.
 
 ---
 
 ## Decision log — fourth optional spec file
 
-For features with many architectural trade-offs, a fourth spec file `decisions.md` may be created alongside the three standard files. This file is a chronological log of decisions made during the feature's lifetime.
-
-**Format: `Docs/Management/[section-or-filing-dir]/[feature]/decisions.md`**
-
-```markdown
-# Decision Log — [Feature Name]
-
-## [YYYY-MM-DD] [Short title]
-**Context:** [what situation required a decision]
-**Decision:** [what was decided]
-**Consequences:** [what this enables or constrains going forward]
-```
-
-**When to use it:** Create `decisions.md` when:
-- A feature has more than 3 Key Decisions in `design.md`
-- Decisions evolve over multiple sessions
-- The feature is a long-lived component likely to be revisited
-
-**When not to use it:** Do not create `decisions.md` for simple CRUD features. Architectural overhead must be proportional to complexity.
+Optional `decisions.md` beside the three spec files, for a long-lived feature with more than 3 Key Decisions or decisions spread over sessions. One dated entry each: Context, Decision, Consequences. Not for simple CRUD.
 
 ---
 
 ## Spec versioning discipline
+
+Unshipped specs only. A shipped spec is immutable: the change goes in a `changes/YYYY-MM-DD-<slug>/` folder beside it.
 
 When a spec is updated after implementation has started:
 
@@ -328,6 +255,8 @@ Rationale: Versioned specs allow the main agent to understand what changed mid-f
 ---
 
 ## Spec-update gate — after implementation
+
+Unshipped specs only; for a shipped spec, record the discrepancy in a `changes/YYYY-MM-DD-<slug>/` folder.
 
 When a subagent's work reveals a discrepancy between the spec and the delivered code (even a "minor" one), the following must happen before the task is marked `To Review`:
 
@@ -357,7 +286,7 @@ When a feature is considered complete (all tasks checked in `tasks.md`, final re
 | 4+ | Spec has significant gaps — a new developer would implement it differently | Revise the spec substantially; consider whether the implementation itself is correct |
 
 **This is a diagnostic, not a requirement.** Apply it:
-- For complex features (Large or Epic on the spec size calibration table)
+- For complex features (2+ layers or over 2 h)
 - When the implementation diverged significantly from the original spec
 - When Helder suspects the spec does not reflect the delivered behavior
 - As a periodic quality audit (e.g., once per quarter for active features)
