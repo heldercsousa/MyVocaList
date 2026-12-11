@@ -2,10 +2,10 @@
 
 ### Checkpoint (live — overwrite on each ping)
 **Pinged:** 2026-12-11
-**Branch / worktree:** develop (docs) / `worktree-agent-a66552061676ae5b6` (task 7, WIP 17dd31a1)
-**Step:** blocked: builds and the emulator were stopped for low system memory; waiting for Helder's go-ahead
-**Build/test state:** develop 2470/2470; task 7 not built, not tested
-**Next command:** build and test task 7, merge to develop, check Edit Venue with the keyboard open, then Google Drive debug deploy
+**Branch / worktree:** develop
+**Step:** all tasks done and deployed; waiting for Helder's on-device check
+**Build/test state:** ace7b2d1: 2470/2470, Android build 0 errors
+**Next command:** none; on the phone, check Edit Venue with the keyboard open, then the top back arrow
 **Context manifest:** requirements.md, design.md, tasks.md
 
 ## Task 1 — interface, sheet, song form — Status: To Review
@@ -50,8 +50,21 @@ Commit 46198aec. Red run done. 5 tests. INavigationService gained `CloseFlyout`,
 - MyVocaList/UI/Services/NavigationService.cs and its INavigationService interface
 - Tests/Unit/ViewModels/AppShellViewModelExitTests.cs (new)
 
-## Task 6 — emulator check — Status: Partial (deploy blocked)
-Emulator, develop build:
+## Task 7 — keyboard closes before the question — Status: To Review
+Commit 8f788fc7, merged as ace7b2d1. 2470/2470, Android build 0 errors. No new test (UI-only). Not run on a device or emulator: the emulator was stopped for low system memory and not restarted.
+Manual check: open Edit Venue, change the name, keep the keyboard open, tap the top back arrow. The keyboard closes and both buttons are visible.
+
+### Changed files
+- MyVocaList/UI/Services/SoftKeyboard.cs (new)
+- MyVocaList/UI/Pages/Artists/ArtistFormPage.xaml.cs
+- MyVocaList/UI/Pages/People/PersonFormPage.xaml.cs
+- MyVocaList/UI/Pages/Songs/SongFormPage.xaml.cs
+- MyVocaList/UI/Pages/Venues/VenueFormPage.xaml.cs
+
+## Task 6 — emulator check and deploy — Status: To Review
+Debug APK uploaded 2026-12-11: `MyVocaList/releases/com.myvocalist-debug-20261211-041256-ace7b2d1.apk` (v0.3.0-alpha.0-638-gace7b2d1).
+
+Emulator, develop build before task 7:
 - Pass: Venue new (clean Back, changed Back, Back on the question, Keep editing, Discard); Singer edit (clean, Cancel, Keep editing, edge-swipe Back, Discard); Artist edit (clean, Remove picture asks, Discard keeps the picture); Song edit (clean song with picture, Remove picture asks, Discard keeps the picture); menu Exit with nothing changed.
 - Shared link over a changed venue form: the song opens on top, the venue text is still there on return.
 - Fail, fixed by task 7: with the keyboard open, the top back arrow showed the question under the keyboard.
