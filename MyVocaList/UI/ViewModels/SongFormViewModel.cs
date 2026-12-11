@@ -6,6 +6,7 @@ using MyVocaList.Domain.ReadModels;
 using MyVocaList.Domain.Resolution;
 using MyVocaList.Domain.Rules;
 using MyVocaList.UI.Collections;
+using MyVocaList.UI.Components.Sheets;
 using MyVocaList.UI.Constants;
 using MyVocaList.UI.Messages;
 using MyVocaList.UI.Models;
@@ -905,6 +906,7 @@ public partial class SongFormViewModel : ViewModelBase, ISharedLinkForm
             SelectedArtistId = ArtistId;
             SelectedArtistName = ArtistName;
             ArtistSearchText = ArtistName;
+            _loadedValues = _loadedValues with { Artist = ArtistName ?? string.Empty };   // REQ-GUARD-03: app-filled
             IsArtistDropDownOpen = false; // BUG-065/066: dismiss the popup for this programmatic hydration
             IsArtistLocked = true; // BUG-052: edit-mode hydration must show the artist as locked
             if (!IsEditMode)
@@ -1025,6 +1027,7 @@ public partial class SongFormViewModel : ViewModelBase, ISharedLinkForm
                     ? new ArtistPictureDto(url, stored.PhotoCredit, stored.PhotoLicenseUrl)   // REQ-WIKI-11/14
                     : null;
                 NotifyFormImageChanged();
+                _loadedValues = CurrentValues();   // REQ-GUARD-01/03: what was loaded is not a change
             }
             finally
             {
@@ -1091,7 +1094,10 @@ public partial class SongFormViewModel : ViewModelBase, ISharedLinkForm
     {
         IsLyricsLoading = false;
         if (found is not null && string.IsNullOrWhiteSpace(Lyrics) && SongId == songId)
+        {
             Lyrics = found;
+            _loadedValues = _loadedValues with { Lyrics = found };   // REQ-GUARD-03: already stored by the lookup
+        }
     }
 
     // ── Save orchestration (Task 4.4 BUG-005 + Task 4.5 resolution) ──────
@@ -1323,7 +1329,12 @@ public partial class SongFormViewModel : ViewModelBase, ISharedLinkForm
 
     // ── Common helpers ────────────────────────────────────────────────────
 
-    private Task CancelAsync() => Shell.Current.GoToAsync("..");
+    private async Task CancelAsync()
+    {
+        // REQ-GUARD-04/06: the one way out by Cancel, the top-bar back arrow and Android Back.
+        if (HasUnsavedChanges && !await ConfirmLeaveAsync()) return;
+        await _navigationService.GoToAsync("..");
+    }
 
     private void UpdateCharacterCounter(int length)
     {
@@ -1497,24 +1508,45 @@ public partial class SongFormViewModel : ViewModelBase, ISharedLinkForm
         _leaveDecision?.TrySetResult(false);   // a page that closes under a pending question counts as keep-editing
     }
 
-    // ── ISharedLinkForm (BUG-094, REQ-MSRC-19..22) ───────────────────────
+    // ── Unsaved changes and ISharedLinkForm (REQ-GUARD-01..09, REQ-MSRC-19..22) ──
 
-    // Set by the first user edit after hydration; the add form also counts typed input and buffered links.
-    private bool _hasEdits;
+    /// <summary>The user-editable values, as compared to tell whether the form has unsaved changes.</summary>
+    private sealed record EditableValues(string Title, string Artist, string Lyrics, string Picture);
+
+    private static readonly EditableValues BlankValues = new(string.Empty, string.Empty, string.Empty, string.Empty);
+
+    private static readonly LeaveQuestion SharedLinkQuestion = new(
+        "Discard unsaved changes?", "A shared link opens another song. Your changes to this one will be lost.", "Leave", "Keep editing");
+
+    // What the app put in the form (blank, stored or filled in); anything different is the user's.
+    private EditableValues _loadedValues = BlankValues;
     private TaskCompletionSource<bool>? _leaveDecision;
 
     [ObservableProperty] private bool _isLeaveSheetVisible;
+    [ObservableProperty] private LeaveQuestion _leaveQuestion = LeaveQuestion.DiscardChanges;
+
+    private EditableValues CurrentValues()
+        => new(SongTitle ?? string.Empty, ArtistSearchText ?? string.Empty, Lyrics ?? string.Empty, FormImageReference ?? string.Empty);
 
     /// <inheritdoc />
-    public bool HasUnsavedChanges => _hasEdits || _pendingRawUrls.Count > 0 || (!IsEditMode && !IsFormBlank());
+    public bool HasUnsavedChanges => _pendingRawUrls.Count > 0 || CurrentValues() != _loadedValues;
 
     /// <inheritdoc />
-    public Task<bool> ConfirmLeaveAsync()
+    public Task<bool> ConfirmLeaveAsync() => AskToLeaveAsync(LeaveQuestion.DiscardChanges);
+
+    /// <inheritdoc />
+    Task<bool> ISharedLinkForm.ConfirmLeaveAsync() => AskToLeaveAsync(SharedLinkQuestion);
+
+    private Task<bool> AskToLeaveAsync(LeaveQuestion question)
     {
         _leaveDecision?.TrySetResult(false);
         var decision = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
         _leaveDecision = decision;
-        RunOnUiThread(() => IsLeaveSheetVisible = true);
+        RunOnUiThread(() =>
+        {
+            LeaveQuestion = question;
+            IsLeaveSheetVisible = true;
+        });
         return decision.Task;
     }
 
@@ -1555,6 +1587,7 @@ public partial class SongFormViewModel : ViewModelBase, ISharedLinkForm
             HasPasteUrlError = false;
             IsSongLoading = false;
             IsLeaveSheetVisible = false;
+            _leaveDecision?.TrySetResult(false);
             _leaveDecision = null;
             NotifyFormImageChanged();
             NotifyArtistFrozenChanged();
@@ -1562,7 +1595,7 @@ public partial class SongFormViewModel : ViewModelBase, ISharedLinkForm
         finally
         {
             _isHydrating = wasHydrating;
-            _hasEdits = false;
+            _loadedValues = BlankValues;
         }
 
         _logger.LogInformation("Song form {FormHash}: ResetForm exit (SongId {SongId}, urls {UrlCount}, hasImage {HasImage})",
@@ -1580,13 +1613,6 @@ public partial class SongFormViewModel : ViewModelBase, ISharedLinkForm
         IsLeaveSheetVisible = false;
         _leaveDecision?.TrySetResult(leave);
         _leaveDecision = null;
-    }
-
-    protected override void OnPropertyChanged(System.ComponentModel.PropertyChangedEventArgs e)
-    {
-        base.OnPropertyChanged(e);
-        if (!_isHydrating && e.PropertyName is nameof(SongTitle) or nameof(ArtistSearchText) or nameof(Lyrics))
-            _hasEdits = true;
     }
 
     private async void OnSharedLinkReceived(object? sender, EventArgs e)
