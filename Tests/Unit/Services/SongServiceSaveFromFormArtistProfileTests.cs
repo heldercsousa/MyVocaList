@@ -70,7 +70,7 @@ public class SongServiceSaveFromFormArtistProfileTests
     private static SongFormSaveRequest PickRequest()
         => new(
             SongId: null, "Bohemian Rhapsody", Lyrics: null,
-            ArtistId: null, ArtistText: "Queen", ExternalProvider: ProviderNames.MusicBrainz, ExternalId: "rec-1",
+            ArtistId: null, ArtistText: "Queen", ExternalProvider: "MusicBrainz", ExternalId: "rec-1",
             PendingUrls: [], new ArtistDecision.None(), SongDecision.None);
 
     // [AC] REQ-WIKI-01: an artist created by a song Save is resolved by name only and stored with no external identity

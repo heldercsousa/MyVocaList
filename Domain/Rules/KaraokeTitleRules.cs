@@ -3,7 +3,7 @@ using System.Text.RegularExpressions;
 namespace MyVocaList.Domain.Rules;
 
 /// <summary>
-/// REQ-MSRC-12: cleans the title of a YouTube karaoke video before it is used as the MusicBrainz query.
+/// REQ-MSRC-12: cleans the title of a YouTube karaoke video before it is used as the online search query.
 /// The cleaning is heuristic: it removes karaoke words (free or inside brackets), bracket groups holding them,
 /// and the channel name, then tidies separators. A bracket group with other content, e.g. "(Ao Vivo)", stays.
 /// </summary>

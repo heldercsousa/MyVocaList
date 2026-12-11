@@ -36,10 +36,9 @@ public static class ServiceCollectionExtensions
 
         // HTTP Clients — music metadata providers
         // The User-Agent contact comes only from local config ("UserAgent:Contact", never committed); a missing
-        // value logs ONE warning. The rate limiter serves the artist profile's MusicBrainz call.
+        // value logs ONE warning.
         var contact = configuration?["UserAgent:Contact"];
         var missingContactWarned = 0;
-        services.AddSingleton<MusicBrainzRateLimiter>();
 
         // iTunes Search API (REQ-ITS-01, -06): keyless song-title suggestions; one shared 20-calls-per-minute budget.
         services.AddSingleton<ITunesRequestBudget>();
@@ -55,7 +54,7 @@ public static class ServiceCollectionExtensions
         // above and injecting an unconfigured HttpClient (no BaseAddress/User-Agent) (BUG-082).
         services.AddScoped<IMusicMetadataProvider>(sp => sp.GetRequiredService<ITunesSearchProvider>());
 
-        // Artist profile (REQ-MSRC-08..10): MusicBrainz + Wikidata + Commons; same User-Agent and shared limiter, typed client (BUG-082).
+        // Artist profile (REQ-WIKI-06..10): Wikidata + Commons; typed client (BUG-082).
         services.AddHttpClient<ArtistProfileService>(client =>
         {
             var version = typeof(ArtistProfileService).Assembly.GetName().Version?.ToString(2) ?? "1.0";

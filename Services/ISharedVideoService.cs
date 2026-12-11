@@ -12,7 +12,7 @@ public interface ISharedVideoService
     Task<SharedVideoTarget?> ResolveTargetAsync(string sharedText, CancellationToken ct = default);
 
     /// <summary>
-    /// REQ-MSRC-12: the cleaned oEmbed title of the video and the best MusicBrainz recording for it, or null when the
+    /// REQ-MSRC-12: the cleaned oEmbed title of the video and the best online recording for it, or null when the
     /// title cannot be read (offline, unknown video). Never throws except <see cref="OperationCanceledException"/>.
     /// </summary>
     Task<VideoPrefill?> PrefillAsync(string videoId, CancellationToken ct = default);

@@ -13,12 +13,11 @@ using System.Text.RegularExpressions;
 namespace MyVocaList.Services;
 
 /// <summary>
-/// Resolves artist photo + credit and description at runtime (REQ-MSRC-08, -09, -10):
-/// MusicBrainz artist -> Wikidata relation -> P18 + description -> Commons image info. Nothing is persisted.
+/// Resolves artist photo + credit and description at runtime (REQ-WIKI-01, -06 to -10):
+/// Wikidata entry -> P18 + description -> Commons image info.
 /// </summary>
 public sealed partial class ArtistProfileService : IArtistProfileService
 {
-    private const string MusicBrainzBase = "https://musicbrainz.org/ws/2/";
     private const string WikidataApi = "https://www.wikidata.org/w/api.php";
     private const string CommonsApi = "https://commons.wikimedia.org/w/api.php";
     private const int ThumbnailWidth = 500;
@@ -26,7 +25,6 @@ public sealed partial class ArtistProfileService : IArtistProfileService
     private static readonly ArtistProfileDto EmptyProfile = new(null, null, null, null, null);
 
     private readonly HttpClient _httpClient;
-    private readonly MusicBrainzRateLimiter _rateLimiter;
     // Governed dependency kept for the REQ-UOW-36/37 convention; never dereferenced - repositories come from the scope's `sp`.
     private readonly IArtistRepository _artistRepository;
     private readonly IUnitOfWork _uow;
@@ -35,84 +33,16 @@ public sealed partial class ArtistProfileService : IArtistProfileService
     private readonly IWikidataArtistSearch _search;
 
     public ArtistProfileService(
-        HttpClient httpClient, MusicBrainzRateLimiter rateLimiter,
+        HttpClient httpClient,
         IArtistRepository artistRepository, IUnitOfWork uow, IImageStore imageStore, ILogger<ArtistProfileService> logger,
         IWikidataArtistSearch search)
     {
         _search = search;
         _httpClient = httpClient;
-        _rateLimiter = rateLimiter;
         _artistRepository = artistRepository;
         _uow = uow;
         _imageStore = imageStore;
         _logger = logger;
-    }
-
-    /// <inheritdoc />
-    public async Task<ArtistProfileDto?> GetAsync(string mbid, CancellationToken ct = default)
-    {
-        if (!Guid.TryParse(mbid, out var id))
-            return null;
-
-        try
-        {
-            await _rateLimiter.WaitAsync(ct);
-            using var mb = await GetJsonAsync($"{MusicBrainzBase}artist/{id:D}?inc=url-rels&fmt=json", ct);
-            var qid = ReadWikidataId(mb.RootElement);
-
-            return qid is null ? EmptyProfile : await ReadProfileAsync(qid, ct);
-        }
-        catch (OperationCanceledException) when (ct.IsCancellationRequested)
-        {
-            throw;
-        }
-        catch (Exception ex) when (ex is HttpRequestException or JsonException or OperationCanceledException)
-        {
-            _logger.LogWarning(ex, "Artist profile lookup failed for {Mbid}", mbid);
-            return null;
-        }
-    }
-
-    /// <inheritdoc />
-    public async Task<string?> AdoptPhotoIfMissingAsync(int artistId, ArtistProfileDto profile, CancellationToken ct = default)
-    {
-        if (string.IsNullOrWhiteSpace(profile.ImageUrl))
-            return null;
-
-        try
-        {
-            if (!await ArtistNeedsPictureAsync(artistId, ct))
-                return null;   // REQ-MSRC-15: a picture the user set is never replaced
-
-            await using var photo = new MemoryStream(await DownloadAsync(profile.ImageUrl, ct));
-            var (imported, _, reference) = await _imageStore.ImportAsync(photo, ImageOwnerKind.Artist, ct);
-            if (!imported || reference is null)
-                return null;
-
-            // Re-checked inside the write scope: a picture set while the download ran still wins.
-            // BUG-102: a write body must return a success signal; a bare bool makes the unit of work throw and roll back.
-            var (_, adopted) = await _uow.ExecuteAsync<(bool persist, string? imageReference)>(async sp =>
-            {
-                var repo = sp.GetRequiredService<IArtistRepository>();
-                var artist = await repo.GetByIdAsync(artistId, ct);
-                if (artist is null || !string.IsNullOrWhiteSpace(artist.ImageUrl))
-                    return (false, null);
-                artist.ImageUrl = ImageReferenceRules.Normalize(reference);
-                artist.UpdatedAt = DateTime.UtcNow;
-                await repo.UpdateAsync(artist, ct);
-                return (artist.ImageUrl is not null, artist.ImageUrl);
-            }, ct);
-            return adopted;
-        }
-        catch (OperationCanceledException) when (ct.IsCancellationRequested)
-        {
-            throw;
-        }
-        catch (Exception ex) when (ex is HttpRequestException or OperationCanceledException or IOException)
-        {
-            _logger.LogWarning(ex, "Artist photo adoption failed for artist {ArtistId}", artistId);
-            return null;
-        }
     }
 
     /// <inheritdoc />
@@ -342,13 +272,6 @@ public sealed partial class ArtistProfileService : IArtistProfileService
         return adopted;
     }
 
-    private Task<bool> ArtistNeedsPictureAsync(int artistId, CancellationToken ct) =>
-        _uow.ExecuteReadAsync<bool>(async sp =>
-        {
-            var artist = await sp.GetRequiredService<IArtistRepository>().GetByIdAsync(artistId, ct);
-            return artist is not null && string.IsNullOrWhiteSpace(artist.ImageUrl);
-        }, ct);
-
     private async Task<byte[]> DownloadAsync(string url, CancellationToken ct)
     {
         using var response = await _httpClient.GetAsync(url, ct);
@@ -389,22 +312,6 @@ public sealed partial class ArtistProfileService : IArtistProfileService
         using var response = await _httpClient.GetAsync(url, ct);
         response.EnsureSuccessStatusCode();
         return await JsonDocument.ParseAsync(await response.Content.ReadAsStreamAsync(ct), cancellationToken: ct);
-    }
-
-    private static string? ReadWikidataId(JsonElement root)
-    {
-        if (!root.TryGetProperty("relations", out var rels) || rels.ValueKind != JsonValueKind.Array)
-            return null;
-        foreach (var rel in rels.EnumerateArray())
-        {
-            if (Str(rel, "type") != "wikidata" || !rel.TryGetProperty("url", out var url))
-                continue;
-            var resource = Str(url, "resource");
-            var last = resource?[(resource.LastIndexOf('/') + 1)..];
-            if (last is not null && QidRegex().IsMatch(last))
-                return last;
-        }
-        return null;
     }
 
     private static string? ReadDescription(JsonElement entity)

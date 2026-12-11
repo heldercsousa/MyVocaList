@@ -1,7 +1,7 @@
 namespace MyVocaList.Contracts.DTOs.Suggestions;
 
 /// <summary>
-/// Outcome of one remote (MusicBrainz) search query (REQ-SFT-06, REQ-SFT-53).
+/// Outcome of one remote search query (REQ-SFT-06, REQ-SFT-53).
 /// </summary>
 public enum RemoteSearchStatus
 {
