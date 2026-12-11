@@ -132,7 +132,7 @@ Not proposed: `isolation: worktree` (branches from the default branch, we need `
 - The memory note "MD3 claims need verbatim crawl" stays as is unless you accept Context7 quotes as enough.
 - You review the rule and `CLAUDE.md` diffs before they are committed.
 
-## F. SDD guidance (PROPOSED, not yet approved)
+## F. SDD guidance (approved 2026-12-11)
 
 ### Evidence
 - `DevCycleCraft/sdd/`: about 2 MB (about 500k tokens, est.). Never auto-loaded. Of 466 transcripts since 2026-11-05, 2 opened anything in it.

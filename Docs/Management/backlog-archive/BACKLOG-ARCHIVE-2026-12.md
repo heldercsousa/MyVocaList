@@ -22,4 +22,5 @@
 <!-- BACKLOG:GENERATED:BEGIN archive-craft -->
 | Target | Feature/Item | Status | Notes |
 |--------|--------------|--------|-------|
+| 2026-12-11 | Remove DevExpress leftovers and slim the guidelines (under: **UI library migration — DevExpress → Syncfusion, coexisting page by page**) | ✅ Done | Goal: no DevExpress left in code, config, hooks or guidelines; guidance points to official sources and real repo files. Pointer: `cross-cutting/ui-component-library-licensing/changes/2026-12-11-remove-devexpress-leftovers-and-slim-the-guidelines/`. |
 <!-- BACKLOG:GENERATED:END archive-craft -->

@@ -35,11 +35,21 @@
 
 ### Changed files
 - `.claude/agents/implementor.md` (`autoCompactWindow: 150000`, redundant read lines removed, stale SDD path fixed); `verifier.md`, `spec-reviewer.md`, `plan-reviewer.md` (`effort: medium`).
-- Pending Helder review, not committed: `.claude/rules/path-tests.md`, `path-ui.md`, `path-viewmodels.md`, `path-infra.md`.
+- `.claude/rules/path-tests.md`, `path-ui.md`, `path-viewmodels.md`, `path-infra.md`: commit `9a6a4ef1`.
 
 ### Verification evidence
 - One-rule trial passed: an implementor read a test file inside a worktree and received the `path-tests.md` text after the read, not before. Only that rule was tried.
 
 ### Follow-ups
 - `context: fork` on `/sln-review`: not tried; try it on the next real review.
-- Plan section F (SDD guidance) is proposed, not approved.
+
+## 2026-12-11 — Plan section F (To Review)
+
+Go-ahead: Helder's goal "complete the changes to guidelines", set after both pending items were put to them.
+
+### Changed files
+- `CLAUDE.md` (SDD priority line) and `.claude/library/spec-writing-guide.md`: commit `d9d085b9`.
+
+### Verification evidence
+- All 18 section headings kept; guide went from 20,761 to 16,248 bytes.
+- Documented-command guard: 15 tests OK.
