@@ -158,7 +158,7 @@ Waves (max 4): W1 = 1, 4, 5 · W2 = 2 · W3 = 3 · W4 = 6 · W5 = 7 · W6 = 8, 9
   - Demo: same on the song page
   - Review lane: Standard
 
-- [~] **16a. Remove remaining MusicBrainz code** [SEQUENTIAL]
+- [x] **16a. Remove remaining MusicBrainz code** [SEQUENTIAL]
   - Depends: 11, 14, 15
   - Produces: no MusicBrainz code
   - Consumes: all
@@ -167,7 +167,7 @@ Waves (max 4): W1 = 1, 4, 5 · W2 = 2 · W3 = 3 · W4 = 6 · W5 = 7 · W6 = 8, 9
   - Demo: full test run passes; grep clean
   - Review lane: Elevated
 
-- [ ] **16b. Device check and traceability** [SEQUENTIAL]
+- [~] **16b. Device check and traceability** [SEQUENTIAL]
   - Depends: 16a
   - Produces: AC traceability matrix
   - Consumes: all

@@ -7,9 +7,9 @@ Authorization: plan, implement in worktrees, test and merge to develop. Not cove
 ### Checkpoint (live — overwrite on each ping)
 **Pinged:** 2026-12-10
 **Branch / worktree:** develop (docs) / one agent worktree per running task
-**Step:** wave 11 of 12 — last completed: task 15 and test-flakiness fix merged — now attempting: task 16a
+**Step:** wave 12 of 12 — last completed: task 16a merged — now attempting: task 16b (emulator check, traceability)
 **Build/test state:** develop 2386/2386
-**Next command:** when 16a reports, merge, test, then 16b
+**Next command:** emulator check on develop, then AC matrix, then Google Drive debug deploy
 
 **Context manifest (read ONLY these to resume — no Glob):**
 - `Docs/Management/BusinessFeatures/music-sourcing-strategy/changes/2026-12-10-drop-musicbrainz-and-use-one-consistent-song-image-source/tasks.md` — waves and state
@@ -124,3 +124,10 @@ Merged into develop (2bec8a08 plus merge commit). Android build 0 errors, 2386/2
 
 ### Changed files
 - `Tests/` (32 files, incl. new `Tests/Infrastructure/SqliteTestDatabase.cs`)
+
+## Task 16a — remaining MusicBrainz code removed — Status: To Review
+
+00d9b729 merged; develop 2379/2379 (obsolete tests deleted), Android build 0 errors on the branch. The "MusicBrainz" => "MB" provider badge stays (plan allows). The new Wikimedia-hosts test was never seen failing.
+
+### Changed files
+- 23 files; deleted `Services/MusicBrainzRateLimiter.cs`, `Services/MusicBrainzResponses.cs`
