@@ -126,8 +126,8 @@ public partial class ArtistFormViewModel : ViewModelBase
     public bool HasPhotoCredit => !string.IsNullOrWhiteSpace(PhotoCreditText);
     public bool HasPhotoLicenseUrl => !string.IsNullOrWhiteSpace(PhotoLicenseUrl);
 
-    /// <summary>REQ-PIC-16: the size hint shown while there is no form picture.</summary>
-    public string ImageHintText => ImageHint;
+    /// <summary>REQ-IMGH-01: the helper line; empty while the field shows any picture, a preview included.</summary>
+    public string ImageHintText => FormDisplayReference is null ? ImageHint : string.Empty;
 
     // Becomes true once the user edits the field. Guards blur validation so a pristine field the
     // user only tabbed through is not flagged prematurely (Form Validation Standard, R8).
@@ -486,6 +486,7 @@ public partial class ArtistFormViewModel : ViewModelBase
         OnPropertyChanged(nameof(HasFormImage));
         OnPropertyChanged(nameof(FormDisplayImageSource));
         OnPropertyChanged(nameof(FormDisplayThumbnailSource));
+        OnPropertyChanged(nameof(ImageHintText));
         OnPropertyChanged(nameof(PhotoCreditText));
         OnPropertyChanged(nameof(PhotoLicenseUrl));
         OnPropertyChanged(nameof(HasPhotoCredit));

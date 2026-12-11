@@ -240,6 +240,7 @@
                                      ValidateTitle (the VM's first check). A stored song with an external identity shows its Title as plain text
                                      (REQ-SLD-36): the Label below, in the same text style; the tap-to-edit field is hidden. -->
                                 <Label Text="{Binding SongTitle}"
+                                       TextColor="{StaticResource OnSurface}"
                                        StyleClass="Headline.Medium"
                                        IsVisible="{Binding IsTitleFrozen}" />
                                 <textfields:TapToEditField x:Name="titleTapField"
@@ -264,6 +265,7 @@
                                 </textfields:TapToEditField>
 
                                 <Label Text="{Binding CharacterCounterText}"
+                                       TextColor="{StaticResource OnSurfaceVariant}"
                                        IsVisible="{Binding ShowCharacterCounter}"
                                        StyleClass="Body.Small"
                                        HorizontalOptions="End">
@@ -319,6 +321,7 @@
                                      add and edit mode, so the artist of a stored song can be changed (REQ-PIC-23..28, 31). A pick
                                      or the resolution of the typed name on Save is decided by the VM and the Service. -->
                                 <Label Text="{Binding ArtistSearchText}"
+                                       TextColor="{StaticResource OnSurface}"
                                        StyleClass="Title.Large"
                                        IsVisible="{Binding IsArtistFrozen}" />
                                 <textfields:TapToEditField x:Name="artistTapField"
@@ -358,8 +361,8 @@
                                 <!-- YouTube URLs section header -->
                                 <HorizontalStackLayout Spacing="8" Margin="0,8,0,0">
                                     <Label Text="▶" TextColor="Red" FontAttributes="Bold" VerticalOptions="Center" />
-                                    <Label Text="YouTube URLs" StyleClass="Title.Small" VerticalOptions="Center" />
-                                    <Label Text="optional" Opacity="0.5" StyleClass="Body.Small" VerticalOptions="Center" />
+                                    <Label Text="YouTube URLs" StyleClass="Title.Small" TextColor="{StaticResource OnSurface}" VerticalOptions="Center" />
+                                    <Label Text="optional" StyleClass="Body.Small" TextColor="{StaticResource OnSurfaceVariant}" VerticalOptions="Center" />
                                 </HorizontalStackLayout>
 
                                 <!-- Saved / buffered URL list -->
@@ -378,6 +381,7 @@
                                                 <VerticalStackLayout Grid.Column="1" Spacing="2">
                                                     <!-- REQ-YTS-10: the video title, else "YouTube video" -->
                                                     <Label Text="{Binding DisplayTitle}"
+                                                           TextColor="{StaticResource OnSurface}"
                                                            StyleClass="Body.Medium"
                                                            MaxLines="2"
                                                            LineBreakMode="TailTruncation" />

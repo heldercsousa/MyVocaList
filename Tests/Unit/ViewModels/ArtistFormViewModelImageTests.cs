@@ -546,6 +546,26 @@ public class ArtistFormViewModelImageTests
     }
 
     [Fact]
+    // [AC] REQ-IMGH-01: a preview picture hides the helper line; without it the line is back.
+    public async Task Preview_Shown_HidesHelperLine()
+    {
+        PreviewReturns("Queen", "Q15862", Commons());
+        var sut = CreateSut();
+        var changed = new List<string?>();
+        sut.PropertyChanged += (_, e) => changed.Add(e.PropertyName);
+
+        await sut.SelectNameCommand.ExecuteAsync(Pick(WikidataQueen()));
+        await sut.ArtistPreviewTask;
+
+        Assert.Equal(string.Empty, sut.ImageHintText);
+        Assert.Contains(nameof(sut.ImageHintText), changed);
+
+        sut.ArtistName = "Queens";
+
+        Assert.Equal("Tap to add a picture.", sut.ImageHintText);
+    }
+
+    [Fact]
     // [AC] REQ-WIKI-13: a typed name is previewed when the field loses focus.
     public async Task Preview_TypedThenBlur_Shows()
     {
