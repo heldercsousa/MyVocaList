@@ -1,4 +1,5 @@
 using CommunityToolkit.Mvvm.Messaging;
+using MyVocaList.Contracts.DTOs;
 using MyVocaList.Contracts.DTOs.Suggestions;
 using MyVocaList.Domain.ReadModels;
 using MyVocaList.Domain.Resolution;
@@ -28,6 +29,9 @@ public class SongFormViewModelPictureTests
     private readonly Mock<IPhotoPicker> _pickerMock = new();
     private readonly Mock<IImageStore> _imageStoreMock = TestImageStore.PassThrough();
     private readonly Mock<ISongKaraokeUrlService> _urlServiceMock = new();
+    private readonly Mock<IArtistProfileService> _profileMock = new();
+    private readonly Mock<ISharedVideoService> _sharedVideoMock = new();
+    private readonly Mock<ISharedLinkInbox> _inboxMock = new();
     private readonly Queue<string> _importReferences = new();
     private readonly List<SongFormSaveRequest> _requests = [];
 
@@ -51,13 +55,13 @@ public class SongFormViewModelPictureTests
             _snackbarMock.Object,
             new Mock<ILogger<SongFormViewModel>>().Object,
             _urlServiceMock.Object,
-            new Mock<ISharedLinkInbox>().Object,
-            new Mock<ISharedVideoService>().Object,
+            _inboxMock.Object,
+            _sharedVideoMock.Object,
             _navigationMock.Object,
             _suggestionsMock.Object,
             _imageStoreMock.Object,
             _pickerMock.Object,
-            new Mock<ISongLyricsService>().Object, new CommunityToolkit.Mvvm.Messaging.WeakReferenceMessenger());
+            new Mock<ISongLyricsService>().Object, new CommunityToolkit.Mvvm.Messaging.WeakReferenceMessenger(), _profileMock.Object);
         sut.CompleteHydration();
         return sut;
     }
@@ -643,5 +647,203 @@ public class SongFormViewModelPictureTests
         var option = Assert.Single(await sut.ArtistOptionSource.SearchAsync("radio", CancellationToken.None));
 
         Assert.Equal("/images/artists/a_t.jpg", option.ImageUrl);
+    }
+
+    // ── REQ-WIKI-13/14: artist photo preview and credit ──────────────────
+
+    private const string Commons = "https://commons.test/photo.jpg";
+    private const string License = "https://license.test/by-sa";
+    private const string Credit = "Jane Doe, CC BY-SA 4.0";
+
+    private static ArtistPictureDto Photo(string reference = Commons) => new(reference, Credit, License);
+
+    private void PreviewReturns(int? artistId, string name, ArtistPictureDto? picture) =>
+        _profileMock.Setup(s => s.PreviewAsync(artistId, name, null, It.IsAny<CancellationToken>())).ReturnsAsync(picture);
+
+    [Fact]
+    public async Task Preview_Picked_Shows()
+    {
+        // [AC] REQ-WIKI-13: a picked artist's photo shows before Save.
+        PreviewReturns(1, "Radiohead", Photo());
+        var sut = CreateSut();
+
+        sut.SelectArtistCommand.Execute(ArtistPick(1, "Radiohead"));
+        await sut.ArtistPreviewTask;
+
+        Assert.Equal(Commons, sut.FormDisplayImageSource);
+        Assert.False(sut.HasFormImage);
+    }
+
+    [Fact]
+    public async Task Preview_TypedThenBlur_Shows()
+    {
+        // [AC] REQ-WIKI-13: a typed artist is previewed when the field loses focus.
+        PreviewReturns(null, "Queen", Photo());
+        var sut = CreateSut();
+
+        sut.ArtistSearchText = "Queen";
+        sut.ArtistBlurredWithoutSelectionCommand.Execute(null);
+        await sut.ArtistPreviewTask;
+
+        Assert.Equal(Commons, sut.FormDisplayImageSource);
+    }
+
+    [Fact]
+    public async Task Preview_Shared_Shows()
+    {
+        // [AC] REQ-WIKI-13: an artist set by a shared link is previewed.
+        PreviewReturns(null, "Queen", Photo());
+        _inboxMock.Setup(i => i.TakePending()).Returns("https://youtu.be/dQw4w9WgXcQ");
+        _urlServiceMock.Setup(u => u.ExtractVideoId(It.IsAny<string>())).Returns("dQw4w9WgXcQ");
+        _sharedVideoMock.Setup(s => s.PrefillAsync("dQw4w9WgXcQ", It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new VideoPrefill("Queen - Innuendo",
+                new SongSuggestionDto(null, "Innuendo", "Queen", null, null, null, false, null, null, null, null)));
+        var sut = CreateSut();
+
+        await sut.ApplyPendingSharedLinkAsync();
+        await sut.SharedPrefillTask;
+        await sut.ArtistPreviewTask;
+
+        Assert.Equal(Commons, sut.FormDisplayImageSource);
+    }
+
+    [Fact]
+    public async Task Preview_RemotePick_Shows()
+    {
+        // [AC] REQ-WIKI-13: the artist of a picked suggestion is previewed.
+        PreviewReturns(null, "Radiohead", Photo());
+        var sut = CreateSut();
+
+        await sut.SelectTitleCommand.ExecuteAsync(Pick(RemoteDto(image: null, artistImage: null)));
+        await sut.ArtistPreviewTask;
+
+        Assert.Equal(Commons, sut.FormDisplayImageSource);
+    }
+
+    [Fact]
+    public async Task Preview_PresetByNavigation_Shows()
+    {
+        // [AC] REQ-WIKI-13: an artist preset by navigation counts as set.
+        PreviewReturns(7, "Queen", Photo());
+        var sut = CreateSut();
+        sut.ArtistIdRaw = "7";
+        sut.ArtistName = "Queen";
+
+        sut.InitializeArtistField();
+        await sut.ArtistPreviewTask;
+
+        Assert.Equal(Commons, sut.FormDisplayImageSource);
+    }
+
+    [Fact]
+    public async Task Preview_UploadWins()
+    {
+        // [AC] REQ-WIKI-13: an uploaded picture is shown instead of any preview.
+        PreviewReturns(1, "Radiohead", Photo());
+        var sut = CreateSut();
+
+        await UploadAsync(sut);
+        sut.SelectArtistCommand.Execute(ArtistPick(1, "Radiohead"));
+        await sut.ArtistPreviewTask;
+
+        Assert.Equal(Uploaded, sut.FormDisplayImageSource);
+    }
+
+    [Fact]
+    public async Task Preview_NotInSaveRequest()
+    {
+        // [AC] REQ-WIKI-13: the preview only displays; it is never sent to Save.
+        PreviewReturns(1, "Radiohead", Photo());
+        var sut = CreateSut();
+        sut.SongTitle = "Creep";
+        sut.SelectArtistCommand.Execute(ArtistPick(1, "Radiohead"));
+        await sut.ArtistPreviewTask;
+
+        await SaveAsync(sut);
+
+        var request = Assert.Single(_requests);
+        Assert.Null(request.ImageUrl);
+        Assert.Null(request.ArtistImageUrl);
+    }
+
+    [Fact]
+    public async Task Preview_LateAnswerForPreviousArtist_Ignored()
+    {
+        // [AC] REQ-WIKI-13: a late answer for a previous artist is ignored.
+        var late = new TaskCompletionSource<ArtistPictureDto?>(TaskCreationOptions.RunContinuationsAsynchronously);
+        _profileMock.Setup(s => s.PreviewAsync(1, "Radiohead", null, It.IsAny<CancellationToken>())).Returns(late.Task);
+        PreviewReturns(2, "Queen", Photo("https://commons.test/queen.jpg"));
+        var sut = CreateSut();
+
+        sut.SelectArtistCommand.Execute(ArtistPick(1, "Radiohead"));
+        var first = sut.ArtistPreviewTask;
+        sut.SelectArtistCommand.Execute(ArtistPick(2, "Queen"));
+        await sut.ArtistPreviewTask;
+        late.SetResult(Photo());
+        await first;
+
+        Assert.Equal("https://commons.test/queen.jpg", sut.FormDisplayImageSource);
+    }
+
+    [Fact]
+    public async Task Preview_LateAnswerAfterClear_Ignored()
+    {
+        // [AC] REQ-WIKI-13: clearing the artist drops the preview and any answer still on the way.
+        var late = new TaskCompletionSource<ArtistPictureDto?>(TaskCreationOptions.RunContinuationsAsynchronously);
+        _profileMock.Setup(s => s.PreviewAsync(1, "Radiohead", null, It.IsAny<CancellationToken>())).Returns(late.Task);
+        var sut = CreateSut();
+        sut.SelectArtistCommand.Execute(ArtistPick(1, "Radiohead"));
+
+        sut.ClearArtistCommand.Execute(null);
+        late.SetResult(Photo());
+        await sut.ArtistPreviewTask;
+
+        Assert.Null(sut.FormDisplayImageSource);
+        Assert.False(sut.HasPhotoCredit);
+    }
+
+    [Fact]
+    public async Task Credit_ArtistCommonsPicture_Shown()
+    {
+        // [AC] REQ-WIKI-14: a Commons photo shows its author, licence and licence link; edit open does no lookup.
+        var artist = new Artist { Id = 1, Name = "Radiohead", ImageUrl = Commons, PhotoCredit = Credit, PhotoLicenseUrl = License };
+        var song = new Song { Id = 42, ArtistId = 1, Title = "Creep", OriginalArtist = artist };
+        var songService = SaveService();
+        songService.Setup(s => s.GetSongByIdAsync(42, It.IsAny<CancellationToken>())).ReturnsAsync(song);
+        var sut = CreateSut(songService);
+        var loaded = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        sut.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(sut.IsSongLoading) && !sut.IsSongLoading)
+                loaded.TrySetResult();
+        };
+
+        sut.SongIdRaw = "42";
+        await loaded.Task;
+
+        Assert.True(sut.HasPhotoCredit);
+        Assert.Equal(Credit, sut.PhotoCreditText);
+        Assert.True(sut.HasPhotoLicenseUrl);
+        Assert.Equal(License, sut.PhotoLicenseUrl);
+        _profileMock.Verify(s => s.PreviewAsync(
+            It.IsAny<int?>(), It.IsAny<string?>(), It.IsAny<string?>(), It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task Credit_SongPictureOrPlaceholder_Hidden()
+    {
+        // [AC] REQ-WIKI-14: uploaded pictures and the placeholder show no credit.
+        PreviewReturns(1, "Radiohead", Photo());
+        var sut = CreateSut();
+        Assert.False(sut.HasPhotoCredit);
+        Assert.False(sut.HasPhotoLicenseUrl);
+        sut.SelectArtistCommand.Execute(ArtistPick(1, "Radiohead"));
+        await sut.ArtistPreviewTask;
+        Assert.True(sut.HasPhotoCredit);
+
+        await UploadAsync(sut);
+
+        Assert.False(sut.HasPhotoCredit);
+        Assert.False(sut.HasPhotoLicenseUrl);
     }
 }

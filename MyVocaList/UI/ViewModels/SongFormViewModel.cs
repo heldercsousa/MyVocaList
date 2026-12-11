@@ -31,6 +31,7 @@ public partial class SongFormViewModel : ViewModelBase, ISharedLinkForm
     private readonly IImageStore _imageStore;
     private readonly IPhotoPicker _photoPicker;
     private readonly ISongLyricsService _songLyricsService;
+    private readonly IArtistProfileService _artistProfileService;
 
     // ── Query properties ──────────────────────────────────────────────────
     public string SongIdRaw { set => SongId = int.TryParse(value, out var id) ? id : null; }
@@ -146,11 +147,35 @@ public partial class SongFormViewModel : ViewModelBase, ISharedLinkForm
     private string? FormImageReference =>
         _imageRemoved ? null : _uploadedImageReference ?? (IsEditMode ? _storedImageReference : _pendingImageUrl);
 
-    private string? _fallbackArtistImageReference; // REQ-WIKI-11: the song's artist picture (display fallback only, never saved)
+    // REQ-WIKI-11/13: the artist picture, for display only (never saved). The fallback is what the form already knows
+    // (stored artist, picked suggestion); the preview is the Service's answer and wins over it.
+    private ArtistPictureDto? _artistFallback;
+    private ArtistPictureDto? _artistPreview;
+    private int _previewSerial;   // REQ-WIKI-13: bumped by every artist change; a late answer is dropped
+
+    private ArtistPictureDto? ArtistPicture => _artistPreview ?? _artistFallback;
+
+    /// <summary>REQ-WIKI-14: the artist picture while it is the one on screen; null under a song picture.</summary>
+    private ArtistPictureDto? CreditedPicture => FormImageReference is null ? ArtistPicture : null;
+
+    /// <summary>The preview started by the last artist change (completed when none is running).</summary>
+    public Task ArtistPreviewTask { get; private set; } = Task.CompletedTask;
+
+    /// <summary>REQ-WIKI-14: author and licence of the shown Commons photo.</summary>
+    public string? PhotoCreditText => CreditedPicture?.Credit;
+
+    /// <summary>REQ-WIKI-14: licence link of the shown Commons photo.</summary>
+    public string? PhotoLicenseUrl => CreditedPicture?.LicenseUrl;
+
+    /// <summary>True while a credit line is to be shown.</summary>
+    public bool HasPhotoCredit => !string.IsNullOrWhiteSpace(PhotoCreditText);
+
+    /// <summary>True while a licence link is to be shown.</summary>
+    public bool HasPhotoLicenseUrl => !string.IsNullOrWhiteSpace(PhotoLicenseUrl);
 
     /// <summary>What the picture shows: the form picture, else the artist picture (REQ-WIKI-11).</summary>
     private string? FormDisplayReference =>
-        SongImageResolver.Resolve(FormImageReference, _fallbackArtistImageReference);
+        SongImageResolver.Resolve(FormImageReference, ArtistPicture?.ImageReference);
 
     /// <summary>Display source of the form picture, large size (REQ-PIC-13); null shows the placeholder.</summary>
     public string? FormImageSource => _imageStore.ResolveDisplaySource(FormImageReference, ImageSize.Large);
@@ -245,8 +270,10 @@ public partial class SongFormViewModel : ViewModelBase, ISharedLinkForm
         IImageStore imageStore,
         IPhotoPicker photoPicker,
         ISongLyricsService songLyricsService,
-        IMessenger messenger)
+        IMessenger messenger,
+        IArtistProfileService artistProfileService)
     {
+        _artistProfileService = artistProfileService;
         _artistService = artistService;
         _songLyricsService = songLyricsService;
         _songService = songService;
@@ -394,7 +421,69 @@ public partial class SongFormViewModel : ViewModelBase, ISharedLinkForm
     }
 
     /// <summary>REQ-SFT-51: an Artist edit clears the Save decisions (programmatic restores clear too).</summary>
-    partial void OnArtistSearchTextChanged(string value) => ClearSaveDecisions();
+    partial void OnArtistSearchTextChanged(string value)
+    {
+        ClearSaveDecisions();
+        DropArtistPicture();   // REQ-WIKI-13: the picture belonged to the previous text
+    }
+
+    // ── Artist picture preview (REQ-WIKI-13) ─────────────────────────────
+
+    private void DropArtistPicture()
+    {
+        _previewSerial++;
+        if (ArtistPicture is null)
+            return;
+
+        _artistFallback = null;
+        _artistPreview = null;
+        NotifyFormImageChanged();
+    }
+
+    /// <summary>A new artist on the form: shows what is already known at once, then asks for the preview.</summary>
+    private void ShowArtist(int? artistId, string? name, string? knownImageReference = null)
+    {
+        DropArtistPicture();
+        if (!string.IsNullOrWhiteSpace(knownImageReference))
+        {
+            _artistFallback = new ArtistPictureDto(knownImageReference, null, null);
+            NotifyFormImageChanged();
+        }
+
+        ArtistPreviewTask = LoadArtistPreviewAsync(artistId, name);
+    }
+
+    /// <summary>
+    /// REQ-WIKI-13: asks the Service for the picture of an artist and shows it, unless the artist changed meanwhile.
+    /// Display only; a failure is logged and leaves the form as it is.
+    /// </summary>
+    public async Task LoadArtistPreviewAsync(int? artistId, string? name)
+    {
+        var serial = ++_previewSerial;
+        var id = artistId > 0 ? artistId : null;
+        var artistName = name?.Trim();
+        if (id is null && string.IsNullOrEmpty(artistName))
+            return;
+
+        try
+        {
+            var preview = await Task.Run(() => _artistProfileService.PreviewAsync(id, artistName, null));
+            await RunOnUiThreadAsync(() =>
+            {
+                if (serial == _previewSerial)
+                {
+                    _artistPreview = preview;
+                    NotifyFormImageChanged();
+                }
+
+                return Task.CompletedTask;
+            });
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "Previewing the artist picture failed");
+        }
+    }
 
     // ── Artist autocomplete ───────────────────────────────────────────────
 
@@ -428,8 +517,7 @@ public partial class SongFormViewModel : ViewModelBase, ISharedLinkForm
     {
         if (suggestion?.Data is not ArtistListItem artist) return;
         LockArtist(artist.Id, artist.Name);
-        _fallbackArtistImageReference = artist.ImageUrl;   // REQ-MSRC-16
-        NotifyFormImageChanged();
+        ShowArtist(artist.Id, artist.Name, artist.ImageUrl);   // REQ-MSRC-16, REQ-WIKI-13
     }
 
     /// <summary>
@@ -473,11 +561,18 @@ public partial class SongFormViewModel : ViewModelBase, ISharedLinkForm
     {
         // No artist selected: keep the typed text as it is (REQ-SFT-17).
         if (!SelectedArtistId.HasValue || SelectedArtistId.Value == 0)
+        {
+            ArtistPreviewTask = LoadArtistPreviewAsync(null, ArtistSearchText);   // REQ-WIKI-13: typed artist
             return;
+        }
 
         // User typed-then-blurred without choosing a new suggestion — restore prior selection
-        ArtistSearchText = SelectedArtistName ?? string.Empty;
+        var restored = SelectedArtistName ?? string.Empty;
+        var textChanged = !string.Equals(ArtistSearchText, restored, StringComparison.Ordinal);
+        ArtistSearchText = restored;
         IsArtistDropDownOpen = false; // BUG-065/066: dismiss the popup for this programmatic restore
+        if (textChanged)
+            ShowArtist(SelectedArtistId, restored);   // the typing dropped the picture of the restored artist
     }
 
     /// <summary>
@@ -513,7 +608,7 @@ public partial class SongFormViewModel : ViewModelBase, ISharedLinkForm
         SelectedProvider = string.Empty;
         _pendingImageUrl = null;             // REQ-ART-13: X on Artist drops both pending images
         _pendingArtistImageUrl = null;
-        _fallbackArtistImageReference = null;
+        DropArtistPicture();
         _pickedTitle = null;
         _pickedArtistName = null;
         NotifyFormImageChanged();            // REQ-PIC-19: an upload stays the form picture
@@ -602,7 +697,6 @@ public partial class SongFormViewModel : ViewModelBase, ISharedLinkForm
         SelectedProvider = dto.ExternalProvider ?? string.Empty;
         _pendingImageUrl = dto.ImageUrl;   // REQ-ART-11: the cover, not the row-image fallback
         _pendingArtistImageUrl = dto.ArtistImageUrl;
-        _fallbackArtistImageReference = dto.ArtistImageUrl;  // REQ-WIKI-11
         _imageRemoved = false;                       // REQ-PIC-20: a later pick sets a picture again
         _pickedTitle = dto.Title;                    // REQ-PIC-27: the identity survives an unchanged Title
         NotifyArtistFrozenChanged();                 // REQ-SLD-14: the pick now holds the identity
@@ -613,6 +707,7 @@ public partial class SongFormViewModel : ViewModelBase, ISharedLinkForm
         {
             LockArtist(dto.LocalArtistId.Value, dto.LocalArtistName ?? dto.ArtistName);
             _pickedArtistName = ArtistSearchText;    // REQ-PIC-28
+            ShowArtist(dto.LocalArtistId, ArtistSearchText, dto.ArtistImageUrl);   // REQ-WIKI-11/13
             return;
         }
 
@@ -624,6 +719,7 @@ public partial class SongFormViewModel : ViewModelBase, ISharedLinkForm
         IsArtistLocked = true;
         ArtistHasError = false;
         ArtistErrorText = string.Empty;
+        ShowArtist(null, ArtistSearchText, dto.ArtistImageUrl);   // REQ-WIKI-11/13
     }
 
     // ── Lyrics lookup on a MusicBrainz pick (REQ-LYR-01…04, 09…13) ───────────
@@ -785,6 +881,10 @@ public partial class SongFormViewModel : ViewModelBase, ISharedLinkForm
         OnPropertyChanged(nameof(FormDisplayImageSource));
         OnPropertyChanged(nameof(FormDisplayThumbnailSource));
         OnPropertyChanged(nameof(HasFormImage));
+        OnPropertyChanged(nameof(PhotoCreditText));
+        OnPropertyChanged(nameof(PhotoLicenseUrl));
+        OnPropertyChanged(nameof(HasPhotoCredit));
+        OnPropertyChanged(nameof(HasPhotoLicenseUrl));
     }
 
     /// <summary>
@@ -806,6 +906,8 @@ public partial class SongFormViewModel : ViewModelBase, ISharedLinkForm
             ArtistSearchText = ArtistName;
             IsArtistDropDownOpen = false; // BUG-065/066: dismiss the popup for this programmatic hydration
             IsArtistLocked = true; // BUG-052: edit-mode hydration must show the artist as locked
+            if (!IsEditMode)
+                ShowArtist(ArtistId, ArtistName);   // REQ-WIKI-13; edit mode shows the stored picture, no lookup
         }
     }
 
@@ -917,7 +1019,10 @@ public partial class SongFormViewModel : ViewModelBase, ISharedLinkForm
                 IsArtistLocked = true;
 
                 _storedImageReference = song.ImageUrl;   // REQ-PIC-18 (2): edit mode shows the stored picture
-                _fallbackArtistImageReference = song.OriginalArtist?.ImageUrl;   // REQ-WIKI-11
+                DropArtistPicture();
+                _artistFallback = song.OriginalArtist is { ImageUrl: { Length: > 0 } url } stored
+                    ? new ArtistPictureDto(url, stored.PhotoCredit, stored.PhotoLicenseUrl)   // REQ-WIKI-11/14
+                    : null;
                 NotifyFormImageChanged();
             }
             finally
@@ -1350,6 +1455,7 @@ public partial class SongFormViewModel : ViewModelBase, ISharedLinkForm
                 {
                     SongTitle = read.Title;
                     ArtistSearchText = read.ArtistName;
+                    ShowArtist(null, read.ArtistName);   // REQ-WIKI-13: a shared artist is previewed
                 }
                 else if (prefill.Match is { } match)
                     ApplyRemotePick(match);
@@ -1425,7 +1531,7 @@ public partial class SongFormViewModel : ViewModelBase, ISharedLinkForm
             _uploadedImageReference = null;
             _imageRemoved = false;
             _storedImageReference = null;
-            _fallbackArtistImageReference = null;
+            DropArtistPicture();
             _pendingImageUrl = null;
             _pendingArtistImageUrl = null;
             _storedSongLoaded = false;

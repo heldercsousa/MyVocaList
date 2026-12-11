@@ -32,7 +32,7 @@ public class SongFormViewModelYouTubeSearchTests
             new Mock<ILogger<SongFormViewModel>>().Object, _urlService.Object, new Mock<ISharedLinkInbox>().Object,
             _sharedVideo.Object, _navigation.Object, new Mock<ISongSuggestionService>().Object,
             TestImageStore.PassThrough().Object, new Mock<IPhotoPicker>().Object, new Mock<ISongLyricsService>().Object,
-            _messenger);
+            _messenger, new Mock<IArtistProfileService>().Object);
 
     private async Task<Dictionary<string, string>> OpenSearchAsync(SongFormViewModel sut)
     {

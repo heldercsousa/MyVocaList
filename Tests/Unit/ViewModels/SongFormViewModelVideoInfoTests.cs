@@ -30,7 +30,7 @@ public class SongFormViewModelVideoInfoTests
             new Mock<ISongSuggestionService>().Object,
             TestImageStore.PassThrough().Object,
             new Mock<IPhotoPicker>().Object,
-            new Mock<ISongLyricsService>().Object, new CommunityToolkit.Mvvm.Messaging.WeakReferenceMessenger());
+            new Mock<ISongLyricsService>().Object, new CommunityToolkit.Mvvm.Messaging.WeakReferenceMessenger(), new Mock<IArtistProfileService>().Object);
         sut.CompleteHydration();
         return sut;
     }

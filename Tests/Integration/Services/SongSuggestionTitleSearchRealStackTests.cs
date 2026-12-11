@@ -105,7 +105,7 @@ public class SongSuggestionTitleSearchRealStackTests
             host.Resolve<ISongSuggestionService>(),
             TestImageStore.PassThrough().Object,
             new Mock<IPhotoPicker>().Object,
-            new Mock<ISongLyricsService>().Object, new CommunityToolkit.Mvvm.Messaging.WeakReferenceMessenger());
+            new Mock<ISongLyricsService>().Object, new CommunityToolkit.Mvvm.Messaging.WeakReferenceMessenger(), new Mock<IArtistProfileService>().Object);
         vm.CompleteHydration();
 
         var options = await vm.TitleOptionSource.SearchAsync("commando", CancellationToken.None);

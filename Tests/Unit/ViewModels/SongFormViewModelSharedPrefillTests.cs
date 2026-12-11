@@ -44,7 +44,7 @@ public class SongFormViewModelSharedPrefillTests
             new Mock<ISongSuggestionService>().Object,
             TestImageStore.PassThrough().Object,
             new Mock<IPhotoPicker>().Object,
-            _lyrics.Object, new CommunityToolkit.Mvvm.Messaging.WeakReferenceMessenger());
+            _lyrics.Object, new CommunityToolkit.Mvvm.Messaging.WeakReferenceMessenger(), new Mock<IArtistProfileService>().Object);
         sut.CompleteHydration();
         return sut;
     }
