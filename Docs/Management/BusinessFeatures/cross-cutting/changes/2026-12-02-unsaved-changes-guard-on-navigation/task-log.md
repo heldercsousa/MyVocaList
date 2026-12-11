@@ -51,8 +51,7 @@ Commit 46198aec. Red run done. 5 tests. INavigationService gained `CloseFlyout`,
 - Tests/Unit/ViewModels/AppShellViewModelExitTests.cs (new)
 
 ## Task 7 — keyboard closes before the question — Status: To Review
-Commit 8f788fc7, merged as ace7b2d1. 2470/2470, Android build 0 errors. No new test (UI-only). Not run on a device or emulator: the emulator was stopped for low system memory and not restarted.
-Manual check: open Edit Venue, change the name, keep the keyboard open, tap the top back arrow. The keyboard closes and both buttons are visible.
+Commit 8f788fc7, merged as ace7b2d1. 2470/2470, Android build 0 errors. No new test (UI-only). Checked on the S23 Ultra on 2026-12-11 (build 0.3.0-alpha.0.184, installed over the old one, data kept): with the keyboard open, the top back arrow closes it and shows both buttons on New Venue, New Song, Add person and Add artist; Keep editing keeps the text; Discard leaves. A shared YouTube link over a changed New Song form asks "Discard unsaved changes?"; Leave opens the shared video as a new song. Nothing was saved.
 
 ### Changed files
 - MyVocaList/UI/Services/SoftKeyboard.cs (new)
