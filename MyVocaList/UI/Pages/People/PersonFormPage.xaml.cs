@@ -21,6 +21,7 @@ public partial class PersonFormPage : ContentPage
         _viewModel = viewModel;
         BindingContext = _viewModel;
         _viewModel.PropertyChanged += OnViewModelPropertyChanged;
+        Shell.SetBackButtonBehavior(this, new BackButtonBehavior { Command = new Command(LeaveByBack) });
     }
 
     protected override void OnAppearing()
@@ -36,17 +37,31 @@ public partial class PersonFormPage : ContentPage
             nameField.FocusEditor();
     }
 
-    // Android Back does not close an SfBottomSheet: while the same-name sheet is open, Back dismisses it
-    // through the same command as Cancel (nothing is saved) and is consumed.
+    // Android Back does not close an SfBottomSheet: while a sheet is open, Back dismisses it (leave question: keep
+    // editing; same-name: the same command as Cancel, nothing is saved) and is consumed.
     protected override bool OnBackButtonPressed()
     {
+        if (_viewModel.IsLeaveSheetVisible)
+        {
+            _viewModel.KeepEditingCommand.Execute(null);
+            return true;
+        }
+
         if (_viewModel.IsSameNameSheetVisible)
         {
             _viewModel.DismissSameNameSheetCommand.Execute(null);
             return true;
         }
 
-        return base.OnBackButtonPressed();
+        LeaveByBack();
+        return true;
+    }
+
+    // REQ-GUARD-04/06: the top-bar arrow and Android Back leave the same way as Cancel (asks only when changed).
+    private void LeaveByBack()
+    {
+        if (_viewModel.CancelCommand.CanExecute(null))
+            _viewModel.CancelCommand.Execute(null);
     }
 
     // Bridges the MAUI Unfocused (blur) events to the ViewModel's validation commands.
