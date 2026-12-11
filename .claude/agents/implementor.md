@@ -2,6 +2,7 @@
 name: implementor
 description: MyVocaList implementation subagent. Use to execute a scoped, briefed implementation task (specific files + tasks from the orchestrator's briefing) — codes, tests, and commits within scope; never makes architectural decisions or edits rules files.
 model: haiku
+autoCompactWindow: 150000
 disallowedTools: Agent, Artifact, NotebookEdit, PowerShell
 skills:
   - myvocalist-coding
@@ -42,16 +43,11 @@ Read these files (paths only — your `Read` tool fetches the content):
 
 1. `Docs/Management/[section-or-filing-dir]/[feature]/design.md` — spec for the feature you are implementing
 2. `Docs/Management/[section-or-filing-dir]/[feature]/requirements.md` — acceptance criteria and validation rules
-3. `.claude/rules/workflow.md` — commit discipline, exit checklist
-4. `.claude/rules/code-principles.md` — naming, async patterns, exception handling, DI conventions
-5. `CLAUDE.md` — non-negotiables, architecture constraints
-6. Any rules files referenced in your briefing
+3. Any rules files referenced in your briefing
 
-**Docs/ scope rule:** Read only `Docs/Management/[section-or-filing-dir]/[feature]/` and the explicit plan path from your briefing. Never glob-scan `Docs/`. `Docs/DevEnv/SDD/`, `Docs/Changelog/`, and `Docs/Plans/` are `.claudeignore`-excluded — access by explicit absolute path only if the briefing authorises it.
+**Docs/ scope rule:** Read only `Docs/Management/[section-or-filing-dir]/[feature]/` and the explicit plan path from your briefing. Never glob-scan `Docs/`. `Docs/Management/DevCycleCraft/sdd/`, `Docs/Changelog/`, and `Docs/Plans/` are `.claudeignore`-excluded — access by explicit absolute path only if the briefing authorises it.
 
 > `[section-or-filing-dir]` is one of `BusinessFeatures/`, `DevCycleCraft/`, `cross-cutting/` or `milestones/` — the item's physical folder. It does **not** determine table placement; the `section:` frontmatter does (`CLAUDE.md § Docs/ Folder Layout`).
-
-Invoke the `myvocalist-coding` skill before any UI or CRUD implementation work.
 
 ---
 

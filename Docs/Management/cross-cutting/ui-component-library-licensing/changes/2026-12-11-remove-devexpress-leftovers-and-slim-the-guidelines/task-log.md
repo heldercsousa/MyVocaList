@@ -6,7 +6,7 @@
 
 - Guides and tooling: commits `c6ab18f1` (DevExpress guidance removed) and `4df7f048` (stale samples and duplicates replaced with pointers; `plansDirectory` is now `.claude/plans`).
 - Code: commit `08150359`, merged by `8c4e89ee`. `AutocompleteDXFieldLogic` and its tests renamed to `AutocompleteFieldLogic`; DevExpress mentions removed from comments in `AutocompleteField`, `CrudListView`, `ListItemLeadingMonogram`, `Menu`, `FloatingToolbar`, `SongFormPage.xaml`, `VenueMapPickerPage.xaml` and `AutocompleteFilterSfTests`.
-- Pending Helder review, not committed: `CLAUDE.md`, `.claude/rules/constraints-registry.md`.
+- `CLAUDE.md` and `.claude/rules/constraints-registry.md`: approved by Helder, commit `21f1cfe1`.
 
 ### Consumer map and risk (component-change governance)
 
@@ -29,4 +29,17 @@
 
 - `md3-autocomplete-mobile-ux-guideline.md` stays in place: it already carries an ABANDONED banner and shipped history links to it.
 - `FloatingToolbar` is missing from the governed list in `component-safety-gate.md`, although four pages use it through `CrudListView`.
-- Plan section E (agent and guidance loading) is proposed, not approved.
+- Plan section E (agent and guidance loading) approved 2026-12-11.
+
+## 2026-12-11 — Plan section E (To Review)
+
+### Changed files
+- `.claude/agents/implementor.md` (`autoCompactWindow: 150000`, redundant read lines removed, stale SDD path fixed); `verifier.md`, `spec-reviewer.md`, `plan-reviewer.md` (`effort: medium`).
+- Pending Helder review, not committed: `.claude/rules/path-tests.md`, `path-ui.md`, `path-viewmodels.md`, `path-infra.md`.
+
+### Verification evidence
+- One-rule trial passed: an implementor read a test file inside a worktree and received the `path-tests.md` text after the read, not before. Only that rule was tried.
+
+### Follow-ups
+- `context: fork` on `/sln-review`: not tried; try it on the next real review.
+- Plan section F (SDD guidance) is proposed, not approved.

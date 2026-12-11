@@ -76,7 +76,7 @@ New wording for the two constitutional lines (the rules do not get weaker):
 
 **Not changing:** shipped specs and history in `Docs/` (immutable), the exception log, switched-off skills, user plugins, permissions.
 
-## E. Guidance loading and agent settings (PROPOSED, not yet approved)
+## E. Guidance loading and agent settings (approved 2026-12-11)
 
 ### Evidence
 - Past 400 subagent runs here (248 `implementor`): on-demand guidelines are rarely opened. By Read or `cat`: `code-style-reference` 2 of 248, `testing-reference` and the `crud-*` files not in the top 14, `maui-current-apis` 20 of 248. Grep and rules pasted into briefings were not counted.
@@ -131,3 +131,21 @@ Not proposed: `isolation: worktree` (branches from the default branch, we need `
 - A DevExpress NuGet feed or license file may remain on your machine, outside the repo. I have not checked; remove it yourself if you no longer want it.
 - The memory note "MD3 claims need verbatim crawl" stays as is unless you accept Context7 quotes as enough.
 - You review the rule and `CLAUDE.md` diffs before they are committed.
+
+## F. SDD guidance (PROPOSED, not yet approved)
+
+### Evidence
+- `DevCycleCraft/sdd/`: about 2 MB (about 500k tokens, est.). Never auto-loaded. Of 466 transcripts since 2026-11-05, 2 opened anything in it.
+- `CLAUDE.md` ranks that folder first when guidance conflicts; `project-governance-reference.md` calls it "reference material only".
+- `spec-writing-guide.md` (about 5k tokens, est.) is the operative guide; 6 of the 466 transcripts opened it.
+- GitHub Spec Kit (Context7 `/github/spec-kit`) has a spec template with user stories, acceptance scenarios, requirements and success criteria. That template has none of our item frontmatter, design sections or spec ownership, and it uses a different file set.
+
+### Verdict
+| Material | Action | Reason |
+|---|---|---|
+| `sdd/` folder | keep as history, do not replace | it costs nothing until opened; Context7 would add calls, not save tokens |
+| `CLAUDE.md` priority line | rank `spec-writing-guide.md` and `workflow.md` instead of `sdd/` | an agent settling a conflict must not need 500k tokens of research |
+| `spec-writing-guide.md` | keep; condense the generic advice (portability, tacit knowledge, over-specification, failure modes, reversibility, decision log) to a line each | about 1.3k tokens (est.) saved per read |
+| `spec-writing-guide.md` versioning sections | say they apply to unshipped specs only | today they read as in-place edits of shipped specs, which `CLAUDE.md` forbids |
+| `spec-writing-guide.md` rebuild test | replace "spec size calibration table" with "2+ layers or over 2 h" | the named table does not exist |
+| Spec Kit | do not adopt | migration estimated at 1 to 2 weeks in `Docs/Design/tooling-evaluations.md` |
