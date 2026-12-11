@@ -9,6 +9,7 @@ public partial class ArtistFormPage : ContentPage
         InitializeComponent();
         _viewModel = viewModel;
         BindingContext = _viewModel;
+        Shell.SetBackButtonBehavior(this, new BackButtonBehavior { Command = new Command(LeaveByBack) });
     }
 
     protected override void OnAppearing()
@@ -24,6 +25,26 @@ public partial class ArtistFormPage : ContentPage
         // (BlurWithoutPickCommand → ValidateNameCommand).
         if (!_viewModel.IsEditMode && nameTapToEdit.IsEditorVisible)
             nameField.FocusEditor();
+    }
+
+    // Android Back does not close an SfBottomSheet: Back on the leave question = keep editing (REQ-GUARD-05).
+    protected override bool OnBackButtonPressed()
+    {
+        if (_viewModel.IsLeaveSheetVisible)
+        {
+            _viewModel.KeepEditingCommand.Execute(null);
+            return true;
+        }
+
+        LeaveByBack();
+        return true;
+    }
+
+    // REQ-GUARD-04/06: the top-bar arrow and Android Back leave the same way as Cancel (asks only when changed).
+    private void LeaveByBack()
+    {
+        if (_viewModel.CancelCommand.CanExecute(null))
+            _viewModel.CancelCommand.Execute(null);
     }
 
     private async void OnViewLicenseTapped(object sender, TappedEventArgs e)

@@ -6,128 +6,139 @@
     xmlns:vm="clr-namespace:MyVocaList.UI.ViewModels"
     xmlns:readModels="clr-namespace:MyVocaList.Domain.ReadModels;assembly=MyVocaList.Domain"
     xmlns:textfields="clr-namespace:MyVocaList.UI.Components.TextFields"
-    xmlns:media="clr-namespace:MyVocaList.UI.Components.Media"    x:Class="MyVocaList.UI.Pages.Artists.ArtistFormPage"
+    xmlns:media="clr-namespace:MyVocaList.UI.Components.Media"
+    xmlns:sheets="clr-namespace:MyVocaList.UI.Components.Sheets"
+    x:Class="MyVocaList.UI.Pages.Artists.ArtistFormPage"
     x:DataType="vm:ArtistFormViewModel"
     Title="{Binding PageTitle}"
     BackgroundColor="{StaticResource Surface}"
     SafeAreaEdges="All">
 
-    <ScrollView>
-        <VerticalStackLayout Padding="24" Spacing="16">
+    <!-- Leave question (REQ-GUARD-04/05): Keep editing (also Back, the scrim or a drag down) stays. -->
+    <sheets:UnsavedChangesSheet IsQuestionOpen="{Binding IsLeaveSheetVisible}"
+                                DiscardCommand="{Binding LeaveFormCommand}"
+                                KeepEditingCommand="{Binding KeepEditingCommand}">
+        <sheets:UnsavedChangesSheet.Content>
 
-            <!-- Name (REQ-PIC-33, 37): the shared autocomplete field. Add mode: local artists, then Wikidata;
-                 a local pick opens that artist, a Wikidata pick fills Name in the picked state. Edit mode:
-                 plain editable text (IsSearchEnabled false). A defined Name reads as Headline Medium text
-                 and a tap opens the editor (REQ-PIC-23..26). Blur validation runs ValidateName. -->
-            <textfields:TapToEditField x:Name="nameTapToEdit"
-                                       Text="{Binding ArtistName}"
-                                       TextStyleClass="Headline.Medium"
-                                       HasError="{Binding NameHasError}"
-                                       IsEditing="{Binding IsNameEditing, Mode=TwoWay}">
-                <textfields:AutocompleteField x:Name="nameField"
-                                                LabelText="Artist Name"
-                                                PlaceholderText="Enter artist name"
-                                                Text="{Binding ArtistName, Mode=TwoWay}"
-                                                IsLocked="{Binding IsNameLocked, Mode=TwoWay}"
-                                                IsSearchEnabled="{Binding IsNameSearchEnabled}"
-                                                SupportingText="{Binding NameSupportingText}"
-                                                HasError="{Binding NameHasError}"
-                                                ErrorText="{Binding NameErrorText}"
-                                                OptionSource="{Binding NameOptionSource}"
-                                                SelectCommand="{Binding SelectNameCommand}"
-                                                ClearCommand="{Binding ClearNameCommand}"
-                                                BlurWithoutPickCommand="{Binding ValidateNameCommand}" />
-            </textfields:TapToEditField>
+            <ScrollView>
+                <VerticalStackLayout Padding="24" Spacing="16">
 
-            <Label Text="{Binding CharacterCounterText}"
-                   TextColor="{StaticResource OnSurfaceVariant}"
-                   IsVisible="{Binding ShowCharacterCounter}"
-                   StyleClass="Body.Small"
-                   HorizontalOptions="End">
-                <Label.Triggers>
-                    <DataTrigger TargetType="Label"
-                                 Binding="{Binding IsCharacterCounterError}"
-                                 Value="True">
-                        <Setter Property="TextColor" Value="{StaticResource Error}" />
-                    </DataTrigger>
-                    <DataTrigger TargetType="Label"
-                                 Binding="{Binding IsCharacterCounterWarning}"
-                                 Value="True">
-                        <Setter Property="TextColor" Value="{StaticResource Warning}" />
-                    </DataTrigger>
-                </Label.Triggers>
-            </Label>
+                    <!-- Name (REQ-PIC-33, 37): the shared autocomplete field. Add mode: local artists, then Wikidata;
+                         a local pick opens that artist, a Wikidata pick fills Name in the picked state. Edit mode:
+                         plain editable text (IsSearchEnabled false). A defined Name reads as Headline Medium text
+                         and a tap opens the editor (REQ-PIC-23..26). Blur validation runs ValidateName. -->
+                    <textfields:TapToEditField x:Name="nameTapToEdit"
+                                               Text="{Binding ArtistName}"
+                                               TextStyleClass="Headline.Medium"
+                                               HasError="{Binding NameHasError}"
+                                               IsEditing="{Binding IsNameEditing, Mode=TwoWay}">
+                        <textfields:AutocompleteField x:Name="nameField"
+                                                        LabelText="Artist Name"
+                                                        PlaceholderText="Enter artist name"
+                                                        Text="{Binding ArtistName, Mode=TwoWay}"
+                                                        IsLocked="{Binding IsNameLocked, Mode=TwoWay}"
+                                                        IsSearchEnabled="{Binding IsNameSearchEnabled}"
+                                                        SupportingText="{Binding NameSupportingText}"
+                                                        HasError="{Binding NameHasError}"
+                                                        ErrorText="{Binding NameErrorText}"
+                                                        OptionSource="{Binding NameOptionSource}"
+                                                        SelectCommand="{Binding SelectNameCommand}"
+                                                        ClearCommand="{Binding ClearNameCommand}"
+                                                        BlurWithoutPickCommand="{Binding ValidateNameCommand}" />
+                    </textfields:TapToEditField>
 
-            <!-- Form picture (REQ-PIC-12..16, 35): a 120 dp circle directly below Name. The ViewModel owns
-                 which picture is shown, the buttons' state (HasFormImage) and the commands. -->
-            <media:ImagePickerField ImageSource="{Binding FormDisplayImageSource}"
-                                    ThumbnailSource="{Binding FormDisplayThumbnailSource}"
-                                    PlaceholderIcon="account_circle_outlined"
-                                    IsCircle="True"
-                                    HasImage="{Binding HasFormImage}"
-                                    HintText="{Binding ImageHintText}"
-                                    PickCommand="{Binding PickImageCommand}"
-                                    RemoveCommand="{Binding RemoveImageCommand}"
-                                    IsBusy="{Binding IsImageBusy}" />
+                    <Label Text="{Binding CharacterCounterText}"
+                           TextColor="{StaticResource OnSurfaceVariant}"
+                           IsVisible="{Binding ShowCharacterCounter}"
+                           StyleClass="Body.Small"
+                           HorizontalOptions="End">
+                        <Label.Triggers>
+                            <DataTrigger TargetType="Label"
+                                         Binding="{Binding IsCharacterCounterError}"
+                                         Value="True">
+                                <Setter Property="TextColor" Value="{StaticResource Error}" />
+                            </DataTrigger>
+                            <DataTrigger TargetType="Label"
+                                         Binding="{Binding IsCharacterCounterWarning}"
+                                         Value="True">
+                                <Setter Property="TextColor" Value="{StaticResource Warning}" />
+                            </DataTrigger>
+                        </Label.Triggers>
+                    </Label>
 
-            <!-- Credit of the shown Commons photo (REQ-WIKI-14); hidden for uploads and the placeholder. -->
-            <Label Text="{Binding PhotoCreditText}"
-                   IsVisible="{Binding HasPhotoCredit}"
-                   StyleClass="Body.Small"
-                   TextColor="{StaticResource OnSurfaceVariant}"
-                   HorizontalTextAlignment="Center" />
-            <Label Text="View license"
-                   IsVisible="{Binding HasPhotoLicenseUrl}"
-                   StyleClass="Body.Small"
-                   TextColor="{StaticResource Primary}"
-                   TextDecorations="Underline"
-                   HorizontalOptions="Center"
-                   VerticalTextAlignment="Center"
-                   MinimumHeightRequest="48"
-                   Padding="12,0"
-                   SemanticProperties.Hint="Opens the photo license in the browser">
-                <Label.GestureRecognizers>
-                    <TapGestureRecognizer Tapped="OnViewLicenseTapped" />
-                </Label.GestureRecognizers>
-            </Label>
+                    <!-- Form picture (REQ-PIC-12..16, 35): a 120 dp circle directly below Name. The ViewModel owns
+                         which picture is shown, the buttons' state (HasFormImage) and the commands. -->
+                    <media:ImagePickerField ImageSource="{Binding FormDisplayImageSource}"
+                                            ThumbnailSource="{Binding FormDisplayThumbnailSource}"
+                                            PlaceholderIcon="account_circle_outlined"
+                                            IsCircle="True"
+                                            HasImage="{Binding HasFormImage}"
+                                            HintText="{Binding ImageHintText}"
+                                            PickCommand="{Binding PickImageCommand}"
+                                            RemoveCommand="{Binding RemoveImageCommand}"
+                                            IsBusy="{Binding IsImageBusy}" />
 
-            <!-- Artist description (REQ-MSRC-09, REQ-WIKI-02): from Wikidata, loaded at runtime in edit mode;
-                 never stored. -->
-            <Label Text="{Binding ProfileDescription}"
-                   IsVisible="{Binding HasProfileDescription}"
-                   StyleClass="Body.Medium"
-                   TextColor="{StaticResource OnSurfaceVariant}" />
+                    <!-- Credit of the shown Commons photo (REQ-WIKI-14); hidden for uploads and the placeholder. -->
+                    <Label Text="{Binding PhotoCreditText}"
+                           IsVisible="{Binding HasPhotoCredit}"
+                           StyleClass="Body.Small"
+                           TextColor="{StaticResource OnSurfaceVariant}"
+                           HorizontalTextAlignment="Center" />
+                    <Label Text="View license"
+                           IsVisible="{Binding HasPhotoLicenseUrl}"
+                           StyleClass="Body.Small"
+                           TextColor="{StaticResource Primary}"
+                           TextDecorations="Underline"
+                           HorizontalOptions="Center"
+                           VerticalTextAlignment="Center"
+                           MinimumHeightRequest="48"
+                           Padding="12,0"
+                           SemanticProperties.Hint="Opens the photo license in the browser">
+                        <Label.GestureRecognizers>
+                            <TapGestureRecognizer Tapped="OnViewLicenseTapped" />
+                        </Label.GestureRecognizers>
+                    </Label>
 
-            <!-- Duplicate suggestions from local catalog -->
-            <VerticalStackLayout IsVisible="{Binding HasDuplicateSuggestions}" Spacing="4">
-                <Label Text="Artist already exists in your catalog:"
-                       StyleClass="Body.Small"
-                       TextColor="{StaticResource Warning}" />
-                <VerticalStackLayout BindableLayout.ItemsSource="{Binding DuplicateSuggestions}" Spacing="4">
-                    <BindableLayout.ItemTemplate>
-                        <DataTemplate x:DataType="readModels:ArtistListItem">
-                            <buttons:SfButton Text="{Binding Name}"
-                                         Style="{StaticResource SfOutlinedButton}"
-                                         HorizontalOptions="Start"
-                                         Command="{Binding Source={RelativeSource AncestorType={x:Type vm:ArtistFormViewModel}}, Path=SelectDuplicateCommand}"
-                                         CommandParameter="{Binding .}" />
-                        </DataTemplate>
-                    </BindableLayout.ItemTemplate>
+                    <!-- Artist description (REQ-MSRC-09, REQ-WIKI-02): from Wikidata, loaded at runtime in edit mode;
+                         never stored. -->
+                    <Label Text="{Binding ProfileDescription}"
+                           IsVisible="{Binding HasProfileDescription}"
+                           StyleClass="Body.Medium"
+                           TextColor="{StaticResource OnSurfaceVariant}" />
+
+                    <!-- Duplicate suggestions from local catalog -->
+                    <VerticalStackLayout IsVisible="{Binding HasDuplicateSuggestions}" Spacing="4">
+                        <Label Text="Artist already exists in your catalog:"
+                               StyleClass="Body.Small"
+                               TextColor="{StaticResource Warning}" />
+                        <VerticalStackLayout BindableLayout.ItemsSource="{Binding DuplicateSuggestions}" Spacing="4">
+                            <BindableLayout.ItemTemplate>
+                                <DataTemplate x:DataType="readModels:ArtistListItem">
+                                    <buttons:SfButton Text="{Binding Name}"
+                                                 Style="{StaticResource SfOutlinedButton}"
+                                                 HorizontalOptions="Start"
+                                                 Command="{Binding Source={RelativeSource AncestorType={x:Type vm:ArtistFormViewModel}}, Path=SelectDuplicateCommand}"
+                                                 CommandParameter="{Binding .}" />
+                                </DataTemplate>
+                            </BindableLayout.ItemTemplate>
+                        </VerticalStackLayout>
+                    </VerticalStackLayout>
+
+                    <HorizontalStackLayout HorizontalOptions="End" Spacing="8">
+                        <buttons:SfButton Text="Cancel"
+                                     Style="{StaticResource SfOutlinedButton}"
+                                     Padding="24,0"
+                                     Command="{Binding CancelCommand}" />
+                        <buttons:SfButton Text="Save"
+                                     Style="{StaticResource SfFilledButton}"
+                                     Padding="24,0"
+                                     Command="{Binding SaveCommand}" />
+                    </HorizontalStackLayout>
+
                 </VerticalStackLayout>
-            </VerticalStackLayout>
+            </ScrollView>
 
-            <HorizontalStackLayout HorizontalOptions="End" Spacing="8">
-                <buttons:SfButton Text="Cancel"
-                             Style="{StaticResource SfOutlinedButton}"
-                             Padding="24,0"
-                             Command="{Binding CancelCommand}" />
-                <buttons:SfButton Text="Save"
-                             Style="{StaticResource SfFilledButton}"
-                             Padding="24,0"
-                             Command="{Binding SaveCommand}" />
-            </HorizontalStackLayout>
-
-        </VerticalStackLayout>
-    </ScrollView>
+        </sheets:UnsavedChangesSheet.Content>
+    </sheets:UnsavedChangesSheet>
 
 </ContentPage>
