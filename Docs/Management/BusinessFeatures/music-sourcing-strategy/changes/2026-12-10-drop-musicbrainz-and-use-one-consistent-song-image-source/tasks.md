@@ -122,7 +122,7 @@ Waves (max 4): W1 = 1, 4, 5 · W2 = 2 · W3 = 3 · W4 = 6 · W5 = 7 · W6 = 8, 9
   - Demo: ViewModel tests pass
   - Review lane: Standard
 
-- [~] **12b. Artist form ViewModel: preview and credit** [SEQUENTIAL]
+- [x] **12b. Artist form ViewModel: preview and credit** [SEQUENTIAL]
   - Depends: 12a
   - Produces: display and credit properties
   - Consumes: `PreviewAsync`
@@ -140,7 +140,7 @@ Waves (max 4): W1 = 1, 4, 5 · W2 = 2 · W3 = 3 · W4 = 6 · W5 = 7 · W6 = 8, 9
   - Demo: ViewModel tests pass
   - Review lane: Standard
 
-- [ ] **14. Artist page credit** [SEQUENTIAL]
+- [~] **14. Artist page credit** [SEQUENTIAL]
   - Depends: 12b
   - Produces: credit under the picture
   - Consumes: Task 12b properties

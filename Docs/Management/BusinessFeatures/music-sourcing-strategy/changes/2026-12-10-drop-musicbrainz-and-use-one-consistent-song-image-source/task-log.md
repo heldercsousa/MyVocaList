@@ -7,9 +7,9 @@ Authorization: plan, implement in worktrees, test and merge to develop. Not cove
 ### Checkpoint (live — overwrite on each ping)
 **Pinged:** 2026-12-10
 **Branch / worktree:** develop (docs) / one agent worktree per running task
-**Step:** wave 9 of 12 — last completed: tasks 11, 12a, 13 merged — now attempting: task 12b
-**Build/test state:** develop 2383/2383
-**Next command:** when 12b reports, merge, test, then tasks 14 and 15 (XAML, one at a time)
+**Step:** wave 10 of 12 — last completed: task 12b merged — now attempting: task 14, then 15
+**Build/test state:** develop 2386/2386
+**Next command:** when 14 reports, merge, build Android, then task 15
 
 **Context manifest (read ONLY these to resume — no Glob):**
 - `Docs/Management/BusinessFeatures/music-sourcing-strategy/changes/2026-12-10-drop-musicbrainz-and-use-one-consistent-song-image-source/tasks.md` — waves and state
@@ -93,3 +93,13 @@ Merged into develop (a6cf571d, ffe91b30, 624e7708 plus merge commits). Merged ru
 - Editing an artist skips the automatic lookup while an upload or removal is pending.
 - Adding an artist queues no lookup if storing the picked picture fails.
 - Task 13: no failing (Red) run was observed before the tests passed.
+
+## Wave 9 — task 12b — Status: To Review
+
+Merged into develop (1e5308a5 plus merge commit). Merged run 2386/2386. Preview and credit are not visible until task 14.
+
+### Changed files
+- `MyVocaList/UI/ViewModels/ArtistFormViewModel.cs`, `Tests/Unit/ViewModels/ArtistFormViewModelImageTests.cs`
+
+### Tests removed
+Five add-mode Deezer-picture tests (REQ-PIC-35, 36, 37). design.md replaces that add-mode picture with the Commons preview (REQ-WIKI-13); REQ-PIC-36 add mode follows from it.
