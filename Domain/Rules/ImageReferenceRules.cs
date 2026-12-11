@@ -17,6 +17,16 @@ public static class ImageReferenceRules
 
     private const int NameLength = 32;
 
+    /// <summary>
+    /// The size of a picture scaled to fit within a square of <paramref name="maxSide"/>, keeping the aspect ratio
+    /// and never enlarging (REQ-IMGH-02). No side goes below 1.
+    /// </summary>
+    public static (int Width, int Height) FitWithin(int width, int height, int maxSide)
+    {
+        var scale = Math.Min(1d, (double)maxSide / Math.Max(width, height));
+        return (Math.Max(1, (int)Math.Round(width * scale)), Math.Max(1, (int)Math.Round(height * scale)));
+    }
+
     /// <summary>Every sub-folder that may appear in a local reference (songs, artists, venues).</summary>
     public static IReadOnlyList<string> Folders { get; } = [SongsFolder, ArtistsFolder, VenuesFolder];
 

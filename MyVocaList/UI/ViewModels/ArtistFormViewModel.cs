@@ -58,7 +58,7 @@ public partial class ArtistFormViewModel : ViewModelBase
 
     // ── Form picture (REQ-PIC-12..17, REQ-PIC-35/36) ──────────────────────
     private const string ArtistPlaceholderIcon = "account_circle_outlined";
-    private const string ImageHint = "Square picture (1:1), 512 x 512 px or larger. Other shapes are cropped to the centre.";
+    private const string ImageHint = "Tap to add a picture.";   // REQ-IMGH-01
     private const string ImagePickFailedMessage = "Could not use this picture.";
 
     private string? _uploadedImageReference;   // REQ-PIC-35 (1): the picture uploaded in this form

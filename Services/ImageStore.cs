@@ -45,7 +45,10 @@ public class ImageStore : IImageStore
             }
 
             var thumbnail = _processor.CropSquareJpeg(bytes, ImageReferenceRules.ThumbnailPixels, ThumbnailQuality);
-            var large = _processor.CropSquareJpeg(bytes, ImageReferenceRules.LargePixels, LargeQuality);
+            // REQ-IMGH-02: song and artist pictures keep their aspect ratio; a venue picture stays a square crop (REQ-VEN).
+            var large = kind == ImageOwnerKind.Venue
+                ? _processor.CropSquareJpeg(bytes, ImageReferenceRules.LargePixels, LargeQuality)
+                : _processor.FitJpeg(bytes, ImageReferenceRules.LargePixels, LargeQuality);
 
             Directory.CreateDirectory(Path.GetDirectoryName(thumbnailPath)!);
             await File.WriteAllBytesAsync(thumbnailTemp, thumbnail, ct);

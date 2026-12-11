@@ -15,6 +15,9 @@ public class SongFormViewModelPendingLinkTests
     private readonly Mock<ISongKaraokeUrlService> _urlService = new();
     private readonly Mock<ISharedLinkInbox> _inbox = new();
     private readonly Mock<ISongService> _songService = new();
+    private readonly Mock<ISnackbarComponent> _snackbar = new();
+
+    private const string AddedMessage = "Video added. Tap Save to keep it.";
 
     public SongFormViewModelPendingLinkTests()
     {
@@ -27,7 +30,7 @@ public class SongFormViewModelPendingLinkTests
         var sut = new SongFormViewModel(
             new Mock<IArtistService>().Object,
             _songService.Object,
-            new Mock<ISnackbarComponent>().Object,
+            _snackbar.Object,
             new Mock<ILogger<SongFormViewModel>>().Object,
             _urlService.Object,
             _inbox.Object,
@@ -110,6 +113,43 @@ public class SongFormViewModelPendingLinkTests
         await sut.ApplyPendingSharedLinkAsync();
 
         Assert.Single(sut.KaraokeUrls);
+    }
+
+    // [AC] REQ-SVF-01: a share that adds a video says it was added and Save is needed
+    [Fact]
+    public async Task SharedLink_AddsVideo_ShowsAddedMessage()
+    {
+        var sut = CreateEditSut();
+
+        await sut.ApplyPendingSharedLinkAsync();
+
+        _snackbar.Verify(s => s.ShowSuccessAsync(AddedMessage), Times.Once);
+    }
+
+    // [AC] REQ-SVF-02: a share of a link already listed shows no message
+    [Fact]
+    public async Task SharedLink_AlreadyListed_ShowsNoAddedMessage()
+    {
+        var sut = CreateEditSut();
+        await sut.ApplyPendingSharedLinkAsync();
+        _snackbar.Invocations.Clear();
+
+        await sut.ApplyPendingSharedLinkAsync();
+
+        _snackbar.Verify(s => s.ShowSuccessAsync(AddedMessage), Times.Never);
+    }
+
+    // [AC] REQ-SVF-02: a shared link that is not a video adds nothing and shows no message
+    [Fact]
+    public async Task SharedLink_NotAVideo_ShowsNoAddedMessage()
+    {
+        _urlService.Setup(u => u.ExtractVideoId(It.IsAny<string>())).Returns((string)null);
+        var sut = CreateEditSut();
+
+        await sut.ApplyPendingSharedLinkAsync();
+
+        Assert.Empty(sut.KaraokeUrls);
+        _snackbar.Verify(s => s.ShowSuccessAsync(AddedMessage), Times.Never);
     }
 
     // [AC] REQ-MSRC-22: BUG-101: ResetForm clears the left form: song, title, artist, lyrics, links and the unsaved flag

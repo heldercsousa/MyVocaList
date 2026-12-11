@@ -11,6 +11,17 @@ public class ImageReferenceRulesTests
     private static readonly string Root = Path.Combine(Path.GetTempPath(), "images-root");
 
     [Theory]
+    // [AC] REQ-IMGH-02: an image larger than the box is downscaled to fit it, keeping the aspect ratio; never enlarged.
+    [InlineData(4000, 3000, 512, 384)]
+    [InlineData(1080, 1920, 288, 512)]
+    [InlineData(2048, 2048, 512, 512)]
+    [InlineData(513, 100, 512, 100)]
+    [InlineData(300, 200, 300, 200)]
+    [InlineData(10000, 5, 512, 1)]
+    public void FitWithin_KeepsTheAspectRatioInsideTheBox(int width, int height, int expectedWidth, int expectedHeight)
+        => Assert.Equal((expectedWidth, expectedHeight), ImageReferenceRules.FitWithin(width, height, 512));
+
+    [Theory]
     [InlineData(SongRef)]
     [InlineData(ArtistRef)]
     // [AC] REQ-PIC-01: a well-formed local reference is recognised.

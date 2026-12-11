@@ -124,7 +124,7 @@ public partial class SongFormViewModel : ViewModelBase, ISharedLinkForm
     private const string RemoteSourceText = "Apple Music";
 
     // ── Form picture (REQ-PIC-17..22) ─────────────────────────────────────
-    private const string ImageHint = "Square picture (1:1), 512 x 512 px or larger. Other shapes are cropped to the centre.";
+    private const string ImageHint = "Tap to add a picture.";   // REQ-IMGH-01
     private const string ImagePickFailedMessage = "Could not use this picture.";
     private const string SongLoadFailedMessage = "This song could not be loaded.";   // REQ-SLD-34
 
@@ -1424,12 +1424,18 @@ public partial class SongFormViewModel : ViewModelBase, ISharedLinkForm
         var shared = _sharedLinkInbox.TakePending();
         if (string.IsNullOrWhiteSpace(shared)) return;
 
+        var pendingBefore = _pendingRawUrls.Count;
         PasteUrlInput = shared;
         await AddFromPasteAsync();
+        var added = _pendingRawUrls.Count > pendingBefore;
 
         // REQ-MSRC-12: an add form that is still blank is prefilled from the video; never an edit form, never typed text.
         if (!SongId.HasValue && IsFormBlank() && _karaokeUrlService.ExtractVideoId(shared) is { Length: > 0 } videoId)
             SharedPrefillTask = PrefillFromVideoAsync(videoId);
+
+        // REQ-SVF-01/02: only a share that added a row says so. Last, so showing it never delays the prefill.
+        if (added)
+            await _snackbarService.ShowSuccessAsync("Video added. Tap Save to keep it.");
     }
 
     private bool IsFormBlank() => string.IsNullOrWhiteSpace(SongTitle) && string.IsNullOrWhiteSpace(ArtistSearchText);

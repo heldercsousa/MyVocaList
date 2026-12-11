@@ -79,6 +79,17 @@ public class ImageStoreTests : IDisposable
         Assert.Equal([(256, 0.75f), (512, 0.80f)], _processor.Calls);
     }
 
+    [Theory]
+    // [AC] REQ-IMGH-02: a song or artist picture's large file fits within 512 px with its aspect ratio, not cropped.
+    [InlineData(ImageOwnerKind.Song)]
+    [InlineData(ImageOwnerKind.Artist)]
+    public async Task ImportAsync_SongOrArtist_FitsTheLargeFileInsteadOfCropping(ImageOwnerKind kind)
+    {
+        await CreateSut().ImportAsync(Photo(), kind);
+
+        Assert.Equal([512], _processor.FitSides);
+    }
+
     [Fact]
     // [AC] REQ-PIC-10: a photo of exactly 25 MB is accepted.
     public async Task ImportAsync_ExactlyLimit_Succeeds()
@@ -221,6 +232,15 @@ public class ImageStoreTests : IDisposable
         public List<(int Side, float Quality)> Calls { get; } = [];
         public bool ThrowOnCall { get; set; }
         public int ThrowOnCallNumber { get; set; }
+
+        public List<int> FitSides { get; } = [];
+
+        public byte[] FitJpeg(byte[] source, int maxSidePixels, float quality)
+        {
+            var result = CropSquareJpeg(source, maxSidePixels, quality);
+            FitSides.Add(maxSidePixels);
+            return result;
+        }
 
         public byte[] CropSquareJpeg(byte[] source, int maxSidePixels, float quality)
         {

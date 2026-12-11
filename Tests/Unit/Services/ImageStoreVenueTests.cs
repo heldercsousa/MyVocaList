@@ -148,6 +148,9 @@ public class ImageStoreVenueTests : IDisposable
         public List<(int Side, float Quality)> Calls { get; } = [];
         public bool ThrowOnCall { get; set; }
 
+        public byte[] FitJpeg(byte[] source, int maxSidePixels, float quality)
+            => throw new InvalidOperationException("A venue picture is cropped, never fitted.");
+
         public byte[] CropSquareJpeg(byte[] source, int maxSidePixels, float quality)
         {
             if (ThrowOnCall)

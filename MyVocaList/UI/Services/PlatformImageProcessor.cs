@@ -33,4 +33,27 @@ public sealed class PlatformImageProcessor : IImageProcessor
         throw new PlatformNotSupportedException("Image processing needs a platform target (Android, iOS or Windows).");
 #endif
     }
+
+    /// <inheritdoc />
+    public byte[] FitJpeg(byte[] source, int maxSidePixels, float quality)
+    {
+#if ANDROID || IOS || WINDOWS
+        using var input = new MemoryStream(source, writable: false);
+        using var image = PlatformImage.FromStream(input)
+            ?? throw new InvalidOperationException("The picture could not be decoded.");
+
+        if (image.Width <= 0 || image.Height <= 0)
+            throw new InvalidOperationException("The picture has no pixels.");
+
+        // The target already has the source's aspect ratio, so Bleed has nothing but rounding to crop.
+        var (width, height) = MyVocaList.Domain.Rules.ImageReferenceRules.FitWithin(
+            (int)image.Width, (int)image.Height, maxSidePixels);
+        using var fitted = image.Resize(width, height, ResizeMode.Bleed, disposeOriginal: false);
+        using var output = new MemoryStream();
+        fitted.Save(output, ImageFormat.Jpeg, quality);
+        return output.ToArray();
+#else
+        throw new PlatformNotSupportedException("Image processing needs a platform target (Android, iOS or Windows).");
+#endif
+    }
 }

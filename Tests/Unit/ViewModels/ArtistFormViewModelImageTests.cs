@@ -157,13 +157,12 @@ public class ArtistFormViewModelImageTests
     // ── Size hint (REQ-PIC-16) ─────────────────────────────────────────────────
 
     [Fact]
-    // [AC] REQ-PIC-16: the size hint text is exactly the approved wording.
-    public void ImageHintText_IsTheApprovedSizeHint()
+    // [AC] REQ-IMGH-01: the helper text is one short line.
+    public void ImageHintText_IsOneShortLine()
     {
         var sut = CreateSut();
 
-        Assert.Equal("Square picture (1:1), 512 x 512 px or larger. Other shapes are cropped to the centre.",
-            sut.ImageHintText);
+        Assert.Equal("Tap to add a picture.", sut.ImageHintText);
     }
 
     // ── Upload (REQ-PIC-05, 10) ────────────────────────────────────────────────
