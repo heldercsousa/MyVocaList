@@ -25,4 +25,10 @@ public partial class ArtistFormPage : ContentPage
         if (!_viewModel.IsEditMode && nameTapToEdit.IsEditorVisible)
             nameField.FocusEditor();
     }
+
+    private async void OnViewLicenseTapped(object sender, TappedEventArgs e)
+    {
+        if (!string.IsNullOrEmpty(_viewModel.PhotoLicenseUrl))
+            await Launcher.OpenAsync(_viewModel.PhotoLicenseUrl);
+    }
 }
