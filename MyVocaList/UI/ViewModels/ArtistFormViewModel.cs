@@ -232,18 +232,9 @@ public partial class ArtistFormViewModel : ViewModelBase
     // ── Artist profile (REQ-MSRC-08, -09, -10): runtime only, never stored ─────────
     private const string ProfileUnavailableMessage = "Could not load the artist profile. Showing your saved data.";
 
-    [ObservableProperty] private string? _profileImageUrl;
-    [ObservableProperty] private string? _profileImageCredit;
     [ObservableProperty] private string? _profileDescription;
 
-    public bool HasProfileImage => !string.IsNullOrEmpty(ProfileImageUrl);
     public bool HasProfileDescription => !string.IsNullOrEmpty(ProfileDescription);
-    public bool HasProfile => HasProfileImage || HasProfileDescription;
-
-    /// <summary>Initials shown while there is no free photo (REQ-MSRC-08).</summary>
-    public string ArtistInitials =>
-        string.Concat((ArtistName ?? string.Empty).Split(' ', StringSplitOptions.RemoveEmptyEntries)
-            .Take(2).Select(w => char.ToUpperInvariant(w[0])));
 
     /// <summary>
     /// Loads the profile of the stored artist (REQ-WIKI-09). A failure shows a non-blocking message (REQ-MSRC-10),
@@ -261,12 +252,8 @@ public partial class ArtistFormViewModel : ViewModelBase
 
         RunOnUiThread(() =>
         {
-            ProfileImageUrl = profile.ImageUrl;
-            ProfileImageCredit = profile.ImageCredit;
             ProfileDescription = profile.Description;
-            OnPropertyChanged(nameof(HasProfileImage));
             OnPropertyChanged(nameof(HasProfileDescription));
-            OnPropertyChanged(nameof(HasProfile));
         });
     }
 
@@ -299,7 +286,6 @@ public partial class ArtistFormViewModel : ViewModelBase
 
     partial void OnArtistNameChanged(string value)
     {
-        OnPropertyChanged(nameof(ArtistInitials));
         // Counter guidance uses the trimmed length — the same string ValidateNameInput checks —
         // so the counter never reports an error the validator would not.
         UpdateCharacterCounter(value?.Trim().Length ?? 0);
