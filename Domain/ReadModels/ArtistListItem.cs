@@ -6,7 +6,7 @@ namespace MyVocaList.Domain.ReadModels;
 /// </summary>
 /// <param name="Id">Unique identifier</param>
 /// <param name="Name">Artist display name</param>
-/// <param name="ExternalProvider">Source provider (e.g. "musicbrainz")</param>
+/// <param name="ExternalProvider">Source provider (e.g. "Wikidata")</param>
 /// <param name="CatalogCount">Number of songs in the catalog for this artist</param>
 /// <param name="ImageUrl">Stored artist image URL, or null (REQ-ART-10).</param>
 public record ArtistListItem(int Id, string Name, string ExternalProvider, int CatalogCount, string? ImageUrl = null)

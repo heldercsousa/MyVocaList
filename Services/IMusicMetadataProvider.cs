@@ -4,7 +4,7 @@ namespace MyVocaList.Services;
 
 public interface IMusicMetadataProvider
 {
-    /// <summary>Gets the name of this provider (e.g. "MusicBrainz").</summary>
+    /// <summary>Gets the name of this provider (e.g. "iTunes").</summary>
     string ProviderName { get; }
 
     /// <summary>Searches for artists matching the given term.</summary>

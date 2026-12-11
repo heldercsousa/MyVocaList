@@ -15,7 +15,7 @@ public class SharedVideoServiceTests
 
     public SharedVideoServiceTests()
     {
-        _provider.SetupGet(p => p.ProviderName).Returns(MyVocaList.Domain.Constants.ProviderNames.MusicBrainz);
+        _provider.SetupGet(p => p.ProviderName).Returns("MusicBrainz");
         _provider.Setup(p => p.SearchSongsAsync(It.IsAny<string>(), It.IsAny<string?>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(Array.Empty<MusicSearchResultDto>());
     }

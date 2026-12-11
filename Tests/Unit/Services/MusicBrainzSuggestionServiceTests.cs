@@ -9,7 +9,7 @@ using MyVocaList.Tests.Infrastructure;
 namespace MyVocaList.Tests.Unit.Services;
 
 /// <summary>
-/// REQ-MSRC-01/02/10: the suggestion services consult the MusicBrainz provider (<see cref="ProviderNames.MusicBrainz"/>)
+/// REQ-MSRC-01/02/10: the suggestion services consult the MusicBrainz provider ("MusicBrainz")
 /// and nothing else; a provider failure degrades to a status, never an exception.
 /// </summary>
 public class MusicBrainzSuggestionServiceTests
@@ -22,7 +22,7 @@ public class MusicBrainzSuggestionServiceTests
 
     public MusicBrainzSuggestionServiceTests()
     {
-        _musicBrainzMock.SetupGet(p => p.ProviderName).Returns(ProviderNames.MusicBrainz);
+        _musicBrainzMock.SetupGet(p => p.ProviderName).Returns("MusicBrainz");
         _networkMock.SetupGet(n => n.HasInternetAccess).Returns(true);
         _songRepoMock
             .Setup(r => r.FindByExternalIdsAsync(It.IsAny<string>(), It.IsAny<IReadOnlyCollection<string>>(), It.IsAny<CancellationToken>()))

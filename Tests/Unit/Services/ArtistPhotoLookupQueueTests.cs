@@ -188,8 +188,6 @@ public class ArtistPhotoLookupQueueTests
 
         public void Dispose() => probe.RecordDispose();
 
-        public Task<ArtistProfileDto?> GetAsync(string mbid, CancellationToken ct = default) => throw new NotSupportedException();
-        public Task<string?> AdoptPhotoIfMissingAsync(int artistId, ArtistProfileDto profile, CancellationToken ct = default) => throw new NotSupportedException();
         public Task<ArtistProfileDto?> GetProfileAsync(string? wikidataId, string name, CancellationToken ct = default) => throw new NotSupportedException();
         public Task<ArtistProfileDto?> GetProfileForArtistAsync(int artistId, CancellationToken ct = default) => throw new NotSupportedException();
         public Task<ArtistPictureDto?> PreviewAsync(int? artistId, string? name, string? wikidataId, CancellationToken ct = default) => throw new NotSupportedException();

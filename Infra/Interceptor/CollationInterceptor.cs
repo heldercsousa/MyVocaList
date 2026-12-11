@@ -94,7 +94,7 @@ public class CollationInterceptor : DbConnectionInterceptor
             if (CharUnicodeInfo.GetUnicodeCategory(c) == UnicodeCategory.NonSpacingMark)
                 continue;
 
-            // BUG-098: a typographic apostrophe (as MusicBrainz / YouTube return it) equals the typed straight one.
+            // BUG-098: a typographic apostrophe (as online sources return it) equals the typed straight one.
             sb.Append(c is '’' or '‘' or 'ʼ' ? '\'' : c);
         }
 

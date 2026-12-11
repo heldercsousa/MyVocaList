@@ -228,7 +228,7 @@ public class SongServiceSaveFromFormTests
         SetupArtistResolution(ResolutionKind.ExactLocalMatch, exactId: 4);
 
         var outcome = await CreateSut().SaveFromFormAsync(
-            NewRequest(artistId: null, provider: MyVocaList.Domain.Constants.ProviderNames.MusicBrainz, externalId: mbid));
+            NewRequest(artistId: null, provider: "MusicBrainz", externalId: mbid));
 
         Assert.Equal(SongFormSaveKind.Saved, outcome.Kind);
         Assert.Equal("MusicBrainz", AddedSong!.ExternalProvider);

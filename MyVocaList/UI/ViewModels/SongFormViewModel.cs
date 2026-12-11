@@ -102,7 +102,7 @@ public partial class SongFormViewModel : ViewModelBase, ISharedLinkForm
     // ── Title-first search (Task 5.2, REQ-SFT-04..14, 16, 53) ─────────────
     private const string OfflineNote = "You're offline — showing songs from your library only.";
 
-    /// <summary>Title field option source: local rows, then promoted, then MusicBrainz (REQ-SFT-04/05).</summary>
+    /// <summary>Title field option source: local rows, then promoted, then online (REQ-SFT-04/05).</summary>
     public IMenuOptionSource TitleOptionSource { get; }
 
     /// <summary>Artist field option source: local artists only, no remote call (REQ-SFT-16).</summary>
@@ -115,8 +115,8 @@ public partial class SongFormViewModel : ViewModelBase, ISharedLinkForm
     private CancellationTokenSource? _openLyricsLookupCts;   // REQ-SLD-19/23: the lookup on open of this form, if one was started
     private string? _pickFilledLyrics;                   // REQ-LYR-11/12: the Lyrics text the last lookup wrote
     private LyricsLookupResult? _pickLyricsLookup;       // REQ-SLD-26: the outcome of the pick lookup of the held pick
-    private string? _pendingImageUrl;        // REQ-ART-11: MusicBrainz cover held between a pick and Save
-    private string? _pendingArtistImageUrl;  // REQ-ART-11: MusicBrainz artist picture held between a pick and Save
+    private string? _pendingImageUrl;        // REQ-ART-11: remote cover held between a pick and Save
+    private string? _pendingArtistImageUrl;  // REQ-ART-11: remote artist picture held between a pick and Save
     private const string SongPlaceholderIcon = "music_note_outlined";
     private const string ArtistPlaceholderIcon = "account_circle_outlined";
     private const string LibrarySourceText = "Library";
@@ -136,14 +136,14 @@ public partial class SongFormViewModel : ViewModelBase, ISharedLinkForm
     [ObservableProperty] private bool _isTitleEditing;    // TwoWay with the Title TapToEditField (REQ-PIC-25/26)
     [ObservableProperty] private bool _isArtistEditing;   // TwoWay with the Artist TapToEditField (REQ-PIC-25/26)
 
-    // REQ-PIC-27/28: what the last MusicBrainz pick wrote, so a release by a tap keeps a pending value only while
+    // REQ-PIC-27/28: what the last remote pick wrote, so a release by a tap keeps a pending value only while
     // the text is unchanged. Exact (ordinal) comparisons that choose which pending value Save sends; they are
     // not search or de-duplication.
     private string? _pickedTitle;
     private string? _pickedArtistName;
     private bool _isClearingArtist;   // ClearArtist unlocks the field itself: not a release by a tap
 
-    /// <summary>The form picture's reference (REQ-PIC-18, 20): upload, else stored (edit) or pending MusicBrainz cover (add).</summary>
+    /// <summary>The form picture's reference (REQ-PIC-18, 20): upload, else stored (edit) or pending remote cover (add).</summary>
     private string? FormImageReference =>
         _imageRemoved ? null : _uploadedImageReference ?? (IsEditMode ? _storedImageReference : _pendingImageUrl);
 
@@ -231,11 +231,11 @@ public partial class SongFormViewModel : ViewModelBase, ISharedLinkForm
         !IsEditMode && SongIdentityRules.IsRemoteSong(SelectedProvider, SelectedExternalId)
         && string.Equals(SongTitle, _pickedTitle, StringComparison.Ordinal);
 
-    /// <summary>REQ-SLD-12/14: the Artist is plain text. Edit mode: frozen until the stored song has loaded, then while it is a MusicBrainz song. Add mode: the pick is held.</summary>
+    /// <summary>REQ-SLD-12/14: the Artist is plain text. Edit mode: frozen until the stored song has loaded, then while it is a remote song. Add mode: the pick is held.</summary>
     public bool IsArtistFrozen => IsEditMode ? (!_storedSongLoaded || _storedIsRemoteSong) : HoldsRemotePick;
     public bool IsArtistEditable => !IsArtistFrozen;   // for the page, no converter needed
 
-    /// <summary>REQ-SLD-36: the Title of a stored MusicBrainz song is plain text. Edit mode: frozen until the stored song has loaded, then while it is a MusicBrainz song. Add mode: editable (C37).</summary>
+    /// <summary>REQ-SLD-36: the Title of a stored remote song is plain text. Edit mode: frozen until the stored song has loaded, then while it is a remote song. Add mode: editable (C37).</summary>
     public bool IsTitleFrozen => IsEditMode && (!_storedSongLoaded || _storedIsRemoteSong);
     public bool IsTitleEditable => !IsTitleFrozen;   // for the page, no converter needed
 
@@ -646,7 +646,7 @@ public partial class SongFormViewModel : ViewModelBase, ISharedLinkForm
 
     private AutocompleteSuggestion ToTitleOption(SongSuggestionDto dto)
     {
-        // REQ-ART-07 (Version part removed, REQ-RMV-01): artist · album; album only on MusicBrainz rows, never when it repeats the title.
+        // REQ-ART-07 (Version part removed, REQ-RMV-01): artist · album; album only on remote rows, never when it repeats the title.
         var parts = new List<string>();
         if (!string.IsNullOrWhiteSpace(dto.ArtistName))
             parts.Add(dto.ArtistName);
@@ -722,12 +722,12 @@ public partial class SongFormViewModel : ViewModelBase, ISharedLinkForm
         ShowArtist(null, ArtistSearchText, dto.ArtistImageUrl);   // REQ-WIKI-11/13
     }
 
-    // ── Lyrics lookup on a MusicBrainz pick (REQ-LYR-01…04, 09…13) ───────────
+    // ── Lyrics lookup on a remote pick (REQ-LYR-01…04, 09…13) ───────────
 
     partial void OnIsLyricsLoadingChanged(bool value) => OnPropertyChanged(nameof(LyricsPlaceholder));
 
     /// <summary>
-    /// Starts the lyrics lookup for a MusicBrainz pick. Cancels a running lookup first; drops pick-filled lyrics
+    /// Starts the lyrics lookup for a remote pick. Cancels a running lookup first; drops pick-filled lyrics
     /// the user did not touch (a new pick replaces them, REQ-LYR-12); starts nothing when Lyrics holds text
     /// (REQ-LYR-04). The pick does not await the lookup.
     /// </summary>
@@ -893,7 +893,7 @@ public partial class SongFormViewModel : ViewModelBase, ISharedLinkForm
     /// </summary>
     public void InitializeArtistField()
     {
-        // REQ-SLD-30: the stored artist of a MusicBrainz song is loaded from the entity; catalog query values must not replace it.
+        // REQ-SLD-30: the stored artist of a remote song is loaded from the entity; catalog query values must not replace it.
         if (IsEditMode && _storedIsRemoteSong)
             return;
 
@@ -1033,7 +1033,7 @@ public partial class SongFormViewModel : ViewModelBase, ISharedLinkForm
             return Task.CompletedTask;
         });
 
-        // REQ-SLD-19: a MusicBrainz song without lyrics or recorded origin looks for them on open; the form stays usable.
+        // REQ-SLD-19: a remote song without lyrics or recorded origin looks for them on open; the form stays usable.
         if (_openLyricsLookupCts is null
             && LyricsOriginRules.NeedsLookupOnOpen(song.ExternalProvider, song.ExternalId, song.Lyrics, song.LyricsOrigin))
             StartLyricsLookupOnOpen(songId);
@@ -1130,7 +1130,7 @@ public partial class SongFormViewModel : ViewModelBase, ISharedLinkForm
     {
         if (IsBusy) return;   // BUG-049: re-entrancy guard, defense-in-depth alongside CanExecute
 
-        // REQ-SLD-38: a frozen Title (plain text of a stored MusicBrainz song) is saved as it was loaded.
+        // REQ-SLD-38: a frozen Title (plain text of a stored remote song) is saved as it was loaded.
         var title = IsTitleFrozen ? _storedTitle.Trim() : (SongTitle?.Trim() ?? string.Empty);
 
         // Safety net: re-run the Title validator on every call, regardless of dirty state — an
@@ -1168,17 +1168,17 @@ public partial class SongFormViewModel : ViewModelBase, ISharedLinkForm
     /// </summary>
     private SongFormSaveRequest BuildSaveRequest(string title)
     {
-        // REQ-SLD-30: a frozen (MusicBrainz) song in edit mode sends the stored artist id, never artist text or a decision.
+        // REQ-SLD-30: a frozen (remote) song in edit mode sends the stored artist id, never artist text or a decision.
         var frozenEdit = IsEditMode && IsArtistFrozen;
         var artistId = frozenEdit
             ? (int?)_storedArtistId
             : SelectedArtistId is { } id && id != 0 ? id : (int?)null;
 
-        // REQ-PIC-27 / REQ-SLD-14: the MusicBrainz identity travels as a pair, and only while HoldsRemotePick
+        // REQ-PIC-27 / REQ-SLD-14: the remote identity travels as a pair, and only while HoldsRemotePick
         // (one source of truth with the frozen state of the screen).
         var holdsIdentity = HoldsRemotePick;
 
-        // REQ-PIC-28: the MusicBrainz artist picture travels only while the Artist text is the picked name.
+        // REQ-PIC-28: the remote artist picture travels only while the Artist text is the picked name.
         var artistImage = !IsEditMode && string.Equals(ArtistSearchText, _pickedArtistName, StringComparison.Ordinal)
             ? _pendingArtistImageUrl
             : null;
@@ -1197,7 +1197,7 @@ public partial class SongFormViewModel : ViewModelBase, ISharedLinkForm
             _songDecision,
             // REQ-PIC-21: the form picture; edit mode stores it only when uploaded or removed (ImageChanged).
             ImageUrl: FormImageReference,
-            // REQ-ART-16: the MusicBrainz artist picture exists in add mode only (edit mode has no MusicBrainz pick).
+            // REQ-ART-16: the remote artist picture exists in add mode only (edit mode has no remote pick).
             ArtistImageUrl: artistImage,
             ImageChanged: IsEditMode && (_uploadedImageReference is not null || _imageRemoved),
             // REQ-SLD-26: the outcome of the held pick's lookup; the Service decides the origin from it.

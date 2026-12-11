@@ -11,7 +11,7 @@ namespace MyVocaList.Domain.Resolution;
 /// <param name="Lyrics">Optional lyrics text.</param>
 /// <param name="ArtistId">Picked or stored local artist; <c>null</c> when only text is known.</param>
 /// <param name="ArtistText">Typed or pick-filled artist name, used when <paramref name="ArtistId"/> is <c>null</c>.</param>
-/// <param name="ExternalProvider">Music-database provider of the song's identity (e.g. "MusicBrainz").</param>
+/// <param name="ExternalProvider">Music-database provider of the song's identity (e.g. "Wikidata").</param>
 /// <param name="ExternalId">Music-database id of the song.</param>
 /// <param name="PendingUrls">Karaoke URLs to attach when the song is created.</param>
 /// <param name="ArtistDecision">The user's answer to the near-duplicate artist sheet, if any.</param>
