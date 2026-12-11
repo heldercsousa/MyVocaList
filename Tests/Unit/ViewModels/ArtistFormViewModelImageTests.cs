@@ -1,3 +1,4 @@
+using MyVocaList.Contracts.DTOs;
 using CommunityToolkit.Mvvm.Messaging;
 using MyVocaList.Contracts.DTOs.Suggestions;
 using MyVocaList.Domain.Rules;
@@ -24,6 +25,8 @@ public class ArtistFormViewModelImageTests
     private readonly Mock<IArtistSuggestionService> _suggestionsMock = new();
     private readonly Mock<IImageStore> _imageStoreMock = new();
     private readonly Mock<IPhotoPicker> _photoPickerMock = new();
+    private readonly Mock<IArtistProfileService> _profileMock = new();
+    private readonly Mock<IArtistPhotoLookupQueue> _lookupMock = new();
 
     public ArtistFormViewModelImageTests()
     {
@@ -34,6 +37,10 @@ public class ArtistFormViewModelImageTests
         _serviceMock
             .Setup(s => s.SetArtistImageAsync(It.IsAny<int>(), It.IsAny<string?>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync((true, "Picture saved"));
+        _lookupMock.Setup(q => q.RunAsync(It.IsAny<int>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((true, string.Empty, (string?)null));
+        _profileMock.Setup(p => p.GetProfileForArtistAsync(It.IsAny<int>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new ArtistProfileDto(null, null, null, null, null));
     }
 
     private ArtistFormViewModel CreateSut(int? artistId = null)
@@ -41,7 +48,8 @@ public class ArtistFormViewModelImageTests
         var sut = new ArtistFormViewModel(
             _serviceMock.Object, _snackMock.Object, new Mock<ILogger<ArtistFormViewModel>>().Object,
             new Mock<IMessenger>().Object, _navigationMock.Object, _suggestionsMock.Object,
-            _imageStoreMock.Object, _photoPickerMock.Object, new Mock<IArtistProfileService>().Object);
+            _imageStoreMock.Object, _photoPickerMock.Object, _profileMock.Object,
+            _lookupMock.Object);
         if (artistId.HasValue)
             sut.ArtistId = artistId;
         sut.CompleteHydration();
@@ -494,26 +502,12 @@ public class ArtistFormViewModelImageTests
     }
 
     [Fact]
-    // [AC] REQ-MSRC-03: saving from a MusicBrainz pick stores ExternalProvider and the MBID on the new artist.
-    public async Task Save_AfterMusicBrainzPick_PassesProviderAndMbidToCreate()
-    {
-        var sut = CreateSut();
-        CreateSucceeds();
-        await sut.SelectNameCommand.ExecuteAsync(Pick(new ArtistSuggestionDto(null, "Queen", "mbid-queen", "MusicBrainz", true)));
-
-        await sut.SaveCommand.ExecuteAsync(null);
-
-        _serviceMock.Verify(
-            s => s.CreateArtistAsync("Queen", "mbid-queen", "MusicBrainz", It.IsAny<CancellationToken>()), Times.Once);
-    }
-
-    [Fact]
-    // [AC] REQ-MSRC-03: clearing a picked Name drops the identity, so a typed name is saved without a provider.
+    // [AC] REQ-WIKI-05: clearing a picked Name drops the identity, so a typed name is saved without a provider.
     public async Task Save_AfterPickThenClear_CreatesWithoutProvider()
     {
         var sut = CreateSut();
         CreateSucceeds();
-        await sut.SelectNameCommand.ExecuteAsync(Pick(new ArtistSuggestionDto(null, "Queen", "mbid-queen", "MusicBrainz", true)));
+        await sut.SelectNameCommand.ExecuteAsync(Pick(new ArtistSuggestionDto(null, "Queen", "Q15862", "Wikidata", true)));
         sut.ClearNameCommand.Execute(null);
         sut.ArtistName = "Typed";
 
