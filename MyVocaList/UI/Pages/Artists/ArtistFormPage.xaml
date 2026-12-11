@@ -40,6 +40,7 @@
             </textfields:TapToEditField>
 
             <Label Text="{Binding CharacterCounterText}"
+                   TextColor="{StaticResource OnSurfaceVariant}"
                    IsVisible="{Binding ShowCharacterCounter}"
                    StyleClass="Body.Small"
                    HorizontalOptions="End">
