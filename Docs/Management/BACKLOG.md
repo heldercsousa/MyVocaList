@@ -34,7 +34,6 @@ Statuses: 💡 Pending → 📋 Spec → 🗺️ Plan → 🟢 Ready → 🟡 In
 | 2026-11-28 | ↳ Song title suggestions come from the iTunes Search API, ranked by popularity | 🟡 In Progress |
 | 2026-12-02 | ↳ Feedback when a shared video is added to a song | 🟡 In Progress |
 | 2026-12-02 | ↳ Find more YouTube videos for a song from the song form | 🟡 In Progress |
-| 2026-12-02 | ↳ Show the video version in the song's YouTube URL list | 💡 Pending |
 | 2026-12-10 | ↳ Drop MusicBrainz and use one consistent song image source | 🟡 In Progress |
 | — | **Cross-cutting** | — |
 | 2026-12-02 | ↳ Unsaved-changes guard on navigation | 💡 Pending |

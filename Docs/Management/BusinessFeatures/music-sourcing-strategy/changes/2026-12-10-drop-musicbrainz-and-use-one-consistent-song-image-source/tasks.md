@@ -167,7 +167,7 @@ Waves (max 4): W1 = 1, 4, 5 · W2 = 2 · W3 = 3 · W4 = 6 · W5 = 7 · W6 = 8, 9
   - Demo: full test run passes; grep clean
   - Review lane: Elevated
 
-- [~] **16b. Device check and traceability** [SEQUENTIAL]
+- [x] **16b. Device check and traceability** [SEQUENTIAL]
   - Depends: 16a
   - Produces: AC traceability matrix
   - Consumes: all

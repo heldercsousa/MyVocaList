@@ -7,9 +7,9 @@ Authorization: plan, implement in worktrees, test and merge to develop. Not cove
 ### Checkpoint (live — overwrite on each ping)
 **Pinged:** 2026-12-10
 **Branch / worktree:** develop (docs) / one agent worktree per running task
-**Step:** wave 12 of 12 — last completed: task 16a merged — now attempting: task 16b (fix emulator findings, re-check)
-**Build/test state:** develop 2386/2386
-**Next command:** emulator check on develop, then AC matrix, then Google Drive debug deploy
+**Step:** all tasks done; waiting for the phone test
+**Build/test state:** develop 2394/2394, Android build 0 errors
+**Next command:** Google Drive debug deploy, then phone test
 
 **Context manifest (read ONLY these to resume — no Glob):**
 - `Docs/Management/BusinessFeatures/music-sourcing-strategy/changes/2026-12-10-drop-musicbrainz-and-use-one-consistent-song-image-source/tasks.md` — waves and state
@@ -155,6 +155,13 @@ None (verification only).
 - MyVocaList/UI/Pages/Songs/SongFormPage.xaml
 - Services/ArtistProfileService.cs
 - Tests/Unit/Services/ArtistProfileServiceTests.cs
+
+## Emulator re-check and second text fix — Status: To Review
+Re-check passed: credit and description readable and in English (dark theme; light theme not verified, the app stays dark), picking a suggested artist twice did not freeze. It found more unreadable text on the song form (fe974676, UI only).
+
+### Changed files
+- MyVocaList/UI/Pages/Songs/SongFormPage.xaml
+- MyVocaList/UI/Pages/Artists/ArtistFormPage.xaml
 
 ## AC traceability (REQ-WIKI)
 
