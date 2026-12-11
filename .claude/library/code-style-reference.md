@@ -85,7 +85,7 @@ public sealed class VenueService : IVenueService
   | `Infra/` | `MyVocaList.Infra.csproj` | `MyVocaList.Infra` |
   | `Extensions/` | `MyVocaList.Extensions.csproj` | `MyVocaList.Extensions` (e.g. `MyVocaList.Extensions.Strings`) |
   | `MyVocaList/` | `MyVocaList.csproj` (MAUI app) | `MyVocaList` |
-  | `MyVocaList.Tests/` | `MyVocaList.Tests.csproj` | `MyVocaList.Tests` |
+  | `Tests/` | `MyVocaList.Tests.csproj` | `MyVocaList.Tests` |
 
 - A new layer project follows the same rule: folder `<Layer>/`, project `MyVocaList.<Layer>.csproj`.
   A `ProjectReference` uses the folder path, e.g. `..\Extensions\MyVocaList.Extensions.csproj`.
@@ -174,49 +174,7 @@ catch (Exception ex)
 
 ## Global Usings
 
-### Directory.Build.props (all projects)
-```csharp
-System
-System.Collections.Generic
-System.Collections.ObjectModel
-System.Linq
-System.Threading
-System.Threading.Tasks
-System.Windows.Input
-```
-
-> *Verify against the project's `Directory.Build.props` — this list is a snapshot, not the authoritative source.*
-
-### MyVocaList (MAUI) — GlobalUsings.cs
-```csharp
-CommunityToolkit.Mvvm.ComponentModel
-CommunityToolkit.Mvvm.Input
-Microsoft.Extensions.Logging
-MyVocaList.Contracts.DTOs.List
-MyVocaList.Navigation
-MyVocaList.Services
-MyVocaList.UI.Models
-MyVocaList.UI.Pages.*  (all page namespaces)
-MyVocaList.UI.Services
-MyVocaList.UI.ViewModels
-```
-
-> *Verify against the project's `GlobalUsings.cs` — this list is a snapshot, not the authoritative source.*
-
-### Services — GlobalUsings.cs
-```csharp
-Microsoft.Extensions.Logging
-```
-
-> *Verify against the project's `GlobalUsings.cs` — this list is a snapshot, not the authoritative source.*
-
-### Infra — GlobalUsings.cs
-```csharp
-Microsoft.Extensions.Logging
-System.Text
-```
-
-> *Verify against the project's `GlobalUsings.cs` — this list is a snapshot, not the authoritative source.*
+The current lists are `Directory.Build.props` (all projects) and each project's `GlobalUsings.cs`; read them, they are not restated here.
 
 ### Rule for new usings
 - Applies to 2+ types in one project → add to that project's `GlobalUsings.cs`
@@ -241,29 +199,7 @@ Each `Reset` inside a `RunOnUiThread` block triggers a full list re-render of al
 - After a list refresh or search, **clear selection** (`ClearRange` + `SelectedCount = 0`) — never restore selection via `ReplaceRange`. Restoring selection fires a second `Reset` and is confusing UX (selection crossing a data reload boundary).
 - All collection mutations that must happen together belong in a single `RunOnUiThread(() => { ... })` call — but keep the work inside minimal: no LINQ queries, no service calls, only collection operations and property assignments.
 
-```csharp
-// Correct — single Reset, selection cleared
-RunOnUiThread(() =>
-{
-    Venues.ReplaceRange(list);
-    if (SelectedVenues.Count > 0)
-    {
-        SelectedVenues.ClearRange();
-        SelectedCount = 0;
-    }
-    NotifyEmptyStates();
-});
-
-// Wrong — two Resets, two full re-renders, ANR risk
-RunOnUiThread(() =>
-{
-    Venues.ReplaceRange(list);
-    var restored = Venues.Where(v => selectedIds.Contains(v.Id)).ToList(); // LINQ on UI thread
-    SelectedVenues.ReplaceRange(restored); // second Reset
-    SelectedCount = SelectedVenues.Count;
-    NotifyEmptyStates();
-});
-```
+Live example: how `CrudListViewModelBase` (`MyVocaList/UI/ViewModels/`) applies a loaded page.
 
 ## Loading Pattern — Lists and Data Loads
 

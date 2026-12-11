@@ -10,58 +10,7 @@
 **Scope:** Validation, tuple return values (success/message), entity mapping.
 **Do NOT:** Spin up EF Core, connect to SQLite, or test the repository implementation here.
 
-```csharp
-public class VenueServiceTests
-{
-    private readonly Mock<IVenueRepository> _repoMock = new();
-    private readonly Mock<ILogger<VenueService>> _loggerMock = new();
-
-    private VenueService CreateSut() => new(_repoMock.Object, _loggerMock.Object);
-
-    [Fact]
-    public async Task CreateVenueAsync_NameTooLong_ReturnsFalse()
-    {
-        var sut = CreateSut();
-        var name = new string('x', 31); // exceeds 30-char limit
-
-        var (success, message, venue) = await sut.CreateVenueAsync(name);
-
-        Assert.False(success);
-        Assert.NotEmpty(message);
-        Assert.Null(venue);
-        _repoMock.Verify(r => r.AddAsync(It.IsAny<Venue>(), It.IsAny<CancellationToken>()), Times.Never);
-    }
-
-    [Fact]
-    public async Task CreateVenueAsync_DuplicateName_ReturnsFalse()
-    {
-        _repoMock.Setup(r => r.ExistsByNameAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
-                 .ReturnsAsync(true);
-        var sut = CreateSut();
-
-        var (success, message, _) = await sut.CreateVenueAsync("Existing Venue");
-
-        Assert.False(success);
-        Assert.Contains("already", message, StringComparison.OrdinalIgnoreCase);
-    }
-
-    [Fact]
-    public async Task CreateVenueAsync_ValidName_ReturnsSuccessAndEntity()
-    {
-        _repoMock.Setup(r => r.ExistsByNameAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
-                 .ReturnsAsync(false);
-        _repoMock.Setup(r => r.AddAsync(It.IsAny<Venue>(), It.IsAny<CancellationToken>()))
-                 .Returns(Task.CompletedTask);
-        var sut = CreateSut();
-
-        var (success, message, venue) = await sut.CreateVenueAsync("New Venue");
-
-        Assert.True(success);
-        Assert.NotNull(venue);
-        Assert.Equal("New Venue", venue.Name);
-    }
-}
-```
+Pattern to copy: `Tests/Unit/Services/VenueServiceTests.cs` (read it for the current constructor, limits and method names; none are restated here).
 
 ### 2. Unit Tests — ViewModels
 
@@ -85,86 +34,11 @@ Generic scaffolding (mock fields + `CreateSut()` factory, `[Fact]`/`[Theory]`, c
 **Scope:** CRUD, search queries, pagination, unique constraint violations, cascade behavior.
 **Do NOT:** Mock the DbContext or repository. The whole point is to test the real implementation.
 
-```csharp
-public class VenueRepositoryTests : IAsyncLifetime
-{
-    private AppDbContext _db;
-    private VenueRepository _repo;
-
-    public async Task InitializeAsync()
-    {
-        _db = TestDbContextFactory.Create();
-        await _db.Database.EnsureCreatedAsync();
-        _repo = new VenueRepository(_db);
-    }
-
-    public async Task DisposeAsync()
-    {
-        await _db.Database.EnsureDeletedAsync();
-        await _db.DisposeAsync();
-    }
-
-    [Fact]
-    public async Task AddAsync_ValidVenue_PersistedAndReturnedById()
-    {
-        var venue = new Venue { Name = "Jazz Club" };
-        await _repo.AddAsync(venue, CancellationToken.None);
-        await _db.SaveChangesAsync();
-
-        var found = await _repo.GetByIdAsync(venue.Id, CancellationToken.None);
-
-        Assert.NotNull(found);
-        Assert.Equal("Jazz Club", found.Name);
-    }
-
-    [Fact]
-    public async Task SearchAsync_CaseInsensitive_FindsMatch()
-    {
-        _db.Venues.AddRange(
-            new Venue { Name = "Rock Arena" },
-            new Venue { Name = "Jazz Club" });
-        await _db.SaveChangesAsync();
-
-        var (results, count) = await _repo.GetPagedAsync(1, 20, "rock");
-
-        Assert.Equal(1, count);
-        Assert.Equal("Rock Arena", results.First().Name);
-    }
-
-    [Fact]
-    public async Task AddAsync_DuplicateName_ThrowsDbUpdateException()
-    {
-        _db.Venues.Add(new Venue { Name = "Unique" });
-        await _db.SaveChangesAsync();
-
-        _db.Venues.Add(new Venue { Name = "unique" }); // case variant
-
-        await Assert.ThrowsAsync<Microsoft.EntityFrameworkCore.DbUpdateException>(
-            () => _db.SaveChangesAsync());
-    }
-}
-```
+Pattern to copy: `Tests/Integration/Repositories/VenueRepositoryTests.cs`.
 
 ### Infrastructure: `TestDbContextFactory`
 
-```csharp
-public static class TestDbContextFactory
-{
-    /// <summary>Creates a fresh in-memory SQLite AppDbContext for each test.</summary>
-    public static AppDbContext Create()
-    {
-        // Use a unique file name per test run to ensure isolation
-        var dbPath = Path.Combine(Path.GetTempPath(), $"myvocalist_test_{Guid.NewGuid():N}.db");
-
-        var options = new DbContextOptionsBuilder<AppDbContext>()
-            .UseSqlite($"Data Source={dbPath}")
-            .UseQueryTrackingBehavior(QueryTrackingBehavior.NoTracking)
-            .Options;
-
-        return new AppDbContext(options);
-    }
-}
-```
+Use `Tests/Infrastructure/TestDbContextFactory.cs` as is; never build `AppDbContext` options by hand in a test.
 
 > **Why real SQLite and not in-memory provider?** SQLite has LIKE collation quirks (`EF.Functions.Collate`) that in-memory EF doesn't replicate. Repository tests must use real SQLite to catch collation bugs.
 

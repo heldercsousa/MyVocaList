@@ -14,8 +14,7 @@ Every list ViewModel shall have:
 | `bool IsInitialLoading` | Drives `ShimmerView` |
 | `bool IsRefreshing` | Drives pull-to-refresh |
 | `bool HasMoreItems` | Drives load-more |
-| `string SearchText` | Bound to `SearchAppBar` (if search is present) |
-| `bool IsSearchMode` | Controls SmallAppBar ↔ SearchAppBar swap (if search is present) |
+| `string SearchText` | Bound to `CrudListView.SearchText` (if search is present) |
 | `bool IsScrolled` | Drives `IsElevated` on both app bars |
 | `int SelectedCount` | Updated by `OnSelectionChanged` in code-behind |
 | `string AppBarTitle` | Derived: entity name or "N selected" |

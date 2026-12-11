@@ -40,7 +40,8 @@ These are intentionally different — do not "unify" them:
 
 | Context | Pattern | Reason |
 |---------|---------|--------|
-| Add/Edit form (Shell nav page) | Labeled buttons — `Cancel` + `Save` | User needs label clarity when entering data |
+| Full-screen add/edit form | Labeled `Save` `ToolbarItem` in the top app bar; back dismisses (`crud-form-page.md § Save/Cancel placement`) | User needs label clarity when entering data |
+| Form in a bottom sheet or modal | Labeled buttons — `Cancel` + `Save` | No app bar or back button to carry them |
 | Contextual action bar (multi-select) | Icon-only buttons (48×48) | Space is constrained; actions are reversible/confirmable |
 
 Both are correct per MD3. Labeled toolbar actions (`Content="Select all"`) are acceptable
