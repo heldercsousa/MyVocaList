@@ -82,3 +82,8 @@ Emulator, develop build before task 7:
 | REQ-GUARD-07 | form ViewModels | Save_ChangedForm_LeavesWithoutAsking |
 | REQ-GUARD-08 | AppShellViewModel | Exit_ChangedForm_BringsItToTopThenAsks |
 | REQ-GUARD-09 | SongFormViewModel | SharedLinkQuestion_KeepsItsWording |
+
+### Phone check, Find videos (S23 Ultra, 2026-12-11, driven over adb)
+- Edit Song > Search on YouTube: results list loads; the system Back button and the top arrow both return to the song form (not YouTube history).
+- Opening a result shows an "Add to song" button; tapping it turns it into "Added" and the video appears in the form list; Save returns to the Songs list.
+- Not checked on the phone: an embed-blocked video shown with its title, new artist photo credit and licence link, large picture upload, light theme, Edit Singer/Artist/Song guard with keyboard.
