@@ -73,6 +73,7 @@
             <Label Text="{Binding PhotoCreditText}"
                    IsVisible="{Binding HasPhotoCredit}"
                    StyleClass="Body.Small"
+                   TextColor="{StaticResource OnSurfaceVariant}"
                    HorizontalTextAlignment="Center" />
             <Label Text="View license"
                    IsVisible="{Binding HasPhotoLicenseUrl}"
@@ -93,7 +94,8 @@
                  never stored. -->
             <Label Text="{Binding ProfileDescription}"
                    IsVisible="{Binding HasProfileDescription}"
-                   StyleClass="Body.Medium" />
+                   StyleClass="Body.Medium"
+                   TextColor="{StaticResource OnSurfaceVariant}" />
 
             <!-- Duplicate suggestions from local catalog -->
             <VerticalStackLayout IsVisible="{Binding HasDuplicateSuggestions}" Spacing="4">
