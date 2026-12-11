@@ -1,6 +1,6 @@
 # Constraint Registry — Routing Table
 
-> Full detail for every constraint: `.claude/library/constraints-reference.md` (`##` sections: DevExpress/UI · .NET MAUI · EF Core/SQLite · Visual Studio Solution · Design/Prototyping · How to add entries), loaded via the `myvocalist-coding` skill map. The `##` headings below are cross-referenced by `§` anchor; the HARD RULE/HARD GATE lines stay inline.
+> Full detail for every constraint: `.claude/library/constraints-reference.md` (`##` sections: .NET MAUI · EF Core/SQLite · Visual Studio Solution · Design/Prototyping · How to add entries), loaded via the `myvocalist-coding` skill map. The `##` headings below are cross-referenced by `§` anchor; the HARD RULE/HARD GATE lines stay inline.
 
 Other areas: .NET MAUI (SafeAreaEdges, incremental XAML edits) → `§ .NET MAUI`; Stitch/Figma evaluations → `§ Design / Prototyping Tools`; adding a newly discovered constraint → `§ How to add entries`.
 
