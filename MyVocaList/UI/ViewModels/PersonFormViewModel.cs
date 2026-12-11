@@ -18,7 +18,7 @@ namespace MyVocaList.UI.ViewModels;
 [QueryProperty(nameof(PersonBirthDayRaw), "personBirthDay")]
 [QueryProperty(nameof(PersonBirthMonthRaw), "personBirthMonth")]
 [QueryProperty(nameof(PersonEmail), "personEmail")]
-public partial class PersonFormViewModel : ViewModelBase
+public partial class PersonFormViewModel : ViewModelBase, IUnsavedChangesForm
 {
     private readonly IPersonService _personService;
     private readonly ISnackbarComponent _snackbarService;
@@ -33,20 +33,30 @@ public partial class PersonFormViewModel : ViewModelBase
         {
             PersonId = int.TryParse(value, out var id) ? id : null;
             _awaitingLoadedName = PersonId.HasValue;
+            _awaitingLoadedEmail = PersonId.HasValue;
         }
     }
 
     // Birthday day and month arrive as query strings and are parsed into the dropdown selections (REQ-BDAY-09).
     public string PersonBirthDayRaw
     {
-        set => SelectedBirthDay = int.TryParse(value, out var day) ? (int?)day : null;
+        set
+        {
+            SelectedBirthDay = int.TryParse(value, out var day) ? (int?)day : null;
+            _loadedValues = _loadedValues with { BirthDay = SelectedBirthDay };   // REQ-GUARD-03: stored data
+        }
     }
 
     public string PersonBirthMonthRaw
     {
-        set => SelectedBirthMonth = int.TryParse(value, out var month)
-            ? Months.FirstOrDefault(m => m.Number == month)
-            : null;
+        set
+        {
+            SelectedBirthMonth = int.TryParse(value, out var month)
+                ? Months.FirstOrDefault(m => m.Number == month)
+                : null;
+            // The month rebuilds Days and may clear the day, so both are taken again.
+            _loadedValues = _loadedValues with { BirthDay = SelectedBirthDay, BirthMonth = SelectedBirthMonth?.Number };
+        }
     }
 
     [ObservableProperty] private int? _personId;
@@ -63,13 +73,31 @@ public partial class PersonFormViewModel : ViewModelBase
             {
                 _awaitingLoadedName = false;
                 _loadedName = value?.Trim() ?? string.Empty;
+                _loadedValues = _loadedValues with { Name = value ?? string.Empty };
             }
 
             if (SetProperty(ref _personName, value ?? string.Empty))
                 OnPersonNameChanged(_personName);
         }
     }
-    [ObservableProperty] private string _personEmail = string.Empty;
+    private string _personEmail = string.Empty;
+
+    public string PersonEmail
+    {
+        get => _personEmail;
+        set
+        {
+            // REQ-GUARD-03: taken on every write, not only on a change, as for the name above.
+            if (_awaitingLoadedEmail)
+            {
+                _awaitingLoadedEmail = false;
+                _loadedValues = _loadedValues with { Email = value ?? string.Empty };
+            }
+
+            if (SetProperty(ref _personEmail, value))
+                OnPersonEmailChanged(value);
+        }
+    }
 
     // Birthday dropdowns (REQ-BDAY-01..04). Both optional; the service decides whether the pair is valid.
     [ObservableProperty] private int? _selectedBirthDay;
@@ -155,6 +183,8 @@ public partial class PersonFormViewModel : ViewModelBase
         // caused a duplicate "GoToAsync("..")" that overshot the nav stack root.
         SaveCommand = new AsyncRelayCommand(SaveAsync, () => !IsBusy);
         CancelCommand = new AsyncRelayCommand(CancelAsync);
+        KeepEditingCommand = new RelayCommand(() => ResolveLeave(false));
+        LeaveFormCommand = new RelayCommand(() => ResolveLeave(true));
         SearchPersonsCommand = new AsyncRelayCommand<string>(SearchPersonsAsync);
         SuggestionSelectedCommand = new AsyncRelayCommand<AutocompleteSuggestion>(SuggestionSelectedAsync);
         SaveAsNewCommand = new AsyncRelayCommand(SaveAsNewAsync);
@@ -196,6 +226,8 @@ public partial class PersonFormViewModel : ViewModelBase
 
         // REQ-DUP-10: the name as loaded is the baseline for "name changed" in edit mode.
         _loadedName = PersonName?.Trim() ?? string.Empty;
+        _loadedValues = CurrentValues();   // REQ-GUARD-01/03: what was loaded is not a change
+        _awaitingLoadedEmail = false;
         _isHydrating = false;
     }
 
@@ -287,7 +319,7 @@ public partial class PersonFormViewModel : ViewModelBase
         }
     }
 
-    partial void OnPersonEmailChanged(string value)
+    private void OnPersonEmailChanged(string value)
     {
         if (_isHydrating)
             return;
@@ -477,7 +509,51 @@ public partial class PersonFormViewModel : ViewModelBase
         }
     }
 
-    private Task CancelAsync() => Shell.Current?.GoToAsync("..") ?? Task.CompletedTask;
+    private async Task CancelAsync()
+    {
+        // REQ-GUARD-04/06: the one way out by Cancel, the top-bar back arrow and Android Back.
+        if (HasUnsavedChanges && !await ConfirmLeaveAsync()) return;
+        await _navigation.GoToAsync("..");
+    }
+
+    // -- Unsaved changes (REQ-GUARD-01..08) --
+
+    /// <summary>The user-editable values, as compared to tell whether the form has unsaved changes.</summary>
+    private sealed record EditableValues(string Name, string Email, int? BirthDay, int? BirthMonth);
+
+    // What the app put in the form (blank or stored); anything different is the user's.
+    private EditableValues _loadedValues = new(string.Empty, string.Empty, null, null);
+    // True from a PersonIdRaw query write until the email that follows it is captured as loaded.
+    private bool _awaitingLoadedEmail;
+    private TaskCompletionSource<bool>? _leaveDecision;
+
+    [ObservableProperty] private bool _isLeaveSheetVisible;
+
+    public IRelayCommand KeepEditingCommand { get; }
+    public IRelayCommand LeaveFormCommand { get; }
+
+    private EditableValues CurrentValues()
+        => new(PersonName ?? string.Empty, PersonEmail ?? string.Empty, SelectedBirthDay, SelectedBirthMonth?.Number);
+
+    /// <inheritdoc />
+    public bool HasUnsavedChanges => CurrentValues() != _loadedValues;
+
+    /// <inheritdoc />
+    public Task<bool> ConfirmLeaveAsync()
+    {
+        _leaveDecision?.TrySetResult(false);
+        var decision = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+        _leaveDecision = decision;
+        RunOnUiThread(() => IsLeaveSheetVisible = true);
+        return decision.Task;
+    }
+
+    private void ResolveLeave(bool leave)
+    {
+        IsLeaveSheetVisible = false;
+        _leaveDecision?.TrySetResult(leave);
+        _leaveDecision = null;
+    }
 
     private async Task SearchPersonsAsync(string term)
     {
