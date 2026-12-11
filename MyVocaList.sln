@@ -2329,6 +2329,14 @@ Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "2026-12-10-BUG-102-automati
 		Docs\Management\BusinessFeatures\music-sourcing-strategy\bugs\2026-12-10-BUG-102-automatic-artist-photo-is-never-saved\README.md = Docs\Management\BusinessFeatures\music-sourcing-strategy\bugs\2026-12-10-BUG-102-automatic-artist-photo-is-never-saved\README.md
 	EndProjectSection
 EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "changes", "changes", "{4C14EE94-A682-5AA7-A115-D49B37A0E4FB}"
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "2026-12-11-remove-devexpress-leftovers-and-slim-the-guidelines", "2026-12-11-remove-devexpress-leftovers-and-slim-the-guidelines", "{5649D020-13E9-56DB-80FD-493FA526F1AB}"
+	ProjectSection(SolutionItems) = preProject
+		Docs\Management\cross-cutting\ui-component-library-licensing\changes\2026-12-11-remove-devexpress-leftovers-and-slim-the-guidelines\README.md = Docs\Management\cross-cutting\ui-component-library-licensing\changes\2026-12-11-remove-devexpress-leftovers-and-slim-the-guidelines\README.md
+		Docs\Management\cross-cutting\ui-component-library-licensing\changes\2026-12-11-remove-devexpress-leftovers-and-slim-the-guidelines\plan.md = Docs\Management\cross-cutting\ui-component-library-licensing\changes\2026-12-11-remove-devexpress-leftovers-and-slim-the-guidelines\plan.md
+	EndProjectSection
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -2816,6 +2824,8 @@ Global
 		{706951F6-DCCC-5D9D-8984-592BB5A11847} = {8C9C1BED-BD76-5D80-8086-ED06BDC6FD01}
 		{EC08F676-BB89-58B4-A9CC-47490D9ABA69} = {FA1234BC-0001-4000-8000-00000000007F}
 		{FDE1A8BA-398E-5DBB-BF77-7D75C252CA29} = {43BD647C-BDC4-50AB-B77B-28A7362C3462}
+		{4C14EE94-A682-5AA7-A115-D49B37A0E4FB} = {CB86F9BF-7F5F-51C3-B9F9-1A2E81A3D4A4}
+		{5649D020-13E9-56DB-80FD-493FA526F1AB} = {4C14EE94-A682-5AA7-A115-D49B37A0E4FB}
 	EndGlobalSection
 	GlobalSection(ExtensibilityGlobals) = postSolution
 		SolutionGuid = {7EE1A88B-B001-4EC7-99CB-CEB69F38571C}

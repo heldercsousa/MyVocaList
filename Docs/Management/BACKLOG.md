@@ -55,4 +55,5 @@ Statuses: 💡 Pending → 📋 Spec → 🗺️ Plan → 🟢 Ready → 🟡 In
 | — | ↳ CRUD list app bar in selection mode: Songs shows title plus count, the other lists only the count | 💡 Pending |
 | — | ↳ ListItem: empty slots not rendered, content fills the freed width; spacing aligned to MD3 List - Common tokens | 💡 Pending |
 | 2026-12-02 | ↳ Version name never goes below an earlier build | 💡 Pending |
+| 2026-12-11 | ↳ Remove DevExpress leftovers and slim the guidelines | 🟡 In Progress |
 <!-- BACKLOG:GENERATED:END dev-cycle-craft -->
