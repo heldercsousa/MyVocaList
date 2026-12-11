@@ -2244,6 +2244,7 @@ EndProject
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "2026-12-02-feedback-when-a-shared-video-is-added-to-a-song", "2026-12-02-feedback-when-a-shared-video-is-added-to-a-song", "{209F3D9E-7104-5144-AD62-F097C0AACF30}"
 	ProjectSection(SolutionItems) = preProject
 		Docs\Management\BusinessFeatures\music-sourcing-strategy\changes\2026-12-02-feedback-when-a-shared-video-is-added-to-a-song\README.md = Docs\Management\BusinessFeatures\music-sourcing-strategy\changes\2026-12-02-feedback-when-a-shared-video-is-added-to-a-song\README.md
+		Docs\Management\BusinessFeatures\music-sourcing-strategy\changes\2026-12-02-feedback-when-a-shared-video-is-added-to-a-song\task-log.md = Docs\Management\BusinessFeatures\music-sourcing-strategy\changes\2026-12-02-feedback-when-a-shared-video-is-added-to-a-song\task-log.md
 	EndProjectSection
 EndProject
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "2026-12-02-show-the-video-version-in-the-song-s-youtube-url-list", "2026-12-02-show-the-video-version-in-the-song-s-youtube-url-list", "{D1F2B2B8-9850-5237-A83A-4903577359CC}"
@@ -2259,6 +2260,7 @@ EndProject
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "2026-12-02-shorter-image-helper-text-and-automatic-downscale-to-512x512", "2026-12-02-shorter-image-helper-text-and-automatic-downscale-to-512x512", "{62A0B95C-271E-5558-8AA0-5915216EE6DF}"
 	ProjectSection(SolutionItems) = preProject
 		Docs\Management\BusinessFeatures\artists-songs\changes\2026-12-02-shorter-image-helper-text-and-automatic-downscale-to-512x512\README.md = Docs\Management\BusinessFeatures\artists-songs\changes\2026-12-02-shorter-image-helper-text-and-automatic-downscale-to-512x512\README.md
+		Docs\Management\BusinessFeatures\artists-songs\changes\2026-12-02-shorter-image-helper-text-and-automatic-downscale-to-512x512\task-log.md = Docs\Management\BusinessFeatures\artists-songs\changes\2026-12-02-shorter-image-helper-text-and-automatic-downscale-to-512x512\task-log.md
 	EndProjectSection
 EndProject
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "2026-12-02-unsaved-changes-guard-on-navigation", "2026-12-02-unsaved-changes-guard-on-navigation", "{3CBBAF37-267F-554A-9AFB-1BE98CE0146C}"
