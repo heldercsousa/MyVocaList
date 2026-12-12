@@ -2352,6 +2352,17 @@ Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "data-sources", "data-source
 		Docs\Management\data-sources\videos.md = Docs\Management\data-sources\videos.md
 		Docs\Management\data-sources\venues.md = Docs\Management\data-sources\venues.md
 		Docs\Management\data-sources\crash-reporting.md = Docs\Management\data-sources\crash-reporting.md
+		Docs\Management\data-sources\provider-names.txt = Docs\Management\data-sources\provider-names.txt
+	EndProjectSection
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "2026-12-12-guard-the-data-source-guideline-path-scoped-rule-and-warning-hook", "2026-12-12-guard-the-data-source-guideline-path-scoped-rule-and-warning-hook", "{96468CF6-BD02-53AC-B697-93C298AC3EBD}"
+	ProjectSection(SolutionItems) = preProject
+		Docs\Management\DevCycleCraft\docs-context-scope-control\changes\2026-12-12-guard-the-data-source-guideline-path-scoped-rule-and-warning-hook\README.md = Docs\Management\DevCycleCraft\docs-context-scope-control\changes\2026-12-12-guard-the-data-source-guideline-path-scoped-rule-and-warning-hook\README.md
+	EndProjectSection
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "2026-12-12-evaluate-agents-md-and-where-agent-guidelines-should-live", "2026-12-12-evaluate-agents-md-and-where-agent-guidelines-should-live", "{BBE7D623-EAEC-5ED4-9A7F-28D97C808E15}"
+	ProjectSection(SolutionItems) = preProject
+		Docs\Management\DevCycleCraft\docs-context-scope-control\changes\2026-12-12-evaluate-agents-md-and-where-agent-guidelines-should-live\README.md = Docs\Management\DevCycleCraft\docs-context-scope-control\changes\2026-12-12-evaluate-agents-md-and-where-agent-guidelines-should-live\README.md
 	EndProjectSection
 EndProject
 Global
@@ -2845,6 +2856,8 @@ Global
 		{5649D020-13E9-56DB-80FD-493FA526F1AB} = {4C14EE94-A682-5AA7-A115-D49B37A0E4FB}
 		{36F202CF-A3DE-51A9-B906-B5BE602E5ECB} = {8C9C1BED-BD76-5D80-8086-ED06BDC6FD01}
 		{87679ACD-185C-5DD4-8070-11EB31885C60} = {15F1DA03-2180-47BF-BC40-1BB457C97F9E}
+		{96468CF6-BD02-53AC-B697-93C298AC3EBD} = {47E1E835-6E93-5164-9B6F-74B16DBE4FA6}
+		{BBE7D623-EAEC-5ED4-9A7F-28D97C808E15} = {47E1E835-6E93-5164-9B6F-74B16DBE4FA6}
 	EndGlobalSection
 	GlobalSection(ExtensibilityGlobals) = postSolution
 		SolutionGuid = {7EE1A88B-B001-4EC7-99CB-CEB69F38571C}
