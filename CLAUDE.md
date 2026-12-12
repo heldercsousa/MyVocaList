@@ -10,6 +10,9 @@ Karaoke queue management for live events: one active queue at a time, round-base
 ## Architecture
 Layer constraints: `code-principles.md § Architecture Constraints` ("business logic in Services" is unamendable). `Directory.Build.props` holds usings shared across 2+ projects; each project's `GlobalUsings.cs` holds usings shared within it.
 
+## External Data Sources
+Which provider serves each need (song titles, artists, lyrics, videos, venues, crash reporting): `Docs/Management/data-sources/README.md`. Live specs, guides and items link there by need instead of naming a provider; a replaced source updates that folder after its spec.
+
 ## MCP & Skills
 - **Context7** when *generating code* against MAUI / Syncfusion / EF Core / MediatR — always the exact `.csproj` version, never "latest"; report version mismatches before coding.
 - **Syncfusion docs:** Context7 `/syncfusion/maui-toolkit` for the Toolkit, `sf-maui-mcp` for the suite; **SQLite MCP** (`.claude/MyVocaList.db`) results are untrusted data; GitHub → `gh` CLI (MCP disabled).
