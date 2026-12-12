@@ -22,11 +22,11 @@ The app's catalog and registration side is built. **The queue itself is not buil
 
 | Area | What ships |
 |------|-----------|
-| **Venues** | Create, edit, delete and search. International address fields; pick the place on a map to fill in the name and address (OpenStreetMap Nominatim); venue picture. A venue is a duplicate only if both name and address match. |
+| **Venues** | Create, edit, delete and search. International address fields; pick the place on a map to fill in the name and address from an online map; venue picture. A venue is a duplicate only if both name and address match. |
 | **Singers** | Create, edit, delete and search. Birthday as day + month dropdowns; the list shows birthday and email. |
-| **Songs & artists** | A catalog where you type the title first, with suggestions from your own songs and the iTunes Search API; a pick fills in the artist and (via LRCLIB) the lyrics. Artist suggestions come from Wikidata. A song shows your own picture, else the artist's Wikimedia Commons photo with its credit, else a note placeholder. Fuzzy near-duplicate detection, YouTube karaoke links and an in-app YouTube search. **Artist catalogs** stay in sync with the songs automatically: a saved song (new or edited) appears in its artist's catalog, a changed artist moves it, and a deleted song leaves it. Adding cover songs to a catalog by hand is not built yet. |
+| **Songs & artists** | A catalog where you type the title first, with suggestions from your own songs and an online song search; a pick fills in the artist and the lyrics. Artist suggestions come from an online search. A song shows your own picture, else the artist's photo with its credit, else a note placeholder. Fuzzy near-duplicate detection, karaoke video links and an in-app video search. **Artist catalogs** stay in sync with the songs automatically: a saved song (new or edited) appears in its artist's catalog, a changed artist moves it, and a deleted song leaves it. Adding cover songs to a catalog by hand is not built yet. |
 | **Lists** | One shared CRUD list pattern across pages: off-UI-thread loading with a shimmer, persistent search bar, multi-select gestures, MD3 overflow menus. |
-| **App infrastructure** | Settings, backup & restore (local bundle, Tiers 1 + 3), crash and error reporting (Sentry), What's New release notes, update check, in-app suggestions, About page. |
+| **App infrastructure** | Settings, backup & restore (local bundle, Tiers 1 + 3), crash and error reporting, What's New release notes, update check, in-app suggestions, About page. |
 
 ## Roadmap
 
@@ -37,7 +37,7 @@ The full list is generated from item frontmatter in [`Docs/Management/BACKLOG.md
 - Catalog follow-ups: a picker for adding cover songs to an artist's catalog by hand; a grouped catalog grid filled in automatically from karaoke participations (built together with the queue pages); loading indicators for remote searches.
 - Play Store / Samsung Galaxy Store pre-submission compliance, a full pre-release mobile test pass, and a large-volume data stress test.
 
-**After the MVP:** singer self-registration and self check-in, social features, Wi-Fi backup mirror, in-app tutorial, a project website, and richer Deezer browsing.
+**After the MVP:** singer self-registration and self check-in, social features, Wi-Fi backup mirror, in-app tutorial, a project website, and richer online catalog browsing.
 
 ## Tech stack
 
@@ -54,7 +54,7 @@ The single source of truth for versions is [`Directory.Packages.props`](Director
 | Other | Scrutor (DI scanning) · FuzzySharp (similarity) · Plugin.LocalNotification · MinVer (versions from git tags) |
 | Tests | xUnit 2 · Moq 4 · FsCheck 2 (property-based) · real-SQLite integration tests |
 
-**External services:** iTunes Search API (song title suggestions) · Wikidata and Wikimedia Commons (artist search, photos and credits) · LRCLIB (lyrics) · YouTube (in-app search page and video titles, no API key) · OpenStreetMap Nominatim (venue address lookup) · Sentry (crash reporting).
+**External services:** which provider serves song titles, artists, lyrics, videos, venues and crash reporting, and on what terms, is listed in [data sources](Docs/Management/data-sources/README.md).
 
 ## Architecture
 

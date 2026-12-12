@@ -23,3 +23,5 @@ Helder's device check: several Deezer songs got no lyrics. The lookup (REQ-LYR, 
 Before a definite no-match is stored, run one LRCLIB search (`api/search`, tolerant of small differences) with the same title and artist, and accept a result only when its title and artist are equal under a language-neutral comparison done by the database or a documented rule. Possibly also send album and duration at pick time. Decide what to do with songs already marked *none found* (offer a one-time retry or not).
 
 Post-MVP: no published version exists yet (Helder, 2026-11-17).
+
+**Update 2026-12-12:** stored titles no longer come from Deezer (see [song titles](../../../../data-sources/song-titles.md)); re-check the findings above against current titles. Lyrics source: [lyrics](../../../../data-sources/lyrics.md).

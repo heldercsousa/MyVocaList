@@ -27,3 +27,5 @@ Facts found (read-only survey, 2026-11-17):
 ## Scope for the spec
 
 A visible "searching" state in the field while a search runs (MD3: linear progress indicator or supporting text, check m3.material.io), in every consumer of `AutocompleteDXField`; the artist search moved off the UI thread (app loading pattern: service call off the UI thread, flag, results applied on the UI thread). Needs the four gates of a governed-component change. Best started in a fresh session (Helder).
+
+**Update 2026-12-12:** the online search behind the Song Title field is no longer Deezer, see [song titles](../../../../data-sources/song-titles.md).

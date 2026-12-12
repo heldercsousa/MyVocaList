@@ -13,3 +13,4 @@ horizon: post-mvp
 
 Evaluate Musixmatch as a lyrics source: confirm official API terms (caching/storage, synced lyrics, attribution), commercial licensing cost via sales, and fit with the early budget; record findings and a go/no-go
 
+**Update 2026-12-12:** current lyrics source and its terms: [lyrics](../../../../data-sources/lyrics.md).

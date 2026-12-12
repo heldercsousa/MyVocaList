@@ -1,17 +1,19 @@
 ---
 id: discuss-song-identity-by-lyric-version-de-duplication-and-richer-deezer-data-in-the-song-ux
-title: "Discuss: song identity by lyric, version de-duplication and richer Deezer data in the song UX"
+title: "Discuss: song identity by lyric, version de-duplication and richer online song data"
 status: 💡 Pending
 target: 2026-11-11
 section: BusinessFeatures
 parent: artists-songs
-goal: "Decide whether versions of one song (live, remaster, featured artist) should count as one record keyed on lyric, hide near-duplicate Deezer versions, and use Deezer cover art in lists and forms. Gate: discussion with Helder first; nothing designed or built before it."
+goal: "Decide whether versions of one song (live, remaster, featured artist) should count as one record keyed on lyric, hide near-duplicate online versions, and use cover art in lists and forms. Gate: discussion with Helder first; nothing designed or built before it."
 kind: change
 ---
 
-# Discuss: song identity by lyric, version de-duplication and richer Deezer data in the song UX
+# Discuss: song identity by lyric, version de-duplication and richer online song data
 
-Decide whether versions of one song (live, remaster, featured artist) should count as one record keyed on lyric, hide near-duplicate Deezer versions, and use Deezer cover art in lists and forms. Gate: discussion with Helder first; nothing designed or built before it.
+Decide whether versions of one song (live, remaster, featured artist) should count as one record keyed on lyric, hide near-duplicate online versions, and use cover art in lists and forms. Gate: discussion with Helder first; nothing designed or built before it.
+
+**Update 2026-12-12:** Deezer was dropped; the details below were observed with Deezer and are kept as history. Current sources: [data sources](../../../../data-sources/README.md). To consider beyond them: [song metadata from YouTube, possibly through a YouTube MCP server](../../../../data-sources/videos.md).
 
 
 ## Origin

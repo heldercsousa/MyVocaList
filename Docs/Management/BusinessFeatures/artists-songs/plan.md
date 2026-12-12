@@ -1,4 +1,6 @@
 # Implementation Plan: Artists & Songs Catalog
+
+> Spec updated [2026-12-12]: historical plan. The metadata sources it names are superseded; current ones: [data-sources](../../data-sources/README.md).
 **Date:** 2026-04-23
 **Spec:** `Docs/specs/artists-songs/`
 **Branch:** develop

@@ -1,5 +1,7 @@
 # Arquitetura e Estratégias de Desenvolvimento — Aplicativo de Karaokê (.NET MAUI)
 
+> Note [2026-12-12]: ideas to evaluate, not current definitions. Current sources: [data-sources](../../data-sources/README.md).
+
 > Origem: chat com o Gemini web em 2026-11-14. Conteúdo a avaliar — nada aqui foi adotado.
 
 Este documento consolida os pontos arquiteturais a avaliar, integrações de APIs, regras de direitos autorais e estratégias recomendadas para o desenvolvimento de um aplicativo multiplataforma (**Windows e Android**) voltado tanto para **Karaokê tradicional** quanto para **Bandokê (banda ao vivo)**.

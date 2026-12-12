@@ -1,18 +1,20 @@
 ---
 id: songs-list-searches-deezer-one-tap-saves-a-thin-song-row-lyrics-copy-with-edit-mark
-title: "Songs list searches Deezer: one tap saves a thin song row, lyrics copy with edit mark"
+title: "Online song search in the Songs list: one tap saves a thin song row"
 status: 💡 Pending
 target: 2026-11-16
 section: BusinessFeatures
 parent: artists-songs
-goal: Typing in the Songs list also shows Deezer songs; one tap stores a small row and opens it.
+goal: Typing in the Songs list also shows online songs; one tap stores a small row and opens it.
 gate: Time-boxed throwaway trial first; Helder keeps or drops the idea after trying it on the device.
 kind: change
 ---
 
-# Songs list searches Deezer: one tap saves a thin song row, lyrics copy with edit mark
+# Online song search in the Songs list: one tap saves a thin song row
 
-Typing in the Songs list also shows Deezer songs; one tap stores a small row and opens it.
+Typing in the Songs list also shows online songs; one tap stores a small row and opens it.
+
+**Update 2026-12-12:** Deezer was dropped. The search uses [the song title source](../../../../data-sources/song-titles.md); the text below was written for Deezer and is kept as history. To consider before a spec, beyond the current sources: [song metadata from YouTube, possibly through a YouTube MCP server](../../../../data-sources/videos.md), which earlier research did not cover.
 
 **Status of the idea (Helder, 2026-11-16): not decided.** A time-boxed throwaway trial comes first; Helder tries it on the device and keeps or drops the idea. No requirements or design exist. The folder name still carries the first scope; version collapse, artist freeze and lyrics moved to the sibling item below.
 

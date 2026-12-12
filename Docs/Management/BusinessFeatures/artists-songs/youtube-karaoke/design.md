@@ -1,5 +1,7 @@
 # YouTube Karaoke — Technical Design
 
+> **Spec updated [2026-12-12]:** `YouTubeSearchService`, the API key and the Data API fallback described below are superseded. Current behaviour and code entry points: [videos](../../../data-sources/videos.md).
+
 > **Status:** Spec in progress — brainstorm complete 2026-05-17
 
 ---

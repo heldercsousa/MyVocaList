@@ -1,5 +1,7 @@
 # YouTube Karaoke — Requirements
 
+> **Spec updated [2026-12-12]:** the API key and the Data API search (AC-2.2, AC-2.5, US-6) are superseded; the app uses no key. Current behaviour: [videos](../../../data-sources/videos.md).
+
 > **Status:** Spec in progress — brainstorm complete 2026-05-17
 > **Feature:** YouTube URL management per song + next-singer alert overlay during playback
 

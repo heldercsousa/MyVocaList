@@ -15,6 +15,8 @@
 
 ## Architecture
 
+> **Spec updated [2026-12-12]:** `MusicBrainzProvider` and `DeezerProvider` below are superseded. Current providers and code entry points: [data sources](../../data-sources/README.md).
+
 | Layer | Artefacts |
 |-------|-----------|
 | Domain | `Artist` · `Song` · `Catalog` · `IArtistRepository` · `ISongRepository` · `ICatalogRepository` |
@@ -255,6 +257,8 @@ public class CatalogConfiguration : IEntityTypeConfiguration<Catalog>
 ## Services Layer
 
 ### IMusicMetadataProvider
+
+> **Spec updated [2026-12-12]:** the two providers described here are superseded, see [song titles](../../data-sources/song-titles.md) and [artists](../../data-sources/artists.md).
 
 ```csharp
 public interface IMusicMetadataProvider
@@ -649,6 +653,8 @@ keyed on Person identity. Will require a new migration and updates to `AppDbCont
 `ArtistConfiguration`, and `IArtistRepository`.
 
 ### YouTube integration
+
+> **Spec updated [2026-12-12]:** delivered without an API key; current behaviour: [videos](../../data-sources/videos.md).
 
 `Song` will need a `YouTubeUrl string?` column (or a separate `SongMedia` entity if multiple media
 sources per song are required). The app will reference the URL to launch or project the karaoke

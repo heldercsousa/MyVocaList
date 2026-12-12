@@ -53,6 +53,9 @@ The catalog serves two purposes:
    foundation only.
 
 Registration can be done manually or assisted by a free music metadata API (MusicBrainz primary,
+
+> **Spec updated [2026-12-12]:** the providers named in this document are superseded. Current ones: [artists](../../data-sources/artists.md), [song titles](../../data-sources/song-titles.md).
+
 Deezer fallback). The API is an enrichment tool — it populates the form, and the admin reviews and
 saves.
 
@@ -130,6 +133,8 @@ empty states.
 ---
 
 ### US-4: API Enrichment — Artist
+
+> **Spec updated [2026-12-12]:** the provider order in AC-4.2 is superseded; there is one artist source, see [artists](../../data-sources/artists.md).
 
 **As an** admin
 **I want to** search the music catalog API and import artist data into the form
@@ -340,6 +345,8 @@ empty states.
 ---
 
 ## Data Model
+
+> **Spec updated [2026-12-12]:** picks store no external identity; the provider values listed for `ExternalProvider` describe rows saved earlier.
 
 ### Artist
 

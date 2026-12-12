@@ -1,12 +1,13 @@
 ---
 id: deezer-vs-musicbrainz-systematic-comparison-with-pros-and-cons
 title: Deezer vs MusicBrainz — systematic comparison with pros and cons
-status: 💡 Pending
+status: 🔵 Superseded
 target: 2026-11-22
 section: BusinessFeatures
 parent: music-sourcing-strategy
 goal: Compare exactly what Deezer and MusicBrainz offer (data, terms, limits, cost, storage rights) to decide the catalog source, including the earlier dual-source idea with MusicBrainz as the fallback when Deezer is offline.
 gate: Helder evaluates the comparison before any change of source; Deezer stays meanwhile.
+closed: 2026-12
 kind: change
 ---
 
@@ -26,3 +27,5 @@ Starting evidence: `../../findings.md` § 5 (Deezer terms re-checked; MusicBrain
 - **Fit:** the duplicate-title problem; the band repertoire (Bandokê); the existing Deezer code paths and stored rows.
 - **Dual source:** what a fallback needs (shared ids, matching rules, which fields can differ).
 - **Output:** a pros and cons table per criterion, live API checks marked V/I as in `findings.md`, and a recommendation for Helder.
+
+**Update 2026-12-12:** superseded. Both sources were dropped, so there is nothing left to choose between ([data sources](../../../../data-sources/README.md)).

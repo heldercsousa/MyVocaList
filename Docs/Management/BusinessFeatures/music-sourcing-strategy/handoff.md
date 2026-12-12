@@ -1,5 +1,7 @@
 # Session Handoff — Music sourcing strategy (share flow) — 2026-12-02
 
+> **Update 2026-12-12:** MusicBrainz was dropped on 2026-12-10, so the MusicBrainz questions below are settled. Current sources: [data sources](../../data-sources/README.md).
+
 The previous session (2026-11-25 → 2026-12-02) was closed by Helder for efficiency. Its full transcript, for any detail not here: `C:\Users\helde\.claude\projects\C--Users-helde-source-repos-MyVocaList\e75a0df1-3087-448c-90ea-221641ce43fa.jsonl` (search it, never read it whole).
 
 ## Standing preferences (from Helder, this session)

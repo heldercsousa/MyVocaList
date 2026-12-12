@@ -81,7 +81,7 @@ that needs complex code or time.
 - **No create-new / `Add "<typed text>"` row.** Unpicked text is handled by the consumer on Save (ACF ruling Q1; the
   Song form creates artists automatically at Save).
 - **No "no results" / "Not found" row and no loading indicator.** The menu opens only when there are options
-  (REQ-ACF-31). A slow third-party search (e.g. Deezer) shows its options when the response arrives.
+  (REQ-ACF-31). A slow third-party search (e.g. the song title search) shows its options when the response arrives.
 - Behaviour (debounce, minimum length, pick, X, blur, keyboard) is owned by the component, never by a page.
   Spec: `Docs/Management/DevCycleCraft/autocomplete-component/changes/2026-09-24-shared-autocomplete-field-pick-lock-via-x-centralised-behaviour/`.
 

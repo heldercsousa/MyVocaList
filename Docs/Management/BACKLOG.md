@@ -11,14 +11,13 @@ Statuses: 💡 Pending → 📋 Spec → 🗺️ Plan → 🟢 Ready → 🟡 In
 |--------|---------|--------|
 | — | **Artists & Songs Catalog** | 🟡 In Progress |
 | 2026-11-11 | ↳ Discuss showing long song titles in list items (MD3-compliant, secondary text line) | 💡 Pending |
-| 2026-11-11 | ↳ Discuss: song identity by lyric, version de-duplication and richer Deezer data in the song UX | 💡 Pending |
+| 2026-11-11 | ↳ Discuss: song identity by lyric, version de-duplication and richer online song data | 💡 Pending |
 | 2026-11-12 | ↳ Artists list rows: catalog action moves into the overflow menu | 💡 Pending |
 | 2026-11-12 | ↳ Songs list rows: YouTube action moves into the overflow menu, checkbox moves leading | 💡 Pending |
-| 2026-11-13 | ↳ Backfill Deezer images for songs and artists saved before the artwork item | 💡 Pending |
-| 2026-11-16 | ↳ Songs list searches Deezer: one tap saves a thin song row, lyrics copy with edit mark | 💡 Pending |
+| 2026-11-16 | ↳ Online song search in the Songs list: one tap saves a thin song row | 💡 Pending |
 | 2026-11-17 | ↳ Remote and local field searches show a loading indicator | 💡 Pending |
 | 2026-11-21 | ↳ Artist catalog: add cover songs by hand (catalog picker) | 💡 Pending |
-| 2026-11-21 | ↳ Deezer browse: popular-now cards, artist profile with discography and top hits, read-only Deezer song view | 💡 Pending |
+| 2026-11-21 | ↳ Online catalog browsing: popular-now cards, artist profile, read-only song view | 💡 Pending |
 | 2026-11-26 | ↳ Song form: the Artist field shows no suggestions | 💡 Pending |
 | 2026-11-27 | ↳ TapToEditField/AutocompleteField: first keystroke stays editing, dropdown below field, visible caret | 🟡 In Progress |
 | 2026-12-02 | ↳ Songs list shows another song's image | 💡 Pending |
@@ -27,8 +26,7 @@ Statuses: 💡 Pending → 📋 Spec → 🗺️ Plan → 🟢 Ready → 🟡 In
 | — | **Queue Entry Point Redesign — QueuePage as CRUD event list** | 💡 Pending |
 | 2026-11-19 | ↳ Catalog as an auto-filled grouped grid, filled from karaoke participations | 💡 Pending |
 | — | | 🏁 **MVP release** |
-| — | **Music sourcing strategy — Deezer / LRCLIB / YouTube / Bandokê / BYO Audio** | 💡 Pending |
-| 2026-11-22 | ↳ Deezer vs MusicBrainz — systematic comparison with pros and cons | 💡 Pending |
+| — | **Music sourcing strategy — song data / lyrics / video / Bandokê / BYO audio** | 💡 Pending |
 | 2026-11-27 | ↳ Share-to-song form, YouTube video titles and thumbnails, artist photo adoption and song image fallback | 💡 Pending |
 | 2026-11-28 | ↳ CRITICAL: song data sources need a legal review and alternatives - never depend on one source | 💡 Pending |
 | 2026-11-28 | ↳ Song title suggestions come from the iTunes Search API, ranked by popularity | 🟡 In Progress |

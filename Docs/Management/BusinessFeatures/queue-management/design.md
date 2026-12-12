@@ -578,6 +578,8 @@ WeakReferenceMessenger.Default.Register<PersonPickerResult>(this, OnPersonSelect
 - **Chosen:** External YouTube launch via search/URL buttons; no in-app playback backend
 - **Rationale:** MVP removes API key burden for hosts; search and "Open YouTube" buttons in SongFormPage, search pickers, and queue are sufficient for Video Karaoke mode. Hosts launch YouTube directly without manual URL uploads.
 - **Scope:** "Open YouTube" button available from queue entry, song picker, and search results; pre-fills search query from song title/artist when available
+
+> **Spec updated [2026-12-12]:** the external launch decision above is superseded by in-app search and playback, see [videos](../../data-sources/videos.md).
 - **Future:** In-app playback backend and streaming after MVP
 
 ---

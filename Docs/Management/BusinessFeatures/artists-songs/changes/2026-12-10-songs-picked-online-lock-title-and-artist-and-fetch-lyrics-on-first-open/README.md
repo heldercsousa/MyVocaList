@@ -22,3 +22,5 @@ Apple Music picks store no external identity, so these rules apply to no new pic
 - External-identity duplicate guard: REQ-SFT-26, 39.
 
 Split from `drop-musicbrainz-and-use-one-consistent-song-image-source` with Helder's approval. The decision is still Helder's.
+
+**Update 2026-12-12:** current sources: [song titles](../../../../data-sources/song-titles.md), [lyrics](../../../../data-sources/lyrics.md).

@@ -1,18 +1,25 @@
 ---
 id: deezer-browse-popular-now-cards-artist-profile-with-discography-and-top-hits-read-only-deezer-song-view
-title: "Deezer browse: popular-now cards, artist profile with discography and top hits, read-only Deezer song view"
+title: "Online catalog browsing: popular-now cards, artist profile, read-only song view"
 status: 💡 Pending
 target: 2026-11-21
 section: BusinessFeatures
 parent: artists-songs
-goal: First-run and everyday browsing of the Deezer catalog without saving songs one by one; Deezer data read-only, lyrics editable.
-gate: Catalog is MVP scope and Deezer stays (Helder, 2026-11-22). The spec must respect the Deezer terms on local copies and audiovisual combination.
+goal: First-run and everyday browsing of an online catalog without saving songs one by one; online data read-only, lyrics editable.
+gate: Catalog is MVP scope. The spec needs a source for popular songs whose terms allow browsing.
 kind: change
 ---
 
-# Deezer browse: popular-now cards, artist profile with discography and top hits, read-only Deezer song view
+# Online catalog browsing: popular-now cards, artist profile, read-only song view
 
-First-run and everyday browsing of the Deezer catalog without saving songs one by one; Deezer data read-only, lyrics editable.
+First-run and everyday browsing of an online catalog without saving songs one by one; online data read-only, lyrics editable.
+
+**Update 2026-12-12:** Deezer was dropped; the decisions and points below were made for Deezer and are kept as history. Open points before a spec:
+
+- a source for popular songs (current sources: [data sources](../../../../data-sources/README.md));
+- the artist profile has no discography source (`REQ-WIKI-02`);
+- there is no online cover art;
+- to consider beyond the current sources: [song metadata from YouTube, possibly through a YouTube MCP server](../../../../data-sources/videos.md), which earlier research did not cover.
 
 **Status (2026-11-21): idea only, post-MVP.** No requirements or design exist. Feasibility, sources and terms: `../../../music-sourcing-strategy/findings.md`.
 

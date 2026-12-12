@@ -4,13 +4,13 @@ title: Song title suggestions come from the iTunes Search API, ranked by popular
 status: 🟡 In Progress
 target: 2026-11-28
 parent: music-sourcing-strategy
-goal: New Song title suggestions come from the keyless iTunes Search API (popularity order), with a visible search indicator and Apple Music attribution; MusicBrainz is used only after a pick, for the artist and release ids.
+goal: New Song title suggestions come from the keyless iTunes Search API (popularity order), with a visible search indicator and Apple Music attribution.
 kind: change
 ---
 
 # Song title suggestions come from the iTunes Search API, ranked by popularity
 
-New Song title suggestions come from the keyless iTunes Search API (popularity order), with a visible search indicator and Apple Music attribution; MusicBrainz is used only after a pick, for the artist and release ids.
+New Song title suggestions come from the keyless iTunes Search API (popularity order), with a visible search indicator and Apple Music attribution.
 
 ## Background (2026-11-28)
 
@@ -44,6 +44,8 @@ Risk note: the Apple page states that the Search API content is meant for promot
 - REQ-ITS-10: The artwork URL (`artworkUrl100`, rewritten to the 250 px size) is used as the suggestion row image and as the form fallback image. It is not downloaded or stored as a file.
 - REQ-ITS-11: The MusicBrainz MBID lookup for the artist and the release runs AFTER the pick, non-blocking, and failure-silent. When MusicBrainz answers, REQ-MSRC-13, REQ-MSRC-15 and REQ-MSRC-16 keep working. When it does not, the pick still completes.
 
+  > **Spec updated [2026-12-12]:** REQ-ITS-11 no longer applies: MusicBrainz was dropped.
+
 **(g) Typo tolerance and local re-rank (coordinator addition, 2026-11-28; no remote source tolerates typos, see `findings-song-search-alternatives-2026-11-28.md` on develop).**
 - REQ-ITS-14: When iTunes returns fewer than 3 rows and the query has 2 or more words, the query is retried once with its last word dropped; retry rows are appended after the first answer's rows, duplicates removed.
 - REQ-ITS-15: Typo-tolerant word match: two words match when they are equal, or when their Levenshtein distance is at most 2, the shorter word has 3 or more characters and the longer has 4 or more (case-insensitive; apostrophes removed). Impl decision 2026-11-28: the two words must also share their first letter ("crie"/"cry" yes; "dont"/"out" no). The local step only re-orders and filters rows iTunes returned; it never adds rows. Example: "crie" matches "cry" (distance 2, lengths 4 and 3).
@@ -57,6 +59,8 @@ Risk note: the Apple page states that the Search API content is meant for promot
 **(e) Attribution.**
 - REQ-ITS-12: Remote rows show an "Apple Music" source label in place of the "MusicBrainz" label.
 
+  > **Spec updated [2026-12-12]:** only the "Apple Music" label remains. Artist source: [artists](../../../../data-sources/artists.md).
+
 **(f) Governed component (`AutocompleteField`).**
 - REQ-ITS-13: `AutocompleteField` gains an `IsSearching` state that shows the indicator in the trailing area while a search runs. The consumers are `ArtistFormPage`, `SongFormPage` (title and artist) and `PersonFormPage`.
 
@@ -64,6 +68,8 @@ Risk note: the Apple page states that the Search API content is meant for promot
 
 - `ITunesSearchProvider` implements `IMusicMetadataProvider` (`ProviderName` = "iTunes"). `SongSuggestionService` uses it for remote titles. Local songs stay first.
 - MusicBrainz stays for artist search and for the post-pick MBID lookup. The MusicBrainz `SearchSongsAsync` path is no longer used for title suggestions.
+
+  > **Spec updated [2026-12-12]:** superseded; MusicBrainz was dropped. See [artists](../../../../data-sources/artists.md).
 
 ## Acceptance criteria traceability
 

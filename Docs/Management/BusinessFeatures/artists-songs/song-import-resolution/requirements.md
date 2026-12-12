@@ -1,5 +1,7 @@
 # Song Import & Entity Resolution — Requirements
 
+> Spec updated [2026-12-12]: the APIs named below as import sources are superseded; current ones: [data-sources](../../../data-sources/README.md). The matching and de-duplication rules are unchanged.
+
 > Feature folder: `Docs/Management/BusinessFeatures/artists-songs/song-import-resolution/`
 > Parent feature: Artists & Songs Catalog
 > Status: 📋 Spec (in progress)

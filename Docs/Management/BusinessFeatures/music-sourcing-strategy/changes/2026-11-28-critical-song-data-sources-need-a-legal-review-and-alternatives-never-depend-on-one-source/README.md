@@ -55,3 +55,4 @@ Helder's direction, 2026-11-28:
   - Not found: terms of use, data licence, dump download.
   - Earlier test: "Don't Cry" did not return Guns N' Roses.
 
+**Update 2026-12-12:** Deezer and MusicBrainz, named above, are no longer used. Review the sources listed in [data sources](../../../../data-sources/README.md).
