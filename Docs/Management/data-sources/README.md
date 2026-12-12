@@ -11,14 +11,7 @@ The one place that says which provider serves what. Other live documents link he
 | Venue address and picture | OpenStreetMap Nominatim, Wikidata, Commons | [venues.md](venues.md) |
 | Crash reporting | Sentry | [crash-reporting.md](crash-reporting.md) |
 
-## Rules
-
-- **Refer, do not repeat.** In a live spec, guide or item, write "the lyrics source ([lyrics](lyrics.md))" with a relative link, not the provider name.
-- **Files are named by need**, so a link stays valid when the provider changes.
-- **Replacing a source:** write the change spec, then update that need's document and this table.
-- **Behaviour stays in the specs.** These documents say which source, on what terms and where to look; the acceptance criteria stay in the linked specs.
-- **History keeps its names:** shipped specs, task logs, findings, archives and migrations are not rewritten.
-- An item whose subject is one provider may name it (for example, sending corrected lyrics back to LRCLIB).
+How to refer to these documents and how to replace a source: [agent rule](../../../.claude/rules/path-data-sources.md).
 
 ## Dropped sources
 

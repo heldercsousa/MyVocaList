@@ -25,7 +25,7 @@ class DataSourceGuardTests(unittest.TestCase):
         self.tmp = tempfile.TemporaryDirectory()
         self.root = self.tmp.name
         os.makedirs(os.path.join(self.root, ".git"))
-        self.write("Docs/Management/data-sources/provider-names.txt", "Deezer\nWikimedia Commons\n")
+        self.write(".claude/scripts/data-source-names.txt", "Deezer\nWikimedia Commons\n")
 
     def tearDown(self):
         self.tmp.cleanup()
@@ -47,7 +47,7 @@ class DataSourceGuardTests(unittest.TestCase):
                     "CLAUDE.md", ".claude/worktrees/wt/Docs/Management/x/design.md"]:
             if "worktrees" in rel:
                 os.makedirs(os.path.join(self.root, ".claude", "worktrees", "wt", ".git"), exist_ok=True)
-                self.write(".claude/worktrees/wt/Docs/Management/data-sources/provider-names.txt", "Deezer\n")
+                self.write(".claude/worktrees/wt/.claude/scripts/data-source-names.txt", "Deezer\n")
             self.assertIn("Deezer", self.edit(rel, "a search", "a Deezer search") or "", rel)
 
     def test_warns_on_a_name_of_two_words(self):

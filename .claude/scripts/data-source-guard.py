@@ -2,7 +2,7 @@
 
 Live docs, guides and backlog items link to Docs/Management/data-sources/ by need, so
 replacing a provider does not take a search across the repository. The names to watch
-are in data-sources/provider-names.txt. Shipped and superseded items, history and
+are in data-source-names.txt, beside this script. Shipped and superseded items, history and
 generated files keep their names. Warn-only; never blocks.
 """
 import json
@@ -15,7 +15,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import hook_out  # noqa: E402
 
 SOURCES_DIR = "Docs/Management/data-sources/"
-NAMES_FILE = SOURCES_DIR + "provider-names.txt"
+NAMES_FILE = ".claude/scripts/data-source-names.txt"
 SCOPE_DIRS = ("Docs/Management/", ".claude/library/", ".claude/rules/",
               ".claude/agents/", ".claude/commands/")
 SCOPE_FILES = ("CLAUDE.md", "README.md")

@@ -2352,7 +2352,6 @@ Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "data-sources", "data-source
 		Docs\Management\data-sources\videos.md = Docs\Management\data-sources\videos.md
 		Docs\Management\data-sources\venues.md = Docs\Management\data-sources\venues.md
 		Docs\Management\data-sources\crash-reporting.md = Docs\Management\data-sources\crash-reporting.md
-		Docs\Management\data-sources\provider-names.txt = Docs\Management\data-sources\provider-names.txt
 	EndProjectSection
 EndProject
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "2026-12-12-guard-the-data-source-guideline-path-scoped-rule-and-warning-hook", "2026-12-12-guard-the-data-source-guideline-path-scoped-rule-and-warning-hook", "{96468CF6-BD02-53AC-B697-93C298AC3EBD}"
