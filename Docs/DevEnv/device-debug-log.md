@@ -9,7 +9,7 @@ This log records each debugging session on Helder's own phone over USB, newest f
 | 2026-11-28 | Helder bought a USB data cable, so the phone can now be debugged directly. Before this, test builds reached the phone only as APKs uploaded to Google Drive. The cable was first used the same day, 2026-11-28 (first session below). |
 
 - **Connection:** every session in this log ran with the phone connected **by the USB cable** to Helder's **Acer notebook**, the machine running Visual Studio, adb and Claude Code. No session used wireless debugging.
-- **Phone:** Samsung Galaxy S23 Ultra ("S23 Ultra de Artworkmaniac"), USB `VID_04E8&PID_6860`.
+- **Phone:** Samsung Galaxy S23 Ultra.
 - **adb:** `C:\Program Files (x86)\Android\android-sdk\platform-tools\adb.exe`, version 37.0.1.
 
 ## Sessions
@@ -59,7 +59,7 @@ This log records each debugging session on Helder's own phone over USB, newest f
 - Windows sees the phone over the new cable as these devices:
   - `SAMSUNG Mobile USB Composite Device`
   - `SAMSUNG Mobile USB Modem`
-  - `S23 Ultra de Artworkmaniac` (MTP)
+  - the phone itself (MTP)
 - This confirms the cable carries data, not only power.
 - **The phone is not listed by `adb devices`**, even after an adb server restart. Only `emulator-5554` is listed, and Windows shows no ADB interface for the phone.
 - Likely cause: *USB debugging* is off on the phone.
@@ -67,7 +67,7 @@ This log records each debugging session on Helder's own phone over USB, newest f
   1. Go to *Settings → About phone → Software information* and tap *Build number* 7 times to unlock the developer options.
   2. Go to *Settings → Developer options* and turn on *USB debugging*.
   3. Reconnect the cable and accept the "Allow USB debugging?" prompt for this PC.
-- Helder turned on USB debugging. adb then listed the phone as `RQCW102HSKF` (SM-S918B, Android 17 / SDK 37). Commands target it with `adb -s RQCW102HSKF`, because the emulator is connected too.
+- Helder turned on USB debugging. adb then listed the phone (SM-S918B, Android 17 / SDK 37). Commands target it with `adb -s <serial>`, because the emulator is connected too.
 
 #### Test run, about 23:04–23:07
 

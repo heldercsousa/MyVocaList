@@ -1,7 +1,7 @@
 ---
 id: videos-that-cannot-play-in-the-app-are-refused
 title: Videos that cannot play in the app are refused
-status: 💡 Pending
+status: 📋 Spec
 target: 2026-12-14
 parent: music-sourcing-strategy
 goal: A video that YouTube will not embed cannot be added to a song, so it is not discovered only when playing it
@@ -13,7 +13,7 @@ kind: change
 A video that YouTube will not embed cannot be added to a song, so it is not discovered only when playing it
 
 
-**Draft, awaiting the architect's approval. No code before approval.**
+**Approved by the architect on 2026-12-14. Not implemented yet.**
 
 ## Problem (phone test, 2026-12-13)
 
