@@ -14,6 +14,24 @@ This log records each debugging session on Helder's own phone over USB, newest f
 
 ## Sessions
 
+### 2026-12-13, ending about 04:42 — Claude runs the pending share and unsaved-changes tests
+
+- **Connection:** the phone was connected by the USB cable.
+- **Build on the phone:** `0.3.0-alpha.0.184`.
+- **Method:** Claude drove the app and YouTube with `adb shell input` and screenshots, and read the app log with `run-as`. It never tapped Save.
+- **Unsaved-changes guard (group F):**
+  - Edit Singer: pass.
+  - Edit Artist: pass.
+  - Edit Song: the sheet, *Keep editing* and *Discard* pass. **Fail:** with the keyboard open the page pans up, the top bar (back, Save) goes off screen, and scrolling does not bring it back.
+- **Share from YouTube (group E):**
+  - A share that opens a New Song form fills title, artist and link (Punk Media *Enter Sandman*). No song image, as in BUG-099 (won't fix for shares).
+  - A share with Beat It's form open and a video that does not match opens a New Song and says "Video added. Tap Save to keep it."
+  - A video already saved on Beat It, shared with **no form open**: Beat It's form opens and no duplicate is added, but **no message appears**. The same share with the form **already open** scrolls to "This URL is already added." Cause not investigated.
+  - A "Title - Artist" video (EdKara *Beat It - Michael Jackson Karaoke*) gives title "Michael Jackson 【No Guide Melody】" and artist "Beat It": the two are swapped.
+  - Vocal Hero *Metallica – Enter Sandman* keeps "🎤 ⚡Rock 90's" in the title, so the existing song was not opened.
+  - A video that cannot be embedded (KaraFun *Patience*, oEmbed 401) gives an empty title and artist, with no warning that it will not play in the app.
+- **Not run:** the share that needs a Save tap (E3).
+
 ### 2026-12-02, about 09:55–10:05 — Claude drives the app on the phone (share flow)
 
 - **Connection:** the phone was connected by the USB cable to the Acer notebook. adb listed it, then the connection fell back to "device still authorizing" until Helder set *always trust this device* on the phone.

@@ -2,7 +2,7 @@
 
 ## Minor bugs — open
 
-Minor bugs get no folder (REQ-SEV-03); they are tracked here until fixed. All four came from Helder's YouTube-share test on the phone, 2026-12-01 (see BUG-093's task-log).
+Minor bugs get no folder (REQ-SEV-03); they are tracked here until fixed. BUG-097..100 came from the YouTube-share test on the phone, 2026-12-01 (see BUG-093's task-log).
 
 | ID | Bug | Seen in | Status |
 |----|-----|---------|--------|
@@ -10,6 +10,9 @@ Minor bugs get no folder (REQ-SEV-03); they are tracked here until fixed. All fo
 | BUG-098 | On Save, the "Similar artist found" sheet appears although the typed or auto-filled name is identical to an existing artist (Guns N' Roses). An identical name must not trigger the sheet. | 3.3 | Fixed (`9792e487`) - phone E2E passed 2026-12-08 |
 | BUG-099 | A song created from a share gets no image, although one is available. | 3.1 | 💡 Pending |
 | BUG-100 | When a shared URL is already saved on the song, the "already saved" message appears far from the URL field. | 3.8 (second) | Fixed (`ebf46bd4`) - phone E2E passed 2026-12-08 |
+| BUG-103 | Artist search looks offline after typing and deleting characters. The log shows HTTP 429 (Too Many Requests) from the artist source, 11 times on 2026-12-12 and never on 12-10, 12-11 or 12-13. The photo preview failed too. | Phone test A1, 2026-12-13 | 💡 Pending |
+| BUG-104 | A share of a video already saved on a song, made with no song form open, opens that song's form with no message. With the form already open, the same share shows "This URL is already added." Cause not investigated. | Phone test E, 2026-12-13 | 💡 Pending |
+| BUG-105 | Edit Song: with the keyboard open, the page pans up and the top bar (back, Save) goes off screen; scrolling does not bring it back. | Phone test F, 2026-12-13 | 💡 Pending |
 
 BUG-101 (stale form after Leave) is **Major**, so it has its own folder: `bugs/2026-12-02-BUG-101-song-form-keeps-stale-data-after-leave-on-the-unsaved-changes-sheet/`.
 
@@ -22,6 +25,33 @@ Left open, parked by Helder (inline YouTube search comes first):
 - A video whose owner disabled embedding gives an empty form, no label or thumbnail, and "video unavailable" on play. Cause not investigated.
 - The prefilled title can keep noise from the video title: "(CC)" and a microphone emoji.
 - After Leave or from About, the title shows as an editor, not as text with the edit button (TapToEditField, revisit later).
+
+## Manual phone tests - 2026-12-13
+
+Artist photo, song image, inline search, videos that cannot play, share flow and unsaved changes. Groups A-D were run by hand; E and F were driven over adb (see `Docs/DevEnv/device-debug-log.md`). Nothing was saved during E and F.
+
+| Test | Result |
+|------|--------|
+| A1 artist search rows | Search looks offline after characters are deleted (BUG-103). Opening an existing artist without a picture showed none until Save. The log shows the lookup does run on open; the artist tried had a song title inside its stored name, so no photo matched. |
+| A2, A3, A6 | Pass |
+| A4 photo and credit after Save | Pass; it may need a short delay or a second list refresh |
+| A5 removed photo stays removed | The photo came back for an old artist whose stored photo had no credit, which is expected. **Retest open:** remove a newly stored, credited photo and Save; if it returns, it is a bug (REQ-WIKI-10). |
+| B1 song suggestions | "Apple Music" rows shown for titles not stored locally |
+| B2 photo after a pick | Nothing retrieved about 15 s after picking a video. **Open:** unclear whether a title suggestion or a video was picked. |
+| B3 Save | Save needed the whole form filled first |
+| C1-C9 inline search | Pass |
+| D1 warning for a blocked video | Pass. Feedback: a warning is too easy to miss; refuse the video instead. |
+| D2-D4 blocked video rows | Pass |
+| E share that opens a New Song | Pass: title, artist and link filled. No song image (BUG-099, won't fix for shares). |
+| E non-matching video while a song form is open | Pass: New Song with "Video added. Tap Save to keep it." |
+| E already-saved video, form open | Pass: "This URL is already added." |
+| E already-saved video, no form open | Fail (BUG-104) |
+| E "Title - Artist" video | Title and artist swapped. The code follows REQ-MSRC-26, so the rule needs a spec change. |
+| E title noise | An emoji and channel wording stayed in the title, so the stored song was not opened (REQ-MSRC-29). |
+| E video that cannot be embedded | Empty title and artist, no warning |
+| E3 share, Save, share again | Not run (needs Save) |
+| F Edit Singer, Edit Artist | Pass |
+| F Edit Song | Unsaved-changes sheet passes; top bar hidden with the keyboard open (BUG-105) |
 
 ## BUG-101 - stale form after Leave - To Review (2026-12-04)
 

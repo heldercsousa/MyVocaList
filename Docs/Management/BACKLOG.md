@@ -33,6 +33,8 @@ Statuses: 💡 Pending → 📋 Spec → 🗺️ Plan → 🟢 Ready → 🟡 In
 | 2026-12-02 | ↳ Feedback when a shared video is added to a song | 🟡 In Progress |
 | 2026-12-02 | ↳ Find more YouTube videos for a song from the song form | 🟡 In Progress |
 | 2026-12-10 | ↳ Drop MusicBrainz and use one consistent song image source | 🟡 In Progress |
+| 2026-12-14 | ↳ Shared video: title and artist in either order, without title noise | 💡 Pending |
+| 2026-12-14 | ↳ Videos that cannot play in the app are refused | 💡 Pending |
 | — | **Cross-cutting** | — |
 | 2026-12-02 | ↳ Unsaved-changes guard on navigation | 🟡 In Progress |
 <!-- BACKLOG:GENERATED:END business-features -->
