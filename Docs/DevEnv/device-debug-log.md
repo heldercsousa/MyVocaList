@@ -6,19 +6,60 @@ This log records each debugging session on Helder's own phone over USB, newest f
 
 | Date | Event |
 |------|-------|
-| 2026-11-28 | Helder bought a USB data cable, so the phone can now be debugged directly. Before this, test builds reached the phone only as APKs uploaded to Google Drive. |
+| 2026-11-28 | Helder bought a USB data cable, so the phone can now be debugged directly. Before this, test builds reached the phone only as APKs uploaded to Google Drive. The cable was first used the same day, 2026-11-28 (first session below). |
 
-- **Phone:** Samsung Galaxy S23 Ultra ("S23 Ultra de Artworkmaniac"), USB `VID_04E8&PID_6860`.
+- **Connection:** every session in this log ran with the phone connected **by the USB cable** to Helder's **Acer notebook**, the machine running Visual Studio, adb and Claude Code. No session used wireless debugging.
+- **Phone:** Samsung Galaxy S23 Ultra.
 - **adb:** `C:\Program Files (x86)\Android\android-sdk\platform-tools\adb.exe`, version 37.0.1.
 
 ## Sessions
+
+### 2026-12-13, ending about 04:42 — Claude runs the pending share and unsaved-changes tests
+
+- **Connection:** the phone was connected by the USB cable.
+- **Build on the phone:** `0.3.0-alpha.0.184`.
+- **Method:** Claude drove the app and YouTube with `adb shell input` and screenshots, and read the app log with `run-as`. It never tapped Save.
+- **Unsaved-changes guard (group F):**
+  - Edit Singer: pass.
+  - Edit Artist: pass.
+  - Edit Song: the sheet, *Keep editing* and *Discard* pass. **Fail:** with the keyboard open the page pans up, the top bar (back, Save) goes off screen, and scrolling does not bring it back.
+- **Share from YouTube (group E):**
+  - A share that opens a New Song form fills title, artist and link (Punk Media *Enter Sandman*). No song image, as in BUG-099 (won't fix for shares).
+  - A share with Beat It's form open and a video that does not match opens a New Song and says "Video added. Tap Save to keep it."
+  - A video already saved on Beat It, shared with **no form open**: Beat It's form opens and no duplicate is added, but **no message appears**. The same share with the form **already open** scrolls to "This URL is already added." Cause not investigated.
+  - A "Title - Artist" video (EdKara *Beat It - Michael Jackson Karaoke*) gives title "Michael Jackson 【No Guide Melody】" and artist "Beat It": the two are swapped.
+  - Vocal Hero *Metallica – Enter Sandman* keeps "🎤 ⚡Rock 90's" in the title, so the existing song was not opened.
+  - A video that cannot be embedded (KaraFun *Patience*, oEmbed 401) gives an empty title and artist, with no warning that it will not play in the app.
+- **Not run:** the share that needs a Save tap (E3).
+
+### 2026-12-02, about 09:55–10:05 — Claude drives the app on the phone (share flow)
+
+- **Connection:** the phone was connected by the USB cable to the Acer notebook. adb listed it, then the connection fell back to "device still authorizing" until Helder set *always trust this device* on the phone.
+- **Build on the phone:** `0.3.0-alpha.0.87` (versionCode 3029), the debug APK Helder installed at 09:32.
+- **Method:** Helder asked that Claude run the test itself instead of giving him manual steps. Claude did everything over the cable:
+  - It found the app's share entry point with `dumpsys package` (MainActivity, `android.intent.action.SEND`, `text/plain`).
+  - It sent the same share intent that YouTube sends, with the video URL (`adb shell am start`).
+  - It read the screen with `uiautomator dump`, tapped with `adb shell input tap`, and took screenshots, with `logcat` recording all the time.
+  - It never tapped Save, so the test wrote nothing to the database.
+- **Reproduced:**
+  1. After *Leave* on the unsaved-changes sheet, the song form still shows the old data (stale form). Registered later the same day as BUG-101 (Major).
+  2. Sharing *Thriller* (`Z85lxckrtzg`) fills the form with the wrong artist and no image. The root cause was then found in `SharedVideoService.PrefillAsync` (MusicBrainz first hit). The fix is spec'd in REQ-MSRC-25..30, awaiting Helder's approval.
+- BUG-094/095 phone tests 1 and 2b were **not** done in this session.
+
+### 2026-12-01, about 21:51 — installed version check (BUG-093)
+
+- **Connection:** the phone was connected by the USB cable to the Acer notebook.
+- `dumpsys package` showed `0.3.0-alpha.0.79` (versionCode 3021), installed at 21:49 by Helder from the debug APK of `deployGoogleDriveDebug.bat`.
+- The installed APK was pulled with `adb pull`. Its manifest has `launchMode` singleTask on the main activity, which is the BUG-093 fix.
+- `logcat` was recorded while Helder ran the share test by hand.
+- This version is lower than the `.236` installed on 2026-11-28. Helder flagged that a lower version replacing a higher one is critical in production; later analysis showed the versionCode went up (3013 → 3021) and only the version name went down. Registered 2026-12-02 as the change "Version name never goes below an earlier build" (`app-versioning`).
 
 ### 2026-11-28 — first connection over the new cable
 
 - Windows sees the phone over the new cable as these devices:
   - `SAMSUNG Mobile USB Composite Device`
   - `SAMSUNG Mobile USB Modem`
-  - `S23 Ultra de Artworkmaniac` (MTP)
+  - the phone itself (MTP)
 - This confirms the cable carries data, not only power.
 - **The phone is not listed by `adb devices`**, even after an adb server restart. Only `emulator-5554` is listed, and Windows shows no ADB interface for the phone.
 - Likely cause: *USB debugging* is off on the phone.
@@ -26,7 +67,7 @@ This log records each debugging session on Helder's own phone over USB, newest f
   1. Go to *Settings → About phone → Software information* and tap *Build number* 7 times to unlock the developer options.
   2. Go to *Settings → Developer options* and turn on *USB debugging*.
   3. Reconnect the cable and accept the "Allow USB debugging?" prompt for this PC.
-- Helder turned on USB debugging. adb then listed the phone as `RQCW102HSKF` (SM-S918B, Android 17 / SDK 37). Commands target it with `adb -s RQCW102HSKF`, because the emulator is connected too.
+- Helder turned on USB debugging. adb then listed the phone (SM-S918B, Android 17 / SDK 37). Commands target it with `adb -s <serial>`, because the emulator is connected too.
 
 #### Test run, about 23:04–23:07
 
