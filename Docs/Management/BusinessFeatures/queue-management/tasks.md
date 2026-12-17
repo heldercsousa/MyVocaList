@@ -1,50 +1,56 @@
 # Queue Management — Tasks
 
-Markers: `[ ]` available · `[~]` claimed · `[x]` committed · `[CANCELLED: reason]`. DRY Onion: Domain -> Infra -> Services -> UI. Blocked until Helder answers OQ-1 (see `requirements.md`). Level = testing.md risk tier. No task starts before the spec passes spec-reviewer and Helder's gate.
+Markers: `[ ]` available · `[~]` claimed · `[x]` committed · `[CANCELLED: reason]`. DRY Onion: Domain -> Infra -> Services -> UI; Wave N+1 waits for the Wave N types it consumes. `[P]` = may run in parallel within its wave. Level = testing.md risk tier (A/B/C). No task starts before the spec passes spec-reviewer and Helder's gate. No open questions remain (`requirements.md § Decisions recorded`).
 
-## Phase 0 — Spike
+## Phase 0 — Spikes
 
-- [ ] **T-001** Spike: drag-reorder in `SfListView` (long-press drag within one section, persist order, Android first) with fallback of move up / down / to end. Output `findings.md`; failure escalates to Helder. Cites REQ-QUEUE-32. Blocks Phase 4 reorder tasks. (OQ-2)
-- [ ] **T-002** Verify with Context7 whether the Syncfusion MAUI Toolkit has a snackbar; record the answer in `findings.md`. Cites REQ-QUEUE-47.
+- [ ] **T-001** [P] Spike: drag-reorder in `SfListView` (long-press drag within the Waiting list, persist order, Android first). Output `findings.md`. If it fails, the fallback REQ-QUEUE-32a..32c applies; failure of both escalates to Helder. REQ-QUEUE-32, 32a, 32b, 32c. Blocks T-045.
+- [ ] **T-002** [P] Verify with Context7 whether the Syncfusion MAUI Toolkit has a snackbar, and which expander/segmented controls exist; record in `findings.md`. REQ-QUEUE-47, 13, 14.
 
-## Phase 1 — Domain (waits for OQ-1)
+## Phase 1 — Domain
 
-- [ ] **T-010** Enums: `QueueMode`, `EventStatus`, `QueueEntryStatus` (Waiting, Singing, Done, Absent, Removed). Level C. REQ-QUEUE-50, 06..10.
-- [ ] **T-011** `QueueEntry` (Round, IsReady, Position, SongId?, timestamps, accumulated paused time) and `Event` on the base chosen in OQ-1; resolve the other model per OQ-1. Level B. REQ-QUEUE-18, 19, 29, 33, 50.
+- [ ] **T-010** [P] Enums `QueueMode`, `EventStatus` (Created, Started, Paused, Finished), `QueueEntryStatus` (Waiting, Singing, Done, Absent, Removed); result records `PromotionResult`, `QueueSnapshot`, `QueueEntryView`, `EventInput`. Level C. REQ-QUEUE-50, 06..10, 30.
+- [ ] **T-011** [P] Entity changes: `Event` (typed `Mode`, `PausedAt`, `AccumulatedPausedSeconds`, stats fields), `QueueEntry` (`Round`, `IsReady`, `PerformancePausedSeconds`, `PerformanceDurationSeconds`). Level B. REQ-QUEUE-18, 19, 19a, 29, 33, 50, 09.
 
-## Phase 2 — Infra
+## Phase 2 — Infra (sequential-only files: `AppDbContext.cs`, `Migrations/*`)
 
-- [ ] **T-020** EF configuration, `DbSet` registration, unique index (event, person) filtered to Waiting/Singing, migration (sequential-only file registry: `AppDbContext.cs`, `Migrations/*`). Level B. REQ-QUEUE-27a, 33, 50.
-- [ ] **T-021** `IEventRepository`, `IQueueEntryRepository` (real-SQLite tests; name search through collation). Level B. REQ-QUEUE-01, 25, 33.
+- [ ] **T-020** Depends on T-010, T-011. EF configuration, `DbSet<Event>` / `DbSet<QueueEntry>` registration, unique filtered index (event, person) for Waiting/Singing, indexes, FKs. Level B. REQ-QUEUE-27a, 33, 50.
+- [ ] **T-021** Depends on T-020. Migration 1: add fields and tables. Level B. REQ-QUEUE-33, 50.
+- [ ] **T-022** Depends on T-021. Migration 2: drop legacy `EventParticipation` and legacy `Event` table; remove legacy entities and references. Level B. REQ-QUEUE-05.
+- [ ] **T-023** Depends on T-020. `IEventRepository`, `IQueueEntryRepository` (real-SQLite tests; name search through collation). Level B. REQ-QUEUE-01, 25, 33.
 
 ## Phase 3 — Services (Level A, full TDD, one test per AC)
 
-- [ ] **T-030** `IEventService`: CRUD and lifecycle Start/Pause/Resume/Finish with persisted stats and frozen timers. REQ-QUEUE-02, 04, 06..10.
-- [ ] **T-031** `IQueueService` add singer (existing and create-by-name) with duplicate guard. REQ-QUEUE-25..27a.
-- [ ] **T-032** `IQueueService` finish with round append, mark absent, remove. REQ-QUEUE-18..21.
-- [ ] **T-033** Promotion with Ready-check and "move to end of Next 3". REQ-QUEUE-28..31.
-- [ ] **T-034** Reorder and move-to-end with contiguous positions. REQ-QUEUE-32, 33, 42.
-- [ ] **T-035** Song link per entry. REQ-QUEUE-34..36.
-- [ ] **T-036** `IQueueEstimateService`. REQ-QUEUE-22..24, 45.
-- [ ] **T-037** `IQueueUndoService` single-level snapshot across finish, absent, move, remove, add. REQ-QUEUE-37..40.
-- [ ] **T-038** `IQueueService` snapshot query for the live screen (counts, round). REQ-QUEUE-11, 13, 14, 19.
-- [ ] **T-039** Register services in `MauiProgram.cs` (sequential-only). Level C. All.
+- [ ] **T-030** [P] `IEventService` CRUD and validation (messages), edit rules, delete rules. REQ-QUEUE-02, 02a, 04, 04a, 05.
+- [ ] **T-031** Depends on T-030. `IEventService` lifecycle Start/Pause/Resume/Finish with paused time, single running event, stats. REQ-QUEUE-06, 06a, 07, 07a, 08, 09, 10.
+- [ ] **T-032** [P] `IQueueService` add singer (existing and create-by-name via `IPersonService`), duplicate guard, round for re-add. REQ-QUEUE-19a, 25, 26, 27, 27a.
+- [ ] **T-033** Depends on T-032. `IQueueService` finish with round append, mark absent, remove, Paused guards. REQ-QUEUE-18, 19, 20, 21, 07a.
+- [ ] **T-034** Depends on T-033. Promotion with `PromotionResult`, Ready-check, `MoveToEndOfNext3Async`, one-entry no-op, Ready reset. REQ-QUEUE-28, 29, 30, 30a, 30b, 31.
+- [ ] **T-035** Depends on T-032. Reorder (`MoveAsync`), `MoveToEndAsync`, contiguous positions; fallback move up/down via index. REQ-QUEUE-32, 32a, 32b, 32c, 33, 42, 42a.
+- [ ] **T-036** [P] Song link per entry (`SetSongAsync`). REQ-QUEUE-34, 35, 36.
+- [ ] **T-037** [P] `IQueueEstimateService`. REQ-QUEUE-22, 22a, 22b, 23, 24, 45.
+- [ ] **T-038** Depends on T-033, T-034, T-035. `IQueueUndoService` (Singleton) and Capture integration: undoable set, one unit for Finish + move, Paused rule, lost on restart, cleared at End. REQ-QUEUE-38, 38a, 39, 39a, 39b, 40, 37.
+- [ ] **T-039** Depends on T-037. `GetSnapshotAsync` for the live screen (counts, round, elapsed, estimate, `CanUndo`). Level A. REQ-QUEUE-11, 13, 14, 16, 19.
+
+## Phase 3b — Registration
+
+- [ ] **T-040** Depends on T-023, T-030..T-039. Register repositories (Scoped), services (Scoped), `IQueueUndoService` (Singleton), pages and ViewModels (Transient) in `MauiProgram.cs` (sequential-only). Level C (no-test decision logged). REQ-QUEUE-48.
 
 ## Phase 4 — UI (one XAML file at a time: edit -> build -> fix)
 
-- [ ] **T-040** `QueuePage` as events CRUD list (`CrudListViewModelBase`, shimmer, FAB, delete sheet); event form with `QueueMode` picker. REQ-QUEUE-01..04, 46, 49.
-- [ ] **T-041** Delete `EventsPage`, route and DI; update navigation. REQ-QUEUE-05.
-- [ ] **T-042** Decision task: Now Singing card reuse of `CurrentSingerCard` vs new component (OQ-3). If changed, a governed-component gate sequence applies (own task, consumer map, risk table, Helder approval). REQ-QUEUE-12.
-- [ ] **T-043** `QueueLivePage` shell: header, sections, collapsibles, bottom bar, wake lock. REQ-QUEUE-11, 13..16, 43, 44, 49.
-- [ ] **T-044** Now Singing card with timer and Finish / Absent / Change song. REQ-QUEUE-12, 21.
-- [ ] **T-045** Up Next list with Next-3 highlight, Ready tick, swipe actions, and reorder (per T-001 outcome). REQ-QUEUE-13, 29, 32, 42.
-- [ ] **T-046** Add-singer sheet (type to filter, add-by-name). REQ-QUEUE-25..27a, 46.
-- [ ] **T-047** Song picker sheet. REQ-QUEUE-34, 35, 46.
-- [ ] **T-048** Ready-check sheet and confirmations (end event) via `SfBottomSheet`. REQ-QUEUE-09, 30, 46.
-- [ ] **T-049** Primary state-driven button. REQ-QUEUE-41.
-- [ ] **T-050** Undo control. REQ-QUEUE-37..40.
-- [ ] **T-051** `QueuePerformancePage` with large buttons and video host (`YouTubePlayerPage`, see [videos](../../data-sources/videos.md)); Bandokê handling per OQ-4. REQ-QUEUE-17.
-- [ ] **T-052** Wire or retire `NextSingerAlertService` (open question for Helder; not decided here).
+- [ ] **T-041** Depends on T-040. `QueuePage` events CRUD list (`CrudListViewModelBase`, shimmer, FAB, delete sheet). Level B. REQ-QUEUE-01, 03, 04, 04a, 46, 49.
+- [ ] **T-042** [P] after T-041. `EventFormPage` (`SafeAreaEdges="All"`), create/edit with inline validation. REQ-QUEUE-02, 02a, 49, 50.
+- [ ] **T-043** Depends on T-041. Delete `EventsPage`, its route and DI; update navigation. REQ-QUEUE-05.
+- [ ] **T-044** Depends on T-040. Adapt `CurrentSingerCard` as the Now Singing card (no consumers yet, not governed); when the queue page binds it, add it to `.claude/library/component-safety-gate.md` in the same commit. REQ-QUEUE-12.
+- [ ] **T-045** Depends on T-044, T-001, T-002. `QueueLivePage` shell: top app bar (Pause/Resume/End), header, sections, feedback line, bottom app bar, wake lock, 60 s estimate refresh. REQ-QUEUE-11, 13..16, 17b, 43, 44, 45, 47, 49.
+- [ ] **T-046** Depends on T-045. Now Singing actions: Finish, Absent, Change song, empty-stage state. REQ-QUEUE-12, 21.
+- [ ] **T-047** Depends on T-045, T-001. Up Next list: Next-3 highlight, Ready checkbox, swipe actions, reorder (drag or move actions per T-001). REQ-QUEUE-13, 29, 31, 32, 32a, 32b, 32c, 42, 42a.
+- [ ] **T-048** [P] after T-045. Add-singer sheet. REQ-QUEUE-25, 26, 27, 27a, 46.
+- [ ] **T-049** [P] after T-045. Song picker sheet. REQ-QUEUE-34, 35, 46.
+- [ ] **T-050** Depends on T-046. Ready-check sheet and end-event / delete confirmations, dismiss behavior. REQ-QUEUE-09, 30, 30a, 30b, 46.
+- [ ] **T-051** Depends on T-046. Primary state-driven button. REQ-QUEUE-06, 41.
+- [ ] **T-052** Depends on T-047. Undo control and Paused/Finished states. REQ-QUEUE-37, 39a, 40.
+- [ ] **T-053** Depends on T-046. `QueuePerformancePage`: large buttons, video host (`YouTubePlayerPage`, [videos](../../data-sources/videos.md)) in Mechanical Karaoke; song and lyrics area in Bandokê; fallbacks. REQ-QUEUE-17, 17a, 44.
 
 ## Phase 5 — Verification
 
