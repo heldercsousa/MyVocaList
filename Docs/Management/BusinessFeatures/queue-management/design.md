@@ -128,7 +128,7 @@ public interface IQueueUndoService          // registered Singleton (holds in-me
 ## Page structure
 
 ### QueuePage (events list)
-`CrudListViewModelBase`, shimmer flag, MD3 FAB to `EventFormPage`, tap row -> `QueueLivePage`; row menu: Edit (offered ONLY while the event is Created, REQ-QUEUE-02a), Delete (`SfBottomSheet` confirmation). `EventsPage` removed with its route and DI.
+`CrudListViewModelBase`, shimmer flag, MD3 FAB to `EventFormPage`, tap row -> `QueueLivePage`; row menu: Edit (offered ONLY while the event is Created, REQ-QUEUE-02a), Delete (`SfBottomSheet` confirmation)..
 
 ### EventFormPage
 `SafeAreaEdges="All"` (text input). Fields: name (text), venue (existing venue picker pattern), scheduled start/end (Syncfusion date/time pickers), mode (`SfSegmentedControl` or radio, two options). Inline validation messages per `requirements.md § Validation rules`. Save is a filled button.

@@ -7,7 +7,7 @@
 
 Karaoke queue management for live events. One active queue at a time, round-based: a singer who finishes goes back to the end of the queue automatically. The admin registers singers, tracks participation and absence, reorders the queue and sees an estimated completion time. Two queue modes: **Mechanical Karaoke** and **Bandokê** (live instrumental). Both modes use the same stage screen; Bandokê has no video panel (its performance view shows the song and a lyrics area instead).
 
-Entry point: `QueuePage` is a CRUD list of events (FAB creates an event; tapping an event opens the live screen). `EventsPage` is deleted. The live screen is a single "stage" screen operated one-handed, on a phone, in a dark room.
+Entry point: `QueuePage` is a CRUD list of events (FAB creates an event; tapping an event opens the live screen). No events page other than `QueuePage` exists. The live screen is a single "stage" screen operated one-handed, on a phone, in a dark room.
 
 ## Decisions recorded (Helder, 2026-12-17)
 
@@ -27,6 +27,7 @@ Recorded so the spec is not read as describing what exists.
 - No drag-reorder exists in the app. `SfListView` is used only inside `CrudListView`.
 - `CurrentSingerCard` and `NextSingerAlertService` exist and are not wired to any page.
 - `QueueManagementPage` is unreachable.
+- `EventsPage` does not exist in the repo (no page, route or DI registration).
 - Singer model = existing `Person` entity; creation through `IPersonService.CreatePersonAsync(fullName, ...)`.
 - In-app video: `YouTubePlayerPage`, route `Routes.YouTubePlayer`, query parameter `v` (video id); sources: [videos](../../data-sources/videos.md).
 
@@ -47,7 +48,7 @@ As an admin, I want a list of my events so that I can create a queue or reopen o
 - **REQ-QUEUE-03** WHEN the admin taps an event row, the system SHALL open the live screen for that event.
 - **REQ-QUEUE-04** WHEN the admin deletes a Created or Finished event, the system SHALL ask for confirmation in an `SfBottomSheet` and, on confirmation, delete the event and its entries.
 - **REQ-QUEUE-04a** IF the admin deletes a Started or Paused event, THEN the system SHALL reject the deletion with the message "End the event before deleting it" and change nothing.
-- **REQ-QUEUE-05** The system SHALL NOT contain an `EventsPage`; no route, DI registration or navigation entry for it remains. The legacy `Event` + `EventParticipation` entities and tables SHALL be removed by an EF migration.
+- **REQ-QUEUE-05** The system SHALL have no events page other than `QueuePage`. The legacy `Event` + `EventParticipation` entities and tables SHALL be removed by an EF migration.
 
 ### Story 2 — Event lifecycle
 As an admin, I want to start, pause, resume and end an event so that timing is accurate.
@@ -86,7 +87,7 @@ As an admin, I want finished singers to return to the end of the queue so that t
 - **REQ-QUEUE-22** WHEN at least 5 performances are Done **[Claude call]**, the system SHALL compute the average duration over all Done entries of the event and show Estimated completion = now + (count of Waiting entries + 1 if someone is singing) x average - elapsed time of the current performance, never earlier than now.
 - **REQ-QUEUE-22a** WHILE fewer than 5 performances are Done, the header SHALL show the placeholder "--:--" instead of a time.
 - **REQ-QUEUE-22b** WHEN nobody is singing and no entry is Waiting, the header SHALL show the Estimated completion as "--:--" (an empty queue has no estimate).
-- **REQ-QUEUE-23** WHILE the event is Paused, the Estimated completion SHALL be frozen. "Frozen" means it is computed from the stored paused seconds (`AccumulatedPausedSeconds`, `PerformancePausedSeconds`, plus the open pause `now - PausedAt`), not from now alone: the elapsed time of the current performance does not grow during the pause, so the displayed time moves forward by exactly the paused duration once resumed. While Paused the estimate uses `PausedAt` in place of now, so the displayed completion time is constant for the whole pause and shifts later by the paused duration on resume.
+- **REQ-QUEUE-23** WHILE the event is Paused, the Estimated completion SHALL be frozen. While Paused the estimate SHALL use `PausedAt` in place of now, so the displayed completion time is constant for the whole pause and shifts later by the paused duration on resume.
 - **REQ-QUEUE-24** The estimate SHALL count only entries present now (this pass); entries that a Finish would append later SHALL NOT be counted. A test with 2 Waiting, 1 Singing and average 4 min SHALL give now + 12 min - current elapsed.
 
 ### Story 6 — Adding singers

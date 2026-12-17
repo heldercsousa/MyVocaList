@@ -9,14 +9,14 @@ Markers: `[ ]` available · `[~]` claimed · `[x]` committed · `[CANCELLED: rea
 
 ## Phase 1 — Domain
 
-- [ ] **T-010** [P] Create enum `QueueMode` (new). `EventStatus` already exists (no change). RENAME/REMAP existing `QueueEntryStatus` (Pending->Waiting, Performing->Singing, Completed->Done, Cancelled->Removed, Absent stays; integers 0..4 kept) and fix all references. Result records `PromotionResult` (with `PromotionOutcome` incl. `NothingToPromote`, `NothingToMove`), `UndoActionKind`, `QueueSnapshot`, `QueueEntryView`, `EventInput`, `EstimateInput`. Level C. REQ-QUEUE-50, 06..10, 30.
-- [ ] **T-011** [P] Entity changes: `Event` (typed `Mode`, `PausedAt`, `AccumulatedPausedSeconds`, stats fields), `QueueEntry` (`Round`, `IsReady`, `PerformancePausedSeconds`, `PerformanceDurationSeconds`). Level B. REQ-QUEUE-18, 19, 19a, 29, 33, 50, 09.
+- [ ] **T-010** [P] Create enum `QueueMode` (new). `EventStatus` already exists (no change). RENAME/REMAP existing `QueueEntryStatus` (Pending->Waiting, Performing->Singing, Completed->Done, Cancelled->Removed, Absent stays; integers 0..4 kept) and fix all references. Result records `PromotionResult` (with `PromotionOutcome` incl. `NothingToPromote`, `NothingToMove`), `UndoActionKind`, `QueueSnapshot`, `QueueEntryView`, `EventInput`, `EstimateInput`. Level C. REQ-QUEUE-50, 06..10, 30. Note: two types named `Event` coexist (legacy `Domain/Entity`, new `Domain/Entities`) until T-020; qualify the namespace meanwhile.
+- [ ] **T-011** [P] Entity changes: `Event` (typed `Mode`, `PausedAt`, `AccumulatedPausedSeconds`, stats fields), `QueueEntry` (`Round`, `IsReady`, `PerformancePausedSeconds`, `PerformanceDurationSeconds`). Level B. REQ-QUEUE-18, 19, 19a, 29, 33, 50, 09. Same two-`Event` coexistence note as T-010 applies until T-020.
 
 ## Phase 2 — Infra (sequential-only files: `AppDbContext.cs`, `Migrations/*`)
 
 - [ ] **T-020** Depends on T-010, T-011. FIRST Infra step: remove legacy `Domain/Entity/Event.cs` and `EventParticipation` (entities, `EventConfiguration`, `EventParticipationConfiguration`, their `DbSet<Event> Events` / `DbSet<EventParticipation>` in `AppDbContext`, and all references) so one `Event` type remains; add the migration dropping the legacy `Events` and `EventParticipations` tables (the new `Event` uses table `QueueManagementEvents`, no clash). Level B. REQ-QUEUE-05.
 - [ ] **T-021** Depends on T-020. EF configuration: update `QueueEntryConfiguration` (default `HasDefaultValue(Waiting)`; replace filtered index `[Status] <> 4` with the unique filtered index (event, person) on Status IN (0, 1) = Waiting/Singing), register `DbSet<Event>` / `DbSet<QueueEntry>` (table `QueueManagementEvents`), indexes, FKs; legacy `Mode` "VideoKaraoke" maps to `MechanicalKaraoke` (no data migration). Level B. REQ-QUEUE-27a, 33, 50.
-- [ ] **T-022** Depends on T-021. Migration: add the new fields (`Mode` typed, `PausedAt`, paused/stats fields, `Round`, `IsReady`, performance seconds) and registration. Level B. REQ-QUEUE-33, 50.
+- [ ] **T-022** Depends on T-021. Migration: add the new fields (`Mode` typed, `PausedAt`, paused/stats fields, `Round`, `IsReady`, performance seconds) and registration. Drops `PerformanceDurationMinutes` (replaced by `PerformanceDurationSeconds`). Level B. REQ-QUEUE-33, 50.
 - [ ] **T-023** Depends on T-021. `IEventRepository`, `IQueueEntryRepository` (real-SQLite tests; name search through collation). Level B. REQ-QUEUE-01, 25, 33.
 
 ## Phase 3 — Services (Level A, full TDD, one test per AC)
@@ -24,9 +24,9 @@ Markers: `[ ]` available · `[~]` claimed · `[x]` committed · `[CANCELLED: rea
 - [ ] **T-030** Depends on T-023. `IEventService` CRUD and validation (messages), edit allowed ONLY while Created (Claude call, REQ-02a), delete rules. REQ-QUEUE-02, 02a, 04, 04a, 05.
 - [ ] **T-031** Depends on T-030. `IEventService` lifecycle Start/Pause/Resume/Finish with paused time (writes `PerformancePausedSeconds` on resume and finish), single running event enforced via a repository transaction (`IEventRepository.StartIfNoneRunningAsync`; no DB-level guard by design), stats; End with someone Singing marks Done and appends no entry. REQ-QUEUE-06, 06a, 07, 07a, 08, 09, 10.
 - [ ] **T-032** Depends on T-023. `IQueueService` add singer (existing and create-by-name via `IPersonService`), duplicate guard, round for re-add. REQ-QUEUE-19a, 25, 26, 27, 27a.
-- [ ] **T-033** Depends on T-032. `IQueueService` finish with round append, mark absent (Waiting row returns `NothingToPromote`, test required; Singing row follows promotion rules), remove, Paused guards. REQ-QUEUE-18, 19, 20, 21, 07a.
-- [ ] **T-034** Depends on T-033. Promotion with `PromotionResult`, Ready-check, `MoveToEndOfNext3Async`, one-entry no-op, Ready reset. REQ-QUEUE-28, 29, 30, 30a, 30b, 31.
-- [ ] **T-035** Depends on T-032. Reorder (`MoveAsync`), `MoveToEndAsync`, contiguous positions; fallback move up/down via index. REQ-QUEUE-32, 32a, 32b, 32c, 33, 42, 42a.
+- [ ] **T-033** Depends on T-032. Promotion FIRST (DRY Onion: finish/absent consume it): `PromoteNextAsync` with `PromotionResult`, Ready-check, `MoveToEndOfNext3Async`, one-entry no-op, Ready reset on that move. REQ-QUEUE-28, 29, 30, 30a, 30b, 31, 42.
+- [ ] **T-034** Depends on T-033. `IQueueService` finish with round append, mark absent (Waiting row returns `NothingToPromote`, test required; Singing row calls the T-033 promotion), remove, Paused guards. REQ-QUEUE-18, 19, 20, 21, 07a.
+- [ ] **T-035** Depends on T-032. Reorder (`MoveAsync`), `MoveToEndAsync`, contiguous positions; fallback move up/down via index. Owns the reorder-resets-Ready rule (moved entry only). REQ-QUEUE-31, 32, 32a, 32b, 32c, 33, 42, 42a.
 - [ ] **T-036** Depends on T-023. Song link per entry (`SetSongAsync`). REQ-QUEUE-34, 35, 36.
 - [ ] **T-037** Depends on T-010. `IQueueEstimateService` as a pure function `GetEstimate(EstimateInput, now)`; frozen = stored paused seconds. REQ-QUEUE-22, 22a, 22b, 23, 24, 45. Paused: `PausedAt` replaces now. Level A (pure function; REQ-45's 60 s refresh is tested here as a recompute-with-new-now case, the timer itself is UI).
 - [ ] **T-038** Depends on T-033, T-034, T-035. `IQueueUndoService` (Singleton, creates a scope per call via `IServiceScopeFactory`, no captive dependency; undo of Add deletes the entry and closes position gaps) and Capture integration (`Capture(eventId, UndoActionKind, before, createdEntryIds, extendsPrevious)`): undoable set, one unit for Finish + move, Paused rule, lost on restart, cleared at End. REQ-QUEUE-38, 38a, 39, 39a, 39b, 40, 37.
@@ -38,18 +38,18 @@ Markers: `[ ]` available · `[~]` claimed · `[x]` committed · `[CANCELLED: rea
 
 ## Phase 4 — UI (one XAML file at a time: edit -> build -> fix)
 
-- [ ] **T-041** Depends on T-040. `QueuePage` events CRUD list; registers `QueuePage` + ViewModel (Transient) in `MauiProgram.cs` (`CrudListViewModelBase`, shimmer, FAB, delete sheet, Edit offered only while Created). Level B. REQ-QUEUE-02a, 01, 03, 04, 04a, 46, 49.
+- [ ] **T-041** Depends on T-040. `QueuePage` events CRUD list; registers `QueuePage` + ViewModel (Transient) in `MauiProgram.cs` (`CrudListViewModelBase`, shimmer, FAB, delete-event confirmation sheet (the only task owning it), Edit offered only while Created). Level B. REQ-QUEUE-02a, 01, 03, 04, 04a, 46, 49.
 - [ ] **T-042** Depends on T-041, T-002. `EventFormPage` (`SafeAreaEdges="All"`), create/edit with inline validation; registers its page + ViewModel (Transient). REQ-QUEUE-02, 02a, 49, 50.
-- [ ] **T-043** Depends on T-041. Delete `EventsPage`, its route and DI; update navigation. REQ-QUEUE-05.
+- [CANCELLED: removed, `EventsPage` does not exist in the repo (no page, route or DI); legacy entity removal is T-020, REQ-QUEUE-05] **T-043** (empty task, number kept).
 - [ ] **T-044** Depends on T-040. Adapt `CurrentSingerCard` as the Now Singing card (no consumers yet, not governed); when the queue page binds it, add it to `.claude/library/component-safety-gate.md` in the same commit. REQ-QUEUE-12.
 - [ ] **T-045** Depends on T-044, T-001, T-002. `QueueLivePage` shell (registers its page + ViewModel (Transient)): top app bar (Pause/Resume/End), header, sections, feedback line, bottom app bar, wake lock, 60 s estimate refresh. REQ-QUEUE-11, 13..16, 17b, 43, 44, 45, 47, 49.
 - [ ] **T-046** Depends on T-045. Now Singing actions: Finish, Absent, Change song, empty-stage state. REQ-QUEUE-12, 21.
 - [ ] **T-047** Depends on T-045, T-001. Up Next list: Next-3 highlight, Ready checkbox, swipe actions, reorder (drag or move actions per T-001). REQ-QUEUE-13, 29, 31, 32, 32a, 32b, 32c, 42, 42a.
 - [ ] **T-048** [P] after T-045. Add-singer sheet. REQ-QUEUE-25, 26, 27, 27a, 46.
 - [ ] **T-049** [P] after T-045. Song picker sheet. REQ-QUEUE-34, 35, 46.
-- [ ] **T-050** Depends on T-046. Ready-check sheet and end-event / delete confirmations, dismiss behavior. REQ-QUEUE-09, 30, 30a, 30b, 46. The UI renders `NeedsReadyDecision` / `NothingToMove` only; no loop-avoidance logic in the UI.
+- [ ] **T-050** Depends on T-046. Ready-check sheet and end-event confirmation, dismiss behavior (delete-event sheet is T-041). REQ-QUEUE-09, 30, 30a, 30b, 46. The UI renders `NeedsReadyDecision` / `NothingToMove` only; no loop-avoidance logic in the UI.
 - [ ] **T-051** Depends on T-046, T-050. Primary state-driven button. REQ-QUEUE-06, 41.
-- [ ] **T-052** Depends on T-047, T-038, T-045. Undo control and Paused/Finished states. REQ-QUEUE-37, 39a, 40.
+- [ ] **T-052** Depends on T-047, T-038, T-045. Undo control and Paused/Finished states. REQ-QUEUE-10, 37, 39a, 40.
 - [ ] **T-053** Depends on T-046. `QueuePerformancePage` (registers its page + ViewModel (Transient)): large buttons, video host (`YouTubePlayerPage`, [videos](../../data-sources/videos.md)) in Mechanical Karaoke; song and lyrics area in Bandokê; fallbacks. REQ-QUEUE-17, 17a, 44.
 
 ## Phase 5 — Verification
