@@ -9,7 +9,7 @@ DRY Onion: Domain -> Infra -> Services -> UI. Business logic (promotion, rounds,
 ```
 Domain    QueueMode enum (new), EventStatus enum (exists), QueueEntryStatus enum (exists; renamed to
           Waiting, Singing, Done, Absent, Removed, integers kept), Event, QueueEntry (Domain/Entities), result records
-Infra     EF configuration, DbSet registration, migrations (add fields; drop legacy tables),
+Infra     EF configuration, DbSet registration, migrations (drop legacy tables first, then add fields),
           IEventRepository / IQueueEntryRepository
 Services  IEventService (event CRUD + lifecycle), IQueueService (entry operations by entryId),
           IQueueEstimateService, IQueueUndoService
@@ -42,14 +42,14 @@ UI        QueuePage (events CRUD list), EventFormPage, QueueLivePage (stage scre
 
 **EF configuration (Infra):** `DbSet<Event>`, `DbSet<QueueEntry>` in `AppDbContext`; `Event.Mode` stored as int via enum conversion; `Event.Name` with `.UseCollation(CollationConstants.Default)`; index on (`VenueId`, `Name`) (non-unique); name uniqueness per venue and scheduled date is validated in `IEventService` with `EF.Functions.Collate` and tested (no shadow column); `QueueEntry` has a **unique filtered index** on (`EventId`, `PersonId`) WHERE `Status IN (Waiting, Singing)` (REQ-QUEUE-27a), an index on (`EventId`, `Status`, `Position`), FK `EventId` cascade delete, FK `PersonId` restrict, FK `SongId` set null. At most one Started or Paused event: enforced in `IEventService.StartAsync` inside a repository transaction (`IEventRepository.StartIfNoneRunningAsync`, check and update in one transaction) and tested (REQ-QUEUE-06a). There is deliberately NO database-level one-running-event guard (single device, single admin).
 **Enum remap:** `QueueEntryStatus` already exists (Pending=0, Performing=1, Completed=2, Absent=3, Cancelled=4, with `HasDefaultValue(Pending)` and filtered index `[Status] <> 4` in `QueueEntryConfiguration`); it is renamed Waiting=0, Singing=1, Done=2, Absent=3, Removed=4 with the integers kept, the default becomes Waiting, and the unique filtered index is on `Status IN (0, 1)`. `EventStatus` exists unchanged; only `QueueMode` is new. Legacy `Event.Mode` "VideoKaraoke" maps to `MechanicalKaraoke`.
-**Migrations (sequential-only):** (1) add the fields above and `AppDbContext` registration; (2) drop `EventParticipation` and the legacy `Event` table. No data migration.
+**Migrations (sequential-only), in this order:** (1) FIRST remove the legacy `Domain/Entity/Event.cs` and `EventParticipation` (entities, `EventConfiguration`, `EventParticipationConfiguration`, their existing `DbSet<Event> Events` / `DbSet<EventParticipation>` and all references, so only one `Event` type is mapped) and add the migration that drops the legacy `Events` and `EventParticipations` tables; (2) then register the newer `Event` (`QueueManagementEventConfiguration`, table `QueueManagementEvents`) and `QueueEntry` with their DbSets; (3) add the new fields above. Table names never clash: the legacy table is `Events`, the new one is `QueueManagementEvents`. No data migration.
 
 ## Interfaces
 
 Service returns follow `(bool success, string message, T? entity)`; no exception for business failures. Result records live in Domain.
 
 ```csharp
-public enum PromotionOutcome { Promoted, NeedsReadyDecision, NothingToPromote, Blocked }
+public enum PromotionOutcome { Promoted, NeedsReadyDecision, NothingToPromote, NothingToMove, Blocked }
 public sealed record PromotionResult(PromotionOutcome Outcome, int? PromotedEntryId, int? CandidateEntryId, string? Message);
 public sealed record QueueSnapshot(
     int EventId, EventStatus Status, int Round, QueueEntryView? NowSinging,
@@ -96,31 +96,34 @@ public interface IQueueEstimateService     // pure function, no repository acces
     DateTime? GetEstimate(EstimateInput input, DateTime now);   // null => placeholder; REQ-22, 22a, 22b, 23, 24, 45
 }
 
+public enum UndoActionKind { Finish, Absent, Move, Remove, Add }   // REQ-38
+
 public interface IQueueUndoService          // registered Singleton (holds in-memory state)
 {
-    void Capture(int eventId, IReadOnlyList<QueueEntry> before, bool extendsPrevious = false);  // called inside each undoable IQueueService method
+    void Capture(int eventId, UndoActionKind kind, IReadOnlyList<QueueEntry> before,
+                 IReadOnlyList<int>? createdEntryIds = null, bool extendsPrevious = false);  // called inside each undoable IQueueService method
     bool CanUndo(int eventId);
     Task<(bool success, string message)> UndoAsync(int eventId, CancellationToken ct = default);  // REQ-39, 39a
     void Clear(int eventId);                                                                      // REQ-40
 }
 ```
 
-`PromotionResult` branching: `FinishSingerAsync`/`MarkAbsentAsync`/`PromoteNextAsync` return `Promoted` (entry now Singing), `NeedsReadyDecision` (Next 1 not Ready; `CandidateEntryId` set; UI opens the Ready-check sheet), `NothingToPromote` (empty stage) or `Blocked` (Paused or not Started, `Message` set). The UI never decides; it renders the outcome. After the admin chooses "Move to end of Next 3", the UI calls `MoveToEndOfNext3Async(entryId)`, which moves and re-evaluates and returns the next `PromotionResult`; the sheet is shown again if needed. When Next 1 is the only Waiting entry and not Ready, `MoveToEndOfNext3Async` returns `NeedsReadyDecision` unchanged without moving (REQ-QUEUE-30b), and the UI does not reopen the sheet in a loop: it reopens only when the new candidate id differs from the previous one. `extendsPrevious` in `Capture` makes Finish plus the following move one undo unit (REQ-QUEUE-38a).
+`PromotionResult` branching: `FinishSingerAsync`/`MarkAbsentAsync`/`PromoteNextAsync` return `Promoted` (entry now Singing), `NeedsReadyDecision` (Next 1 not Ready; `CandidateEntryId` set; UI opens the Ready-check sheet), `NothingToPromote` (empty stage) or `Blocked` (Paused or not Started, `Message` set). The UI never decides; it renders the outcome. After the admin chooses "Move to end of Next 3", the UI calls `MoveToEndOfNext3Async(entryId)`, which moves and re-evaluates and returns the next `PromotionResult`; the sheet is shown again if needed. When Next 1 is the only Waiting entry and not Ready, `MoveToEndOfNext3Async` moves nothing and returns `PromotionOutcome.NothingToMove` (REQ-QUEUE-30b); the Service also returns `NeedsReadyDecision` with a changed `CandidateEntryId` only when a different entry became Next 1, so the loop-avoidance rule lives in the Service and the UI only renders the outcome (NothingToMove: close the sheet and show "Tick Ready or add another singer" in the feedback line). `kind` tells Undo how to revert: Finish restores the Done entry to Singing and deletes the appended next-round entry (listed in `createdEntryIds`); Absent of the Singing entry restores Singing and any promoted entry to Waiting; Add deletes the entries in `createdEntryIds` and closes the gaps; Move and Remove restore `before`. `extendsPrevious` makes Finish plus the following move one undo unit (REQ-QUEUE-38a).
 
-`IQueueEstimateService` is a pure function: `GetSnapshotAsync` loads the data, builds an `EstimateInput` and calls it. "Frozen while Paused" (REQ-QUEUE-23) is computed from the stored paused seconds and `PausedAt` (the open pause is `now - PausedAt`), never from now alone.
+`IQueueEstimateService` is a pure function: `GetSnapshotAsync` loads the data, builds an `EstimateInput` and calls it. "Frozen while Paused" (REQ-QUEUE-23) is computed from the stored paused seconds and `PausedAt`: while Paused the estimate substitutes `PausedAt` for `now` (the open pause is `now - PausedAt`), so the displayed completion time is constant while Paused and shifts later by exactly the paused duration on resume.
 
 `MarkAbsentAsync` on a Waiting entry marks it Absent and returns `PromotionOutcome.NothingToPromote` (no promotion); on the Singing entry it follows the promotion rules (REQ-QUEUE-21, 28, 42). `PerformancePausedSeconds` is written on resume (closed pause added to the Singing entry) and on finish (open pause closed first). Ending an event with someone Singing marks that entry Done and appends no next-round entry (REQ-QUEUE-09).
 
 `IQueueUndoService` is Singleton but depends on scoped repositories: it creates a scope per call through `IServiceScopeFactory` and resolves them inside it, so it holds no captive scoped dependency. Undoing an Add deletes the entry and closes the position gaps (REQ-QUEUE-39).
 
-## DI registration (`MauiProgram.cs`, T-040)
+## DI registration (`MauiProgram.cs`; services in T-040, pages per UI task)
 
 | Type | Lifetime | Reason |
 |------|----------|--------|
 | `IEventRepository`, `IQueueEntryRepository` | Scoped | repositories |
-| `IEventService`, `IQueueService`, `IQueueEstimateService` | Scoped | services |
+| `IEventService`, `IQueueService`, `IQueueEstimateService` | Scoped | services (registered in T-040, Phase 3b) |
 | `IQueueUndoService` | **Singleton** | holds the in-memory undo target across scopes; cleared on restart (REQ-QUEUE-39b); creates a scope per call via `IServiceScopeFactory` (no captive dependency) |
-| `QueuePage`, `EventFormPage`, `QueueLivePage`, `QueuePerformancePage` and their ViewModels | Transient | pages |
+| `QueuePage`, `EventFormPage`, `QueueLivePage`, `QueuePerformancePage` and their ViewModels | Transient | pages; each UI task registers its own page and ViewModel (T-041, T-042, T-045, T-053). `MauiProgram.cs` is sequential-only: the UI tasks run one at a time for this file (single writer per task, never in parallel) |
 
 ## Page structure
 
