@@ -7,8 +7,8 @@
 DRY Onion: Domain -> Infra -> Services -> UI. Business logic (promotion, rounds, ETA, undo, Ready-check branching) lives in Services only (REQ-QUEUE-48).
 
 ```
-Domain    QueueMode enum, EventStatus enum (Created, Started, Paused, Finished), QueueEntryStatus enum
-          (Waiting, Singing, Done, Absent, Removed), Event, QueueEntry (Domain/Entities), result records
+Domain    QueueMode enum (new), EventStatus enum (exists), QueueEntryStatus enum (exists; renamed to
+          Waiting, Singing, Done, Absent, Removed, integers kept), Event, QueueEntry (Domain/Entities), result records
 Infra     EF configuration, DbSet registration, migrations (add fields; drop legacy tables),
           IEventRepository / IQueueEntryRepository
 Services  IEventService (event CRUD + lifecycle), IQueueService (entry operations by entryId),
@@ -40,7 +40,8 @@ UI        QueuePage (events CRUD list), EventFormPage, QueueLivePage (stage scre
 
 `PerformanceDurationMinutes` is dropped by the migration (data is disposable).
 
-**EF configuration (Infra):** `DbSet<Event>`, `DbSet<QueueEntry>` in `AppDbContext`; `Event.Mode` stored as int via enum conversion; `Event.Name` with `.UseCollation(CollationConstants.Default)`; index on (`VenueId`, `Name`) (non-unique); name uniqueness per venue and scheduled date is validated in `IEventService` with `EF.Functions.Collate` and tested (no shadow column); `QueueEntry` has a **unique filtered index** on (`EventId`, `PersonId`) WHERE `Status IN (Waiting, Singing)` (REQ-QUEUE-27a), an index on (`EventId`, `Status`, `Position`), FK `EventId` cascade delete, FK `PersonId` restrict, FK `SongId` set null. At most one Started or Paused event: enforced in `IEventService.StartAsync` inside a transaction and tested (REQ-QUEUE-06a).
+**EF configuration (Infra):** `DbSet<Event>`, `DbSet<QueueEntry>` in `AppDbContext`; `Event.Mode` stored as int via enum conversion; `Event.Name` with `.UseCollation(CollationConstants.Default)`; index on (`VenueId`, `Name`) (non-unique); name uniqueness per venue and scheduled date is validated in `IEventService` with `EF.Functions.Collate` and tested (no shadow column); `QueueEntry` has a **unique filtered index** on (`EventId`, `PersonId`) WHERE `Status IN (Waiting, Singing)` (REQ-QUEUE-27a), an index on (`EventId`, `Status`, `Position`), FK `EventId` cascade delete, FK `PersonId` restrict, FK `SongId` set null. At most one Started or Paused event: enforced in `IEventService.StartAsync` inside a repository transaction (`IEventRepository.StartIfNoneRunningAsync`, check and update in one transaction) and tested (REQ-QUEUE-06a). There is deliberately NO database-level one-running-event guard (single device, single admin).
+**Enum remap:** `QueueEntryStatus` already exists (Pending=0, Performing=1, Completed=2, Absent=3, Cancelled=4, with `HasDefaultValue(Pending)` and filtered index `[Status] <> 4` in `QueueEntryConfiguration`); it is renamed Waiting=0, Singing=1, Done=2, Absent=3, Removed=4 with the integers kept, the default becomes Waiting, and the unique filtered index is on `Status IN (0, 1)`. `EventStatus` exists unchanged; only `QueueMode` is new. Legacy `Event.Mode` "VideoKaraoke" maps to `MechanicalKaraoke`.
 **Migrations (sequential-only):** (1) add the fields above and `AppDbContext` registration; (2) drop `EventParticipation` and the legacy `Event` table. No data migration.
 
 ## Interfaces
@@ -86,9 +87,13 @@ public interface IQueueService
     Task<QueueSnapshot> GetSnapshotAsync(int eventId, DateTime now, CancellationToken ct = default);                                              // REQ-11..16, 19
 }
 
-public interface IQueueEstimateService
+public sealed record EstimateInput(
+    EventStatus Status, DateTime? PausedAt, int WaitingCount, bool IsSinging,
+    DateTime? SingingStart, int SingingPausedSeconds, IReadOnlyList<int> DoneDurationSeconds);
+
+public interface IQueueEstimateService     // pure function, no repository access; testable with plain inputs
 {
-    DateTime? GetEstimate(int eventId, DateTime now);   // null => placeholder; REQ-22, 22a, 22b, 23, 24, 45
+    DateTime? GetEstimate(EstimateInput input, DateTime now);   // null => placeholder; REQ-22, 22a, 22b, 23, 24, 45
 }
 
 public interface IQueueUndoService          // registered Singleton (holds in-memory state)
@@ -102,21 +107,25 @@ public interface IQueueUndoService          // registered Singleton (holds in-me
 
 `PromotionResult` branching: `FinishSingerAsync`/`MarkAbsentAsync`/`PromoteNextAsync` return `Promoted` (entry now Singing), `NeedsReadyDecision` (Next 1 not Ready; `CandidateEntryId` set; UI opens the Ready-check sheet), `NothingToPromote` (empty stage) or `Blocked` (Paused or not Started, `Message` set). The UI never decides; it renders the outcome. After the admin chooses "Move to end of Next 3", the UI calls `MoveToEndOfNext3Async(entryId)`, which moves and re-evaluates and returns the next `PromotionResult`; the sheet is shown again if needed. When Next 1 is the only Waiting entry and not Ready, `MoveToEndOfNext3Async` returns `NeedsReadyDecision` unchanged without moving (REQ-QUEUE-30b), and the UI does not reopen the sheet in a loop: it reopens only when the new candidate id differs from the previous one. `extendsPrevious` in `Capture` makes Finish plus the following move one undo unit (REQ-QUEUE-38a).
 
-`IQueueEstimateService` is synchronous over the snapshot data already loaded; it is called by `GetSnapshotAsync`.
+`IQueueEstimateService` is a pure function: `GetSnapshotAsync` loads the data, builds an `EstimateInput` and calls it. "Frozen while Paused" (REQ-QUEUE-23) is computed from the stored paused seconds and `PausedAt` (the open pause is `now - PausedAt`), never from now alone.
 
-## DI registration (`MauiProgram.cs`, T-039)
+`MarkAbsentAsync` on a Waiting entry marks it Absent and returns `PromotionOutcome.NothingToPromote` (no promotion); on the Singing entry it follows the promotion rules (REQ-QUEUE-21, 28, 42). `PerformancePausedSeconds` is written on resume (closed pause added to the Singing entry) and on finish (open pause closed first). Ending an event with someone Singing marks that entry Done and appends no next-round entry (REQ-QUEUE-09).
+
+`IQueueUndoService` is Singleton but depends on scoped repositories: it creates a scope per call through `IServiceScopeFactory` and resolves them inside it, so it holds no captive scoped dependency. Undoing an Add deletes the entry and closes the position gaps (REQ-QUEUE-39).
+
+## DI registration (`MauiProgram.cs`, T-040)
 
 | Type | Lifetime | Reason |
 |------|----------|--------|
 | `IEventRepository`, `IQueueEntryRepository` | Scoped | repositories |
 | `IEventService`, `IQueueService`, `IQueueEstimateService` | Scoped | services |
-| `IQueueUndoService` | **Singleton** | holds the in-memory undo target across scopes; cleared on restart (REQ-QUEUE-39b) |
+| `IQueueUndoService` | **Singleton** | holds the in-memory undo target across scopes; cleared on restart (REQ-QUEUE-39b); creates a scope per call via `IServiceScopeFactory` (no captive dependency) |
 | `QueuePage`, `EventFormPage`, `QueueLivePage`, `QueuePerformancePage` and their ViewModels | Transient | pages |
 
 ## Page structure
 
 ### QueuePage (events list)
-`CrudListViewModelBase`, shimmer flag, MD3 FAB to `EventFormPage`, tap row -> `QueueLivePage`; row menu: Edit (Created only), Delete (`SfBottomSheet` confirmation). `EventsPage` removed with its route and DI.
+`CrudListViewModelBase`, shimmer flag, MD3 FAB to `EventFormPage`, tap row -> `QueueLivePage`; row menu: Edit (offered ONLY while the event is Created, REQ-QUEUE-02a), Delete (`SfBottomSheet` confirmation). `EventsPage` removed with its route and DI.
 
 ### EventFormPage
 `SafeAreaEdges="All"` (text input). Fields: name (text), venue (existing venue picker pattern), scheduled start/end (Syncfusion date/time pickers), mode (`SfSegmentedControl` or radio, two options). Inline validation messages per `requirements.md § Validation rules`. Save is a filled button.
@@ -127,7 +136,7 @@ public interface IQueueUndoService          // registered Singleton (holds in-me
 2. **Header:** status chip, elapsed, Estimated completion, round, Waiting / Done / Absent counts.
 3. **Now Singing card** (adapted `CurrentSingerCard`): singer, song, timer; Finish, Absent, Change song as `SfButton`s. Tap body opens `QueuePerformancePage`.
 4. **Up Next** (`SfListView`): positions 1 to 3 highlighted with badge; "Ready" `SfCheckBox` on Next 1; swipe (`SfListView` swipe templates) for Absent / Move to end; reorder per T-001 (drag, or per-row Move up / Move down / Move to end).
-5. **Expandable sections** (Syncfusion Toolkit expander, or `SfListView` groups if T-001 finds the expander unavailable): Later, Done, Absent.
+5. **Expandable sections** (Syncfusion Toolkit expander, or `SfListView` groups if T-002 finds the expander unavailable): Later, Done, Absent.
 6. **Feedback line:** inline text for transient messages (REQ-QUEUE-47).
 7. **Bottom app bar:** add-singer (icon button), Undo (icon button), primary filled `SfButton` (Start event / Finish / Start singer / Next singer, >= 56 dp).
 
