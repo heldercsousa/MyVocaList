@@ -2374,6 +2374,31 @@ Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "2026-12-14-videos-that-cann
 		Docs\Management\BusinessFeatures\music-sourcing-strategy\changes\2026-12-14-videos-that-cannot-play-in-the-app-are-refused\README.md = Docs\Management\BusinessFeatures\music-sourcing-strategy\changes\2026-12-14-videos-that-cannot-play-in-the-app-are-refused\README.md
 	EndProjectSection
 EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "2026-12-17-research-and-chat-first-how-list-screens-present-songs-benchmark-of-spotify-style-layouts-and-which-options-the-user-can-set", "2026-12-17-research-and-chat-first-how-list-screens-present-songs-benchmark-of-spotify-style-layouts-and-which-options-the-user-can-set", "{1FF9E606-A3AA-5780-A56E-CCAF4F0E721B}"
+	ProjectSection(SolutionItems) = preProject
+		Docs\Management\BusinessFeatures\artists-songs\changes\2026-12-17-research-and-chat-first-how-list-screens-present-songs-benchmark-of-spotify-style-layouts-and-which-options-the-user-can-set\README.md = Docs\Management\BusinessFeatures\artists-songs\changes\2026-12-17-research-and-chat-first-how-list-screens-present-songs-benchmark-of-spotify-style-layouts-and-which-options-the-user-can-set\README.md
+	EndProjectSection
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "2026-12-17-idea-list-options-button-three-dots-or-gear-on-the-songs-list-with-order-group-and-list-type", "2026-12-17-idea-list-options-button-three-dots-or-gear-on-the-songs-list-with-order-group-and-list-type", "{9A1D013E-7ABD-510B-A1D8-4294F4CA289F}"
+	ProjectSection(SolutionItems) = preProject
+		Docs\Management\BusinessFeatures\artists-songs\changes\2026-12-17-idea-list-options-button-three-dots-or-gear-on-the-songs-list-with-order-group-and-list-type\README.md = Docs\Management\BusinessFeatures\artists-songs\changes\2026-12-17-idea-list-options-button-three-dots-or-gear-on-the-songs-list-with-order-group-and-list-type\README.md
+	EndProjectSection
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "2026-12-17-idea-songs-list-order-by-song-title-by-artist-then-title-or-by-discography-release-order-and-track-order", "2026-12-17-idea-songs-list-order-by-song-title-by-artist-then-title-or-by-discography-release-order-and-track-order", "{8E4DDB18-60E8-5EBB-8382-33A4DE865993}"
+	ProjectSection(SolutionItems) = preProject
+		Docs\Management\BusinessFeatures\artists-songs\changes\2026-12-17-idea-songs-list-order-by-song-title-by-artist-then-title-or-by-discography-release-order-and-track-order\README.md = Docs\Management\BusinessFeatures\artists-songs\changes\2026-12-17-idea-songs-list-order-by-song-title-by-artist-then-title-or-by-discography-release-order-and-track-order\README.md
+	EndProjectSection
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "2026-12-17-idea-songs-list-type-table-or-cards-spotify-like-with-table-as-today-s-look-kept-as-an-option", "2026-12-17-idea-songs-list-type-table-or-cards-spotify-like-with-table-as-today-s-look-kept-as-an-option", "{DB0A0564-F282-5354-A049-C89F8DAA893B}"
+	ProjectSection(SolutionItems) = preProject
+		Docs\Management\BusinessFeatures\artists-songs\changes\2026-12-17-idea-songs-list-type-table-or-cards-spotify-like-with-table-as-today-s-look-kept-as-an-option\README.md = Docs\Management\BusinessFeatures\artists-songs\changes\2026-12-17-idea-songs-list-type-table-or-cards-spotify-like-with-table-as-today-s-look-kept-as-an-option\README.md
+	EndProjectSection
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "2026-12-17-idea-songs-list-grouped-by-artist-or-not-grouped", "2026-12-17-idea-songs-list-grouped-by-artist-or-not-grouped", "{A06A4054-F776-5E1B-BDCE-679ADED9853C}"
+	ProjectSection(SolutionItems) = preProject
+		Docs\Management\BusinessFeatures\artists-songs\changes\2026-12-17-idea-songs-list-grouped-by-artist-or-not-grouped\README.md = Docs\Management\BusinessFeatures\artists-songs\changes\2026-12-17-idea-songs-list-grouped-by-artist-or-not-grouped\README.md
+	EndProjectSection
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -2869,6 +2894,11 @@ Global
 		{BBE7D623-EAEC-5ED4-9A7F-28D97C808E15} = {47E1E835-6E93-5164-9B6F-74B16DBE4FA6}
 		{2E4827D2-E6C2-5274-9FA5-09BF63F5E481} = {8C9C1BED-BD76-5D80-8086-ED06BDC6FD01}
 		{A501F3A0-94DF-5FA8-B2F4-22E60295B53F} = {8C9C1BED-BD76-5D80-8086-ED06BDC6FD01}
+		{1FF9E606-A3AA-5780-A56E-CCAF4F0E721B} = {FA1234BC-0001-4000-8000-00000000007F}
+		{9A1D013E-7ABD-510B-A1D8-4294F4CA289F} = {FA1234BC-0001-4000-8000-00000000007F}
+		{8E4DDB18-60E8-5EBB-8382-33A4DE865993} = {FA1234BC-0001-4000-8000-00000000007F}
+		{DB0A0564-F282-5354-A049-C89F8DAA893B} = {FA1234BC-0001-4000-8000-00000000007F}
+		{A06A4054-F776-5E1B-BDCE-679ADED9853C} = {FA1234BC-0001-4000-8000-00000000007F}
 	EndGlobalSection
 	GlobalSection(ExtensibilityGlobals) = postSolution
 		SolutionGuid = {7EE1A88B-B001-4EC7-99CB-CEB69F38571C}

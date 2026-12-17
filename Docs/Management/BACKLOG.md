@@ -22,6 +22,11 @@ Statuses: 💡 Pending → 📋 Spec → 🗺️ Plan → 🟢 Ready → 🟡 In
 | 2026-11-27 | ↳ TapToEditField/AutocompleteField: first keystroke stays editing, dropdown below field, visible caret | 🟡 In Progress |
 | 2026-12-02 | ↳ Songs list shows another song's image | 💡 Pending |
 | 2026-12-10 | ↳ Songs picked online lock title and artist and fetch lyrics on first open | 💡 Pending |
+| 2026-12-17 | ↳ Idea: list options button (three dots or gear) on the Songs list with Order, Group and List type | 💡 Pending |
+| 2026-12-17 | ↳ Idea: Songs list grouped by artist or not grouped | 💡 Pending |
+| 2026-12-17 | ↳ Idea: Songs list order by song title, by artist then title, or by discography release order and track order | 💡 Pending |
+| 2026-12-17 | ↳ Idea: Songs list type Table or Cards (Spotify-like), with Table as today's look kept as an option | 💡 Pending |
+| 2026-12-17 | ↳ Research and chat first: how list screens present songs (benchmark of Spotify-style layouts) and which options the user can set | 💡 Pending |
 | — | **Queue Entry Point Redesign — QueuePage as CRUD event list** | 💡 Pending |
 | 2026-11-19 | ↳ Catalog as an auto-filled grouped grid, filled from karaoke participations | 💡 Pending |
 | — | | 🏁 **MVP release** |
