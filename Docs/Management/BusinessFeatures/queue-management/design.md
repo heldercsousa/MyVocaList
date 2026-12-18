@@ -44,6 +44,93 @@ UI        QueuePage (events CRUD list), EventFormPage, QueueLivePage (stage scre
 **Enum remap:** `QueueEntryStatus` already exists (Pending=0, Performing=1, Completed=2, Absent=3, Cancelled=4, with `HasDefaultValue(Pending)` and filtered index `[Status] <> 4` in `QueueEntryConfiguration`); it is renamed Waiting=0, Singing=1, Done=2, Absent=3, Removed=4 with the integers kept, the default becomes Waiting, and the unique filtered index is on `Status IN (0, 1)`. `EventStatus` exists unchanged; only `QueueMode` is new. Legacy `Event.Mode` "VideoKaraoke" maps to `MechanicalKaraoke`.
 **Migrations (sequential-only), in this order:** (1) FIRST remove the legacy `Domain/Entity/Event.cs` and `EventParticipation` (entities, `EventConfiguration`, `EventParticipationConfiguration`, their existing `DbSet<Event> Events` / `DbSet<EventParticipation>` and all references, so only one `Event` type is mapped) and add the migration that drops the legacy `Events` and `EventParticipations` tables; (2) then register the newer `Event` (`QueueManagementEventConfiguration`, table `QueueManagementEvents`) and `QueueEntry` with their DbSets; (3) add the new fields above. Table names never clash: the legacy table is `Events`, the new one is `QueueManagementEvents`. No data migration.
 
+## Entity-relationship model (MER)
+
+```mermaid
+erDiagram
+    VENUE ||--o{ EVENT : hosts
+    EVENT ||--o{ QUEUE_ENTRY : contains
+    PERSON ||--o{ QUEUE_ENTRY : "sings as"
+    SONG |o--o{ QUEUE_ENTRY : "chosen for"
+    ARTIST ||--o{ SONG : performs
+    VENUE {
+        int Id PK
+        string Name
+        string City
+        double Latitude
+    }
+    EVENT {
+        int Id PK
+        int VenueId FK
+        string Name "unique per venue and date (service-validated)"
+        datetime ScheduledStartTime "nullable"
+        datetime ScheduledEndTime "nullable"
+        datetime ActualStartTime "nullable"
+        datetime ActualEndTime "nullable"
+        EventStatus Status "Created Started Paused Finished"
+        QueueMode Mode "PLANNED: was string"
+        datetime PausedAt "PLANNED nullable"
+        int AccumulatedPausedSeconds "PLANNED"
+        int StatsSingers "PLANNED nullable"
+        int StatsPerformances "PLANNED nullable"
+        int StatsAbsent "PLANNED nullable"
+        int StatsElapsedSeconds "PLANNED nullable"
+    }
+    QUEUE_ENTRY {
+        int Id PK
+        int EventId FK "cascade delete"
+        int PersonId FK "restrict"
+        int SongId FK "nullable, set null"
+        int Round "PLANNED >= 1"
+        int Position "contiguous 0..n-1 among Waiting"
+        QueueEntryStatus Status "Waiting Singing Done Absent Removed"
+        bool IsReady "PLANNED default false"
+        datetime PerformanceStartTime "nullable"
+        datetime PerformanceEndTime "nullable"
+        int PerformancePausedSeconds "PLANNED"
+        int PerformanceDurationSeconds "PLANNED nullable, replaces minutes"
+    }
+    PERSON {
+        int Id PK
+        string FullName
+        int Participations
+        int Absences
+    }
+    SONG {
+        int Id PK
+        int ArtistId FK
+        string Title
+    }
+    ARTIST {
+        int Id PK
+        string Name
+    }
+```
+
+Legacy `Domain/Entity/Event` and `EventParticipation` are removed first (T-020) and are not in the diagram; the table is `QueueManagementEvents`. Unique filtered index on QueueEntry (`EventId`, `PersonId`) WHERE `Status IN (Waiting, Singing)`.
+
+**Reading guide**
+- A venue hosts many events; an event belongs to exactly one venue.
+- An event is one night. Only one event may be running (Started or Paused) at any time.
+- A queue entry is one turn of one person in one event; a person has many entries across rounds.
+- A person has at most one active entry (Waiting or Singing) per event, so nobody is queued twice at once.
+- When a singer finishes, a new Waiting entry (round + 1, no song) is appended for them.
+- The song is optional and chosen later; Done entries keep the song that was sung.
+- A song belongs to one artist; deleting history is never needed, entries keep their song.
+- Ready is a flag on the entry; only the first Waiting entry shows it.
+- Position orders only the Waiting entries; Singing, Done, Absent and Removed keep history.
+
+| Invariant | Diagram element | REQ |
+|-----------|-----------------|-----|
+| One Started or Paused event | EVENT.Status | REQ-QUEUE-06a |
+| One active entry per person per event | QUEUE_ENTRY unique filtered index | REQ-QUEUE-27a |
+| Round starts at 1, rises per return | QUEUE_ENTRY.Round | REQ-QUEUE-18, 19a |
+| Ready is stored; reset on reorder | QUEUE_ENTRY.IsReady | REQ-QUEUE-29, 31 |
+| Mode is a typed enum | EVENT.Mode | REQ-QUEUE-50 |
+| Stats persisted at End | EVENT.Stats* | REQ-QUEUE-09 |
+| At most one Singing entry per event | QUEUE_ENTRY.Status | design Invariants |
+| Waiting positions contiguous | QUEUE_ENTRY.Position | design Invariants |
+
 ## Interfaces
 
 Service returns follow `(bool success, string message, T? entity)`; no exception for business failures. Result records live in Domain.
