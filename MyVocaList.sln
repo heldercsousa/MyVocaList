@@ -698,6 +698,7 @@ Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "queue-management", "queue-m
 		Docs\Management\BusinessFeatures\queue-management\requirements.md = Docs\Management\BusinessFeatures\queue-management\requirements.md
 		Docs\Management\BusinessFeatures\queue-management\README.md = Docs\Management\BusinessFeatures\queue-management\README.md
 		Docs\Management\BusinessFeatures\queue-management\tasks.md = Docs\Management\BusinessFeatures\queue-management\tasks.md
+		Docs\Management\BusinessFeatures\queue-management\plan.md = Docs\Management\BusinessFeatures\queue-management\plan.md
 		Docs\Management\BusinessFeatures\queue-management\prototype\01-events-list.html = Docs\Management\BusinessFeatures\queue-management\prototype\01-events-list.html
 		Docs\Management\BusinessFeatures\queue-management\prototype\02-event-form.html = Docs\Management\BusinessFeatures\queue-management\prototype\02-event-form.html
 		Docs\Management\BusinessFeatures\queue-management\prototype\03-live-stage.html = Docs\Management\BusinessFeatures\queue-management\prototype\03-live-stage.html

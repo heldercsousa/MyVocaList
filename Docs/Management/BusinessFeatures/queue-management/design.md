@@ -304,6 +304,7 @@ public interface IEventService
     Task<(bool success, string message, Event? entity)> ResumeAsync(int eventId, CancellationToken ct = default);  // REQ-08
     Task<(bool success, string message, Event? entity)> FinishAsync(int eventId, CancellationToken ct = default);  // REQ-09 ("End event")
     Task<(bool success, string message, Event? entity)> GetAsync(int eventId, CancellationToken ct = default);
+    Task<(IReadOnlyList<EventListItemDto> items, int totalCount)> GetPagedForListAsync(int page, int pageSize, string? searchTerm, CancellationToken ct = default);  // REQ-01, 04d: newest scheduled start first; items carry EntryCount; delegates to IEventRepository (T-030)
 }
 public sealed record EventInput(string Name, int VenueId, DateTime ScheduledStart, DateTime ScheduledEnd, QueueMode Mode);
 
@@ -314,7 +315,7 @@ public interface IQueueService
     Task<(bool success, string message, PromotionResult? result)> PromoteNextAsync(int eventId, CancellationToken ct = default);                  // REQ-28, 30, 41
     Task<(bool success, string message, PromotionResult? result)> FinishSingerAsync(int entryId, CancellationToken ct = default);                 // REQ-18, 28
     Task<(bool success, string message, PromotionResult? result)> MarkAbsentAsync(int entryId, CancellationToken ct = default);                   // REQ-21, 42
-    Task<(bool success, string message, PromotionResult? result)> MoveToEndOfNext3Async(int entryId, CancellationToken ct = default);             // REQ-30, 30b
+    Task<(bool success, string message, PromotionResult? result)> MoveToEndOfNext3Async(int entryId, bool extendsPrevious = false, CancellationToken ct = default);   // REQ-30, 30b, 38a. [Claude call] explicit flag: the UI passes true when the Ready-check sheet was opened by a Finish (that move joins the Finish undo unit); false otherwise
     Task<(bool success, string message)> RemoveAsync(int entryId, CancellationToken ct = default);                                                // REQ-20
     Task<(bool success, string message)> MoveAsync(int entryId, int newIndex, CancellationToken ct = default);                                    // REQ-32, 32a..32c (up/down are index +/-1)
     Task<(bool success, string message)> MoveToEndAsync(int entryId, CancellationToken ct = default);                                             // REQ-32c, 42, 42a
@@ -344,7 +345,7 @@ public interface IQueueUndoService          // registered Singleton (holds in-me
 }
 ```
 
-`PromotionResult` branching: `FinishSingerAsync`/`MarkAbsentAsync`/`PromoteNextAsync` return `Promoted` (entry now Singing), `NeedsReadyDecision` (Next 1 not Ready; `CandidateEntryId` set; UI opens the Ready-check sheet), `NothingToPromote` (empty stage) or `Blocked` (Paused or not Started, `Message` set). The UI never decides; it renders the outcome. After the admin chooses "Move to end of Next 3", the UI calls `MoveToEndOfNext3Async(entryId)`, which moves and re-evaluates and returns the next `PromotionResult`; the sheet is shown again if needed. When Next 1 is the only Waiting entry and not Ready, `MoveToEndOfNext3Async` moves nothing and returns `PromotionOutcome.NothingToMove` (REQ-QUEUE-30b); the Service also returns `NeedsReadyDecision` with a changed `CandidateEntryId` only when a different entry became Next 1, so the loop-avoidance rule lives in the Service and the UI only renders the outcome (NothingToMove: close the sheet and show "Tick Ready or add another singer" in the feedback line). `kind` tells Undo how to revert: Finish restores the Done entry to Singing and deletes the appended next-round entry (listed in `createdEntryIds`); Absent of the Singing entry restores Singing and any promoted entry to Waiting; Add deletes the entries in `createdEntryIds` and closes the gaps; Move and Remove restore `before`. `extendsPrevious` makes Finish plus the following move one undo unit (REQ-QUEUE-38a).
+`PromotionResult` branching: `FinishSingerAsync`/`MarkAbsentAsync`/`PromoteNextAsync` return `Promoted` (entry now Singing), `NeedsReadyDecision` (Next 1 not Ready; `CandidateEntryId` set; UI opens the Ready-check sheet), `NothingToPromote` (empty stage) or `Blocked` (Paused or not Started, `Message` set). The UI never decides; it renders the outcome. After the admin chooses "Move to end of Next 3", the UI calls `MoveToEndOfNext3Async(entryId)`, which moves and re-evaluates and returns the next `PromotionResult`; the sheet is shown again if needed. When Next 1 is the only Waiting entry and not Ready, `MoveToEndOfNext3Async` moves nothing and returns `PromotionOutcome.NothingToMove` (REQ-QUEUE-30b); the Service also returns `NeedsReadyDecision` with a changed `CandidateEntryId` only when a different entry became Next 1, so the loop-avoidance rule lives in the Service and the UI only renders the outcome (NothingToMove: close the sheet and show "Tick Ready or add another singer" in the feedback line). `kind` tells Undo how to revert: Finish restores the Done entry to Singing and deletes the appended next-round entry (listed in `createdEntryIds`); Absent of the Singing entry restores Singing and any promoted entry to Waiting; Add deletes the entries in `createdEntryIds` and closes the gaps; Move and Remove restore `before`. `extendsPrevious` makes Finish plus the following move one undo unit (REQ-QUEUE-38a). **[Claude call]** The flag reaches `Capture` through an explicit `bool extendsPrevious` parameter of `MoveToEndOfNext3Async` (default `false`); the service never infers it from timing or history. The UI passes `true` only when the Ready-check sheet was opened by the `NeedsReadyDecision` of a `FinishSingerAsync` call.
 
 `IQueueEstimateService` is a pure function: `GetSnapshotAsync` loads the data, builds an `EstimateInput` and calls it. "Frozen while Paused" (REQ-QUEUE-23) is computed from the stored paused seconds and `PausedAt`: while Paused the estimate substitutes `PausedAt` for `now` (the open pause is `now - PausedAt`), so the displayed completion time is constant while Paused and shifts later by exactly the paused duration on resume.
 
@@ -352,14 +353,14 @@ public interface IQueueUndoService          // registered Singleton (holds in-me
 
 `IQueueUndoService` is Singleton but depends on scoped repositories: it creates a scope per call through `IServiceScopeFactory` and resolves them inside it, so it holds no captive scoped dependency. Undoing an Add deletes the entry and closes the position gaps (REQ-QUEUE-39).
 
-## DI registration (`MauiProgram.cs`; services in T-040, pages per UI task)
+## DI registration (services and repositories in `MyVocaList/Extensions/ServiceCollectionExtensions.cs` by T-040; pages and ViewModels in `MyVocaList/MauiProgram.cs` by the UI tasks)
 
 | Type | Lifetime | Reason |
 |------|----------|--------|
 | `IEventRepository`, `IQueueEntryRepository` | Scoped | repositories |
-| `IEventService`, `IQueueService`, `IQueueEstimateService` | Scoped | services (registered in T-040, Phase 3b) |
+| `IEventService`, `IQueueService`, `IQueueEstimateService` | Scoped | services (registered in T-040, Phase 3b, in `ServiceCollectionExtensions.cs`, e.g. next to `services.AddScoped<IVenueService, VenueService>()`) |
 | `IQueueUndoService` | **Singleton** | holds the in-memory undo target across scopes; cleared on restart (REQ-QUEUE-39b); creates a scope per call via `IServiceScopeFactory` (no captive dependency) |
-| `QueuePage`, `EventFormPage`, `QueueLivePage`, `QueuePerformancePage` and their ViewModels | Transient | pages; each UI task registers its own page and ViewModel (T-041, T-042, T-045, T-053). `MauiProgram.cs` is sequential-only: the UI tasks run one at a time for this file (single writer per task, never in parallel) |
+| `QueuePage`, `EventFormPage`, `QueueLivePage`, `QueuePerformancePage` and their ViewModels | Transient | pages; the page task registers its page and ViewModel in `MauiProgram.cs` (T-041b, T-042b, T-045c, T-053b; the sheet ViewModels by T-055). `MauiProgram.cs` is sequential-only: those tasks never run in parallel with each other. Route constants: T-054a; `Routing.RegisterRoute` and the `NavigationConfig` entry: T-054b |
 
 ## Page structure
 
@@ -392,7 +393,7 @@ Row menu shows Delete only when the list item says the event is deletable (Statu
 
 ## Interaction flows
 
-- **Finish:** tap Finish -> `FinishSingerAsync` marks Done, appends Waiting (round+1), captures undo -> result: `Promoted` -> timer shows; `NeedsReadyDecision` -> Ready-check sheet; "Move to end of Next 3" -> `MoveToEndOfNext3Async` (same undo unit); dismiss -> no change (REQ-QUEUE-30a); `NothingToPromote` -> empty stage; `Blocked` -> message.
+- **Finish:** tap Finish -> `FinishSingerAsync` marks Done, appends Waiting (round+1), captures undo -> result: `Promoted` -> timer shows; `NeedsReadyDecision` -> Ready-check sheet; "Move to end of Next 3" -> `MoveToEndOfNext3Async(entryId, extendsPrevious: true)` (same undo unit; the sheet remembers it was opened by a Finish); dismiss -> no change (REQ-QUEUE-30a); `NothingToPromote` -> empty stage; `Blocked` -> message.
 - **Start event vs promote:** "Start event" calls `IEventService.StartAsync` only; the first singer is promoted by "Start singer" -> `PromoteNextAsync`.
 - **Add singer:** sheet -> type -> pick match or "Add <name>" -> append -> close.
 - **Undo:** tap -> `UndoAsync` -> restores snapshot -> clears target.
