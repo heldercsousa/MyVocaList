@@ -698,6 +698,17 @@ Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "queue-management", "queue-m
 		Docs\Management\BusinessFeatures\queue-management\requirements.md = Docs\Management\BusinessFeatures\queue-management\requirements.md
 		Docs\Management\BusinessFeatures\queue-management\README.md = Docs\Management\BusinessFeatures\queue-management\README.md
 		Docs\Management\BusinessFeatures\queue-management\tasks.md = Docs\Management\BusinessFeatures\queue-management\tasks.md
+		Docs\Management\BusinessFeatures\queue-management\prototype\01-events-list.html = Docs\Management\BusinessFeatures\queue-management\prototype\01-events-list.html
+		Docs\Management\BusinessFeatures\queue-management\prototype\02-event-form.html = Docs\Management\BusinessFeatures\queue-management\prototype\02-event-form.html
+		Docs\Management\BusinessFeatures\queue-management\prototype\03-live-stage.html = Docs\Management\BusinessFeatures\queue-management\prototype\03-live-stage.html
+		Docs\Management\BusinessFeatures\queue-management\prototype\04-performance-view.html = Docs\Management\BusinessFeatures\queue-management\prototype\04-performance-view.html
+		Docs\Management\BusinessFeatures\queue-management\prototype\05-performance-view-bandoke.html = Docs\Management\BusinessFeatures\queue-management\prototype\05-performance-view-bandoke.html
+		Docs\Management\BusinessFeatures\queue-management\prototype\06-add-singer-sheet.html = Docs\Management\BusinessFeatures\queue-management\prototype\06-add-singer-sheet.html
+		Docs\Management\BusinessFeatures\queue-management\prototype\07-ready-check-sheet.html = Docs\Management\BusinessFeatures\queue-management\prototype\07-ready-check-sheet.html
+		Docs\Management\BusinessFeatures\queue-management\prototype\08-paused-state.html = Docs\Management\BusinessFeatures\queue-management\prototype\08-paused-state.html
+		Docs\Management\BusinessFeatures\queue-management\prototype\09-finished-readonly.html = Docs\Management\BusinessFeatures\queue-management\prototype\09-finished-readonly.html
+		Docs\Management\BusinessFeatures\queue-management\prototype\index.html = Docs\Management\BusinessFeatures\queue-management\prototype\index.html
+		Docs\Management\BusinessFeatures\queue-management\prototype\screens.css = Docs\Management\BusinessFeatures\queue-management\prototype\screens.css
 	EndProjectSection
 EndProject
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "changes", "changes", "{FA1234BC-0001-4000-8000-0000000000A2}"
@@ -2400,6 +2411,11 @@ Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "2026-12-17-idea-songs-list-
 		Docs\Management\BusinessFeatures\artists-songs\changes\2026-12-17-idea-songs-list-grouped-by-artist-or-not-grouped\README.md = Docs\Management\BusinessFeatures\artists-songs\changes\2026-12-17-idea-songs-list-grouped-by-artist-or-not-grouped\README.md
 	EndProjectSection
 EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "prototype", "prototype", "{01A2971E-AD0F-57B4-B292-C5C01F5F7844}"
+	ProjectSection(SolutionItems) = preProject
+		Docs\Management\BusinessFeatures\queue-management\prototype\screens.css = Docs\Management\BusinessFeatures\queue-management\prototype\screens.css
+	EndProjectSection
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -2900,6 +2916,7 @@ Global
 		{8E4DDB18-60E8-5EBB-8382-33A4DE865993} = {FA1234BC-0001-4000-8000-00000000007F}
 		{DB0A0564-F282-5354-A049-C89F8DAA893B} = {FA1234BC-0001-4000-8000-00000000007F}
 		{A06A4054-F776-5E1B-BDCE-679ADED9853C} = {FA1234BC-0001-4000-8000-00000000007F}
+		{01A2971E-AD0F-57B4-B292-C5C01F5F7844} = {FA1234BC-0001-4000-8000-000000000021}
 	EndGlobalSection
 	GlobalSection(ExtensibilityGlobals) = postSolution
 		SolutionGuid = {7EE1A88B-B001-4EC7-99CB-CEB69F38571C}

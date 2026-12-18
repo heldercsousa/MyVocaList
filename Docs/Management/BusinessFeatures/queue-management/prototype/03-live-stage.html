@@ -1,0 +1,37 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>03 Live stage</title><link rel="stylesheet" href="screens.css"></head><body>
+<div class="tag"><b>03 Live stage</b>REQ-QUEUE-11, 12, 13, 14, 15, 16, 17, 17b, 18, 22, 29, 32, 41, 42, 43 (undo)</div>
+<div class="phone">
+<div class="appbar"><a href="01-events-list.html">&larr;</a><span class="t">Sexta do Samba</span><span class="chip live">LIVE</span><span class="icon">&#8942;</span></div>
+<div class="body">
+<div class="card"><b>Elapsed 1:12:40</b> &middot; ETA 23:45 &middot; Round 2
+<div class="stats"><span class="chip">Waiting <span id="nw">6</span></span><span class="chip">Done 9</span><span class="chip">Absent 1</span></div></div>
+<div class="card sing" id="now"><div style="display:flex;justify-content:space-between"><b id="nn">Thiago Nascimento</b><span>Round 2</span></div>
+<a href="04-performance-view.html" style="color:inherit;text-decoration:none"><div id="ns">"Evidencias" - Chitaozinho &amp; Xororo</div><div class="timer">02:31</div></a>
+<div class="btns"><button class="btn f" id="fin">Finish</button><button class="btn d">Absent</button><button class="btn">Change song</button></div></div>
+<div class="sec"><span>Up Next</span></div>
+<div id="up">
+<div class="row hl"><span class="handle">&#8942;&#8942;</span><span class="badge">1</span><div class="main"><b>Larissa Menezes</b><div class="sub">"Tempo Perdido" - Legiao Urbana</div></div><label><input type="checkbox" id="rdy"> Ready</label></div>
+<div class="row hl"><span class="handle">&#8942;&#8942;</span><span class="badge">2</span><div class="main"><b>Joao Pedro</b><div class="sub">No song</div></div></div>
+<div class="row hl"><span class="handle">&#8942;&#8942;</span><span class="badge">3</span><div class="main"><b>Camila Rocha</b><div class="sub">"Garota de Ipanema" - Tom Jobim</div></div></div>
+</div>
+<div class="sec" data-t="later"><span>Later (3)</span><span>&#9662;</span></div>
+<div id="later" class="hide"><div class="row"><span class="handle">&#8942;&#8942;</span><div class="main">Rafael Souza</div></div><div class="row"><span class="handle">&#8942;&#8942;</span><div class="main">Beatriz Lima</div></div><div class="row"><span class="handle">&#8942;&#8942;</span><div class="main">Gustavo Alves</div></div></div>
+<div class="sec" data-t="done"><span>Done (9)</span><span>&#9662;</span></div>
+<div id="done" class="hide"><div class="row"><div class="main">Fernanda Dias - "Evidencias" - 3:58</div></div><div class="row"><div class="main">Marcos Vinicius - "Trem-Bala" - 4:12</div></div></div>
+<div class="sec" data-t="abs"><span>Absent (1)</span><span>&#9662;</span></div>
+<div id="abs" class="hide"><div class="row"><div class="main">Paulo Henrique</div></div></div>
+</div>
+<div class="undo hide" id="undo"><span>Thiago moved to the end of Up Next</span><a id="ub">Undo</a></div>
+<div class="bottombar"><a class="btn" href="06-add-singer-sheet.html">+ Add singer</a><a class="btn f big" style="flex:1" href="07-ready-check-sheet.html">Next singer</a></div>
+<script>
+document.querySelectorAll('[data-t]').forEach(function(s){s.onclick=function(){document.getElementById(s.dataset.t).classList.toggle('hide')}});
+document.getElementById('rdy').onchange=function(){this.closest('.row').style.outline=this.checked?'2px solid var(--ok)':'none'};
+var u=document.getElementById('undo'),last=null;
+document.getElementById('fin').onclick=function(){
+ var n=document.getElementById('nn').textContent;
+ var r=document.createElement('div');r.className='row hl';r.innerHTML='<span class="handle">&#8942;&#8942;</span><span class="badge">'+(document.querySelectorAll('#up .row').length+1)+'</span><div class="main"><b>'+n+'</b><div class="sub">No song</div></div>';
+ document.getElementById('up').appendChild(r);last=r;u.classList.remove('hide');setTimeout(function(){u.classList.add('hide')},6000)};
+document.getElementById('ub').onclick=function(){if(last)last.remove();last=null;u.classList.add('hide')};
+</script>
+</div>
+</body></html>
