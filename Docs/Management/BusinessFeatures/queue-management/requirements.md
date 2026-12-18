@@ -11,7 +11,7 @@ Entry point: `QueuePage` is a CRUD list of events (FAB creates an event; tapping
 
 ## Decisions recorded (Helder, 2026-12-17)
 
-- **Event model:** the base is the newer `Domain/Entities/Event.cs` + `QueueEntry`. They are registered in `AppDbContext` (DbSet + EF configuration). The legacy `Domain/Entity/Event.cs` + `EventParticipation` are retired: nothing uses them, data is disposable (no data migration), and an EF migration drops their tables.
+- **Event model:** the base is the newer `Domain/Entities/Event.cs` + `QueueEntry`. They are already registered in `AppDbContext` (DbSet + EF configuration). The legacy `Domain/Entity/Event.cs` + `EventParticipation` are retired: only `Venue.Events` still points at the legacy type (repointed, REQ-QUEUE-51), data is disposable (no data migration), and an EF migration drops their tables. Storage decisions: `design.md § Data storage review`.
 - **Drag-reorder:** time-boxed spike T-001 first. Fallback if the spike fails: move up / move down / move to end actions (REQ-QUEUE-32a..32c, conditional on the spike outcome).
 - **`CurrentSingerCard`:** reuse and adapt it. It has no consumers today, so it is not governed. Adapting it while it has no consumers is not a governed change. It becomes governed the moment a second consumer binds (the queue page is the first); per `component-change-governance.md` it SHALL then be added to the list in `.claude/library/component-safety-gate.md` in the same commit (see T-044).
 - **Bandokê:** same stage screen, no video panel; the performance view shows the song and a lyrics area.
@@ -22,7 +22,7 @@ Entry point: `QueuePage` is a CRUD list of events (FAB creates an event; tapping
 
 Recorded so the spec is not read as describing what exists.
 
-- Legacy `Domain/Entity/Event.cs` + `EventParticipation` has a DbSet. Newer `Domain/Entities/Event.cs` + `QueueEntry` has a migration (`20260610224249`) but no DbSet. Newer `Event` has `Mode` as a string and no paused-time field; `QueueEntry` has no Round, IsReady or paused-time fields.
+- BOTH models are mapped today (checked 2026-12-18 in `AppDbContext.cs` and the model snapshot): legacy `Domain/Entity/Event.cs` + `EventParticipation` (tables `Events`, `EventParticipations`) and newer `Domain/Entities/Event.cs` + `QueueEntry` (tables `QueueManagementEvents`, `QueueEntries`, migration `20260610224249`; `DbSet`s via using-aliases). Nothing reads or writes either pair except `Venue.Events` (legacy type; feeds the venue list count and the venue delete guard). `Person.Participations` / `Absences` exist but nothing increments them. Newer `Event` has `Mode` as a string and no paused-time field, and its Venue FK cascades; `QueueEntry` has no Round, IsReady or paused-time fields, and its unique index (`[Status] <> 4`) would block a Done entry coexisting with the next round.
 - `EventStatus` already exists. `QueueEntryStatus` already exists in `Contracts/Enums/QueueEntryStatus.cs` as Pending=0, Performing=1, Completed=2, Absent=3, Cancelled=4; `Infra/EntityEFConfig/QueueEntryConfiguration.cs` has `HasDefaultValue(QueueEntryStatus.Pending)` and a filtered index `[Status] <> 4`. This spec RENAMES/REMAPS it (Pending -> Waiting, Performing -> Singing, Completed -> Done, Cancelled -> Removed, Absent stays), keeping the integer values; only `QueueMode` is a new enum. Legacy `Event.Mode` string "VideoKaraoke" maps to `MechanicalKaraoke` (no data migration, data is disposable).
 - No drag-reorder exists in the app. `SfListView` is used only inside `CrudListView`.
 - `CurrentSingerCard` and `NextSingerAlertService` exist and are not wired to any page.
@@ -46,9 +46,9 @@ As an admin, I want a list of my events so that I can create a queue or reopen o
 - **REQ-QUEUE-02** WHEN the admin taps the FAB, the system SHALL open the event form page and, on valid save, create the event with status Created, an empty queue, and the chosen mode.
 - **REQ-QUEUE-02a [Claude call]** An event SHALL be editable ONLY while its status is Created. WHEN the admin opens a Created event from its row menu, the system SHALL open the event form prefilled and, on valid save, update name, venue, schedule and mode. For a Started, Paused or Finished event the row menu SHALL NOT offer Edit, and `IEventService.UpdateAsync` SHALL reject the change with "Only a Created event can be edited".
 - **REQ-QUEUE-03** WHEN the admin taps an event row, the system SHALL open the live screen for that event.
-- **REQ-QUEUE-04** WHEN the admin deletes a Created or Finished event, the system SHALL ask for confirmation in an `SfBottomSheet` and, on confirmation, delete the event and its entries.
+- **REQ-QUEUE-04** WHEN the admin deletes a Created or Finished event, the system SHALL ask for confirmation in an `SfBottomSheet` and, on confirmation, delete the event and its entries. **[Claude call]** For an event that has Done or Absent entries, the confirmation text SHALL state that the performance history of the event is deleted with it.
 - **REQ-QUEUE-04a** IF the admin deletes a Started or Paused event, THEN the system SHALL reject the deletion with the message "End the event before deleting it" and change nothing.
-- **REQ-QUEUE-05** The system SHALL have no events page other than `QueuePage`. The legacy `Event` + `EventParticipation` entities and tables SHALL be removed by an EF migration.
+- **REQ-QUEUE-05** The system SHALL have no events page other than `QueuePage`. The legacy `Event` + `EventParticipation` entities and tables SHALL be removed by an EF migration, after `Venue.Events` is repointed to the new `Event` (REQ-QUEUE-51).
 
 ### Story 2 — Event lifecycle
 As an admin, I want to start, pause, resume and end an event so that timing is accurate.
@@ -58,7 +58,7 @@ As an admin, I want to start, pause, resume and end an event so that timing is a
 - **REQ-QUEUE-07** WHEN the admin pauses a Started event, the system SHALL set status Paused and freeze the Now Singing timer and the elapsed clock.
 - **REQ-QUEUE-07a** WHILE the event is Paused, the system SHALL block Finish, promotion of any singer, and Absent of the Now Singing entry (each rejected with the message "Resume the event first"); adding, removing, reordering, Absent of a Waiting row (allowed while Created, Started and Paused; Absent of the Singing entry requires Started), Ready tick and song changes SHALL remain allowed.
 - **REQ-QUEUE-08** WHEN the admin resumes a Paused event, the system SHALL set status Started and continue the frozen timers from their frozen values (paused time excluded from durations).
-- **REQ-QUEUE-09** WHEN the admin ends a Started or Paused event, the system SHALL ask for confirmation in an `SfBottomSheet` and, on confirmation, set status Finished, record the actual end timestamp, persist completion stats (distinct singers, performances, absent count, elapsed time) and make the screen read-only. A Singing entry at that moment SHALL be marked Done with its duration up to the end, and NO next-round Waiting entry SHALL be appended for that person. `PerformancePausedSeconds` of an entry SHALL be written when the event resumes (the closed pause is added to the Singing entry) and when the entry finishes (a still-open pause is closed first).
+- **REQ-QUEUE-09** WHEN the admin ends a Started or Paused event, the system SHALL ask for confirmation in an `SfBottomSheet` and, on confirmation, set status Finished, record the actual end timestamp (an open pause is first folded into the accumulated paused time) and make the screen read-only. **[Claude call]** Completion stats (distinct singers, performances, absent count, elapsed time) are NOT stored: they are derived from the entries and the event's timing columns and shown in the header (REQ-QUEUE-11). A Singing entry at that moment SHALL be marked Done with its duration up to the end, and NO next-round Waiting entry SHALL be appended for that person. Waiting entries SHALL stay Waiting. `PerformancePausedSeconds` of an entry SHALL be written when the event resumes (the closed pause is added to the Singing entry) and when the entry finishes (a still-open pause is closed first).
 - **REQ-QUEUE-10** WHILE the event is Finished, the system SHALL disable every mutating action, including Undo.
 
 ### Story 3 — Live stage screen
@@ -70,7 +70,7 @@ As an admin running the night, I want one screen with everything so that I never
 - **REQ-QUEUE-14** The live screen SHALL show expandable "Done" and "Absent" sections, collapsed by default, each titled with its count.
 - **REQ-QUEUE-15** The live screen SHALL show an add-singer button within the bottom app bar (visible without scrolling) in every event status except Finished.
 - **REQ-QUEUE-16** WHEN the queue contents change by any action in this spec, the live screen SHALL update counts, round and Estimated completion within 200 ms of the action completing, without a manual refresh.
-- **REQ-QUEUE-17** WHEN the admin taps the Now Singing card body, the system SHALL open the performance view with large Finish, Absent and Change song buttons and the timer. In Mechanical Karaoke the view SHALL also host the in-app video of the entry's song via `YouTubePlayerPage` (`Routes.YouTubePlayer`, parameter `v`) when the song has a video; in Bandokê the view SHALL show the song and a lyrics area and no video panel. Returning SHALL restore the live screen without altering any state.
+- **REQ-QUEUE-17** WHEN the admin taps the Now Singing card body, the system SHALL open the performance view with large Finish, Absent and Change song buttons and the timer. In Mechanical Karaoke the view SHALL also host the in-app video of the entry's song via `YouTubePlayerPage` (`Routes.YouTubePlayer`, parameter `v`) when the song has a video (which one: REQ-QUEUE-54); in Bandokê the view SHALL show the song and a lyrics area and no video panel. Returning SHALL restore the live screen without altering any state.
 - **REQ-QUEUE-17a** IF the Now Singing entry has no song, or the song has no video, THEN the performance view SHALL show the text "No video" (Mechanical Karaoke) or "No song selected" (Bandokê) and the buttons SHALL still work.
 - **REQ-QUEUE-17b** The live screen SHALL provide event controls in a top app bar menu: Pause (while Started), Resume (while Paused), End event (while Started or Paused). While Created the primary button is "Start event" (REQ-QUEUE-41).
 
@@ -112,7 +112,7 @@ As an admin, I want finished singers to return to the end of the queue so that t
 - **REQ-QUEUE-33** The system SHALL persist the queue order after every mutation so that closing and reopening the app restores the same queue, round and timers (timers are derived from persisted timestamps).
 
 ### Story 9 — Song per entry
-- **REQ-QUEUE-34** WHEN the admin taps Change song (on Now Singing) or a Waiting row's song area, the system SHALL open a song picker `SfBottomSheet` over the `Song` catalog filterable by title or artist, and link the chosen song to that entry. Choosing "No song" SHALL clear the link.
+- **REQ-QUEUE-34** WHEN the admin taps Change song (on Now Singing) or a Waiting row's song area, the system SHALL open a song picker `SfBottomSheet` over the `Song` catalog filterable by title or artist (an artist matches the song's original artist or any performer in `Catalog`, by database collation), and link the chosen song to that entry. Choosing "No song" SHALL clear the link.
 - **REQ-QUEUE-35** The song SHALL be optional on every entry; Finish SHALL work without a song.
 - **REQ-QUEUE-36** Each singer's returning entry SHALL start with no song (REQ-QUEUE-18); the previous song remains on the Done entry.
 
@@ -139,6 +139,13 @@ As an admin, I want finished singers to return to the end of the queue so that t
 - **REQ-QUEUE-48** All business rules (promotion, rounds, ETA, undo, Ready-check branching) SHALL live in Services; ViewModels and pages SHALL only call them and render the returned result.
 - **REQ-QUEUE-49** Every `ContentPage` added SHALL declare `SafeAreaEdges="Container"` (`"All"` on pages with text input, including the event form page).
 - **REQ-QUEUE-50** Event mode SHALL be an enum `QueueMode { MechanicalKaraoke, Bandoke }` stored as a typed column, not a free string.
+
+### Story 13 — Data integrity and history (storage review, 2026-12-18) **[Claude call]**
+- **REQ-QUEUE-51** The venue of an event SHALL be protected: the `QueueManagementEvents` -> `Venues` foreign key SHALL be Restrict (never cascade), `Venue.Events` SHALL be the new `Event` type, and the existing venue delete guard (venue list `EventCount`, `GetByIdsWithHasEventsAsync`) SHALL count queue events. A venue with at least one event cannot be deleted.
+- **REQ-QUEUE-52** IF a person has at least one queue entry, THEN `IPersonService.DeletePersonsAsync` SHALL reject deleting that person with a message naming the person ("<name> has queue history and cannot be deleted") and delete nobody in that call; no foreign-key exception reaches the user.
+- **REQ-QUEUE-53** The database SHALL reject two entries of the same person in the same event with the same round (unique index on `EventId`, `PersonId`, `Round`).
+- **REQ-QUEUE-54** WHEN the performance view needs the video of a song that has several `SongKaraokeUrls` rows, the system SHALL pick the row with the latest `LastUsedAt` (rows never used last), then the highest `PlayCount`, then the latest `AddedAt`. The queue only reads `SongKaraokeUrls`; it never updates `PlayCount` or `LastUsedAt`.
+- **REQ-QUEUE-55** Queue entries SHALL be the record of a person's participation: Done = participated, Absent = absent. The system SHALL NOT delete entries except by deleting their event (REQ-QUEUE-04) or by Undo of an Add (REQ-QUEUE-39), SHALL NOT maintain `Person.Participations` / `Absences`, and counts per person SHALL be derived from the entries.
 
 ## Inputs, outputs, preconditions
 
@@ -185,7 +192,8 @@ As an admin, I want finished singers to return to the end of the queue so that t
 
 - Multi-device sync (single device; reload on resume).
 - Singer self-registration or public join link.
-- Event history analytics beyond the stats persisted at End.
+- Event history analytics beyond the counts and elapsed time derived in the header.
+- Dropping the unused stored counters `Person.Participations` / `Absences` (separate change item under the person feature; the queue does not maintain them).
 - Song suggestion from a singer's history (separate item).
 - Multiple concurrent active events.
 - Multi-level undo; undo persistence across app restart.

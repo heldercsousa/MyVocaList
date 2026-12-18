@@ -9,7 +9,7 @@ DRY Onion: Domain -> Infra -> Services -> UI. Business logic (promotion, rounds,
 ```
 Domain    QueueMode enum (new), EventStatus enum (exists), QueueEntryStatus enum (exists; renamed to
           Waiting, Singing, Done, Absent, Removed, integers kept), Event, QueueEntry (Domain/Entities), result records
-Infra     EF configuration, DbSet registration, migrations (drop legacy tables first, then add fields),
+Infra     EF configuration (DbSets already exist), migrations (M1 drop legacy + Venue repoint, then M2 add fields),
           IEventRepository / IQueueEntryRepository
 Services  IEventService (event CRUD + lifecycle), IQueueService (entry operations by entryId),
           IQueueEstimateService, IQueueUndoService
@@ -19,117 +19,262 @@ UI        QueuePage (events CRUD list), EventFormPage, QueueLivePage (stage scre
 
 ## Data model (base per Helder: newer `Domain/Entities/Event` + `QueueEntry`)
 
-**Event** (existing fields kept: Id, VenueId, Name, ScheduledStartTime, ScheduledEndTime, ActualStartTime, ActualEndTime, Status, CreatedAt, ModifiedAt, Venue, QueueEntries). Changes:
+**Ground truth (2026-12-18, `Infra/Migrations/AppDbContextModelSnapshot.cs`, `Infra/AppDbContext.cs`, `Infra/EntityEFConfig/*`):** BOTH Event types are already mapped today. `AppDbContext` has `DbSet<Event> Events` + `DbSet<EventParticipation>` (legacy `Domain/Entity`) AND `DbSet<QueueManagementEvent> QueueManagementEvents` + `DbSet<QueueManagementQueueEntry> QueueEntries` (using-aliases of `Domain/Entities`), with all four configurations applied; the snapshot holds all four tables. No code reads or writes either pair except `Venue.Events` (legacy, used by the venue list count and the venue delete guard, see REQ-QUEUE-51). `Person.Participations` / `Absences` are columns nobody increments. Whether the dev database holds rows in these tables was not verified; the plan assumes none.
+
+**Event** (table `QueueManagementEvents`; exists; fields kept: Id, VenueId, Name `TEXT(100)` with `NOCASE_NOACCENT`, ScheduledStartTime?, ScheduledEndTime?, ActualStartTime?, ActualEndTime?, Status `int` default 0, CreatedAt, ModifiedAt, `Venue`, `QueueEntries`). Changes:
 
 | Field | Type | Note |
 |-------|------|------|
-| `Mode` | `QueueMode` (was string) | typed column, REQ-QUEUE-50 |
+| `Mode` | `QueueMode` stored as `INTEGER` default 0 (was `TEXT(50)` default `'VideoKaraoke'`) | typed column, REQ-QUEUE-50 |
 | `PausedAt` | `DateTime?` | set while Paused |
-| `AccumulatedPausedSeconds` | `int` | sum of closed pauses; elapsed = now - ActualStart - paused |
-| `StatsSingers`, `StatsPerformances`, `StatsAbsent` | `int?` | persisted at End (REQ-QUEUE-09) |
-| `StatsElapsedSeconds` | `int?` | persisted at End |
+| `AccumulatedPausedSeconds` | `int` default 0 | sum of closed pauses; End folds an open pause in first; elapsed = now - ActualStart - paused |
+| `VenueId` FK | `OnDelete` Restrict (was Cascade) | **[Claude call]** a venue never silently deletes its events and their entries (REQ-QUEUE-51) |
+| `Venue.Events` | repointed to `Domain/Entities/Event` | **[Claude call]** the venue list count and delete guard keep working after the legacy type goes (REQ-QUEUE-51) |
 
-**QueueEntry** (existing: Id, EventId, PersonId, SongId?, Position, Status, PerformanceStartTime?, PerformanceEndTime?, PerformanceDurationMinutes?, CreatedAt, ModifiedAt, navigations). Changes:
+Dropped from the earlier draft: the four `Stats*` columns. They are derivable (counts from entries, elapsed from the three timing columns) and the Finished screen already shows them through `GetSnapshotAsync` (REQ-QUEUE-09, 11). **[Claude call]**
+
+**QueueEntry** (table `QueueEntries`; exists; fields kept: Id, EventId, PersonId, SongId?, Position, Status `int`, PerformanceStartTime?, PerformanceEndTime?, CreatedAt, ModifiedAt, navigations). Changes:
 
 | Field | Type | Note |
 |-------|------|------|
-| `Round` | `int` (>= 1) | REQ-QUEUE-18, 19a |
-| `IsReady` | `bool` (default false) | REQ-QUEUE-29, 31 |
-| `PerformancePausedSeconds` | `int` | paused time inside this performance |
-| `PerformanceDurationSeconds` | `int?` | replaces the minutes field (seconds precision for the average) |
+| `Round` | `int` default 1 (>= 1) | REQ-QUEUE-18, 19a, 53 |
+| `IsReady` | `bool` default false | REQ-QUEUE-29, 31 |
+| `PerformancePausedSeconds` | `int` default 0 | paused time inside this performance |
+| `PerformanceDurationSeconds` | `int?` | written once at Finish / End = end - start - paused; replaces `PerformanceDurationMinutes` (dropped) so SQL can average per song or person without date arithmetic |
 
-`PerformanceDurationMinutes` is dropped by the migration (data is disposable).
+**EF configuration (Infra):** the DbSets already exist (no registration task). `Event.Mode` through an enum-to-int conversion with `HasDefaultValue(QueueMode.MechanicalKaraoke)`; `Event.Name` keeps `.UseCollation(CollationConstants.Default)`. `QueueManagementEventConfiguration` gets `HasOne(Venue).WithMany(v => v.Events)` with `DeleteBehavior.Restrict`. The existing unique filtered index `IX_QueueManagementEvents_UniqueName` on (`VenueId`, `Name`, `ScheduledStartTime`) WHERE `[Status] <> 3` is KEPT as a collation-based backstop against exact duplicates **[Claude call]** (it replaces the earlier plan for a plain non-unique (`VenueId`, `Name`) index); the per-date rule ("same name, venue and calendar date") is validated in `IEventService` with `EF.Functions.Collate` and a start-of-day range comparison (no C# normalization, no shadow column) and is tested. `QueueEntry`: default `HasDefaultValue(Waiting)`; FK `EventId` cascade, `PersonId` restrict, `SongId` set null (all unchanged); indexes: unique filtered (`EventId`, `PersonId`) WHERE `Status IN (0, 1)` replaces `IX_QueueEntries_UniquePersonPerEvent` (`[Status] <> 4` would block the Done + next-round pair); NEW unique (`EventId`, `PersonId`, `Round`) (REQ-QUEUE-53); (`EventId`, `Status`, `Position`) replaces the two prefix-covered indexes `IX_QueueEntries_EventPosition` and `IX_QueueEntries_EventStatus`; `PersonId` and `SongId` indexes kept (history by person and by song). At most one Started or Paused event: enforced in `IEventService.StartAsync` inside a repository transaction (`IEventRepository.StartIfNoneRunningAsync`) and tested (REQ-QUEUE-06a); deliberately NO database-level guard (single device, single admin). The legacy `QueueActive` flag is NOT carried over: "running" is derived from `Status`.
 
-**EF configuration (Infra):** `DbSet<Event>`, `DbSet<QueueEntry>` in `AppDbContext`; `Event.Mode` stored as int via enum conversion; `Event.Name` with `.UseCollation(CollationConstants.Default)`; index on (`VenueId`, `Name`) (non-unique); name uniqueness per venue and scheduled date is validated in `IEventService` with `EF.Functions.Collate` and tested (no shadow column); `QueueEntry` has a **unique filtered index** on (`EventId`, `PersonId`) WHERE `Status IN (Waiting, Singing)` (REQ-QUEUE-27a), an index on (`EventId`, `Status`, `Position`), FK `EventId` cascade delete, FK `PersonId` restrict, FK `SongId` set null. At most one Started or Paused event: enforced in `IEventService.StartAsync` inside a repository transaction (`IEventRepository.StartIfNoneRunningAsync`, check and update in one transaction) and tested (REQ-QUEUE-06a). There is deliberately NO database-level one-running-event guard (single device, single admin).
-**Enum remap:** `QueueEntryStatus` already exists (Pending=0, Performing=1, Completed=2, Absent=3, Cancelled=4, with `HasDefaultValue(Pending)` and filtered index `[Status] <> 4` in `QueueEntryConfiguration`); it is renamed Waiting=0, Singing=1, Done=2, Absent=3, Removed=4 with the integers kept, the default becomes Waiting, and the unique filtered index is on `Status IN (0, 1)`. `EventStatus` exists unchanged; only `QueueMode` is new. Legacy `Event.Mode` "VideoKaraoke" maps to `MechanicalKaraoke`.
-**Migrations (sequential-only), in this order:** (1) FIRST remove the legacy `Domain/Entity/Event.cs` and `EventParticipation` (entities, `EventConfiguration`, `EventParticipationConfiguration`, their existing `DbSet<Event> Events` / `DbSet<EventParticipation>` and all references, so only one `Event` type is mapped) and add the migration that drops the legacy `Events` and `EventParticipations` tables; (2) then register the newer `Event` (`QueueManagementEventConfiguration`, table `QueueManagementEvents`) and `QueueEntry` with their DbSets; (3) add the new fields above. Table names never clash: the legacy table is `Events`, the new one is `QueueManagementEvents`. No data migration.
+**Enum remap:** `QueueEntryStatus` already exists (Pending=0, Performing=1, Completed=2, Absent=3, Cancelled=4); it is renamed Waiting=0, Singing=1, Done=2, Absent=3, Removed=4 with the integers kept (no data change), default Waiting. `EventStatus` exists unchanged; only `QueueMode` is new.
+
+**Migrations (sequential-only: `Migrations/*`, `AppDbContext.cs`, one writer), in this order:**
+1. **M1 (T-020):** remove the legacy `Domain/Entity/Event.cs` and `EventParticipation` (entities, both configurations, both DbSets and every reference); repoint `Venue.Events` and `VenueRepository` to the new `Event`; set the Venue FK to Restrict; the migration drops `Events` and `EventParticipations` and rebuilds `QueueManagementEvents` for the FK change. Table names never clash (`Events` vs `QueueManagementEvents`).
+2. **M2 (T-022):** `Mode` text to integer, the new columns, `PerformanceDurationMinutes` dropped, the index changes above. It first runs `DELETE FROM QueueEntries; DELETE FROM QueueManagementEvents;` (these tables have no writers; data is disposable) so no `'VideoKaraoke'` text can remain in an integer column. **[Claude call]** An integration migration test (real SQLite, precedent `PersonBirthDayMonthMigrationTests`) proves M2 applies on a database that already holds an old-shape row.
+No data migration beyond that. `Person.Participations` / `Absences` stay in the schema for now (see Data storage review).
 
 ## Entity-relationship model (MER)
 
+Real table and column names from `AppDbContextModelSnapshot.cs` (2026-12-18). Tag in each entity title: **exists** (unchanged), **gets new columns** (changed by this feature), **dropped** (legacy, removed by M1). `PLANNED` in a comment marks a column or rule that does not exist yet. Unrelated tables not drawn: `BackupHistories`, `SystemConfigurations`. All `TEXT` name-like columns use `NOCASE_NOACCENT` collation.
+
 ```mermaid
 erDiagram
-    VENUE ||--o{ EVENT : hosts
-    EVENT ||--o{ QUEUE_ENTRY : contains
-    PERSON ||--o{ QUEUE_ENTRY : "sings as"
-    SONG |o--o{ QUEUE_ENTRY : "chosen for"
-    ARTIST ||--o{ SONG : performs
-    VENUE {
-        int Id PK
-        string Name
-        string City
-        double Latitude
+    Venues ||--o{ QueueManagementEvents : hosts
+    QueueManagementEvents ||--o{ QueueEntries : contains
+    People ||--o{ QueueEntries : "sings as"
+    Songs |o--o{ QueueEntries : "chosen for"
+    Artists ||--o{ Songs : "original artist"
+    Artists ||--o{ Catalog : performs
+    Songs ||--o{ Catalog : "performed by"
+    Songs ||--o{ SongKaraokeUrls : "has videos"
+    Venues ||--o{ Events : "legacy hosts"
+    Events ||--o{ EventParticipations : "legacy has"
+    People ||--o{ EventParticipations : "legacy has"
+
+    Venues["Venues (exists)"] {
+        INTEGER Id PK
+        TEXT Name "max 60"
+        TEXT ImageUrl "nullable max 500"
+        TEXT AddressLine1 "nullable"
+        TEXT AddressLine2 "nullable"
+        TEXT City "nullable"
+        TEXT Region "nullable"
+        TEXT PostalCode "nullable"
+        TEXT Country "nullable"
+        REAL Latitude "nullable"
+        REAL Longitude "nullable"
     }
-    EVENT {
-        int Id PK
-        int VenueId FK
-        string Name "unique per venue and date (service-validated)"
-        datetime ScheduledStartTime "nullable"
-        datetime ScheduledEndTime "nullable"
-        datetime ActualStartTime "nullable"
-        datetime ActualEndTime "nullable"
-        EventStatus Status "Created Started Paused Finished"
-        QueueMode Mode "PLANNED: was string"
-        datetime PausedAt "PLANNED nullable"
-        int AccumulatedPausedSeconds "PLANNED"
-        int StatsSingers "PLANNED nullable"
-        int StatsPerformances "PLANNED nullable"
-        int StatsAbsent "PLANNED nullable"
-        int StatsElapsedSeconds "PLANNED nullable"
+    QueueManagementEvents["QueueManagementEvents (gets new columns)"] {
+        INTEGER Id PK
+        INTEGER VenueId FK "PLANNED delete Restrict, was Cascade"
+        TEXT Name "max 100, unique with VenueId and ScheduledStartTime while Status not 3"
+        TEXT ScheduledStartTime "nullable"
+        TEXT ScheduledEndTime "nullable"
+        TEXT ActualStartTime "nullable"
+        TEXT ActualEndTime "nullable"
+        INTEGER Status "EventStatus 0 Created 1 Started 2 Paused 3 Finished"
+        INTEGER Mode "PLANNED QueueMode 0 Mechanical 1 Bandoke, today TEXT VideoKaraoke"
+        TEXT PausedAt "PLANNED nullable"
+        INTEGER AccumulatedPausedSeconds "PLANNED default 0"
+        TEXT CreatedAt "default CURRENT_TIMESTAMP"
+        TEXT ModifiedAt "default CURRENT_TIMESTAMP"
     }
-    QUEUE_ENTRY {
-        int Id PK
-        int EventId FK "cascade delete"
-        int PersonId FK "restrict"
-        int SongId FK "nullable, set null"
-        int Round "PLANNED >= 1"
-        int Position "contiguous 0..n-1 among Waiting"
-        QueueEntryStatus Status "Waiting Singing Done Absent Removed"
-        bool IsReady "PLANNED default false"
-        datetime PerformanceStartTime "nullable"
-        datetime PerformanceEndTime "nullable"
-        int PerformancePausedSeconds "PLANNED"
-        int PerformanceDurationSeconds "PLANNED nullable, replaces minutes"
+    QueueEntries["QueueEntries (gets new columns)"] {
+        INTEGER Id PK
+        INTEGER EventId FK "cascade delete"
+        INTEGER PersonId FK "restrict"
+        INTEGER SongId FK "nullable, set null"
+        INTEGER Round "PLANNED default 1, unique with EventId and PersonId"
+        INTEGER Position "contiguous 0..n-1 among Waiting"
+        INTEGER Status "0 Waiting 1 Singing 2 Done 3 Absent 4 Removed, today named Pending Performing Completed Absent Cancelled"
+        INTEGER IsReady "PLANNED bool default 0"
+        TEXT PerformanceStartTime "nullable"
+        TEXT PerformanceEndTime "nullable"
+        INTEGER PerformancePausedSeconds "PLANNED default 0"
+        INTEGER PerformanceDurationSeconds "PLANNED nullable"
+        INTEGER PerformanceDurationMinutes "DROPPED by M2"
+        TEXT CreatedAt "default CURRENT_TIMESTAMP"
+        TEXT ModifiedAt "default CURRENT_TIMESTAMP"
     }
-    PERSON {
-        int Id PK
-        string FullName
-        int Participations
-        int Absences
+    People["People (exists, counters unused)"] {
+        INTEGER Id PK
+        TEXT ExternalId "nullable Guid, unique"
+        TEXT FullName "max 250"
+        TEXT Email "nullable max 100, unique"
+        INTEGER BirthDay "nullable 1 to 31"
+        INTEGER BirthMonth "nullable 1 to 12"
+        INTEGER Participations "default 0, nothing increments it"
+        INTEGER Absences "default 0, nothing increments it"
     }
-    SONG {
-        int Id PK
-        int ArtistId FK
-        string Title
+    Songs["Songs (exists)"] {
+        INTEGER Id PK
+        INTEGER ArtistId FK "original artist, cascade"
+        TEXT Title "max 250, unique with ArtistId"
+        TEXT Lyrics "nullable max 10000"
+        TEXT LyricsOrigin "nullable"
+        TEXT ExternalProvider "nullable, unique with ExternalId"
+        TEXT ExternalId "nullable"
+        TEXT ImageUrl "nullable"
+        TEXT CreatedAt
+        TEXT UpdatedAt
     }
-    ARTIST {
-        int Id PK
-        string Name
+    Artists["Artists (exists)"] {
+        INTEGER Id PK
+        TEXT Name "max 60, unique"
+        TEXT ExternalProvider "nullable"
+        TEXT ExternalId "nullable, unique"
+        TEXT ImageUrl "nullable"
+        TEXT PhotoCredit "nullable"
+        TEXT PhotoLicenseUrl "nullable"
+        INTEGER PhotoDeclined "default 0"
+        TEXT CreatedAt
+        TEXT UpdatedAt
+    }
+    Catalog["Catalog (exists)"] {
+        INTEGER ArtistId PK "FK cascade, performer"
+        INTEGER SongId PK "FK cascade"
+    }
+    SongKaraokeUrls["SongKaraokeUrls (exists)"] {
+        INTEGER SongId PK "FK cascade"
+        TEXT VideoId PK "max 11"
+        INTEGER PlayCount "default 0"
+        INTEGER DurationSeconds "nullable"
+        TEXT LastUsedAt "nullable"
+        TEXT AddedAt "default CURRENT_TIMESTAMP"
+        TEXT Label "nullable"
+        TEXT Title "nullable"
+        TEXT ThumbnailUrl "nullable"
+    }
+    Events["Events (DROPPED by M1, legacy)"] {
+        INTEGER Id PK
+        INTEGER VenueId FK "restrict"
+        TEXT EventDate "date"
+        TEXT EventName "max 50"
+        INTEGER QueueActive "default 0"
+    }
+    EventParticipations["EventParticipations (DROPPED by M1, legacy)"] {
+        INTEGER Id PK
+        INTEGER EventId FK "restrict"
+        INTEGER PersonId FK "restrict"
+        INTEGER Status "0 Absent 1 Present"
+        TEXT Timestamp
     }
 ```
 
-Legacy `Domain/Entity/Event` and `EventParticipation` are removed first (T-020) and are not in the diagram; the table is `QueueManagementEvents`. Unique filtered index on QueueEntry (`EventId`, `PersonId`) WHERE `Status IN (Waiting, Singing)`.
+Indexes after M2: `QueueEntries` unique (`EventId`, `PersonId`) WHERE `Status IN (0, 1)`; unique (`EventId`, `PersonId`, `Round`); (`EventId`, `Status`, `Position`); `PersonId`; `SongId`. `QueueManagementEvents` unique (`VenueId`, `Name`, `ScheduledStartTime`) WHERE `Status <> 3` (kept).
 
 **Reading guide**
-- A venue hosts many events; an event belongs to exactly one venue.
-- An event is one night. Only one event may be running (Started or Paused) at any time.
+- A venue hosts many events; an event belongs to exactly one venue; a venue that hosts events cannot be deleted (guard + Restrict).
+- An event is one night. Only one event may be running (Started or Paused) at any time; "running" is the status, there is no stored flag.
 - A queue entry is one turn of one person in one event; a person has many entries across rounds.
-- A person has at most one active entry (Waiting or Singing) per event, so nobody is queued twice at once.
+- A person has at most one active entry (Waiting or Singing) per event, and never two entries with the same round.
 - When a singer finishes, a new Waiting entry (round + 1, no song) is appended for them.
-- The song is optional and chosen later; Done entries keep the song that was sung.
-- A song belongs to one artist; deleting history is never needed, entries keep their song.
+- The song is optional and chosen later; Done entries keep the song that was sung. A song has one original artist (`Songs.ArtistId`) and any number of performers through `Catalog`; the entry stores only the song.
+- The performance view reads the song's video from `SongKaraokeUrls`; the queue never writes there.
 - Ready is a flag on the entry; only the first Waiting entry shows it.
-- Position orders only the Waiting entries; Singing, Done, Absent and Removed keep history.
+- Position orders only the Waiting entries; Singing, Done, Absent and Removed keep history. Waiting entries still Waiting when the event ends stay Waiting (never reached).
+- Participation and absence counts of a person are derived from their entries (Done, Absent); the stored `People` counters are not maintained.
 
 | Invariant | Diagram element | REQ |
 |-----------|-----------------|-----|
-| One Started or Paused event | EVENT.Status | REQ-QUEUE-06a |
-| One active entry per person per event | QUEUE_ENTRY unique filtered index | REQ-QUEUE-27a |
-| Round starts at 1, rises per return | QUEUE_ENTRY.Round | REQ-QUEUE-18, 19a |
-| Ready is stored; reset on reorder | QUEUE_ENTRY.IsReady | REQ-QUEUE-29, 31 |
-| Mode is a typed enum | EVENT.Mode | REQ-QUEUE-50 |
-| Stats persisted at End | EVENT.Stats* | REQ-QUEUE-09 |
-| At most one Singing entry per event | QUEUE_ENTRY.Status | design Invariants |
-| Waiting positions contiguous | QUEUE_ENTRY.Position | design Invariants |
+| One Started or Paused event | QueueManagementEvents.Status | REQ-QUEUE-06a |
+| One active entry per person per event | QueueEntries unique filtered index | REQ-QUEUE-27a |
+| Round starts at 1, rises per return, unique per person per event | QueueEntries.Round + unique index | REQ-QUEUE-18, 19a, 53 |
+| Ready is stored; reset on reorder | QueueEntries.IsReady | REQ-QUEUE-29, 31 |
+| Mode is a typed enum | QueueManagementEvents.Mode | REQ-QUEUE-50 |
+| Stats derived, not stored | entries + Actual/Accumulated columns | REQ-QUEUE-09, 11 |
+| Venue with events cannot vanish | Venues -> QueueManagementEvents Restrict | REQ-QUEUE-51 |
+| Person with entries cannot be deleted | People -> QueueEntries Restrict | REQ-QUEUE-52 |
+| History kept | QueueEntries rows | REQ-QUEUE-55 |
+| At most one Singing entry per event | QueueEntries.Status | design Invariants |
+| Waiting positions contiguous | QueueEntries.Position | design Invariants |
+
+## Data storage review
+
+Compared: the legacy model (`Events` + `EventParticipations` + `People` counters), the newer model as it exists (`QueueManagementEvents` + `QueueEntries`), the earlier draft of this spec, and the final decision. Needs applied: live queue, rounds, estimate from average duration, undo, singer history across events (a project rule: person and song performance history feeds future suggestions and must not be lost), a single device, disposable data, the SQLite and collation rules (no C#-side normalization).
+
+**Verdict on the two Event entities:** they aim at the same thing (one karaoke night at a venue) but are not equal. The legacy one is a bare header (date, name, a running flag) whose only link to people is a per-event Present/Absent log; the newer one carries schedule, actual times, status and a real queue (`QueueEntries`). The newer one is a superset in intent, so it is the base and the legacy pair is dropped, after absorbing the good ideas listed in (c).
+
+### (a) Legacy Event vs new Event vs final
+
+| Concept | Legacy `Events` | New `QueueManagementEvents` | Final |
+|---------|-----------------|-----------------------------|-------|
+| Table | `Events` | `QueueManagementEvents` | `QueueManagementEvents` (rename not worth the churn) |
+| Name | `EventName` nvarchar(50) | `Name` TEXT(100), trimmed, `NOCASE_NOACCENT` | new (100 matches the validation rule) |
+| When | `EventDate` (a date) | `ScheduledStartTime`, `ScheduledEndTime` (nullable) | new; the date rule is validated per calendar date in the service |
+| Actual times | none | `ActualStartTime`, `ActualEndTime` | new |
+| Running flag | `QueueActive` bool | `Status` (Created, Started, Paused, Finished) | `Status` only; a second flag could disagree with it |
+| Mode | none | `Mode` TEXT(50) default `'VideoKaraoke'` | `QueueMode` INTEGER |
+| Pause tracking | none | none | `PausedAt`, `AccumulatedPausedSeconds` |
+| Completion stats | none | none (draft had 4 columns) | derived, not stored |
+| Venue FK delete | Restrict | Cascade | Restrict (legacy was right) |
+| Venue navigation | `Venue.Events` (legacy type) | none | `Venue.Events` repointed to the new type |
+| People link | `EventParticipations` (Present/Absent + Timestamp) and `People.Participations`/`Absences` counters | `QueueEntries` | `QueueEntries` only; counts derived |
+| Unique name rule | none | unique (`VenueId`, `Name`, `ScheduledStartTime`) WHERE Status <> 3 | kept as backstop; service adds the per-date rule |
+| Audit columns | none | `CreatedAt`, `ModifiedAt` (defaults, not auto-updated: the repository sets `ModifiedAt` on every write; the framework hook was not verified) | new |
+
+### (b) Decision log
+
+| Item | Existing | Earlier draft | Final | Why |
+|------|----------|---------------|-------|-----|
+| Base model | two Event types, both mapped | newer Event + QueueEntry | unchanged (Helder) | superset in intent |
+| `Mode` | TEXT(50) `'VideoKaraoke'` | enum, int | enum, int, default MechanicalKaraoke | enum + consistent with `Status`; M2 clears the unreachable rows first |
+| Pause fields | none | `PausedAt`, `AccumulatedPausedSeconds` | unchanged | timers derive from stored values, survive restart; a pause-interval table is overkill |
+| Stats columns | none | 4 `Stats*` | dropped **[Claude call]** | derivable, would drift or duplicate, shown nowhere that is not already derived |
+| Entry status | Pending..Cancelled, ints 0-4 | rename, ints kept | unchanged | no data change |
+| Unique entry index | (`EventId`,`PersonId`) WHERE Status <> 4 | WHERE Status IN (0,1) | unchanged | the existing one blocks Done + next round |
+| Round | none | `Round` | `Round` + unique (`EventId`,`PersonId`,`Round`) **[Claude call]** | the DB guards "strictly increasing per person" cheaply |
+| Position | int | contiguous among Waiting | unchanged; non-unique index | a unique position index breaks swaps inside one save |
+| Indexes `EventPosition`, `EventStatus` | both exist | one (`EventId`,`Status`,`Position`) | one replaces both | the new one covers both prefixes; fewer writes |
+| `IsReady` | none | bool | unchanged | needed by undo and promotion in Services |
+| Duration | `PerformanceDurationMinutes` | seconds column replaces it | unchanged | minutes is too coarse for a 4 minute song |
+| Name unique index | unique incl. start time | plain index + service check | keep unique **[Claude call]** + service per-date rule | free DB backstop in collation; the service is the stricter rule |
+| Venue FK | Cascade | not addressed | Restrict **[Claude call]** | cascade would delete history if the guard were bypassed |
+| `Venue.Events` | legacy type; feeds `EventCount` and the delete guard | not addressed (T-020 would break the build and the guard) | repointed **[Claude call]** | the only live consumer of the legacy type |
+| Person FK on entries | Restrict | unchanged | Restrict + delete guard in `PersonService` **[Claude call]** | today `DeletePersonsAsync` has no guard; a singer with entries would fail with a constraint error |
+| Song FK on entries | SetNull | unchanged | unchanged | deleting a song keeps the entry; the history shows "No song" (accepted) |
+| `People.Participations`/`Absences` | stored counters, no writer | not addressed | not maintained; derived from entries; column drop is a separate follow-up | the DTO, service, 3 tests and 1 raw INSERT test still use them; touching the person feature needs its own change item |
+| `QueueActive` | bool | not addressed | not carried | derived from `Status` |
+| `EventParticipations` | Present/Absent + Timestamp | dropped | dropped | Done and Absent entries carry the same facts, per performance |
+| Video choice | `SongKaraokeUrls` (many per song) | "the song's video" | rule: `LastUsedAt` desc, `PlayCount` desc, `AddedAt` desc; read only (REQ-QUEUE-54) | one deterministic pick; queue writes no catalog counters |
+| `Catalog` | performers per song | not addressed | unchanged; artist search in the song picker matches original artist or any `Catalog` performer | covers the performer-name searches |
+
+### (c) What is absorbed from legacy
+
+- Venue FK `Restrict` (events are history).
+- The `Venue.Events` navigation (list count, delete guard), repointed.
+- Per-person attendance outcome (Present/Absent) and its timestamp: now Done / Absent on `QueueEntries`, with `PerformanceEndTime` or `ModifiedAt`; finer, one row per performance.
+- The calendar date of an event: `ScheduledStartTime`, and the service rule that names are unique per venue and date.
+- "Is the queue active": `Status` Started or Paused.
+- Person participation and absence totals: preserved as derived counts (REQ-QUEUE-55).
+
+### (d) What is dropped and the history consequence
+
+- `Events`, `EventParticipations` tables (M1): consequence none; no code wrote them. Their dev rows, if any, are lost (disposable).
+- `QueueActive`, `EventDate`, `EventName`: replaced by the fields above.
+- `QueueEntries.PerformanceDurationMinutes` (M2): none, nothing writes it today.
+- `Stats*` (draft only, never created): none.
+- `People.Participations`/`Absences`: stay (unused) until a person-feature change; they are NOT history, the entries are.
+- A Finished event deleted by the admin (REQ-QUEUE-04) deletes its entries by cascade: that performance history IS lost. The confirmation says so (REQ-QUEUE-04); Helder to confirm that is acceptable.
+- Deleting a song nulls `QueueEntries.SongId`: the sung title is lost for those entries.
 
 ## Interfaces
 
@@ -199,7 +344,7 @@ public interface IQueueUndoService          // registered Singleton (holds in-me
 
 `IQueueEstimateService` is a pure function: `GetSnapshotAsync` loads the data, builds an `EstimateInput` and calls it. "Frozen while Paused" (REQ-QUEUE-23) is computed from the stored paused seconds and `PausedAt`: while Paused the estimate substitutes `PausedAt` for `now` (the open pause is `now - PausedAt`), so the displayed completion time is constant while Paused and shifts later by exactly the paused duration on resume.
 
-`MarkAbsentAsync` on a Waiting entry marks it Absent and returns `PromotionOutcome.NothingToPromote` (no promotion); on the Singing entry it follows the promotion rules (REQ-QUEUE-21, 28, 42). `PerformancePausedSeconds` is written on resume (closed pause added to the Singing entry) and on finish (open pause closed first). Ending an event with someone Singing marks that entry Done and appends no next-round entry (REQ-QUEUE-09).
+`MarkAbsentAsync` on a Waiting entry marks it Absent and returns `PromotionOutcome.NothingToPromote` (no promotion); on the Singing entry it follows the promotion rules (REQ-QUEUE-21, 28, 42). `PerformancePausedSeconds` is written on resume (closed pause added to the Singing entry) and on finish (open pause closed first). Ending an event with someone Singing marks that entry Done and appends no next-round entry; an open pause is folded into `AccumulatedPausedSeconds` (and the entry's paused seconds) and `PausedAt` is cleared; Waiting entries stay Waiting; no stats are stored (REQ-QUEUE-09, 11).
 
 `IQueueUndoService` is Singleton but depends on scoped repositories: it creates a scope per call through `IServiceScopeFactory` and resolves them inside it, so it holds no captive scoped dependency. Undoing an Add deletes the entry and closes the position gaps (REQ-QUEUE-39).
 
@@ -255,7 +400,8 @@ Entry: `Waiting -> Singing -> Done | Absent`; `Waiting -> Absent`; `Waiting -> R
 - At most one entry is Singing per event.
 - At most one Waiting or Singing entry per (event, person) (unique filtered index).
 - Waiting positions are contiguous 0..n-1 after every operation.
-- Round of a person's entries is strictly increasing in creation order.
+- Round of a person's entries is strictly increasing in creation order and unique per (event, person) (REQ-QUEUE-53).
+- A venue with queue events and a person with queue entries cannot be deleted (REQ-QUEUE-51, 52).
 - The undo store holds at most one undo unit per event; lost on restart.
 - A Finished event never changes.
 - At most one event is Started or Paused.
@@ -270,8 +416,8 @@ Entry: `Waiting -> Singing -> Done | Absent`; `Waiting -> Absent`; `Waiting -> R
 **Rationale:** Duration and song per performance stay queryable.
 
 ### Decision: Newer Event + QueueEntry is the base; legacy retired
-**Chosen approach:** register the newer entities; migration drops the legacy tables.
-**Alternatives considered:** keep legacy (it lacks queue concepts); migrate data (data is disposable).
+**Chosen approach:** the newer entities are already mapped; M1 removes the legacy type, repoints `Venue.Events` and drops the legacy tables; good legacy ideas are absorbed (see Data storage review).
+**Alternatives considered:** keep legacy (it lacks queue concepts); migrate data (data is disposable); store stats and person counters (derivable, would drift) **[Claude call]**.
 **Reversibility:** Reversible with effort.
 **Rationale:** Helder's decision, 2026-12-17.
 
