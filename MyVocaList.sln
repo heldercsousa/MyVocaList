@@ -2416,6 +2416,13 @@ Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "prototype", "prototype", "{
 		Docs\Management\BusinessFeatures\queue-management\prototype\screens.css = Docs\Management\BusinessFeatures\queue-management\prototype\screens.css
 	EndProjectSection
 EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "changes", "changes", "{E4EF4F4D-DC04-5806-A0C6-25A98D322D42}"
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "2026-12-18-replace-cascade-delete-across-the-infra-layer-with-a-less-destructive-behavior", "2026-12-18-replace-cascade-delete-across-the-infra-layer-with-a-less-destructive-behavior", "{C164E127-51AA-5613-A8AB-373CAE8F72E8}"
+	ProjectSection(SolutionItems) = preProject
+		Docs\Management\cross-cutting\db-side-collation\changes\2026-12-18-replace-cascade-delete-across-the-infra-layer-with-a-less-destructive-behavior\README.md = Docs\Management\cross-cutting\db-side-collation\changes\2026-12-18-replace-cascade-delete-across-the-infra-layer-with-a-less-destructive-behavior\README.md
+	EndProjectSection
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -2714,7 +2721,7 @@ Global
 		{FA1234BC-0001-4000-8000-0000000000D4} = {FA1234BC-0001-4000-8000-000000000057}
 		{869E9F71-DCA1-5BA0-8A84-9E9A92158B93} = {FA1234BC-0001-4000-8000-000000000017}
 		{E30F7C02-8512-537A-B232-BA014D9F7900} = {869E9F71-DCA1-5BA0-8A84-9E9A92158B93}
-		{3F070FFB-AF89-5A81-8D43-D8DBF1C4C367} = {FA1234BC-0001-4000-8000-000000000017}
+		{3F070FFB-AF89-5A81-8D43-D8DBF1C4C367} = {3F070FFB-AF89-5A81-8D43-D8DBF1C4C367}
 		{FF926150-64BE-5936-9135-EFBFA4030A8A} = {3F070FFB-AF89-5A81-8D43-D8DBF1C4C367}
 		{EE6F7627-F31F-532A-920A-CC63ECD8B578} = {3F070FFB-AF89-5A81-8D43-D8DBF1C4C367}
 		{40CA6929-6744-5DC2-A694-CE8AF75E0BCD} = {C141C5C9-833C-4A26-96BF-3745A2DA1AD4}
@@ -2917,6 +2924,8 @@ Global
 		{DB0A0564-F282-5354-A049-C89F8DAA893B} = {FA1234BC-0001-4000-8000-00000000007F}
 		{A06A4054-F776-5E1B-BDCE-679ADED9853C} = {FA1234BC-0001-4000-8000-00000000007F}
 		{01A2971E-AD0F-57B4-B292-C5C01F5F7844} = {FA1234BC-0001-4000-8000-000000000021}
+		{E4EF4F4D-DC04-5806-A0C6-25A98D322D42} = {FA1234BC-0001-4000-8000-0000000000AE}
+		{C164E127-51AA-5613-A8AB-373CAE8F72E8} = {E4EF4F4D-DC04-5806-A0C6-25A98D322D42}
 	EndGlobalSection
 	GlobalSection(ExtensibilityGlobals) = postSolution
 		SolutionGuid = {7EE1A88B-B001-4EC7-99CB-CEB69F38571C}

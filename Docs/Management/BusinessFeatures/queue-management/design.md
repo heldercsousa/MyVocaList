@@ -42,13 +42,13 @@ Dropped from the earlier draft: the four `Stats*` columns. They are derivable (c
 | `PerformancePausedSeconds` | `int` default 0 | paused time inside this performance |
 | `PerformanceDurationSeconds` | `int?` | written once at Finish / End = end - start - paused; replaces `PerformanceDurationMinutes` (dropped) so SQL can average per song or person without date arithmetic |
 
-**EF configuration (Infra):** the DbSets already exist (no registration task). `Event.Mode` through an enum-to-int conversion with `HasDefaultValue(QueueMode.MechanicalKaraoke)`; `Event.Name` keeps `.UseCollation(CollationConstants.Default)`. `QueueManagementEventConfiguration` gets `HasOne(Venue).WithMany(v => v.Events)` with `DeleteBehavior.Restrict`. The existing unique filtered index `IX_QueueManagementEvents_UniqueName` on (`VenueId`, `Name`, `ScheduledStartTime`) WHERE `[Status] <> 3` is KEPT as a collation-based backstop against exact duplicates **[Claude call]** (it replaces the earlier plan for a plain non-unique (`VenueId`, `Name`) index); the per-date rule ("same name, venue and calendar date") is validated in `IEventService` with `EF.Functions.Collate` and a start-of-day range comparison (no C# normalization, no shadow column) and is tested. `QueueEntry`: default `HasDefaultValue(Waiting)`; FK `EventId` cascade, `PersonId` restrict, `SongId` set null (all unchanged); indexes: unique filtered (`EventId`, `PersonId`) WHERE `Status IN (0, 1)` replaces `IX_QueueEntries_UniquePersonPerEvent` (`[Status] <> 4` would block the Done + next-round pair); NEW unique (`EventId`, `PersonId`, `Round`) (REQ-QUEUE-53); (`EventId`, `Status`, `Position`) replaces the two prefix-covered indexes `IX_QueueEntries_EventPosition` and `IX_QueueEntries_EventStatus`; `PersonId` and `SongId` indexes kept (history by person and by song). At most one Started or Paused event: enforced in `IEventService.StartAsync` inside a repository transaction (`IEventRepository.StartIfNoneRunningAsync`) and tested (REQ-QUEUE-06a); deliberately NO database-level guard (single device, single admin). The legacy `QueueActive` flag is NOT carried over: "running" is derived from `Status`.
+**EF configuration (Infra):** the DbSets already exist (no registration task). `Event.Mode` through an enum-to-int conversion with `HasDefaultValue(QueueMode.MechanicalKaraoke)`; `Event.Name` keeps `.UseCollation(CollationConstants.Default)`. `QueueManagementEventConfiguration` gets `HasOne(Venue).WithMany(v => v.Events)` with `DeleteBehavior.Restrict`. The existing unique filtered index `IX_QueueManagementEvents_UniqueName` on (`VenueId`, `Name`, `ScheduledStartTime`) WHERE `[Status] <> 3` is KEPT as a collation-based backstop against exact duplicates **[Claude call]** (it replaces the earlier plan for a plain non-unique (`VenueId`, `Name`) index); the per-date rule ("same name, venue and calendar date") is validated in `IEventService` with `EF.Functions.Collate` and a start-of-day range comparison (no C# normalization, no shadow column) and is tested. `QueueEntry`: default `HasDefaultValue(Waiting)`; FK `EventId` changes from Cascade to **Restrict** **[Claude call]**, `PersonId` stays Restrict, `SongId` stays SetNull (pointer only); indexes: unique filtered (`EventId`, `PersonId`) WHERE `Status IN (0, 1)` replaces `IX_QueueEntries_UniquePersonPerEvent` (`[Status] <> 4` would block the Done + next-round pair); NEW unique (`EventId`, `PersonId`, `Round`) (REQ-QUEUE-53); (`EventId`, `Status`, `Position`) replaces the two prefix-covered indexes `IX_QueueEntries_EventPosition` and `IX_QueueEntries_EventStatus`; `PersonId` and `SongId` indexes kept (history by person and by song). At most one Started or Paused event: enforced in `IEventService.StartAsync` inside a repository transaction (`IEventRepository.StartIfNoneRunningAsync`) and tested (REQ-QUEUE-06a); deliberately NO database-level guard (single device, single admin). The legacy `QueueActive` flag is NOT carried over: "running" is derived from `Status`.
 
 **Enum remap:** `QueueEntryStatus` already exists (Pending=0, Performing=1, Completed=2, Absent=3, Cancelled=4); it is renamed Waiting=0, Singing=1, Done=2, Absent=3, Removed=4 with the integers kept (no data change), default Waiting. `EventStatus` exists unchanged; only `QueueMode` is new.
 
 **Migrations (sequential-only: `Migrations/*`, `AppDbContext.cs`, one writer), in this order:**
 1. **M1 (T-020):** remove the legacy `Domain/Entity/Event.cs` and `EventParticipation` (entities, both configurations, both DbSets and every reference); repoint `Venue.Events` and `VenueRepository` to the new `Event`; set the Venue FK to Restrict; the migration drops `Events` and `EventParticipations` and rebuilds `QueueManagementEvents` for the FK change. Table names never clash (`Events` vs `QueueManagementEvents`).
-2. **M2 (T-022):** `Mode` text to integer, the new columns, `PerformanceDurationMinutes` dropped, the index changes above. It first runs `DELETE FROM QueueEntries; DELETE FROM QueueManagementEvents;` (these tables have no writers; data is disposable) so no `'VideoKaraoke'` text can remain in an integer column. **[Claude call]** An integration migration test (real SQLite, precedent `PersonBirthDayMonthMigrationTests`) proves M2 applies on a database that already holds an old-shape row.
+2. **M2 (T-022):** the `QueueEntries.EventId` FK rebuilt from Cascade to Restrict (SQLite table rebuild), `Mode` text to integer, the new columns, `PerformanceDurationMinutes` dropped, the index changes above. It first runs `DELETE FROM QueueEntries; DELETE FROM QueueManagementEvents;` (these tables have no writers; data is disposable) so no `'VideoKaraoke'` text can remain in an integer column. **[Claude call]** An integration migration test (real SQLite, precedent `PersonBirthDayMonthMigrationTests`) proves M2 applies on a database that already holds an old-shape row.
 No data migration beyond that. `Person.Participations` / `Absences` stay in the schema for now (see Data storage review).
 
 ## Entity-relationship model (MER)
@@ -99,7 +99,7 @@ erDiagram
     }
     QueueEntries["QueueEntries (gets new columns)"] {
         INTEGER Id PK
-        INTEGER EventId FK "cascade delete"
+        INTEGER EventId FK "PLANNED delete Restrict, was Cascade"
         INTEGER PersonId FK "restrict"
         INTEGER SongId FK "nullable, set null"
         INTEGER Round "PLANNED default 1, unique with EventId and PersonId"
@@ -183,6 +183,7 @@ Indexes after M2: `QueueEntries` unique (`EventId`, `PersonId`) WHERE `Status IN
 
 **Reading guide**
 - A venue hosts many events; an event belongs to exactly one venue; a venue that hosts events cannot be deleted (guard + Restrict).
+- Delete behavior (final): `QueueManagementEvents.VenueId` Restrict, `QueueEntries.EventId` Restrict, `QueueEntries.PersonId` Restrict, `QueueEntries.SongId` SetNull (pointer only). Nothing cascades from or into event data. An event can be deleted only while Created with zero entries.
 - An event is one night. Only one event may be running (Started or Paused) at any time; "running" is the status, there is no stored flag.
 - A queue entry is one turn of one person in one event; a person has many entries across rounds.
 - A person has at most one active entry (Waiting or Singing) per event, and never two entries with the same round.
@@ -201,6 +202,7 @@ Indexes after M2: `QueueEntries` unique (`EventId`, `PersonId`) WHERE `Status IN
 | Ready is stored; reset on reorder | QueueEntries.IsReady | REQ-QUEUE-29, 31 |
 | Mode is a typed enum | QueueManagementEvents.Mode | REQ-QUEUE-50 |
 | Stats derived, not stored | entries + Actual/Accumulated columns | REQ-QUEUE-09, 11 |
+| Event with activity cannot be deleted | service rule + QueueManagementEvents -> QueueEntries Restrict | REQ-QUEUE-04, 56 |
 | Venue with events cannot vanish | Venues -> QueueManagementEvents Restrict | REQ-QUEUE-51 |
 | Person with entries cannot be deleted | People -> QueueEntries Restrict | REQ-QUEUE-52 |
 | History kept | QueueEntries rows | REQ-QUEUE-55 |
@@ -250,7 +252,9 @@ Compared: the legacy model (`Events` + `EventParticipations` + `People` counters
 | Venue FK | Cascade | not addressed | Restrict **[Claude call]** | cascade would delete history if the guard were bypassed |
 | `Venue.Events` | legacy type; feeds `EventCount` and the delete guard | not addressed (T-020 would break the build and the guard) | repointed **[Claude call]** | the only live consumer of the legacy type |
 | Person FK on entries | Restrict | unchanged | Restrict + delete guard in `PersonService` **[Claude call]** | today `DeletePersonsAsync` has no guard; a singer with entries would fail with a constraint error |
-| Song FK on entries | SetNull | unchanged | unchanged | deleting a song keeps the entry; the history shows "No song" (accepted) |
+| Song FK on entries | SetNull | unchanged | unchanged | SetNull only nulls a pointer, the entry is kept; the history shows "No song" (accepted) |
+| Event FK on entries | Cascade | unchanged | Restrict **[Claude call]** (Helder: no cascade over event data) | deleting an event with entries must fail at the database; the service allows delete only for Created + zero entries (REQ-QUEUE-04, 56) |
+| Event deletion | not addressed | any Created or Finished event, entries deleted with it | only Created with zero entries **[Claude call]** | performance history is never deleted |
 | `People.Participations`/`Absences` | stored counters, no writer | not addressed | not maintained; derived from entries; column drop is a separate follow-up | the DTO, service, 3 tests and 1 raw INSERT test still use them; touching the person feature needs its own change item |
 | `QueueActive` | bool | not addressed | not carried | derived from `Status` |
 | `EventParticipations` | Present/Absent + Timestamp | dropped | dropped | Done and Absent entries carry the same facts, per performance |
@@ -273,7 +277,7 @@ Compared: the legacy model (`Events` + `EventParticipations` + `People` counters
 - `QueueEntries.PerformanceDurationMinutes` (M2): none, nothing writes it today.
 - `Stats*` (draft only, never created): none.
 - `People.Participations`/`Absences`: stay (unused) until a person-feature change; they are NOT history, the entries are.
-- A Finished event deleted by the admin (REQ-QUEUE-04) deletes its entries by cascade: that performance history IS lost. The confirmation says so (REQ-QUEUE-04); Helder to confirm that is acceptable.
+- Events with any performance activity can no longer be deleted (REQ-QUEUE-04, rule from Helder, 2026-12-18): a Finished event and its entries are kept for good, and no cascade can remove them. History loss through event delete: none.
 - Deleting a song nulls `QueueEntries.SongId`: the sung title is lost for those entries.
 
 ## Interfaces
@@ -294,7 +298,7 @@ public interface IEventService
 {
     Task<(bool success, string message, Event? entity)> CreateAsync(EventInput input, CancellationToken ct = default);
     Task<(bool success, string message, Event? entity)> UpdateAsync(int eventId, EventInput input, CancellationToken ct = default);
-    Task<(bool success, string message)> DeleteAsync(int eventId, CancellationToken ct = default);   // REQ-04, 04a
+    Task<(bool success, string message)> DeleteAsync(int eventId, CancellationToken ct = default);   // REQ-04, 04a, 04b, 04c: refuses unless Created with zero entries
     Task<(bool success, string message, Event? entity)> StartAsync(int eventId, CancellationToken ct = default);   // REQ-06, 06a
     Task<(bool success, string message, Event? entity)> PauseAsync(int eventId, CancellationToken ct = default);   // REQ-07
     Task<(bool success, string message, Event? entity)> ResumeAsync(int eventId, CancellationToken ct = default);  // REQ-08
@@ -360,7 +364,7 @@ public interface IQueueUndoService          // registered Singleton (holds in-me
 ## Page structure
 
 ### QueuePage (events list)
-`CrudListViewModelBase`, shimmer flag, MD3 FAB to `EventFormPage`, tap row -> `QueueLivePage`; row menu: Edit (offered ONLY while the event is Created, REQ-QUEUE-02a), Delete (`SfBottomSheet` confirmation)..
+`CrudListViewModelBase`, shimmer flag, MD3 FAB to `EventFormPage`, tap row -> `QueueLivePage`; row menu: Edit (offered ONLY while the event is Created, REQ-QUEUE-02a), Delete (offered ONLY for a Created event with zero entries, REQ-QUEUE-04d; `SfBottomSheet` confirmation).
 
 ### EventFormPage
 `SafeAreaEdges="All"` (text input). Fields: name (text), venue (existing venue picker pattern), scheduled start/end (Syncfusion date/time pickers), mode (`SfSegmentedControl` or radio, two options). Inline validation messages per `requirements.md § Validation rules`. Save is a filled button.
@@ -381,7 +385,10 @@ Screen awake while Started (REQ-QUEUE-43).
 Large Finish / Absent / Change song `SfButton`s, timer. Mechanical Karaoke: video host navigating to `YouTubePlayerPage` (`Routes.YouTubePlayer`, query `v`) when the song has a video id; Bandokê: song title/artist and a lyrics area, no video panel (REQ-QUEUE-17, 17a).
 
 ### Sheets (`SfBottomSheet`)
-Add-singer (text field + match list + "Add <name>"), song picker (search + list + "No song"), Ready-check ("Move to end of Next 3" / "Cancel"), confirmations (delete event, end event).
+Add-singer (text field + match list + "Add <name>"), song picker (search + list + "No song"), Ready-check ("Move to end of Next 3" / "Cancel"), confirmations (delete event, offered only for a deletable event; end event).
+
+### Delete-event flow
+Row menu shows Delete only when the list item says the event is deletable (Status Created and `EntryCount` = 0; the events list query projects `EntryCount`). Tap -> confirmation `SfBottomSheet` -> `IEventService.DeleteAsync`. The service re-checks (status, then entry count through `IQueueEntryRepository`) and returns a failure tuple with the message of REQ-QUEUE-04a / 04b / 04c if refused; the UI shows that message in the feedback line and reloads the list. No cascade exists, so a bypassed check still fails at the database (Restrict).
 
 ## Interaction flows
 
@@ -401,7 +408,7 @@ Entry: `Waiting -> Singing -> Done | Absent`; `Waiting -> Absent`; `Waiting -> R
 - At most one Waiting or Singing entry per (event, person) (unique filtered index).
 - Waiting positions are contiguous 0..n-1 after every operation.
 - Round of a person's entries is strictly increasing in creation order and unique per (event, person) (REQ-QUEUE-53).
-- A venue with queue events and a person with queue entries cannot be deleted (REQ-QUEUE-51, 52).
+- A venue with queue events and a person with queue entries cannot be deleted (REQ-QUEUE-51, 52); an event is deletable only when Created with zero entries (REQ-QUEUE-04); no relationship touching events or entries cascades (REQ-QUEUE-56).
 - The undo store holds at most one undo unit per event; lost on restart.
 - A Finished event never changes.
 - At most one event is Started or Paused.
@@ -420,6 +427,14 @@ Entry: `Waiting -> Singing -> Done | Absent`; `Waiting -> Absent`; `Waiting -> R
 **Alternatives considered:** keep legacy (it lacks queue concepts); migrate data (data is disposable); store stats and person counters (derivable, would drift) **[Claude call]**.
 **Reversibility:** Reversible with effort.
 **Rationale:** Helder's decision, 2026-12-17.
+
+### Decision: No cascade over event data; delete only an untouched event
+**Chosen approach:** every FK touching `QueueManagementEvents` / `QueueEntries` is Restrict (Event->Venue, Entry->Event, Entry->Person); Entry->Song stays SetNull (nulls a pointer only). An event is deletable only when Created with zero entries (REQ-QUEUE-04, 56).
+**Alternatives considered:** keep Cascade on Entry->Event with a service guard (rejected: a bypassed guard would silently delete history).
+**Reversibility:** Reversible with effort (migration).
+**Rationale:** Helder's rule, 2026-12-18 **[Claude call]** on the exact "deletable" condition.
+
+**Out of scope:** the cascade behavior of every other relationship (Artist, Catalog, `SongKaraokeUrls`) is NOT changed here. The infra-wide switch is tracked as a separate backlog item, "Replace cascade delete across the infra layer with a less destructive behavior" (to be registered; id not yet assigned). Other delete operations are not addressed by this feature.
 
 ### Decision: Undo is an in-memory single undo unit
 **Chosen approach:** `IQueueUndoService` (Singleton) keeps the pre-change state of the affected entries.
