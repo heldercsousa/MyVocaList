@@ -16,3 +16,21 @@ Verdicts:
 - REQ-QUEUE-47: no Toolkit snackbar. The snackbar replaces the inline feedback line only if one exists, so the inline line stays; do not add a custom snackbar.
 - REQ-QUEUE-13/14: use the Toolkit `SfExpander` (no need for the `SfListView` group fallback).
 - Caveat: only type existence was verified, not behavior. Context7 had no member-level docs for these controls at this version.
+
+## T-001 drag-reorder spike
+
+**Verdict: UNVERIFIED** (docs only; the spike page was not built or run on the emulator, so there is no PASS). Syncfusion.Maui.ListView resolves to the suite version in `Directory.Packages.props` (35.2.12). Docs were read via `sf-maui-mcp` because Context7 only indexes the Toolkit.
+
+### API (from Syncfusion docs)
+- `SfListView.DragStartMode`: `None` (default) | `OnHold` | `OnDragIndicator` (flags, combinable). `OnHold` is the Android long-press path.
+- `DragIndicatorView` (needs `ListView="{x:Reference list}"`) for a drag-handle variant.
+- `ItemDragging` event, `ItemDraggingEventArgs`: `Action` (`DragAction.Start` / `Dragging` / `Drop`), `NewIndex`, `OldIndex`, `Bounds`, `Cancel`. Namespace `Syncfusion.Maui.ListView` (`GetVisualContainer()` is in `.Helpers`).
+- Per-row refusal: docs show `if (e.Action == DragAction.Start && e.NewIndex == 3) e.Cancel = true;`. A pinned or non-Waiting row would be refused the same way by checking the item at that index.
+- `DragDropController.UpdateSource = true` writes the reorder to the bound collection. Without it the reorder only changes the view and is lost on sort, group or refresh.
+
+### Documented limits
+- `GridLayout` does not support drag-drop (use `LinearLayout`).
+- Groups, header and footer cannot be reordered; auto-scroll while dragging is supported.
+
+### Not verified (need an emulator run before PASS)
+Drop callback old/new index values, pinned-row refusal, scrolling coexisting with long-press. T-045c and T-047a stay blocked on this until verified. REQ-QUEUE-32 is expected to apply if it passes, otherwise 32a..32c.
