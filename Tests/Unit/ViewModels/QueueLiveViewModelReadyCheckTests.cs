@@ -26,7 +26,7 @@ public class QueueLiveViewModelReadyCheckTests
                 TimeSpan.Zero, null, false));
         _queue.Setup(q => q.FinishSingerAsync(SingingId, It.IsAny<CancellationToken>())).ReturnsAsync((true, "", Needs()));
         _queue.Setup(q => q.MarkAbsentAsync(SingingId, It.IsAny<CancellationToken>())).ReturnsAsync((true, "", Needs()));
-        var sut = new QueueLiveViewModel(_queue.Object, _events.Object, _awake.Object, _time, _logger.Object);
+        var sut = new QueueLiveViewModel(_queue.Object, _events.Object, _awake.Object, _time, _logger.Object, new AddSingerSheetViewModel(Mock.Of<IPersonService>(), _queue.Object), new SongPickerSheetViewModel(_queue.Object, Mock.Of<MyVocaList.Domain.RepositoryInterface.ISongRepository>()));
         await sut.LoadAsync(EventId);
         await (afterFinish ? sut.FinishCommand : sut.AbsentCommand).ExecuteAsync(null);
         return sut;

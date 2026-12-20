@@ -26,13 +26,19 @@ public partial class QueueLiveViewModel : ViewModelBase
         IEventService eventService,
         IScreenAwakeService screenAwake,
         TimeProvider time,
-        ILogger<QueueLiveViewModel> logger)
+        ILogger<QueueLiveViewModel> logger,
+        AddSingerSheetViewModel addSingerSheet,
+        SongPickerSheetViewModel songPicker)
     {
         _queueService = queueService;
         _eventService = eventService;
         _screenAwake = screenAwake;
         _time = time;
         _logger = logger;
+        AddSingerSheet = addSingerSheet;
+        SongPicker = songPicker;
+        AddSingerSheet.SingerAdded += (_, _) => PendingSheetRefresh = RefreshSafeAsync();
+        SongPicker.SongSaved += () => PendingSheetRefresh = RefreshSafeAsync();
 
         PauseCommand = new AsyncRelayCommand(PauseAsync);
         ResumeCommand = new AsyncRelayCommand(ResumeAsync);
