@@ -39,8 +39,7 @@ namespace MyVocaList.Infra.EntityEFConfig
                    .HasDefaultValue(EventStatus.Created);
 
             builder.Property(e => e.Mode)
-                   .HasDefaultValue("VideoKaraoke")
-                   .HasMaxLength(50);
+                   .HasDefaultValue(QueueMode.MechanicalKaraoke);
 
             builder.Property(e => e.CreatedAt)
                    .IsRequired()

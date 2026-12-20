@@ -35,7 +35,7 @@ namespace MyVocaList.Infra.EntityEFConfig
 
             builder.Property(qe => qe.PerformanceEndTime);
 
-            builder.Property(qe => qe.PerformanceDurationMinutes);
+            builder.Property(qe => qe.PerformanceDurationSeconds);
 
             builder.Property(qe => qe.CreatedAt)
                    .IsRequired()
