@@ -201,15 +201,7 @@ public partial class QueueService(IUnitOfWork uow, IQueueUndoService undoService
 
     #endregion
 
-    #region Stubs (replaced by T-035, T-036 and T-039)
-
-    /// <inheritdoc />
-    public Task<(bool success, string message)> MoveAsync(int entryId, int newIndex, CancellationToken ct = default)
-        => throw new NotImplementedException();
-
-    /// <inheritdoc />
-    public Task<(bool success, string message)> MoveToEndAsync(int entryId, CancellationToken ct = default)
-        => throw new NotImplementedException();
+    #region Stubs (replaced by T-036 and T-039)
 
     /// <inheritdoc />
     public Task<(bool success, string message)> SetSongAsync(int entryId, int? songId, CancellationToken ct = default)
