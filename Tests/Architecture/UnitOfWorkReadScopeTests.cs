@@ -95,7 +95,13 @@ public class UnitOfWorkReadScopeTests
     /// allow-list is intentionally empty of exceptions and closed by design, not by omission. Adding
     /// a real exception here is a deliberate edit that requires a comment explaining why.
     /// </summary>
-    private static readonly string[] AllowListedFiles = [];
+    private static readonly string[] AllowListedFiles =
+    [
+        // QueueService takes no governed constructor parameter by design: it resolves every repository and
+        // IPersonService from the unit-of-work lambda's `sp`, which is exactly what REQ-UOW-36/37 require.
+        // The gate cannot recognise that pattern (Helder, 2026-12-19; .claude/exception-registry.md).
+        "QueueService.cs",
+    ];
 
     // ── (ii) Non-zero-file guard ────────────────────────────────────────────
 
