@@ -34,3 +34,9 @@ Verdicts:
 
 ### Not verified (need an emulator run before PASS)
 Drop callback old/new index values, pinned-row refusal, scrolling coexisting with long-press. T-045c and T-047a stay blocked on this until verified. REQ-QUEUE-32 is expected to apply if it passes, otherwise 32a..32c.
+
+### T-001 emulator attempt (2026-12-19) — still UNVERIFIED
+
+- The emulator and adb worked (AVD booted in under 90 s, device `emulator-5554`, boot complete). The attempt stopped at the Android build: `-t:Install` produced no APK (the old app stayed installed) and `-t:Run` hung over 3 minutes with an MSBuild node crash (`MSB4166`). No drag behaviour was tested. Verdict stays UNVERIFIED.
+- Next try: delete `MyVocaList/obj/Debug/net10.0-android` and `bin/Debug/net10.0-android`, then deploy from Visual Studio or a shell without the 3-minute cap.
+- Compile-time facts found: `ItemDraggingEventArgs` has no `ItemData` property (read the dragged row from the bound collection with `OldIndex`); `DragStartMode` and `ItemDragging` live in the `Syncfusion.Maui.ListView` namespace (no `.DragDrop` sub-namespace).
