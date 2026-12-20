@@ -16,6 +16,7 @@ public partial class QueueService(IUnitOfWork uow, IQueueUndoService undoService
     internal const string EventFinishedMessage = "The event is finished";
     internal const string EventNotFoundMessage = "Event not found";
     internal const string PersonNotFoundMessage = "Person not found";
+    internal const string NotSingingMessage = "Only the singing entry can be finished";
 
     #region Add singer
 
@@ -79,19 +80,128 @@ public partial class QueueService(IUnitOfWork uow, IQueueUndoService undoService
 
     #endregion
 
-    #region Stubs (replaced by T-033..T-036 and T-039)
+    #region Finish, Absent, Remove
 
     /// <inheritdoc />
     public Task<(bool success, string message, PromotionResult? result)> FinishSingerAsync(int entryId, CancellationToken ct = default)
-        => throw new NotImplementedException();
+        => uow.ExecuteAsync<(bool success, string message, PromotionResult? result)>(async sp =>
+        {
+            var entries = sp.GetRequiredService<IQueueEntryRepository>();
+            var entry = await entries.GetByIdAsync(entryId, ct);
+            if (entry is null)
+                return (false, EntryNotFoundMessage, null);
+            if (entry.Status != QueueEntryStatus.Singing)
+                return (false, NotSingingMessage, null);
+
+            var ev = await sp.GetRequiredService<IEventRepository>().GetByIdAsync(entry.EventId, ct);
+            if (ev is null)
+                return (false, EventNotFoundMessage, null);
+            if (ev.Status == EventStatus.Paused)
+                return BlockedResult(ResumeFirstMessage);
+
+            var before = new List<QueueEntry> { CloneForUndo(entry) };
+            CloseEntry(entry, QueueEntryStatus.Done, withDuration: true);
+
+            var all = await entries.GetByEventAsync(entry.EventId, ct);
+            var next = await entries.AddAsync(new QueueEntry
+            {
+                EventId = entry.EventId,
+                PersonId = entry.PersonId,
+                Position = all.Count(e => e.Status == QueueEntryStatus.Waiting),
+                Status = QueueEntryStatus.Waiting,
+                Round = await entries.GetMaxRoundAsync(entry.EventId, entry.PersonId, ct) + 1,
+                Event = ev,
+                Person = entry.Person,
+            }, ct);
+            await entries.UpdateRangeAsync([entry], ct);
+            await uow.FlushAsync(ct); // materialise the store-generated id before Capture
+            undoService.Capture(ev.Id, UndoActionKind.Finish, before, [next.Id]);
+
+            return await PromoteFirstWaitingAsync(sp, ev, ct);
+        }, ct);
 
     /// <inheritdoc />
     public Task<(bool success, string message, PromotionResult? result)> MarkAbsentAsync(int entryId, CancellationToken ct = default)
-        => throw new NotImplementedException();
+        => uow.ExecuteAsync<(bool success, string message, PromotionResult? result)>(async sp =>
+        {
+            var entries = sp.GetRequiredService<IQueueEntryRepository>();
+            var entry = await entries.GetByIdAsync(entryId, ct);
+            if (entry is null)
+                return (false, EntryNotFoundMessage, null);
+
+            var ev = await sp.GetRequiredService<IEventRepository>().GetByIdAsync(entry.EventId, ct);
+            if (ev is null)
+                return (false, EventNotFoundMessage, null);
+            if (ev.Status == EventStatus.Finished)
+                return (false, EventFinishedMessage, null);
+
+            if (entry.Status == QueueEntryStatus.Singing)
+            {
+                if (ev.Status == EventStatus.Paused)
+                    return BlockedResult(ResumeFirstMessage);
+
+                undoService.Capture(ev.Id, UndoActionKind.Absent, [CloneForUndo(entry)]);
+                CloseEntry(entry, QueueEntryStatus.Absent, withDuration: false);
+                await entries.UpdateRangeAsync([entry], ct);
+                return await PromoteFirstWaitingAsync(sp, ev, ct);
+            }
+
+            if (entry.Status != QueueEntryStatus.Waiting)
+                return (false, NotWaitingMessage, null);
+
+            await LeaveWaitingAsync(entries, entry, QueueEntryStatus.Absent, UndoActionKind.Absent, ct);
+            return (true, string.Empty, new PromotionResult(PromotionOutcome.NothingToPromote, null, null, null));
+        }, ct);
 
     /// <inheritdoc />
     public Task<(bool success, string message)> RemoveAsync(int entryId, CancellationToken ct = default)
-        => throw new NotImplementedException();
+        => uow.ExecuteAsync<(bool success, string message)>(async sp =>
+        {
+            var entries = sp.GetRequiredService<IQueueEntryRepository>();
+            var entry = await entries.GetByIdAsync(entryId, ct);
+            if (entry is null)
+                return (false, EntryNotFoundMessage);
+            if (entry.Status != QueueEntryStatus.Waiting)
+                return (false, NotWaitingMessage);
+
+            await LeaveWaitingAsync(entries, entry, QueueEntryStatus.Removed, UndoActionKind.Remove, ct);
+            return (true, string.Empty);
+        }, ct);
+
+    /// <summary>Moves a Waiting entry to a terminal status, closes the position gap and captures the undo unit.</summary>
+    private async Task LeaveWaitingAsync(
+        IQueueEntryRepository entries, QueueEntry entry, QueueEntryStatus status, UndoActionKind kind, CancellationToken ct)
+    {
+        var all = await entries.GetByEventAsync(entry.EventId, ct);
+        var waiting = all.Where(e => e.Status == QueueEntryStatus.Waiting).OrderBy(e => e.Position).ToList();
+        undoService.Capture(entry.EventId, kind, waiting.Select(CloneForUndo).ToList());
+
+        waiting.Remove(entry);
+        entry.Status = status;
+        entry.IsReady = false;
+        for (var i = 0; i < waiting.Count; i++)
+            waiting[i].Position = i;
+        await entries.UpdateRangeAsync(waiting.Append(entry), ct);
+    }
+
+    private static void CloseEntry(QueueEntry entry, QueueEntryStatus status, bool withDuration)
+    {
+        var end = DateTime.UtcNow;
+        entry.Status = status;
+        entry.PerformanceEndTime = end;
+        if (withDuration)
+        {
+            var start = entry.PerformanceStartTime ?? end;
+            entry.PerformanceDurationSeconds = Math.Max(0, (int)(end - start).TotalSeconds - entry.PerformancePausedSeconds);
+        }
+    }
+
+    private static (bool success, string message, PromotionResult? result) BlockedResult(string message)
+        => (true, message, new PromotionResult(PromotionOutcome.Blocked, null, null, message));
+
+    #endregion
+
+    #region Stubs (replaced by T-035, T-036 and T-039)
 
     /// <inheritdoc />
     public Task<(bool success, string message)> MoveAsync(int entryId, int newIndex, CancellationToken ct = default)
