@@ -14,8 +14,6 @@ public class AppDbContext : DbContext
 {
     public DbSet<Person> People { get; set; }
     public DbSet<Venue> Venues { get; set; }
-    public DbSet<Event> Events { get; set; }
-    public DbSet<EventParticipation> EventParticipations { get; set; }
     public DbSet<SystemConfiguration> SystemConfigurations { get; set; }
     public DbSet<Artist> Artists { get; set; }
     public DbSet<Song> Songs { get; set; }
@@ -68,8 +66,6 @@ public class AppDbContext : DbContext
         // Apply entity configurations
         modelBuilder.ApplyConfiguration(new PersonConfiguration());
         modelBuilder.ApplyConfiguration(new VenueConfiguration());
-        modelBuilder.ApplyConfiguration(new EventConfiguration());
-        modelBuilder.ApplyConfiguration(new EventParticipationConfiguration());
         modelBuilder.ApplyConfiguration(new SystemConfigurationConfiguration());
         modelBuilder.ApplyConfiguration(new ArtistConfiguration());
         modelBuilder.ApplyConfiguration(new SongConfiguration());
