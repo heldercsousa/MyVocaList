@@ -2,78 +2,75 @@
 <ContentView
     xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
     xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+    xmlns:buttons="clr-namespace:Syncfusion.Maui.Toolkit.Buttons;assembly=Syncfusion.Maui.Toolkit"
     x:Class="MyVocaList.UI.Components.CurrentSingerCard"
     x:Name="self">
 
-    <!-- Card displaying the currently performing singer -->
-    <Frame Padding="16"
-           CornerRadius="12"
-           Margin="16,8"
-           BorderColor="{StaticResource Surface}"
-           BackgroundColor="{StaticResource Surface}"
-           HasShadow="True">
-        <Grid ColumnDefinitions="Auto,*,Auto"
-              RowDefinitions="Auto,Auto,Auto"
-              ColumnSpacing="8"
+    <!-- Now Singing card (MD3 filled card): singer, song, timer, and three actions -->
+    <Border Padding="16"
+            Margin="16,8"
+            BackgroundColor="{StaticResource Surface}"
+            Stroke="{StaticResource Surface}"
+            StrokeShape="RoundRectangle 12">
+        <Grid RowDefinitions="Auto,Auto"
               RowSpacing="8">
 
-            <!-- Left: Avatar with initials -->
-            <Ellipse Grid.Row="0"
-                     Grid.RowSpan="3"
-                     Grid.Column="0"
-                     WidthRequest="56"
-                     HeightRequest="56"
-                     Fill="{StaticResource Primary}"
-                     Margin="0,0,12,0" />
+            <!-- Empty state -->
             <Label Grid.Row="0"
-                   Grid.RowSpan="3"
-                   Grid.Column="0"
-                   Text="{Binding CurrentSinger.PersonInitials}"
-                   FontAttributes="Bold"
-                   FontSize="20"
-                   TextColor="{StaticResource OnPrimary}"
-                   HorizontalOptions="Center"
-                   VerticalOptions="Center" />
-
-            <!-- Center: Singer info -->
-            <Label Grid.Row="0"
-                   Grid.Column="1"
-                   Text="{Binding CurrentSinger.PersonName}"
+                   Text="Nobody on stage"
+                   IsVisible="{Binding IsEmpty, Source={x:Reference self}}"
                    FontSize="16"
-                   FontAttributes="Bold"
-                   TextColor="{StaticResource OnSurface}" />
+                   TextColor="{StaticResource OnSurfaceVariant}"
+                   VerticalOptions="Center"
+                   MinimumHeightRequest="48" />
 
-            <Label Grid.Row="1"
-                   Grid.Column="1"
-                   Text="{Binding CurrentSinger.SongTitle}"
-                   FontSize="14"
-                   TextColor="{StaticResource OnSurfaceVariant}" />
-
-            <Label Grid.Row="2"
-                   Grid.Column="1"
-                   Text="{Binding CurrentSinger.ArtistName}"
-                   FontSize="12"
-                   TextColor="{StaticResource OnSurfaceVariant}" />
-
-            <!-- Right: Performance time -->
-            <VerticalStackLayout Grid.Row="0"
-                                 Grid.RowSpan="3"
-                                 Grid.Column="2"
-                                 HorizontalOptions="End"
-                                 VerticalOptions="Center"
-                                 Spacing="4">
-                <Label Text="{Binding PerformanceElapsedTime, StringFormat='{0:mm\\:ss}'}"
+            <!-- Singer, song and timer; tapping the body opens the performance -->
+            <Grid Grid.Row="0"
+                  ColumnDefinitions="*,Auto"
+                  ColumnSpacing="8"
+                  IsVisible="{Binding IsNotEmpty, Source={x:Reference self}}">
+                <Grid.GestureRecognizers>
+                    <TapGestureRecognizer Command="{Binding OpenCommand, Source={x:Reference self}}" />
+                </Grid.GestureRecognizers>
+                <VerticalStackLayout Grid.Column="0" Spacing="2" VerticalOptions="Center">
+                    <Label Text="{Binding SingerName, Source={x:Reference self}}"
+                           FontSize="16"
+                           FontAttributes="Bold"
+                           TextColor="{StaticResource OnSurface}" />
+                    <Label Text="{Binding SongText, Source={x:Reference self}}"
+                           FontSize="14"
+                           TextColor="{StaticResource OnSurfaceVariant}" />
+                </VerticalStackLayout>
+                <Label Grid.Column="1"
+                       Text="{Binding TimerText, Source={x:Reference self}}"
                        FontSize="24"
                        FontAttributes="Bold"
                        TextColor="{StaticResource Primary}"
-                       HorizontalOptions="End" />
-                <Label Text="Performance Time"
-                       FontSize="12"
-                       TextColor="{StaticResource OnSurfaceVariant}"
-                       HorizontalOptions="End" />
-            </VerticalStackLayout>
+                       VerticalOptions="Center" />
+            </Grid>
 
+            <!-- Actions (48 dp targets) -->
+            <Grid Grid.Row="1"
+                  ColumnDefinitions="*,*,*"
+                  ColumnSpacing="8"
+                  IsVisible="{Binding IsNotEmpty, Source={x:Reference self}}">
+                <buttons:SfButton Grid.Column="0"
+                                  Text="Finish"
+                                  Style="{StaticResource SfFilledButton}"
+                                  HeightRequest="48"
+                                  Command="{Binding FinishCommand, Source={x:Reference self}}" />
+                <buttons:SfButton Grid.Column="1"
+                                  Text="Absent"
+                                  Style="{StaticResource SfOutlinedButton}"
+                                  HeightRequest="48"
+                                  Command="{Binding AbsentCommand, Source={x:Reference self}}" />
+                <buttons:SfButton Grid.Column="2"
+                                  Text="Change song"
+                                  Style="{StaticResource SfOutlinedButton}"
+                                  HeightRequest="48"
+                                  Command="{Binding ChangeSongCommand, Source={x:Reference self}}" />
+            </Grid>
         </Grid>
-    </Frame>
+    </Border>
 
 </ContentView>
