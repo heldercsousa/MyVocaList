@@ -1,5 +1,8 @@
 using MyVocaList.Contracts.Enums;
+using MyVocaList.Contracts.DTOs.List;
+using MyVocaList.Contracts.Models;
 using MyVocaList.Domain.Entities;
+using MyVocaList.UI.Models;
 using MyVocaList.UI.Services;
 
 namespace MyVocaList.UI.ViewModels;
@@ -9,13 +12,18 @@ namespace MyVocaList.UI.ViewModels;
 public partial class EventFormViewModel : ViewModelBase
 {
     private readonly IEventService _eventService;
+    private readonly IVenueService _venueService;
     private readonly INavigationService _navigation;
     private readonly ILogger<EventFormViewModel> _logger;
 
-    public EventFormViewModel(IEventService eventService, INavigationService navigation, ILogger<EventFormViewModel> logger)
+    public EventFormViewModel(IEventService eventService, IVenueService venueService, INavigationService navigation, ILogger<EventFormViewModel> logger)
     {
         _eventService = eventService;
+        _venueService = venueService;
         _navigation = navigation;
+        VenueOptionSource = new MenuOptionSource(SearchVenuesAsync);
+        SelectVenueCommand = new RelayCommand<AutocompleteSuggestion>(SelectVenue);
+        ClearVenueCommand = new RelayCommand(ClearVenue);
         _logger = logger;
         SaveCommand = new AsyncRelayCommand(SaveAsync, () => !IsBusy);
         CancelCommand = new AsyncRelayCommand(() => _navigation.GoToAsync(".."));
@@ -23,6 +31,13 @@ public partial class EventFormViewModel : ViewModelBase
 
     /// <summary>The two selectable modes (REQ-QUEUE-50), in display order.</summary>
     public IReadOnlyList<QueueMode> ModeOptions { get; } = [QueueMode.MechanicalKaraoke, QueueMode.Bandoke];
+
+    /// <summary>Venue picker option source: venues matching the typed text (REQ-QUEUE-02).</summary>
+    public IMenuOptionSource VenueOptionSource { get; }
+    public IRelayCommand<AutocompleteSuggestion> SelectVenueCommand { get; }
+    public IRelayCommand ClearVenueCommand { get; }
+
+    public bool VenueHasError => !string.IsNullOrEmpty(VenueErrorText);
 
     public IAsyncRelayCommand SaveCommand { get; }
     public IAsyncRelayCommand CancelCommand { get; }
@@ -33,6 +48,7 @@ public partial class EventFormViewModel : ViewModelBase
     [ObservableProperty] private int? _eventId;
     [ObservableProperty] private string _eventName = string.Empty;
     [ObservableProperty] private int? _venueId;
+    [ObservableProperty] private string _venueName = string.Empty;
     [ObservableProperty] private DateTime _scheduledStart;
     [ObservableProperty] private DateTime _scheduledEnd;
     [ObservableProperty] private QueueMode? _mode;
@@ -46,6 +62,7 @@ public partial class EventFormViewModel : ViewModelBase
     public bool IsEditMode => EventId.HasValue;
     public string PageTitle => IsEditMode ? "Edit Event" : "New Event";
 
+    partial void OnVenueErrorTextChanged(string value) => OnPropertyChanged(nameof(VenueHasError));
     partial void OnIsBusyChanged(bool value) => SaveCommand.NotifyCanExecuteChanged();
     partial void OnEventIdChanged(int? value) => OnPropertyChanged(nameof(IsEditMode));
 
@@ -62,6 +79,8 @@ public partial class EventFormViewModel : ViewModelBase
 
         EventName = entity.Name;
         VenueId = entity.VenueId;
+        var venue = await _venueService.GetVenueForEditAsync(entity.VenueId);
+        VenueName = venue?.Name ?? string.Empty;
         ScheduledStart = entity.ScheduledStartTime ?? default;
         ScheduledEnd = entity.ScheduledEndTime ?? default;
         Mode = entity.Mode;
@@ -104,6 +123,29 @@ public partial class EventFormViewModel : ViewModelBase
             IsBusy = false;
         }
     }
+
+    private async Task<IReadOnlyList<AutocompleteSuggestion>> SearchVenuesAsync(string query, CancellationToken ct)
+    {
+        var (items, _) = await _venueService.GetPagedVenuesForListAsync(1, VenueSearchPageSize, query);
+        ct.ThrowIfCancellationRequested();
+        return items.Select(v => new AutocompleteSuggestion(v.Name, v.AddressSummary ?? string.Empty, v)).ToList();
+    }
+
+    private void SelectVenue(AutocompleteSuggestion? suggestion)
+    {
+        if (suggestion?.Data is not VenueListItemDto venue) return;
+        VenueId = venue.Id;
+        VenueName = venue.Name;
+        VenueErrorText = string.Empty;
+    }
+
+    private void ClearVenue()
+    {
+        VenueId = null;
+        VenueName = string.Empty;
+    }
+
+    private const int VenueSearchPageSize = 20;
 
     private void ClearErrors()
     {

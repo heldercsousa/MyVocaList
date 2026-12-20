@@ -1,4 +1,7 @@
+using MyVocaList.Contracts.DTOs.List;
+using MyVocaList.Contracts.DTOs.Venues;
 using MyVocaList.Contracts.Enums;
+using MyVocaList.Contracts.Models;
 using MyVocaList.Domain.Entities;
 using MyVocaList.UI.Services;
 
@@ -9,9 +12,10 @@ public class EventFormViewModelTests
 {
     private readonly Mock<IEventService> _service = new();
     private readonly Mock<INavigationService> _nav = new();
+    private readonly Mock<IVenueService> _venues = new();
 
     private EventFormViewModel CreateSut() =>
-        new(_service.Object, _nav.Object, new Mock<ILogger<EventFormViewModel>>().Object);
+        new(_service.Object, _venues.Object, _nav.Object, new Mock<ILogger<EventFormViewModel>>().Object);
 
     private static readonly DateTime Start = new(2026, 12, 20, 20, 0, 0);
 
@@ -111,5 +115,78 @@ public class EventFormViewModelTests
 
         Assert.Equal("Only a Created event can be edited", sut.FeedbackText);
         _nav.Verify(n => n.GoToAsync(It.IsAny<string>()), Times.Never);
+    }
+
+    [Fact]
+    // [AC] REQ-QUEUE-02: picking a venue sets the id and the name and clears the venue error.
+    public void SelectVenue_SetsIdAndName_ClearsError()
+    {
+        var sut = CreateSut();
+        sut.VenueErrorText = "Select a venue";
+
+        sut.SelectVenueCommand.Execute(new AutocompleteSuggestion("Blue Bar", "", new VenueListItemDto { Id = 9, Name = "Blue Bar" }));
+
+        Assert.Equal(9, sut.VenueId);
+        Assert.Equal("Blue Bar", sut.VenueName);
+        Assert.Equal(string.Empty, sut.VenueErrorText);
+    }
+
+    [Fact]
+    // [AC] REQ-QUEUE-02: clearing the venue resets the id and the name.
+    public void ClearVenue_ResetsIdAndName()
+    {
+        var sut = CreateSut();
+        sut.VenueId = 3;
+        sut.VenueName = "Blue Bar";
+
+        sut.ClearVenueCommand.Execute(null);
+
+        Assert.Null(sut.VenueId);
+        Assert.Equal(string.Empty, sut.VenueName);
+    }
+
+    [Fact]
+    // [AC] REQ-QUEUE-02a: edit mode shows the stored venue's name.
+    public async Task Load_EditMode_PrefillsVenueName()
+    {
+        _service.Setup(s => s.GetAsync(7, default)).ReturnsAsync((true, "", (Event?)StoredEvent()));
+        _venues.Setup(v => v.GetVenueForEditAsync(3, default))
+               .ReturnsAsync(new VenueEditDto(3, "Blue Bar", null, new VenueAddress(null, null, null, null, null, null), null, null));
+        var sut = CreateSut();
+        sut.EventIdRaw = "7";
+
+        await sut.LoadAsync();
+
+        Assert.Equal("Blue Bar", sut.VenueName);
+    }
+
+    [Fact]
+    // [AC] REQ-QUEUE-02: the venue option source returns the venues matching the typed text.
+    public async Task VenueOptionSource_ReturnsMatches()
+    {
+        _venues.Setup(v => v.GetPagedVenuesForListAsync(1, It.IsAny<int>(), "blu"))
+               .ReturnsAsync((new[] { new VenueListItemDto { Id = 9, Name = "Blue Bar", AddressSummary = "Main St, Lisbon" } }.AsEnumerable(), 1));
+        var sut = CreateSut();
+
+        var options = await sut.VenueOptionSource.SearchAsync("blu", default);
+
+        var option = Assert.Single(options);
+        Assert.Equal("Blue Bar", option.Headline);
+        Assert.Equal("Main St, Lisbon", option.SupportingText);
+    }
+
+    [Fact]
+    // [AC] REQ-QUEUE-02: save sends the picked venue id.
+    public async Task Save_AfterPickingVenue_SendsPickedVenueId()
+    {
+        _service.Setup(s => s.CreateAsync(It.IsAny<EventInput>(), default))
+                .ReturnsAsync((true, "", (Event?)StoredEvent()));
+        var sut = CreateSut();
+        FillValid(sut);
+        sut.SelectVenueCommand.Execute(new AutocompleteSuggestion("Blue Bar", "", new VenueListItemDto { Id = 9, Name = "Blue Bar" }));
+
+        await sut.SaveCommand.ExecuteAsync(null);
+
+        _service.Verify(s => s.CreateAsync(It.Is<EventInput>(i => i.VenueId == 9), default), Times.Once);
     }
 }
