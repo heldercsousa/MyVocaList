@@ -19,4 +19,8 @@ public static class Routes
     public const string YouTubeSearch = "youtube-search";
     public const string Settings = "settings";
     public const string Feedback = "feedback";
+    public const string QueuePage = "queue";
+    public const string EventForm = "event-form";
+    public const string QueueLive = "queue-live";
+    public const string QueuePerformance = "queue-performance";
 }
