@@ -10,7 +10,7 @@ using MyVocaList.Domain.UnitOfWork;
 namespace MyVocaList.Services;
 
 /// <inheritdoc />
-public partial class QueueService(IUnitOfWork uow, IQueueUndoService undoService) : IQueueService
+public partial class QueueService(IUnitOfWork uow, IQueueUndoService undoService, IQueueEstimateService? estimateService = null) : IQueueService
 {
     internal const string AlreadyInQueueMessage = "Already in the queue";
     internal const string EventFinishedMessage = "The event is finished";
@@ -230,14 +230,6 @@ public partial class QueueService(IUnitOfWork uow, IQueueUndoService undoService
             await entries.UpdateRangeAsync([entry], ct);
             return (true, string.Empty);
         }, ct);
-
-    #endregion
-
-    #region Stubs (replaced by T-039)
-
-    /// <inheritdoc />
-    public Task<QueueSnapshot> GetSnapshotAsync(int eventId, DateTime now, CancellationToken ct = default)
-        => throw new NotImplementedException();
 
     #endregion
 }
