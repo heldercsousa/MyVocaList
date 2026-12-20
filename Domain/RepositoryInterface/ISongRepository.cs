@@ -90,4 +90,13 @@ public interface ISongRepository
 
     /// <summary>REQ-CATPROP-10: number of songs the artist authored (catalog covers are not counted).</summary>
     Task<int> CountByArtistAsync(int artistId, CancellationToken ct);
+
+    /// <summary>
+    /// REQ-QUEUE-34: song picker search for a queue entry. A song matches when the collated text is contained in its
+    /// title, its original artist's name, or the name of any artist that performs it in the catalog.
+    /// </summary>
+    /// <param name="query">Raw user query; blank returns an empty list.</param>
+    /// <param name="take">Maximum number of rows to return.</param>
+    /// <param name="ct">Cancellation token.</param>
+    Task<IReadOnlyList<SongListItemDto>> SearchForPickerAsync(string query, int take, CancellationToken ct = default);
 }

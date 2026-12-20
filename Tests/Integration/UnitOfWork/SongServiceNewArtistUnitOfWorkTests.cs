@@ -210,5 +210,8 @@ public class SongServiceNewArtistUnitOfWorkTests
 
         public Task<int> CountByArtistAsync(int artistId, CancellationToken ct)
             => _inner.CountByArtistAsync(artistId, ct);
+
+        public Task<IReadOnlyList<SongListItemDto>> SearchForPickerAsync(string query, int take, CancellationToken ct = default)
+            => _inner.SearchForPickerAsync(query, take, ct);
     }
 }

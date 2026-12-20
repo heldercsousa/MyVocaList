@@ -180,6 +180,28 @@ public class SongRepository : ISongRepository
     }
 
     /// <inheritdoc />
+    public async Task<IReadOnlyList<SongListItemDto>> SearchForPickerAsync(string query, int take, CancellationToken ct = default)
+    {
+        if (string.IsNullOrWhiteSpace(query)) return [];
+
+        var pattern = "%" + query + "%";
+
+        return await _db.Songs
+            .AsNoTracking()
+            .Where(s =>
+                EF.Functions.Like(EF.Functions.Collate(s.Title, CollationConstants.Default), EF.Functions.Collate(pattern, CollationConstants.Default))
+                || EF.Functions.Like(EF.Functions.Collate(s.OriginalArtist.Name, CollationConstants.Default), EF.Functions.Collate(pattern, CollationConstants.Default))
+                || _db.Catalog.Any(c => c.SongId == s.Id
+                    && EF.Functions.Like(EF.Functions.Collate(c.Artist.Name, CollationConstants.Default), EF.Functions.Collate(pattern, CollationConstants.Default))))
+            .OrderBy(s => s.Title)
+            .ThenBy(s => s.Id)
+            .Take(take)
+            .Select(s => new SongListItemDto(
+                s.Id, s.Title, s.ArtistId, s.OriginalArtist.Name, s.ExternalProvider, s.ImageUrl, s.OriginalArtist.ImageUrl))
+            .ToListAsync(ct);
+    }
+
+    /// <inheritdoc />
     public Task<List<string>> GetLocalImageReferencesAsync(CancellationToken ct = default)
         // Prefix filter on a technical value, not search or de-duplication (design § 2.3).
         => _db.Songs.AsNoTracking()

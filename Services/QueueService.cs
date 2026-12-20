@@ -16,6 +16,8 @@ public partial class QueueService(IUnitOfWork uow, IQueueUndoService undoService
     internal const string EventFinishedMessage = "The event is finished";
     internal const string EventNotFoundMessage = "Event not found";
     internal const string PersonNotFoundMessage = "Person not found";
+    internal const string SongNotFoundMessage = "Song not found";
+    internal const string SongNotAllowedMessage = "A song can only be set on a waiting or singing entry";
     internal const string NotSingingMessage = "Only the singing entry can be finished";
 
     #region Add singer
@@ -201,11 +203,36 @@ public partial class QueueService(IUnitOfWork uow, IQueueUndoService undoService
 
     #endregion
 
-    #region Stubs (replaced by T-036 and T-039)
+    #region Song per entry
 
     /// <inheritdoc />
     public Task<(bool success, string message)> SetSongAsync(int entryId, int? songId, CancellationToken ct = default)
-        => throw new NotImplementedException();
+        => uow.ExecuteAsync<(bool success, string message)>(async sp =>
+        {
+            var entries = sp.GetRequiredService<IQueueEntryRepository>();
+            var entry = await entries.GetByIdAsync(entryId, ct);
+            if (entry is null)
+                return (false, EntryNotFoundMessage);
+            if (entry.Status is not (QueueEntryStatus.Waiting or QueueEntryStatus.Singing))
+                return (false, SongNotAllowedMessage);
+
+            var ev = await sp.GetRequiredService<IEventRepository>().GetByIdAsync(entry.EventId, ct);
+            if (ev is null)
+                return (false, EventNotFoundMessage);
+            if (ev.Status == EventStatus.Finished)
+                return (false, EventFinishedMessage);
+
+            if (songId is not null && await sp.GetRequiredService<ISongRepository>().GetByIdAsync(songId.Value, ct) is null)
+                return (false, SongNotFoundMessage);
+
+            entry.SongId = songId;
+            await entries.UpdateRangeAsync([entry], ct);
+            return (true, string.Empty);
+        }, ct);
+
+    #endregion
+
+    #region Stubs (replaced by T-039)
 
     /// <inheritdoc />
     public Task<QueueSnapshot> GetSnapshotAsync(int eventId, DateTime now, CancellationToken ct = default)
