@@ -38,7 +38,7 @@ Partial-class ownership: `EventService.cs` is created by T-030 (lifecycle member
 - [x] **T-036** Depends on T-023b, T-035 (serialized: one writer of `QueueService.cs`). Song link per entry (`SetSongAsync`) plus the picker search test; reads `ISongRepository` first and records whether it needs extending. Files (3 to 5), Passed: 9. Level A. Standard. REQ-QUEUE-34, 35, 36.
 - [x] **T-037** Depends on T-010b, T-010c. `IQueueEstimateService` as a pure function `GetEstimate(EstimateInput, now)`; frozen = stored paused seconds. Paused: `PausedAt` replaces now. Files (2), Passed: 10. Level A. Standard. REQ-QUEUE-22, 22a, 22b, 23, 24, 45 (REQ-45's 60 s refresh is a recompute-with-new-now case here; the timer itself is UI).
 - [x] **T-038** Depends on T-033, T-034, T-035. `IQueueUndoService` (Singleton, creates a scope per call via `IServiceScopeFactory`, no captive dependency; undo of Add deletes the entry and closes position gaps) and `Capture(eventId, UndoActionKind, before, createdEntryIds, extendsPrevious)` honoring the explicit `extendsPrevious` flag of `MoveToEndOfNext3Async`: undoable set, one unit for Finish + move, Paused rule, lost on restart, cleared at End. Files (3), Passed: 18. Level A. Elevated. REQ-QUEUE-38, 38a, 39, 39a, 39b, 40, 37.
-- [ ] **T-039** Depends on T-037, T-038. `GetSnapshotAsync` for the live screen (counts, round, elapsed, estimate, `CanUndo`) in `QueueService.Snapshot.cs`. Files (4), Passed: 13. Level A. Standard. REQ-QUEUE-11, 13, 14, 16, 19.
+- [x] **T-039** Depends on T-037, T-038. `GetSnapshotAsync` for the live screen (counts, round, elapsed, estimate, `CanUndo`) in `QueueService.Snapshot.cs`. Files (4), Passed: 13. Level A. Standard. REQ-QUEUE-11, 13, 14, 16, 19.
 
 ## Phase 3b — Registration and routes
 
