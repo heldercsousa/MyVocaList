@@ -22,6 +22,10 @@ public partial class QueuePerformanceViewModel : ViewModelBase
     private readonly IQueueEntryRepository _entries;
     private readonly INavigationService _navigation;
     private readonly TimeProvider _time;
+    private ITimer? _tick;
+    private DateTime? _performanceStart;
+    private int _pausedSeconds;
+    private DateTime? _frozenAt;
 
     public QueuePerformanceViewModel(
         IQueueService queueService,
@@ -54,6 +58,7 @@ public partial class QueuePerformanceViewModel : ViewModelBase
     [ObservableProperty] private bool _isBandoke;
     [ObservableProperty] private string? _videoId;
     [ObservableProperty] private string _lyricsText = string.Empty;
+    [ObservableProperty] private string _timerText = "0:00";
     [ObservableProperty] private string _fallbackText = string.Empty;
 
     public bool IsMechanical => !IsBandoke;
@@ -73,8 +78,15 @@ public partial class QueuePerformanceViewModel : ViewModelBase
         var (okEvent, _, ev) = await _eventService.GetAsync(EventId);
         IsBandoke = okEvent && ev?.Mode == QueueMode.Bandoke;
 
+        var pausedAt = okEvent && ev?.Status == EventStatus.Paused ? ev.PausedAt : null;
         var snapshot = await _queueService.GetSnapshotAsync(EventId, _time.GetUtcNow().UtcDateTime);
         QueueEntryView? entry = snapshot.NowSinging is { } s && s.EntryId == EntryId ? s : null;
+
+        _performanceStart = entry?.PerformanceStartTime;
+        _pausedSeconds = entry?.PausedSeconds ?? 0;
+        _frozenAt = pausedAt;
+        UpdateTimerText();
+        if (entry is not null && snapshot.Status == EventStatus.Started) StartTick(); else StopTick();
 
         SingerName = entry?.PersonName ?? string.Empty;
         SongText = entry?.SongTitle is null ? string.Empty
@@ -102,6 +114,28 @@ public partial class QueuePerformanceViewModel : ViewModelBase
         OnPropertyChanged(nameof(HasVideo));
         OnPropertyChanged(nameof(HasFallback));
         OnPropertyChanged(nameof(ShowLyricsArea));
+    }
+
+    /// <summary>Call when the page disappears: the one-second tick stops.</summary>
+    public void OnLeave() => StopTick();
+
+    // Elapsed = (now, or PausedAt while Paused) - start - paused seconds (REQ-QUEUE-07, 08).
+    private void UpdateTimerText()
+    {
+        if (_performanceStart is not { } start) { TimerText = "0:00"; return; }
+        var end = _frozenAt ?? _time.GetUtcNow().UtcDateTime;
+        var t = end - start - TimeSpan.FromSeconds(_pausedSeconds);
+        if (t < TimeSpan.Zero) t = TimeSpan.Zero;
+        TimerText = t.TotalHours >= 1 ? $"{(int)t.TotalHours}:{t.Minutes:00}:{t.Seconds:00}" : $"{(int)t.TotalMinutes}:{t.Seconds:00}";
+    }
+
+    private void StartTick() =>
+        _tick ??= _time.CreateTimer(_ => UpdateTimerText(), null, TimeSpan.FromSeconds(1), TimeSpan.FromSeconds(1));
+
+    private void StopTick()
+    {
+        _tick?.Dispose();
+        _tick = null;
     }
 
     private Task OpenVideoAsync() =>

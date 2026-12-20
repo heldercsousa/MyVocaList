@@ -26,6 +26,7 @@
                 <VerticalStackLayout Spacing="4">
                     <Label Text="{Binding SingerName}" StyleClass="Title.Large" TextColor="{StaticResource OnSurface}" />
                     <Label Text="{Binding SongText}" StyleClass="Body.Large" TextColor="{StaticResource OnSurfaceVariant}" />
+                    <Label Text="{Binding TimerText}" StyleClass="Headline.Medium" TextColor="{StaticResource OnSurface}" />
                 </VerticalStackLayout>
             </Border>
 
