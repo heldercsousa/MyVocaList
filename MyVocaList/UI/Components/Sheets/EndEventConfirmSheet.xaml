@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!--
+    Confirmation before an event is ended (REQ-QUEUE-09, 46). Hosted by the live page, which binds IsQuestionOpen,
+    ConfirmCommand and CancelCommand. Button taps are wired in code-behind: bindings by RelativeSource do not work
+    inside a bottom sheet.
+-->
+<bottomsheet:SfBottomSheet xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+                           xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+                           xmlns:bottomsheet="clr-namespace:Syncfusion.Maui.Toolkit.BottomSheet;assembly=Syncfusion.Maui.Toolkit"
+                           xmlns:buttons="clr-namespace:Syncfusion.Maui.Toolkit.Buttons;assembly=Syncfusion.Maui.Toolkit"
+                           x:Class="MyVocaList.UI.Components.Sheets.EndEventConfirmSheet"
+                           AllowedState="All"
+                           HalfExpandedRatio="0.5"
+                           ContentPadding="0"
+                           IsModal="True"
+                           ShowGrabber="True"
+                           CornerRadius="28,28,0,0">
+    <bottomsheet:SfBottomSheet.Background>
+        <SolidColorBrush Color="{StaticResource Surface}" />
+    </bottomsheet:SfBottomSheet.Background>
+
+    <bottomsheet:SfBottomSheet.BottomSheetContent>
+        <VerticalStackLayout Padding="0,0,0,24">
+            <Label Text="End this event?"
+                   Style="{StaticResource BottomSheetTitle}"
+                   Margin="24,20,24,8" />
+            <Label Text="The queue becomes read-only and the event is marked Finished. This cannot be undone."
+                   StyleClass="Body.Large"
+                   TextColor="{StaticResource OnSurface}"
+                   Margin="24,0,24,16" />
+            <BoxView Style="{StaticResource Divider}" />
+            <buttons:SfButton Text="End event"
+                              Style="{StaticResource SfOutlinedButton}"
+                              Margin="24,12,24,0"
+                              Clicked="OnConfirmClicked" />
+            <buttons:SfButton Text="Cancel"
+                              Style="{StaticResource SfBottomSheetCancelAction}"
+                              Clicked="OnCancelClicked" />
+        </VerticalStackLayout>
+    </bottomsheet:SfBottomSheet.BottomSheetContent>
+</bottomsheet:SfBottomSheet>
