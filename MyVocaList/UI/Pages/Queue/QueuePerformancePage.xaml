@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage
+    xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+    xmlns:buttons="clr-namespace:Syncfusion.Maui.Toolkit.Buttons;assembly=Syncfusion.Maui.Toolkit"
+    xmlns:vm="clr-namespace:MyVocaList.UI.ViewModels"
+    xmlns:appbars="clr-namespace:MyVocaList.UI.Components.AppBars"
+    x:Class="MyVocaList.UI.Pages.Queue.QueuePerformancePage"
+    x:DataType="vm:QueuePerformanceViewModel"
+    Title="Now singing"
+    BackgroundColor="{StaticResource Surface}"
+    SafeAreaEdges="Container">
+
+    <Shell.TitleView>
+        <appbars:SmallAppBar Title="Now singing"
+                             NavigationIcon="arrow_back_outlined"
+                             NavigationCommand="{Binding ReturnCommand}" />
+    </Shell.TitleView>
+
+    <ScrollView>
+        <VerticalStackLayout Spacing="16" Padding="16">
+
+            <!-- Singer and song (REQ-QUEUE-17) -->
+            <Border Padding="16" BackgroundColor="{StaticResource Surface}"
+                    Stroke="{StaticResource OnSurfaceVariant}" StrokeShape="RoundRectangle 12">
+                <VerticalStackLayout Spacing="4">
+                    <Label Text="{Binding SingerName}" StyleClass="Title.Large" TextColor="{StaticResource OnSurface}" />
+                    <Label Text="{Binding SongText}" StyleClass="Body.Large" TextColor="{StaticResource OnSurfaceVariant}" />
+                </VerticalStackLayout>
+            </Border>
+
+            <!-- Mechanical Karaoke: video area (opens the in-app YouTube player) -->
+            <VerticalStackLayout IsVisible="{Binding IsMechanical}" Spacing="8">
+                <buttons:SfButton Text="Open video"
+                                  Style="{StaticResource SfOutlinedButton}"
+                                  Command="{Binding OpenVideoCommand}"
+                                  IsVisible="{Binding HasVideo}"
+                                  HeightRequest="48" />
+                <Label Text="{Binding FallbackText}" IsVisible="{Binding HasFallback}"
+                       StyleClass="Body.Large" TextColor="{StaticResource OnSurfaceVariant}"
+                       HorizontalTextAlignment="Center" MinimumHeightRequest="48" VerticalTextAlignment="Center" />
+            </VerticalStackLayout>
+
+            <!-- Bandoke: lyrics area, or the no-song fallback -->
+            <VerticalStackLayout IsVisible="{Binding IsBandoke}" Spacing="8">
+                <Label Text="{Binding LyricsText}" IsVisible="{Binding ShowLyricsArea}"
+                       StyleClass="Body.Large" TextColor="{StaticResource OnSurface}" />
+                <Label Text="{Binding FallbackText}" IsVisible="{Binding HasFallback}"
+                       StyleClass="Body.Large" TextColor="{StaticResource OnSurfaceVariant}"
+                       HorizontalTextAlignment="Center" MinimumHeightRequest="48" VerticalTextAlignment="Center" />
+            </VerticalStackLayout>
+
+            <!-- Large actions (REQ-QUEUE-44: 48 dp minimum) -->
+            <buttons:SfButton Text="Finish" Style="{StaticResource SfFilledButton}"
+                              Command="{Binding FinishCommand}" HeightRequest="56" />
+            <buttons:SfButton Text="Absent" Style="{StaticResource SfOutlinedButton}"
+                              Command="{Binding AbsentCommand}" HeightRequest="56" />
+            <buttons:SfButton Text="Change song" Style="{StaticResource SfOutlinedButton}"
+                              Command="{Binding ChangeSongCommand}" HeightRequest="56" />
+        </VerticalStackLayout>
+    </ScrollView>
+</ContentPage>
