@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!--
+    Song picker sheet (REQ-QUEUE-34, 35): search the catalog by title or artist, pick a song, or choose "No song".
+    The host binds IsPickerOpen, Query, Results and the commands to SongPickerSheetViewModel.
+-->
+<bottomsheet:SfBottomSheet xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+                           xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+                           xmlns:bottomsheet="clr-namespace:Syncfusion.Maui.Toolkit.BottomSheet;assembly=Syncfusion.Maui.Toolkit"
+                           xmlns:buttons="clr-namespace:Syncfusion.Maui.Toolkit.Buttons;assembly=Syncfusion.Maui.Toolkit"
+                           xmlns:dto="clr-namespace:MyVocaList.Contracts.DTOs.List;assembly=MyVocaList.Contracts"
+                           x:Name="Root"
+                           x:Class="MyVocaList.UI.Components.Sheets.SongPickerSheet"
+                           AllowedState="All"
+                           HalfExpandedRatio="0.6"
+                           ContentPadding="0"
+                           IsModal="True"
+                           ShowGrabber="True"
+                           CornerRadius="28,28,0,0">
+    <bottomsheet:SfBottomSheet.Background>
+        <SolidColorBrush Color="{StaticResource Surface}" />
+    </bottomsheet:SfBottomSheet.Background>
+
+    <bottomsheet:SfBottomSheet.BottomSheetContent>
+        <VerticalStackLayout Padding="0,0,0,24">
+            <Label Text="Choose a song"
+                   Style="{StaticResource BottomSheetTitle}"
+                   Margin="24,20,24,8" />
+            <Entry Text="{Binding Query, Source={x:Reference Root}}"
+                   Placeholder="Search by title or artist"
+                   Margin="24,0,24,8"
+                   TextChanged="OnQueryChanged" />
+            <CollectionView ItemsSource="{Binding Results, Source={x:Reference Root}}"
+                            HeightRequest="280"
+                            SelectionMode="None">
+                <CollectionView.ItemTemplate>
+                    <DataTemplate x:DataType="dto:SongListItemDto">
+                        <VerticalStackLayout Padding="24,8" MinimumHeightRequest="56">
+                            <Label Text="{Binding Title}" StyleClass="Body.Large" TextColor="{StaticResource OnSurface}" />
+                            <Label Text="{Binding SupportingText}" StyleClass="Body.Medium" TextColor="{StaticResource OnSurfaceVariant}" />
+                            <VerticalStackLayout.GestureRecognizers>
+                                <TapGestureRecognizer Tapped="OnRowTapped" />
+                            </VerticalStackLayout.GestureRecognizers>
+                        </VerticalStackLayout>
+                    </DataTemplate>
+                </CollectionView.ItemTemplate>
+            </CollectionView>
+            <BoxView Style="{StaticResource Divider}" />
+            <buttons:SfButton Text="No song"
+                              Style="{StaticResource SfOutlinedButton}"
+                              Margin="24,12,24,0"
+                              Clicked="OnNoSongClicked" />
+            <buttons:SfButton Text="Cancel"
+                              Style="{StaticResource SfBottomSheetCancelAction}"
+                              Clicked="OnCancelClicked" />
+        </VerticalStackLayout>
+    </bottomsheet:SfBottomSheet.BottomSheetContent>
+</bottomsheet:SfBottomSheet>
