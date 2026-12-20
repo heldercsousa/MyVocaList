@@ -143,6 +143,8 @@ public static class MauiProgram
         builder.Services.AddTransient<QueueLiveViewModel>();
         builder.Services.AddTransient<QueuePerformanceViewModel>();
         builder.Services.AddTransient<EventFormViewModel>();
+        builder.Services.AddTransient<AddSingerSheetViewModel>();
+        builder.Services.AddTransient<SongPickerSheetViewModel>();
         builder.Services.AddTransient<VenueFormViewModel>();
         builder.Services.AddTransient<PersonsViewModel>();
         builder.Services.AddTransient<PersonFormViewModel>();
