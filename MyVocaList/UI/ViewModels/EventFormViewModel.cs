@@ -62,6 +62,14 @@ public partial class EventFormViewModel : ViewModelBase
     public bool IsEditMode => EventId.HasValue;
     public string PageTitle => IsEditMode ? "Edit Event" : "New Event";
 
+    // Name of the venue last picked or loaded; any other text means the user edited it and the pick is stale.
+    private string _pickedVenueName = string.Empty;
+
+    partial void OnVenueNameChanged(string value)
+    {
+        if (VenueId.HasValue && !string.Equals(value, _pickedVenueName, StringComparison.Ordinal)) VenueId = null;
+    }
+
     partial void OnVenueErrorTextChanged(string value) => OnPropertyChanged(nameof(VenueHasError));
     partial void OnIsBusyChanged(bool value) => SaveCommand.NotifyCanExecuteChanged();
     partial void OnEventIdChanged(int? value) => OnPropertyChanged(nameof(IsEditMode));
@@ -80,7 +88,8 @@ public partial class EventFormViewModel : ViewModelBase
         EventName = entity.Name;
         VenueId = entity.VenueId;
         var venue = await _venueService.GetVenueForEditAsync(entity.VenueId);
-        VenueName = venue?.Name ?? string.Empty;
+        _pickedVenueName = venue?.Name ?? string.Empty;
+        VenueName = _pickedVenueName;
         ScheduledStart = entity.ScheduledStartTime ?? default;
         ScheduledEnd = entity.ScheduledEndTime ?? default;
         Mode = entity.Mode;
@@ -135,6 +144,7 @@ public partial class EventFormViewModel : ViewModelBase
     {
         if (suggestion?.Data is not VenueListItemDto venue) return;
         VenueId = venue.Id;
+        _pickedVenueName = venue.Name;
         VenueName = venue.Name;
         VenueErrorText = string.Empty;
     }

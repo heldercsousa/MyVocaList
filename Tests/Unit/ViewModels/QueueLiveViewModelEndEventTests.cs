@@ -54,6 +54,20 @@ public class QueueLiveViewModelEndEventTests
         Assert.False(sut.IsEndEventSheetOpen);
     }
 
+    [Fact]
+    // [AC] REQ-QUEUE-09: a service refusal is shown through the feedback line; the sheet still closes.
+    public async Task EndEvent_Refused_ShowsRefusalMessage_AndClosesSheet()
+    {
+        var sut = await LoadedAsync();
+        _events.Setup(e => e.FinishAsync(EventId, It.IsAny<CancellationToken>())).ReturnsAsync((false, "Cannot end event", (Event?)null));
+
+        sut.EndEventCommand.Execute(null);
+        await sut.ConfirmEndEventCommand.ExecuteAsync(null);
+
+        Assert.Equal("Cannot end event", sut.FeedbackText);
+        Assert.False(sut.IsEndEventSheetOpen);
+    }
+
     private sealed class FixedTime(DateTime utcNow) : TimeProvider
     {
         public override DateTimeOffset GetUtcNow() => new(utcNow, TimeSpan.Zero);

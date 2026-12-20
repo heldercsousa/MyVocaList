@@ -189,4 +189,22 @@ public class EventFormViewModelTests
 
         _service.Verify(s => s.CreateAsync(It.Is<EventInput>(i => i.VenueId == 9), default), Times.Once);
     }
+
+    [Fact]
+    // [AC] REQ-QUEUE-02: editing the venue text after a pick invalidates the selection, so the save sends no stale venue.
+    public async Task Save_AfterPickingVenueThenEditingText_SendsNoVenueId()
+    {
+        _service.Setup(s => s.CreateAsync(It.IsAny<EventInput>(), default))
+                .ReturnsAsync((false, "Select a venue", (Event?)null));
+        var sut = CreateSut();
+        FillValid(sut);
+        sut.SelectVenueCommand.Execute(new AutocompleteSuggestion("Blue Bar", "", new VenueListItemDto { Id = 9, Name = "Blue Bar" }));
+
+        sut.VenueName = "Blue Ba";
+        await sut.SaveCommand.ExecuteAsync(null);
+
+        Assert.Null(sut.VenueId);
+        _service.Verify(s => s.CreateAsync(It.Is<EventInput>(i => i.VenueId == 0), default), Times.Once);
+        Assert.Equal("Select a venue", sut.VenueErrorText);
+    }
 }
