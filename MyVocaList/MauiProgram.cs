@@ -140,7 +140,8 @@ public static class MauiProgram
         // ViewModels
         builder.Services.AddTransient<VenuesViewModel>();
         builder.Services.AddTransient<QueueViewModel>();
-builder.Services.AddTransient<QueueLiveViewModel>();
+        builder.Services.AddTransient<QueueLiveViewModel>();
+        builder.Services.AddTransient<QueuePerformanceViewModel>();
         builder.Services.AddTransient<EventFormViewModel>();
         builder.Services.AddTransient<VenueFormViewModel>();
         builder.Services.AddTransient<PersonsViewModel>();
@@ -161,6 +162,7 @@ builder.Services.AddTransient<QueueLiveViewModel>();
         builder.Services.AddTransient<MyVocaList.UI.Pages.Queue.QueuePage>();
         builder.Services.AddTransient<MyVocaList.UI.Pages.Queue.EventFormPage>();
         builder.Services.AddTransient<MyVocaList.UI.Pages.Queue.QueueLivePage>();
+        builder.Services.AddTransient<MyVocaList.UI.Pages.Queue.QueuePerformancePage>();
         builder.Services.AddTransient<PeoplePage>();
         builder.Services.AddTransient<SongsPage>();
         builder.Services.AddTransient<ArtistsPage>();
