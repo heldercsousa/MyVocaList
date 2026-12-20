@@ -29,6 +29,8 @@ public static class ServiceCollectionExtensions
 
         // Repositories
         services.AddScoped<IVenueRepository, VenueRepository>();
+        services.AddScoped<IEventRepository, EventRepository>();
+        services.AddScoped<IQueueEntryRepository, QueueEntryRepository>();
         services.AddScoped<IPersonRepository, PersonRepository>();
         services.AddScoped<IArtistRepository, ArtistRepository>();
         services.AddScoped<ISongRepository, SongRepository>();
@@ -128,6 +130,11 @@ public static class ServiceCollectionExtensions
 
         // Services
         services.AddScoped<IVenueService, VenueService>();
+        services.AddScoped<IEventService, EventService>();
+        services.AddScoped<IQueueService, QueueService>();
+        services.AddScoped<IQueueEstimateService, QueueEstimateService>();
+        // Singleton: resolves scoped repositories itself via IServiceScopeFactory (no captive dependency).
+        services.AddSingleton<IQueueUndoService, QueueUndoService>();
         services.AddScoped<IPersonService, PersonService>();
         services.AddScoped<IArtistService, ArtistService>();
         services.AddScoped<ISongService, SongService>();
