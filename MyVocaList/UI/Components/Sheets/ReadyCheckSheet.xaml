@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!--
+    Ready-check sheet (REQ-QUEUE-30, 30a): the next singer is not Ready; move them to the end of the next three or cancel.
+    The host sets IsReadyCheckOpen and the two commands (bindings by RelativeSource do not work inside a bottom sheet).
+-->
+<bottomsheet:SfBottomSheet xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+                           xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+                           xmlns:bottomsheet="clr-namespace:Syncfusion.Maui.Toolkit.BottomSheet;assembly=Syncfusion.Maui.Toolkit"
+                           xmlns:buttons="clr-namespace:Syncfusion.Maui.Toolkit.Buttons;assembly=Syncfusion.Maui.Toolkit"
+                           x:Class="MyVocaList.UI.Components.Sheets.ReadyCheckSheet"
+                           AllowedState="All"
+                           HalfExpandedRatio="0.5"
+                           ContentPadding="0"
+                           IsModal="True"
+                           ShowGrabber="True"
+                           CornerRadius="28,28,0,0">
+    <bottomsheet:SfBottomSheet.Background>
+        <SolidColorBrush Color="{StaticResource Surface}" />
+    </bottomsheet:SfBottomSheet.Background>
+
+    <bottomsheet:SfBottomSheet.BottomSheetContent>
+        <VerticalStackLayout Padding="0,0,0,24">
+            <Label Text="Next singer is not Ready"
+                   Style="{StaticResource BottomSheetTitle}"
+                   Margin="24,20,24,8" />
+            <Label Text="Move them to the end of the next three, or leave the queue as it is."
+                   StyleClass="Body.Large"
+                   TextColor="{StaticResource OnSurface}"
+                   Margin="24,0,24,16" />
+            <BoxView Style="{StaticResource Divider}" />
+            <buttons:SfButton Text="Move to end of Next 3"
+                              Style="{StaticResource SfOutlinedButton}"
+                              Margin="24,12,24,0"
+                              Clicked="OnMoveClicked" />
+            <buttons:SfButton Text="Cancel"
+                              Style="{StaticResource SfBottomSheetCancelAction}"
+                              Clicked="OnCancelClicked" />
+        </VerticalStackLayout>
+    </bottomsheet:SfBottomSheet.BottomSheetContent>
+</bottomsheet:SfBottomSheet>
