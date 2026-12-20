@@ -13,6 +13,7 @@ public partial class QueueLiveViewModel : ViewModelBase
 {
     private const int HighlightedCount = 3;
     private static readonly TimeSpan EstimateRefreshPeriod = TimeSpan.FromSeconds(60);
+    private static readonly TimeSpan FeedbackDuration = TimeSpan.FromSeconds(4);
 
     private readonly IQueueService _queueService;
     private readonly IEventService _eventService;
@@ -21,6 +22,8 @@ public partial class QueueLiveViewModel : ViewModelBase
     private readonly ILogger<QueueLiveViewModel> _logger;
     private readonly IQueueUndoService _undoService;
     private ITimer? _estimateTimer;
+    private ITimer? _feedbackTimer;
+    private int _feedbackVersion;
 
     public QueueLiveViewModel(
         IQueueService queueService,
@@ -114,8 +117,18 @@ public partial class QueueLiveViewModel : ViewModelBase
         ApplyUndo(snapshot);
     }
 
-    /// <summary>Shows a transient message in the feedback line (REQ-QUEUE-47).</summary>
-    public void ShowFeedback(string message) => FeedbackText = message;
+    /// <summary>Shows a transient message in the feedback line; it clears itself after <see cref="FeedbackDuration"/> (REQ-QUEUE-47).</summary>
+    public void ShowFeedback(string message)
+    {
+        FeedbackText = message;
+        _feedbackTimer?.Dispose();
+        var version = ++_feedbackVersion;
+        _feedbackTimer = _time.CreateTimer(_ =>
+        {
+            // A stale callback from a replaced message must not wipe the newer one.
+            if (version == _feedbackVersion) FeedbackText = string.Empty;
+        }, null, FeedbackDuration, Timeout.InfiniteTimeSpan);
+    }
 
     /// <summary>Call when the page disappears: screen may sleep again and the timer stops.</summary>
     public void OnLeave()
