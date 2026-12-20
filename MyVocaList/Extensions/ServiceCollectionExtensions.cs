@@ -154,6 +154,9 @@ public static class ServiceCollectionExtensions
         services.AddScoped<INextSingerAlertService, NextSingerAlertService>();
         services.AddScoped<IYouTubeAddressService, YouTubeAddressService>(); // REQ-YTS-04
 
+        // REQ-QUEUE-43: platform wrapper over DeviceDisplay.KeepScreenOn.
+        services.AddSingleton<IScreenAwakeService, ScreenAwakeService>();
+
         return services;
     }
 }
