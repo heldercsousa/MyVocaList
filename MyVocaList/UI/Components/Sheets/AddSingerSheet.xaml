@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!--
+    Add-singer sheet (REQ-QUEUE-25, 26, 27, 27a): one text field; matches filter existing persons; "Add <name>" when none.
+    The host sets the bindable properties (bindings by RelativeSource do not work inside a bottom sheet).
+-->
+<bottomsheet:SfBottomSheet xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+                           xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+                           xmlns:bottomsheet="clr-namespace:Syncfusion.Maui.Toolkit.BottomSheet;assembly=Syncfusion.Maui.Toolkit"
+                           xmlns:buttons="clr-namespace:Syncfusion.Maui.Toolkit.Buttons;assembly=Syncfusion.Maui.Toolkit"
+                           xmlns:textfields="clr-namespace:MyVocaList.UI.Components.TextFields"
+                           x:Class="MyVocaList.UI.Components.Sheets.AddSingerSheet"
+                           AllowedState="All"
+                           HalfExpandedRatio="0.7"
+                           ContentPadding="0"
+                           IsModal="True"
+                           ShowGrabber="True"
+                           CornerRadius="28,28,0,0">
+    <bottomsheet:SfBottomSheet.Background>
+        <SolidColorBrush Color="{StaticResource Surface}" />
+    </bottomsheet:SfBottomSheet.Background>
+
+    <bottomsheet:SfBottomSheet.BottomSheetContent>
+        <VerticalStackLayout Padding="0,0,0,24" SafeAreaEdges="All">
+            <Label Text="Add singer"
+                   Style="{StaticResource BottomSheetTitle}"
+                   Margin="24,20,24,8" />
+            <textfields:AutocompleteField x:Name="nameField"
+                                          LabelText="Singer name"
+                                          PlaceholderText="Search or type a name..."
+                                          Margin="24,0,24,8" />
+            <Label x:Name="messageLabel"
+                   StyleClass="Body.Medium"
+                   TextColor="{StaticResource Error}"
+                   IsVisible="False"
+                   Margin="24,0,24,8" />
+            <buttons:SfButton x:Name="addTypedButton"
+                              Style="{StaticResource SfOutlinedButton}"
+                              IsVisible="False"
+                              Margin="24,4,24,0"
+                              Clicked="OnAddTypedClicked" />
+            <buttons:SfButton Text="Cancel"
+                              Style="{StaticResource SfBottomSheetCancelAction}"
+                              Clicked="OnCancelClicked" />
+        </VerticalStackLayout>
+    </bottomsheet:SfBottomSheet.BottomSheetContent>
+</bottomsheet:SfBottomSheet>
