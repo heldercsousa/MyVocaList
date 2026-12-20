@@ -1,0 +1,127 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage
+    xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+    xmlns:buttons="clr-namespace:Syncfusion.Maui.Toolkit.Buttons;assembly=Syncfusion.Maui.Toolkit"
+    xmlns:inputlayout="clr-namespace:Syncfusion.Maui.Toolkit.TextInputLayout;assembly=Syncfusion.Maui.Toolkit"
+    xmlns:picker="clr-namespace:Syncfusion.Maui.Toolkit.Picker;assembly=Syncfusion.Maui.Toolkit"
+    xmlns:segmented="clr-namespace:Syncfusion.Maui.Toolkit.SegmentedControl;assembly=Syncfusion.Maui.Toolkit"
+    xmlns:vm="clr-namespace:MyVocaList.UI.ViewModels"
+    xmlns:textfields="clr-namespace:MyVocaList.UI.Components.TextFields"
+    x:Class="MyVocaList.UI.Pages.Queue.EventFormPage"
+    x:DataType="vm:EventFormViewModel"
+    Title="{Binding PageTitle}"
+    BackgroundColor="{StaticResource Surface}"
+    SafeAreaEdges="All">
+
+    <ContentPage.ToolbarItems>
+        <ToolbarItem Text="Save" Command="{Binding SaveCommand}" />
+    </ContentPage.ToolbarItems>
+
+    <Grid>
+        <ScrollView>
+            <VerticalStackLayout Padding="24" Spacing="16">
+
+                <inputlayout:SfTextInputLayout Hint="Event name"
+                                               ContainerType="Outlined"
+                                               HasError="True"
+                                               ErrorText="{Binding NameErrorText}">
+                    <inputlayout:SfTextInputLayout.Triggers>
+                        <DataTrigger TargetType="inputlayout:SfTextInputLayout" Binding="{Binding NameErrorText}" Value="">
+                            <Setter Property="HasError" Value="False" />
+                        </DataTrigger>
+                    </inputlayout:SfTextInputLayout.Triggers>
+                    <Entry Text="{Binding EventName, Mode=TwoWay}"
+                           MaxLength="60"
+                           TextColor="{StaticResource OnSurface}"
+                           Placeholder="Enter event name"
+                           PlaceholderColor="{StaticResource OnSurfaceVariant}" />
+                </inputlayout:SfTextInputLayout>
+
+                <textfields:AutocompleteField LabelText="Venue"
+                                              PlaceholderText="Search venues..."
+                                              Text="{Binding VenueName, Mode=TwoWay}"
+                                              HasError="{Binding VenueHasError}"
+                                              ErrorText="{Binding VenueErrorText}"
+                                              OptionSource="{Binding VenueOptionSource}"
+                                              SelectCommand="{Binding SelectVenueCommand}"
+                                              ClearCommand="{Binding ClearVenueCommand}" />
+
+                <Label Text="Schedule" StyleClass="Title.Medium" TextColor="{StaticResource OnSurface}" />
+
+                <buttons:SfButton x:Name="startButton"
+                                  Style="{StaticResource SfOutlinedButton}"
+                                  Text="{Binding ScheduledStart, StringFormat='Start: {0:ddd, MMM d yyyy HH:mm}'}"
+                                  HorizontalOptions="Fill"
+                                  Clicked="OnStartClicked" />
+                <buttons:SfButton x:Name="endButton"
+                                  Style="{StaticResource SfOutlinedButton}"
+                                  Text="{Binding ScheduledEnd, StringFormat='End: {0:ddd, MMM d yyyy HH:mm}'}"
+                                  HorizontalOptions="Fill"
+                                  Clicked="OnEndClicked" />
+                <Label Text="{Binding ScheduleErrorText}"
+                       StyleClass="Body.Small"
+                       TextColor="{StaticResource Error}">
+                    <Label.Triggers>
+                        <DataTrigger TargetType="Label" Binding="{Binding ScheduleErrorText}" Value="">
+                            <Setter Property="IsVisible" Value="False" />
+                        </DataTrigger>
+                    </Label.Triggers>
+                </Label>
+
+                <Label Text="Mode" StyleClass="Title.Medium" TextColor="{StaticResource OnSurface}" />
+                <segmented:SfSegmentedControl x:Name="modeSegments"
+                                              SelectedIndex="-1"
+                                              SegmentHeight="48"
+                                              SelectionChanged="OnModeSelectionChanged">
+                    <segmented:SfSegmentedControl.ItemsSource>
+                        <x:Array Type="{x:Type x:String}">
+                            <x:String>Mechanical Karaoke</x:String>
+                            <x:String>Bandokê</x:String>
+                        </x:Array>
+                    </segmented:SfSegmentedControl.ItemsSource>
+                </segmented:SfSegmentedControl>
+                <Label Text="{Binding ModeErrorText}"
+                       StyleClass="Body.Small"
+                       TextColor="{StaticResource Error}">
+                    <Label.Triggers>
+                        <DataTrigger TargetType="Label" Binding="{Binding ModeErrorText}" Value="">
+                            <Setter Property="IsVisible" Value="False" />
+                        </DataTrigger>
+                    </Label.Triggers>
+                </Label>
+
+                <Label Text="{Binding FeedbackText}"
+                       StyleClass="Body.Medium"
+                       TextColor="{StaticResource OnSurfaceVariant}">
+                    <Label.Triggers>
+                        <DataTrigger TargetType="Label" Binding="{Binding FeedbackText}" Value="">
+                            <Setter Property="IsVisible" Value="False" />
+                        </DataTrigger>
+                    </Label.Triggers>
+                </Label>
+
+                <buttons:SfButton Style="{StaticResource SfFilledButton}"
+                                  Text="Save"
+                                  HorizontalOptions="Fill"
+                                  Command="{Binding SaveCommand}" />
+                <buttons:SfButton Style="{StaticResource SfTextButton}"
+                                  Text="Cancel"
+                                  HorizontalOptions="Fill"
+                                  Command="{Binding CancelCommand}" />
+            </VerticalStackLayout>
+        </ScrollView>
+
+        <!-- Dialog-mode pickers; opened from the schedule buttons. -->
+        <picker:SfDateTimePicker x:Name="startPicker" Mode="Dialog" OkButtonClicked="OnStartPicked">
+            <picker:SfDateTimePicker.FooterView>
+                <picker:PickerFooterView ShowOkButton="True" Height="48" />
+            </picker:SfDateTimePicker.FooterView>
+        </picker:SfDateTimePicker>
+        <picker:SfDateTimePicker x:Name="endPicker" Mode="Dialog" OkButtonClicked="OnEndPicked">
+            <picker:SfDateTimePicker.FooterView>
+                <picker:PickerFooterView ShowOkButton="True" Height="48" />
+            </picker:SfDateTimePicker.FooterView>
+        </picker:SfDateTimePicker>
+    </Grid>
+</ContentPage>
