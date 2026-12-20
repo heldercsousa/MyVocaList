@@ -49,6 +49,8 @@ Dropped from the earlier draft: the four `Stats*` columns. They are derivable (c
 **Migrations (sequential-only: `Migrations/*`, `AppDbContext.cs`, one writer), in this order:**
 1. **M1 (T-020):** remove the legacy `Domain/Entity/Event.cs` and `EventParticipation` (entities, both configurations, both DbSets and every reference); repoint `Venue.Events` and `VenueRepository` to the new `Event`; set the Venue FK to Restrict; the migration drops `Events` and `EventParticipations` and rebuilds `QueueManagementEvents` for the FK change. Table names never clash (`Events` vs `QueueManagementEvents`).
 2. **M2 (T-022):** the `QueueEntries.EventId` FK rebuilt from Cascade to Restrict (SQLite table rebuild), `Mode` text to integer, the new columns, `PerformanceDurationMinutes` dropped, the index changes above. It first runs `DELETE FROM QueueEntries; DELETE FROM QueueManagementEvents;` (these tables have no writers; data is disposable) so no `'VideoKaraoke'` text can remain in an integer column. **[Claude call]** An integration migration test (real SQLite, precedent `PersonBirthDayMonthMigrationTests`) proves M2 applies on a database that already holds an old-shape row.
+
+> **NOTE (2026-12-20):** implementation used ONE combined migration `20261220011012_RetireLegacyEventAndRestrictVenueFk` instead of M1 + M2 (see task-log.md section 3). Original text above is unchanged.
 No data migration beyond that. `Person.Participations` / `Absences` stay in the schema for now (see Data storage review).
 
 ## Entity-relationship model (MER)
