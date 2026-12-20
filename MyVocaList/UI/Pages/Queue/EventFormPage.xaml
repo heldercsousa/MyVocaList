@@ -73,14 +73,7 @@
                 <segmented:SfSegmentedControl x:Name="modeSegments"
                                               SelectedIndex="-1"
                                               SegmentHeight="48"
-                                              SelectionChanged="OnModeSelectionChanged">
-                    <segmented:SfSegmentedControl.ItemsSource>
-                        <x:Array Type="{x:Type x:String}">
-                            <x:String>Mechanical Karaoke</x:String>
-                            <x:String>Bandokê</x:String>
-                        </x:Array>
-                    </segmented:SfSegmentedControl.ItemsSource>
-                </segmented:SfSegmentedControl>
+                                              SelectionChanged="OnModeSelectionChanged" />
                 <Label Text="{Binding ModeErrorText}"
                        StyleClass="Body.Small"
                        TextColor="{StaticResource Error}">

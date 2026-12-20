@@ -3,11 +3,16 @@ namespace MyVocaList.UI.Pages.Queue;
 public partial class EventFormPage : ContentPage
 {
     private readonly EventFormViewModel _viewModel;
+    private static readonly string[] ModeLabels = ["Mechanical Karaoke", "Bandokê"];
+
     private bool _syncingMode;
 
     public EventFormPage(EventFormViewModel viewModel)
     {
         InitializeComponent();
+        // BUG-106: SfSegmentedControl dereferences its Parent when ItemsSource is set, and the XAML loader
+        // applies a property-element ItemsSource before the control is attached; set it only once attached.
+        modeSegments.ItemsSource = ModeLabels;
         _viewModel = viewModel;
         BindingContext = viewModel;
         viewModel.PropertyChanged += (_, e) =>
