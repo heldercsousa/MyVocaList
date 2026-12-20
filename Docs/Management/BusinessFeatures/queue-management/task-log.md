@@ -415,4 +415,11 @@ Test names are `Class.Method` under `Tests/`, found by their `[AC] REQ-QUEUE-NN`
 
 ## 4. Emulator verification
 
-Pending: filled by the orchestrator after the T-060 emulator pass.
+Status 2026-12-20: INCOMPLETE. Three emulator attempts (AVD `pixel_5_-_api_36_0_1`); nothing beyond the items below was seen, so every other manual row in section 2 stays UNVERIFIED.
+
+- Attempt 1: aborted, host disk full (build error, not an app defect). Freed by deleting `obj`/`bin` of merged, clean worktrees.
+- Attempt 2: REQ-QUEUE-01 PASS (partial: flyout entry "Queue" opens the list, empty state shown; a populated list was not seen). REQ-QUEUE-02 FAIL: tapping Add event crashed the app (BUG-106, `NullReferenceException` while loading `EventFormPage.xaml`: `SfSegmentedControl.ItemsSource` applied before the control had a Parent).
+- BUG-106 fix (commit e581de97): form opens with no crash and no FTL/NullReference/XamlParse lines in logcat. Observed: the controls appear in the accessibility tree. NOT verified: the form body looked flat grey in two screenshots (rendering delay or a second defect, undetermined); saving an event, the list row and the live page were not reached.
+- Attempt 3: aborted by the 2-attempt limit. The app was killed by the system before showing any page (`ANR ... failed to complete startup` after about 30 s, twice); no managed exception. The emulator was memory-starved (about 2 GB RAM, 741 MB swap in use, kernel CPU above 90%), so this is probably the emulator and not the app, but that is not confirmed.
+
+Next step (needs Helder): cold-boot the emulator or give the AVD at least 4 GB RAM, then re-run only the drive phase; the APK is already built. Open observations: cold start of 40-60 s and an ANR dialog on first launch on this emulator; CS0108 warnings (`AddSingerSheet.Close()` and `ReadyCheckSheet.Close()` hide `SfBottomSheet.Close()`); no regression test exists for BUG-106 (manual E2E: Queue, Add event, form opens).
