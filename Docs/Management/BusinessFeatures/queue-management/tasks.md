@@ -4,7 +4,7 @@ Markers: `[ ]` available · `[~]` claimed · `[x]` committed · `[CANCELLED: rea
 
 ## Phase 0 — Spikes
 
-- [ ] **T-001** [P] Spike: drag-reorder in `SfListView` (long-press drag within the Waiting list, persist order, Android first). Output `findings.md`. If it fails, the fallback REQ-QUEUE-32a..32c applies; failure of both escalates to Helder. REQ-QUEUE-32, 32a, 32b, 32c. Blocks T-045c and T-047a (T-047a is not dispatchable until T-001 is committed). Files: `findings.md`. Standard.
+- [x] **T-001** [P] Spike: drag-reorder in `SfListView` (long-press drag within the Waiting list, persist order, Android first). Output `findings.md`. If it fails, the fallback REQ-QUEUE-32a..32c applies; failure of both escalates to Helder. REQ-QUEUE-32, 32a, 32b, 32c. Blocks T-045c and T-047a (T-047a is not dispatchable until T-001 is committed). Files: `findings.md`. Standard.
 - [x] **T-002** [P] Verify with Context7 whether the Syncfusion MAUI Toolkit has a snackbar, and which expander/segmented controls exist; record in `findings.md`. REQ-QUEUE-47, 13, 14. Files: `findings.md`. Standard.
 
 ## Phase 1 — Domain
