@@ -184,9 +184,9 @@
                StyleClass="Body.Medium" TextColor="{StaticResource Error}" Margin="16,4" />
 
         <!-- Bottom app bar: event actions and Add singer (REQ-QUEUE-17b) -->
-        <Grid Grid.Row="2" RowDefinitions="Auto,Auto" ColumnDefinitions="Auto,Auto,Auto,*" ColumnSpacing="8" RowSpacing="8" Padding="16,8"
+        <Grid Grid.Row="2" RowDefinitions="Auto,Auto" ColumnDefinitions="Auto,Auto,Auto,Auto,*" ColumnSpacing="8" RowSpacing="8" Padding="16,8"
               BackgroundColor="{StaticResource Surface}">
-            <buttons:SfButton Grid.Row="1" Grid.ColumnSpan="4" Text="{Binding PrimaryText}" Style="{StaticResource SfFilledButton}"
+            <buttons:SfButton Grid.Row="1" Grid.ColumnSpan="5" Text="{Binding PrimaryText}" Style="{StaticResource SfFilledButton}"
                               HeightRequest="56" HorizontalOptions="Fill"
                               Command="{Binding PrimaryCommand}" IsEnabled="{Binding IsPrimaryEnabled}" />
             <buttons:SfButton Grid.Column="0" Text="Pause" Style="{StaticResource SfOutlinedButton}" HeightRequest="48"
@@ -195,8 +195,10 @@
                               Command="{Binding ResumeCommand}" IsVisible="{Binding IsResumeVisible}" />
             <buttons:SfButton Grid.Column="2" Text="End event" Style="{StaticResource SfOutlinedButton}" HeightRequest="48"
                               Command="{Binding EndEventCommand}" IsVisible="{Binding IsEndEventVisible}" />
-            <buttons:SfButton Grid.Column="3" Text="Add singer" Style="{StaticResource SfFilledButton}" HeightRequest="48"
-                              HorizontalOptions="End" Command="{Binding AddSingerCommand}" />
+            <buttons:SfButton Grid.Column="3" Text="Undo" Style="{StaticResource SfOutlinedButton}" HeightRequest="48"
+                              Command="{Binding UndoCommand}" IsEnabled="{Binding CanUndo}" IsVisible="{Binding IsUndoVisible}" />
+            <buttons:SfButton Grid.Column="4" Text="Add singer" Style="{StaticResource SfFilledButton}" HeightRequest="48"
+                              HorizontalOptions="End" Command="{Binding AddSingerCommand}" IsVisible="{Binding IsAddSingerVisible}" />
         </Grid>
     </Grid>
 

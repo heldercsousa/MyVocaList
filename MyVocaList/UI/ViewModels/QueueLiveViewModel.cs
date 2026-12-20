@@ -19,6 +19,7 @@ public partial class QueueLiveViewModel : ViewModelBase
     private readonly IScreenAwakeService _screenAwake;
     private readonly TimeProvider _time;
     private readonly ILogger<QueueLiveViewModel> _logger;
+    private readonly IQueueUndoService _undoService;
     private ITimer? _estimateTimer;
 
     public QueueLiveViewModel(
@@ -28,8 +29,10 @@ public partial class QueueLiveViewModel : ViewModelBase
         TimeProvider time,
         ILogger<QueueLiveViewModel> logger,
         AddSingerSheetViewModel addSingerSheet,
-        SongPickerSheetViewModel songPicker)
+        SongPickerSheetViewModel songPicker,
+        IQueueUndoService undoService)
     {
+        _undoService = undoService;
         _queueService = queueService;
         _eventService = eventService;
         _screenAwake = screenAwake;
@@ -108,6 +111,7 @@ public partial class QueueLiveViewModel : ViewModelBase
         var snapshot = await _queueService.GetSnapshotAsync(EventId, _time.GetUtcNow().UtcDateTime);
         Apply(snapshot);
         ApplyNowSinging(snapshot);
+        ApplyUndo(snapshot);
     }
 
     /// <summary>Shows a transient message in the feedback line (REQ-QUEUE-47).</summary>
