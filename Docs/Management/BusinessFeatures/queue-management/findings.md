@@ -40,3 +40,18 @@ Drop callback old/new index values, pinned-row refusal, scrolling coexisting wit
 - The emulator and adb worked (AVD booted in under 90 s, device `emulator-5554`, boot complete). The attempt stopped at the Android build: `-t:Install` produced no APK (the old app stayed installed) and `-t:Run` hung over 3 minutes with an MSBuild node crash (`MSB4166`). No drag behaviour was tested. Verdict stays UNVERIFIED.
 - Next try: delete `MyVocaList/obj/Debug/net10.0-android` and `bin/Debug/net10.0-android`, then deploy from Visual Studio or a shell without the 3-minute cap.
 - Compile-time facts found: `ItemDraggingEventArgs` has no `ItemData` property (read the dragged row from the bound collection with `OldIndex`); `DragStartMode` and `ItemDragging` live in the `Syncfusion.Maui.ListView` namespace (no `.DragDrop` sub-namespace).
+
+### T-001 emulator run (2026-12-20) — PARTIAL PASS (reorder works; two points still unverified)
+
+**Verdict: PASS for long-press drag reorder with `SfListView` (`DragStartMode=OnHold`, `LinearLayout`).** Seen on the Android emulator (`pixel_5_-_api_36_0_1`, API 36) with a throwaway page (12 string rows, `ItemSize=70`, `DragDropController.UpdateSource=true`, `ItemDragging` handler writing a log label). The spike code was reverted and is not committed.
+
+Evidence:
+- A plain `adb shell input swipe` (even 3 s long) only scrolled the list: touch slop fires before the long-press. It does not work as a drag driver.
+- `adb shell input draganddrop 500 830 500 270 3000` (hold, then move) on "Row 5" (index 4) dragged it to the top. Screenshot after: Row 5, Row 1, Row 2, Row 3, Row 4, Row 6 ... The `Drop` callback fired with `OldIndex=4`, `NewIndex=0`. Indexes are zero-based positions in the bound collection.
+- Long-press drag and normal scrolling coexist: the swipe scrolled the list, the held drag reordered it.
+
+Still UNVERIFIED (the run was limited to one build; a rebuild takes about 6 minutes):
+- Whether the bound `ObservableCollection` itself was reordered. The log read the collection inside the `Drop` callback and still showed the old order (1,2,3,4,5), so `UpdateSource` is probably applied after the event. The view did reorder. Read the collection after the event (for example after a dispatch) or use the `OldIndex`/`NewIndex` pair from the event to call the service; do not rely on the collection order inside the callback.
+- Pinned-row refusal (`e.Cancel = true` on `DragAction.Start`): code was in the spike but that gesture was not driven.
+
+Consequence for the feature: REQ-QUEUE-32 can be treated as applicable (drag reorder works), with the service call driven from `OldIndex`/`NewIndex` on `Drop`. T-045c / T-047a should still check the refusal and the post-drop collection state on the emulator. Tooling notes: a cold Android build in a fresh worktree took 6m08s; `adb install -r` of `com.myvocalist-Signed.apk` and `monkey -p com.myvocalist` launch worked; the emulator booted in under 2 minutes.
