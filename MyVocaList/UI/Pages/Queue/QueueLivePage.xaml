@@ -8,11 +8,18 @@
     xmlns:rm="clr-namespace:MyVocaList.Domain.ReadModels;assembly=MyVocaList.Domain"
     xmlns:appbars="clr-namespace:MyVocaList.UI.Components.AppBars"
     xmlns:views="clr-namespace:MyVocaList.UI.Components"
+    xmlns:sflv="clr-namespace:Syncfusion.Maui.ListView;assembly=Syncfusion.Maui.ListView"
+    xmlns:qp="clr-namespace:MyVocaList.UI.Pages.Queue"
     x:Class="MyVocaList.UI.Pages.Queue.QueueLivePage"
     x:DataType="vm:QueueLiveViewModel"
     Title="Live queue"
     BackgroundColor="{StaticResource Surface}"
     SafeAreaEdges="Container">
+
+    <ContentPage.Resources>
+        <vm:EntryIsReadyRowConverter x:Key="IsFirstConv" />
+        <vm:RowsHeightConverter x:Key="RowsHeightConv" />
+    </ContentPage.Resources>
 
     <Shell.TitleView>
         <appbars:SmallAppBar Title="{Binding EventName}" Subtitle="{Binding StatusText}" />
@@ -50,16 +57,46 @@
                                          FinishCommand="{Binding FinishCommand}" AbsentCommand="{Binding AbsentCommand}"
                                          ChangeSongCommand="{Binding ChangeSongCommand}" OpenCommand="{Binding OpenCommand}" />
 
-                <!-- Up Next: always visible; row contents arrive with T-047a -->
+                <!-- Up Next: Next-3 highlight, Ready on Next 1, swipe actions, drag reorder (REQ-QUEUE-13, 29, 32, 42) -->
                 <Label Text="Up Next" StyleClass="Title.Medium" TextColor="{StaticResource OnSurface}" Margin="16,8,16,0" />
-                <VerticalStackLayout x:Name="upNextList" BindableLayout.ItemsSource="{Binding UpNext}" Margin="16,0">
-                    <BindableLayout.ItemTemplate>
+                <Grid Margin="16,0">
+                <sflv:SfListView x:Name="upNextList" ItemsSource="{Binding UpNext}" ItemSize="56" AutoFitMode="None"
+                                 DragStartMode="OnHold" AllowSwiping="True" SelectionMode="None"
+                                 HeightRequest="{Binding UpNext.Count, Converter={StaticResource RowsHeightConv}}">
+                    <sflv:SfListView.Behaviors>
+                        <qp:UpNextDragBehavior IsLater="False" />
+                    </sflv:SfListView.Behaviors>
+                    <sflv:SfListView.ItemTemplate>
                         <DataTemplate x:DataType="rm:QueueEntryView">
-                            <Label Text="{Binding PersonName}" MinimumHeightRequest="48" VerticalTextAlignment="Center"
-                                   StyleClass="Body.Large" TextColor="{StaticResource OnSurface}" />
+                            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12" Padding="12,0" BackgroundColor="{StaticResource PrimaryContainer}">
+                                <Label Grid.Column="0" Text="{Binding Position}" VerticalOptions="Center" StyleClass="Label.Large" TextColor="{StaticResource OnPrimaryContainer}" />
+                                <Label Grid.Column="1" Text="{Binding PersonName}" VerticalOptions="Center" StyleClass="Body.Large" TextColor="{StaticResource OnPrimaryContainer}" />
+                                    <buttons:SfCheckBox Grid.Column="2" VerticalOptions="Center" IsChecked="{Binding IsReady, Mode=OneWay}"
+                                                        Command="{Binding Source={RelativeSource AncestorType={x:Type vm:QueueLiveViewModel}}, Path=ToggleReadyCommand}"
+                                                        CommandParameter="{Binding .}"
+>
+                                        <buttons:SfCheckBox.IsVisible>
+                                            <MultiBinding Converter="{StaticResource IsFirstConv}">
+                                                <Binding Path="EntryId" />
+                                                <Binding Source="{RelativeSource AncestorType={x:Type vm:QueueLiveViewModel}}" Path="ReadyCheckboxEntryId" />
+                                            </MultiBinding>
+                                        </buttons:SfCheckBox.IsVisible>
+                                    </buttons:SfCheckBox>
+                            </Grid>
                         </DataTemplate>
-                    </BindableLayout.ItemTemplate>
-                </VerticalStackLayout>
+                    </sflv:SfListView.ItemTemplate>
+                    <sflv:SfListView.EndSwipeTemplate>
+                        <DataTemplate x:DataType="rm:QueueEntryView">
+                            <HorizontalStackLayout>
+                                <buttons:SfButton Text="Absent" WidthRequest="96" Style="{StaticResource SfOutlinedButton}"
+                                                  Command="{Binding Source={RelativeSource AncestorType={x:Type vm:QueueLiveViewModel}}, Path=AbsentRowCommand}" CommandParameter="{Binding .}" />
+                                <buttons:SfButton Text="Move to end" WidthRequest="120" Style="{StaticResource SfOutlinedButton}"
+                                                  Command="{Binding Source={RelativeSource AncestorType={x:Type vm:QueueLiveViewModel}}, Path=MoveToEndRowCommand}" CommandParameter="{Binding .}" />
+                            </HorizontalStackLayout>
+                        </DataTemplate>
+                    </sflv:SfListView.EndSwipeTemplate>
+                </sflv:SfListView>
+                </Grid>
 
                 <!-- Later (collapsed by default) -->
                 <toolkit:SfExpander IsExpanded="{Binding IsLaterExpanded, Mode=TwoWay}" Margin="16,0">
@@ -67,14 +104,31 @@
                         <Label Text="{Binding LaterTitle}" StyleClass="Title.Medium" TextColor="{StaticResource OnSurface}" VerticalOptions="Center" />
                     </toolkit:SfExpander.Header>
                     <toolkit:SfExpander.Content>
-                        <VerticalStackLayout BindableLayout.ItemsSource="{Binding Later}">
-                            <BindableLayout.ItemTemplate>
-                                <DataTemplate x:DataType="rm:QueueEntryView">
-                                    <Label Text="{Binding PersonName}" MinimumHeightRequest="48" VerticalTextAlignment="Center"
-                                           StyleClass="Body.Large" TextColor="{StaticResource OnSurface}" />
-                                </DataTemplate>
-                            </BindableLayout.ItemTemplate>
-                        </VerticalStackLayout>
+                        <sflv:SfListView x:Name="laterList" ItemsSource="{Binding Later}" ItemSize="56" AutoFitMode="None"
+                                 DragStartMode="OnHold" AllowSwiping="True" SelectionMode="None"
+                                 HeightRequest="{Binding Later.Count, Converter={StaticResource RowsHeightConv}}">
+                    <sflv:SfListView.Behaviors>
+                        <qp:UpNextDragBehavior IsLater="True" />
+                    </sflv:SfListView.Behaviors>
+                    <sflv:SfListView.ItemTemplate>
+                        <DataTemplate x:DataType="rm:QueueEntryView">
+                            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12" Padding="12,0" BackgroundColor="{StaticResource Surface}">
+                                <Label Grid.Column="0" Text="{Binding Position}" VerticalOptions="Center" StyleClass="Label.Large" TextColor="{StaticResource OnSurface}" />
+                                <Label Grid.Column="1" Text="{Binding PersonName}" VerticalOptions="Center" StyleClass="Body.Large" TextColor="{StaticResource OnSurface}" />
+                            </Grid>
+                        </DataTemplate>
+                    </sflv:SfListView.ItemTemplate>
+                    <sflv:SfListView.EndSwipeTemplate>
+                        <DataTemplate x:DataType="rm:QueueEntryView">
+                            <HorizontalStackLayout>
+                                <buttons:SfButton Text="Absent" WidthRequest="96" Style="{StaticResource SfOutlinedButton}"
+                                                  Command="{Binding Source={RelativeSource AncestorType={x:Type vm:QueueLiveViewModel}}, Path=AbsentRowCommand}" CommandParameter="{Binding .}" />
+                                <buttons:SfButton Text="Move to end" WidthRequest="120" Style="{StaticResource SfOutlinedButton}"
+                                                  Command="{Binding Source={RelativeSource AncestorType={x:Type vm:QueueLiveViewModel}}, Path=MoveToEndRowCommand}" CommandParameter="{Binding .}" />
+                            </HorizontalStackLayout>
+                        </DataTemplate>
+                    </sflv:SfListView.EndSwipeTemplate>
+                </sflv:SfListView>
                     </toolkit:SfExpander.Content>
                 </toolkit:SfExpander>
 
