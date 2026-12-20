@@ -1,3 +1,5 @@
+using MyVocaList.UI.Pages.Queue;
+
 namespace MyVocaList.Navigation;
 
 /// <summary>
@@ -7,6 +9,7 @@ public static class NavigationConfig
 {
     public static readonly Dictionary<string, Type> PageTypes = new()
     {
+        [Routes.QueuePage] = typeof(QueuePage),
         [Routes.Venues] = typeof(VenuesPage),
         [Routes.People] = typeof(PeoplePage),
         [Routes.Artists] = typeof(ArtistsPage),
@@ -19,7 +22,8 @@ public static class NavigationConfig
     public static List<MenuGroup> BuildMenuGroups(ICommand navigateCommand) =>
     [
         new MenuGroup("Management", [
-            new MenuItemDescription("Venues",         "nightlife_outlined",            Routes.Venues,      navigateCommand),
+            new MenuItemDescription("Queue",          "queue_music_outlined",          Routes.QueuePage,   navigateCommand),
+            new MenuItemDescription("Venues",        "nightlife_outlined",            Routes.Venues,      navigateCommand),
             new MenuItemDescription("Singers",        "group_outlined",                Routes.People,      navigateCommand),
         ]),
         new MenuGroup("Catalog", [

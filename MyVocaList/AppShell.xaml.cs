@@ -1,6 +1,7 @@
 using CommunityToolkit.Mvvm.Messaging;
 using MyVocaList.UI.Components.Sheets;
 using MyVocaList.UI.Messages;
+using MyVocaList.UI.Pages.Queue;
 
 namespace MyVocaList;
 
@@ -31,6 +32,9 @@ public partial class AppShell : Shell
         Routing.RegisterRoute(Routes.YouTubePlayer, typeof(YouTubePlayerPage));
         Routing.RegisterRoute(Routes.YouTubeSearch, typeof(YouTubeSearchPage));
         Routing.RegisterRoute(Routes.Feedback, typeof(FeedbackPage));
+        Routing.RegisterRoute(Routes.EventForm, typeof(EventFormPage));
+        Routing.RegisterRoute(Routes.QueueLive, typeof(QueueLivePage));
+        Routing.RegisterRoute(Routes.QueuePerformance, typeof(QueuePerformancePage));
 
         _ = viewModel.InitializeAsync();
     }
