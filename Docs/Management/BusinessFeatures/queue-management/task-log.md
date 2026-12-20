@@ -424,4 +424,6 @@ Status 2026-12-20: INCOMPLETE. Three emulator attempts (AVD `pixel_5_-_api_36_0_
 
 - Attempt 4 (orchestrator, after Helder said resume): one launch on the unchanged emulator; no process for com.myvocalist within 90 s, screen showed the Google app splash, load average about 9, 1.2 GB available of 2 GB. Failed; stopped per the abort-and-warn rule.
 
+- Decision 2026-12-20 (Helder, typed): skip the emulator pass for now. The manual rows (REQ-QUEUE-16, 41, 43, 44 and the render checks of 12/13/14/17) stay UNVERIFIED; they are not claimed as passed. T-060 is closed on the automated evidence only once the Rebuild Test is recorded.
+
 Next step (needs Helder): cold-boot the emulator or give the AVD at least 4 GB RAM, then re-run only the drive phase; the APK is already built. Open observations: cold start of 40-60 s and an ANR dialog on first launch on this emulator; CS0108 warnings (`AddSingerSheet.Close()` and `ReadyCheckSheet.Close()` hide `SfBottomSheet.Close()`); no regression test exists for BUG-106 (manual E2E: Queue, Add event, form opens).
