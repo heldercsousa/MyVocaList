@@ -397,12 +397,23 @@ public class PersonService : IPersonService
             // REQ-UOW-28: resolved from the lambda's own scope — never the constructor field.
             var personRepository = sp.GetRequiredService<IPersonRepository>();
 
+            var queueEntryRepository = sp.GetRequiredService<IQueueEntryRepository>();
+
+            // REQ-QUEUE-52: a singer with queue history is never deleted; check the whole batch first
+            // so a refusal deletes nobody.
+            var toDelete = new List<Person>();
             foreach (var id in idList)
             {
                 var person = await personRepository.GetByIdAsync(id);
-                if (person != null)
-                    await personRepository.DeleteAsync(person);
+                if (person == null)
+                    continue;
+                if (await queueEntryRepository.AnyForPersonAsync(id, cancellationToken))
+                    return (false, $"{person.FullName} has queue history and cannot be deleted");
+                toDelete.Add(person);
             }
+
+            foreach (var person in toDelete)
+                await personRepository.DeleteAsync(person);
             // SaveChangesAsync deleted — the single save is owned by IUnitOfWork (REQ-UOW-10).
 
             return (true, $"{idList.Count} singer(s) successfully removed!");

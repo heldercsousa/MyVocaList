@@ -41,6 +41,7 @@ Statuses: 💡 Pending → 📋 Spec → 🗺️ Plan → 🟢 Ready → 🟡 In
 | 2026-12-14 | ↳ Videos that cannot play in the app are refused | 📋 Spec |
 | — | **Cross-cutting** | — |
 | 2026-12-02 | ↳ Unsaved-changes guard on navigation | 🟡 In Progress |
+| 2026-12-19 | ↳ Person delete blocked by queue history | 💡 Pending |
 <!-- BACKLOG:GENERATED:END business-features -->
 
 ---

@@ -40,7 +40,14 @@ public sealed class PassthroughUnitOfWork(IServiceProvider serviceProvider) : IU
     /// automatically, so tests can pass their existing <c>Mock&lt;ISongRepository&gt;</c> fields
     /// straight through without calling <c>.Object</c> themselves.</summary>
     public static PassthroughUnitOfWork Over(params object[] instances)
-        => new(new StubServiceProvider(instances.Select(Unwrap).ToArray()));
+    {
+        var resolved = instances.Select(Unwrap).ToList();
+        // Services that guard on queue history (PersonService.DeletePersonsAsync) resolve this from the
+        // scope; a test that does not care gets a loose mock whose AnyForPersonAsync returns false.
+        if (!resolved.Any(i => i is IQueueEntryRepository))
+            resolved.Add(new Mock<IQueueEntryRepository>().Object);
+        return new(new StubServiceProvider(resolved.ToArray()));
+    }
 
     private static object Unwrap(object instance)
     {

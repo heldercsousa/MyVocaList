@@ -2425,6 +2425,11 @@ Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "2026-12-18-replace-cascade-
 		Docs\Management\cross-cutting\db-side-collation\changes\2026-12-18-replace-cascade-delete-across-the-infra-layer-with-a-less-destructive-behavior\README.md = Docs\Management\cross-cutting\db-side-collation\changes\2026-12-18-replace-cascade-delete-across-the-infra-layer-with-a-less-destructive-behavior\README.md
 	EndProjectSection
 EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "2026-12-19-person-delete-blocked-by-queue-history", "2026-12-19-person-delete-blocked-by-queue-history", "{C74489E6-7CD7-5BEA-8995-8A9028FF420E}"
+	ProjectSection(SolutionItems) = preProject
+		Docs\Management\BusinessFeatures\persons\changes\2026-12-19-person-delete-blocked-by-queue-history\README.md = Docs\Management\BusinessFeatures\persons\changes\2026-12-19-person-delete-blocked-by-queue-history\README.md
+	EndProjectSection
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -2928,6 +2933,7 @@ Global
 		{01A2971E-AD0F-57B4-B292-C5C01F5F7844} = {FA1234BC-0001-4000-8000-000000000021}
 		{E4EF4F4D-DC04-5806-A0C6-25A98D322D42} = {FA1234BC-0001-4000-8000-0000000000AE}
 		{C164E127-51AA-5613-A8AB-373CAE8F72E8} = {E4EF4F4D-DC04-5806-A0C6-25A98D322D42}
+		{C74489E6-7CD7-5BEA-8995-8A9028FF420E} = {FA1234BC-0001-4000-8000-00000000007D}
 	EndGlobalSection
 	GlobalSection(ExtensibilityGlobals) = postSolution
 		SolutionGuid = {7EE1A88B-B001-4EC7-99CB-CEB69F38571C}
