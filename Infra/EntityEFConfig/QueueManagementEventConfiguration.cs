@@ -39,8 +39,7 @@ namespace MyVocaList.Infra.EntityEFConfig
                    .HasDefaultValue(EventStatus.Created);
 
             builder.Property(e => e.Mode)
-                   .HasDefaultValue("VideoKaraoke")
-                   .HasMaxLength(50);
+                   .HasDefaultValue(QueueMode.MechanicalKaraoke);
 
             builder.Property(e => e.CreatedAt)
                    .IsRequired()
@@ -58,17 +57,17 @@ namespace MyVocaList.Infra.EntityEFConfig
 
             // Foreign key to Venue
             builder.HasOne(e => e.Venue)
-                   .WithMany()
+                   .WithMany(v => v.Events)
                    .HasForeignKey(e => e.VenueId)
                    .IsRequired()
-                   .OnDelete(DeleteBehavior.Cascade);
+                   .OnDelete(DeleteBehavior.Restrict);
 
             // One-to-many: Event has many QueueEntries
             builder.HasMany(e => e.QueueEntries)
                    .WithOne(qe => qe.Event)
                    .HasForeignKey(qe => qe.EventId)
                    .IsRequired()
-                   .OnDelete(DeleteBehavior.Cascade);
+                   .OnDelete(DeleteBehavior.Restrict);
         }
     }
 }

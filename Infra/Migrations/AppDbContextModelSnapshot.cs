@@ -23,6 +23,9 @@ namespace MyVocaList.Infra.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("INTEGER");
 
+                    b.Property<int>("AccumulatedPausedSeconds")
+                        .HasColumnType("INTEGER");
+
                     b.Property<DateTime?>("ActualEndTime")
                         .HasColumnType("TEXT");
 
@@ -34,13 +37,10 @@ namespace MyVocaList.Infra.Migrations
                         .HasColumnType("TEXT")
                         .HasDefaultValueSql("CURRENT_TIMESTAMP");
 
-                    b.Property<string>("Mode")
-                        .IsRequired()
+                    b.Property<int>("Mode")
                         .ValueGeneratedOnAdd()
-                        .HasMaxLength(50)
-                        .HasColumnType("TEXT")
-                        .HasDefaultValue("VideoKaraoke")
-                        .UseCollation("NOCASE_NOACCENT");
+                        .HasColumnType("INTEGER")
+                        .HasDefaultValue(0);
 
                     b.Property<DateTime>("ModifiedAt")
                         .ValueGeneratedOnAdd()
@@ -52,6 +52,9 @@ namespace MyVocaList.Infra.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("TEXT")
                         .UseCollation("NOCASE_NOACCENT");
+
+                    b.Property<DateTime?>("PausedAt")
+                        .HasColumnType("TEXT");
 
                     b.Property<DateTime?>("ScheduledEndTime")
                         .HasColumnType("TEXT");
@@ -91,16 +94,22 @@ namespace MyVocaList.Infra.Migrations
                     b.Property<int>("EventId")
                         .HasColumnType("INTEGER");
 
+                    b.Property<bool>("IsReady")
+                        .HasColumnType("INTEGER");
+
                     b.Property<DateTime>("ModifiedAt")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("TEXT")
                         .HasDefaultValueSql("CURRENT_TIMESTAMP");
 
-                    b.Property<int?>("PerformanceDurationMinutes")
+                    b.Property<int?>("PerformanceDurationSeconds")
                         .HasColumnType("INTEGER");
 
                     b.Property<DateTime?>("PerformanceEndTime")
                         .HasColumnType("TEXT");
+
+                    b.Property<int>("PerformancePausedSeconds")
+                        .HasColumnType("INTEGER");
 
                     b.Property<DateTime?>("PerformanceStartTime")
                         .HasColumnType("TEXT");
@@ -110,6 +119,11 @@ namespace MyVocaList.Infra.Migrations
 
                     b.Property<int>("Position")
                         .HasColumnType("INTEGER");
+
+                    b.Property<int>("Round")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER")
+                        .HasDefaultValue(1);
 
                     b.Property<int?>("SongId")
                         .HasColumnType("INTEGER");
@@ -128,13 +142,14 @@ namespace MyVocaList.Infra.Migrations
                     b.HasIndex("EventId", "PersonId")
                         .IsUnique()
                         .HasDatabaseName("IX_QueueEntries_UniquePersonPerEvent")
-                        .HasFilter("[Status] <> 4");
+                        .HasFilter("[Status] IN (0, 1)");
 
-                    b.HasIndex("EventId", "Position")
-                        .HasDatabaseName("IX_QueueEntries_EventPosition");
+                    b.HasIndex("EventId", "PersonId", "Round")
+                        .IsUnique()
+                        .HasDatabaseName("IX_QueueEntries_UniquePersonRound");
 
-                    b.HasIndex("EventId", "Status")
-                        .HasDatabaseName("IX_QueueEntries_EventStatus");
+                    b.HasIndex("EventId", "Status", "Position")
+                        .HasDatabaseName("IX_QueueEntries_EventStatusPosition");
 
                     b.ToTable("QueueEntries");
                 });
@@ -251,63 +266,6 @@ namespace MyVocaList.Infra.Migrations
                     b.HasIndex("SongId");
 
                     b.ToTable("Catalog", (string)null);
-                });
-
-            modelBuilder.Entity("MyVocaList.Domain.Entity.Event", b =>
-                {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("INTEGER");
-
-                    b.Property<DateTime>("EventDate")
-                        .HasColumnType("TEXT");
-
-                    b.Property<string>("EventName")
-                        .IsRequired()
-                        .HasMaxLength(50)
-                        .HasColumnType("nvarchar(50)")
-                        .UseCollation("NOCASE_NOACCENT");
-
-                    b.Property<bool>("QueueActive")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("INTEGER")
-                        .HasDefaultValue(false);
-
-                    b.Property<int>("VenueId")
-                        .HasColumnType("INTEGER");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("VenueId");
-
-                    b.ToTable("Events");
-                });
-
-            modelBuilder.Entity("MyVocaList.Domain.Entity.EventParticipation", b =>
-                {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("INTEGER");
-
-                    b.Property<int>("EventId")
-                        .HasColumnType("INTEGER");
-
-                    b.Property<int>("PersonId")
-                        .HasColumnType("INTEGER");
-
-                    b.Property<int>("Status")
-                        .HasColumnType("INTEGER");
-
-                    b.Property<DateTime>("Timestamp")
-                        .HasColumnType("TEXT");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("EventId");
-
-                    b.HasIndex("PersonId");
-
-                    b.ToTable("EventParticipations");
                 });
 
             modelBuilder.Entity("MyVocaList.Domain.Entity.Person", b =>
@@ -554,9 +512,9 @@ namespace MyVocaList.Infra.Migrations
             modelBuilder.Entity("MyVocaList.Domain.Entities.Event", b =>
                 {
                     b.HasOne("MyVocaList.Domain.Entity.Venue", "Venue")
-                        .WithMany()
+                        .WithMany("Events")
                         .HasForeignKey("VenueId")
-                        .OnDelete(DeleteBehavior.Cascade)
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
                     b.Navigation("Venue");
@@ -567,7 +525,7 @@ namespace MyVocaList.Infra.Migrations
                     b.HasOne("MyVocaList.Domain.Entities.Event", "Event")
                         .WithMany("QueueEntries")
                         .HasForeignKey("EventId")
-                        .OnDelete(DeleteBehavior.Cascade)
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
                     b.HasOne("MyVocaList.Domain.Entity.Person", "Person")
@@ -607,36 +565,6 @@ namespace MyVocaList.Infra.Migrations
                     b.Navigation("Song");
                 });
 
-            modelBuilder.Entity("MyVocaList.Domain.Entity.Event", b =>
-                {
-                    b.HasOne("MyVocaList.Domain.Entity.Venue", "Venue")
-                        .WithMany("Events")
-                        .HasForeignKey("VenueId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-
-                    b.Navigation("Venue");
-                });
-
-            modelBuilder.Entity("MyVocaList.Domain.Entity.EventParticipation", b =>
-                {
-                    b.HasOne("MyVocaList.Domain.Entity.Event", "Event")
-                        .WithMany("Participations")
-                        .HasForeignKey("EventId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-
-                    b.HasOne("MyVocaList.Domain.Entity.Person", "Person")
-                        .WithMany()
-                        .HasForeignKey("PersonId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-
-                    b.Navigation("Event");
-
-                    b.Navigation("Person");
-                });
-
             modelBuilder.Entity("MyVocaList.Domain.Entity.Song", b =>
                 {
                     b.HasOne("MyVocaList.Domain.Entity.Artist", "OriginalArtist")
@@ -669,11 +597,6 @@ namespace MyVocaList.Infra.Migrations
                     b.Navigation("CatalogEntries");
 
                     b.Navigation("OriginalSongs");
-                });
-
-            modelBuilder.Entity("MyVocaList.Domain.Entity.Event", b =>
-                {
-                    b.Navigation("Participations");
                 });
 
             modelBuilder.Entity("MyVocaList.Domain.Entity.Song", b =>

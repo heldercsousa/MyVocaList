@@ -35,7 +35,7 @@ namespace MyVocaList.Infra.EntityEFConfig
 
             builder.Property(qe => qe.PerformanceEndTime);
 
-            builder.Property(qe => qe.PerformanceDurationMinutes);
+            builder.Property(qe => qe.PerformanceDurationSeconds);
 
             builder.Property(qe => qe.CreatedAt)
                    .IsRequired()
@@ -50,7 +50,7 @@ namespace MyVocaList.Infra.EntityEFConfig
                    .WithMany(e => e.QueueEntries)
                    .HasForeignKey(qe => qe.EventId)
                    .IsRequired()
-                   .OnDelete(DeleteBehavior.Cascade);
+                   .OnDelete(DeleteBehavior.Restrict);
 
             // Foreign key to Person
             builder.HasOne(qe => qe.Person)
@@ -66,19 +66,20 @@ namespace MyVocaList.Infra.EntityEFConfig
                    .IsRequired(false)
                    .OnDelete(DeleteBehavior.SetNull);
 
-            // Unique index: Person can only appear once per event in non-cancelled entries
+            // One active (Waiting or Singing) entry per person per event
             builder.HasIndex(qe => new { qe.EventId, qe.PersonId })
                    .IsUnique()
                    .HasDatabaseName("IX_QueueEntries_UniquePersonPerEvent")
-                   .HasFilter("[Status] <> 4"); // Filter out CANCELLED status
+                   .HasFilter("[Status] IN (0, 1)");
 
-            // Index for querying by event and ordering by position
-            builder.HasIndex(qe => new { qe.EventId, qe.Position })
-                   .HasDatabaseName("IX_QueueEntries_EventPosition");
+            builder.HasIndex(qe => new { qe.EventId, qe.PersonId, qe.Round })
+                   .IsUnique()
+                   .HasDatabaseName("IX_QueueEntries_UniquePersonRound");
 
-            // Index for performance tracking queries
-            builder.HasIndex(qe => new { qe.EventId, qe.Status })
-                   .HasDatabaseName("IX_QueueEntries_EventStatus");
+            builder.HasIndex(qe => new { qe.EventId, qe.Status, qe.Position })
+                   .HasDatabaseName("IX_QueueEntries_EventStatusPosition");
+
+            builder.Property(qe => qe.Round).HasDefaultValue(1);
         }
     }
 }

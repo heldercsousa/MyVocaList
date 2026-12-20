@@ -24,5 +24,5 @@ public class Venue
     /// <summary>Longitude of the pinned place, or null; set together with <see cref="Latitude"/>.</summary>
     public double? Longitude { get; set; }
 
-    public ICollection<Event> Events { get; set; } // Navigation property
+    public ICollection<MyVocaList.Domain.Entities.Event> Events { get; set; } // Navigation property
 }
