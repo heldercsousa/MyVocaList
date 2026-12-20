@@ -29,7 +29,7 @@ namespace MyVocaList.Infra.EntityEFConfig
 
             builder.Property(qe => qe.Status)
                    .IsRequired()
-                   .HasDefaultValue(QueueEntryStatus.Pending);
+                   .HasDefaultValue(QueueEntryStatus.Waiting);
 
             builder.Property(qe => qe.PerformanceStartTime);
 
