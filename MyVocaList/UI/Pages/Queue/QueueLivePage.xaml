@@ -43,8 +43,12 @@
                     </VerticalStackLayout>
                 </Border>
 
-                <!-- Now Singing: bindings to the singing entry are added by T-046 (IsEmpty defaults to true) -->
-                <views:CurrentSingerCard x:Name="nowSinging" />
+                <!-- Now Singing (REQ-QUEUE-12) -->
+                <views:CurrentSingerCard x:Name="nowSinging"
+                                         SingerName="{Binding SingerName}" SongText="{Binding SongText}"
+                                         TimerText="{Binding TimerText}" IsEmpty="{Binding IsEmpty}"
+                                         FinishCommand="{Binding FinishCommand}" AbsentCommand="{Binding AbsentCommand}"
+                                         ChangeSongCommand="{Binding ChangeSongCommand}" OpenCommand="{Binding OpenCommand}" />
 
                 <!-- Up Next: always visible; row contents arrive with T-047a -->
                 <Label Text="Up Next" StyleClass="Title.Medium" TextColor="{StaticResource OnSurface}" Margin="16,8,16,0" />

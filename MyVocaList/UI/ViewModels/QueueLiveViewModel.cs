@@ -92,6 +92,7 @@ public partial class QueueLiveViewModel : ViewModelBase
     public async Task LoadAsync(int eventId)
     {
         EventId = eventId;
+        await LoadEventNameAsync();
         await RefreshAsync();
     }
 
@@ -100,6 +101,7 @@ public partial class QueueLiveViewModel : ViewModelBase
     {
         var snapshot = await _queueService.GetSnapshotAsync(EventId, _time.GetUtcNow().UtcDateTime);
         Apply(snapshot);
+        ApplyNowSinging(snapshot);
     }
 
     /// <summary>Shows a transient message in the feedback line (REQ-QUEUE-47).</summary>
