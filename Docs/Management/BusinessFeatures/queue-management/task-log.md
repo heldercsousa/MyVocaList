@@ -391,8 +391,8 @@ Test names are `Class.Method` under `Tests/`, found by their `[AC] REQ-QUEUE-NN`
 |---|------|----------|
 | 1 | Duplicate `EventInput` record in `Domain/ReadModels/EventInput.cs` and `Domain/ServicesInterfaces/IEventService.cs`. | Follow-up |
 | 2 | `EventFormViewModel` maps service messages to fields by message prefix (fragile; a field enum on the result would fix it). | Follow-up |
-| 3 | Venue picker keeps a stale `VenueId` if the text is edited after a pick (no BlurWithoutPick handling). | Minor |
-| 4 | `QueueEntryView` lacks paused seconds, so the performance timer ignores paused time; it refreshes only on the 60 s tick. | Minor |
+| 3 | FIXED 2026-12-20 (12e860e2): editing the venue text after a pick clears `VenueId`. Unverified on a device: assumes `AutocompleteField` writes the picked name back unchanged. | Minor |
+| 4 | FIXED 2026-12-20 (4f113df9, 4aab023f): `QueueEntryView.PausedSeconds` added; performance screen and Now Singing card exclude paused time, freeze while paused, tick every second while running. The performance screen's new timer label is unverified on a device. | Minor |
 | 5 | `QueueService` has an optional `IQueueEstimateService? estimateService = null` fallback. | Info |
 | 6 | `EventService` has unused repository constructor parameters added to satisfy the architecture gate. | Info |
 | 7 | `QueueService*.cs` and `QueueUndoService.cs` are allow-listed in `UnitOfWorkReadScopeTests` (Helder's allow-list decision; registry row in `.claude/exception-registry.md`). | Info |
@@ -404,10 +404,10 @@ Test names are `Class.Method` under `Tests/`, found by their `[AC] REQ-QUEUE-NN`
 | 13 | T-048 REQ-QUEUE-27a assumption: the add-singer sheet stays open and shows the service message after "already in the queue". Helder to confirm. | Follow-up |
 | 14 | `QueuePerformanceViewModel` and `SongPickerSheetViewModel` inject repositories directly (precedent: `SongFormViewModel`). | Info |
 | 15 | The video opens on demand through `OpenVideoCommand`, not automatically on load (check REQ-QUEUE-17 wording). | Follow-up |
-| 16 | `QueueLiveViewModel` feedback line is not auto-cleared (REQ-QUEUE-47 says transient). | Minor |
-| 17 | The End-event sheet refusal-message case has no test. | Minor |
+| 16 | FIXED 2026-12-20 (09ac173c): the feedback line clears after 4 s (private constant; the spec gives no duration, decision to record). Callback runs on a thread-pool thread: unverified on a device. | Minor |
+| 17 | FIXED 2026-12-20 (12e860e2): test added; behavior was already correct. | Minor |
 | 18 | A flaky pre-commit failure was seen once for T-052 (suspected `LoadingHoldShimmerTests.Search_EmptyStateShowsOnlyAfterTheSearchAppliesNoRows`). | Follow-up |
-| 19 | Missing test `VenueService_DeleteVenueWithQueueEvent_IsRejectedAndEventKept`. | Follow-up |
+| 19 | FIXED 2026-12-20 (12e860e2): test added (real SQLite); the service already refused correctly. | Follow-up |
 | 20 | `dotnet build MyVocaList.sln` hits a stack overflow; build the Tests project instead. | Info |
 | 21 | The prototype's "Next singer" button is covered by the T-051 primary button, and the undo bar by T-052's Undo button. | Info |
 | 22 | T-001 drag verdict is a partial pass (Cancel on pinned rows and `UpdateSource` timing unverified). | Minor |
