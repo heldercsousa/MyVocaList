@@ -1,0 +1,130 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage
+    xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+    xmlns:toolkit="http://schemas.syncfusion.com/maui/toolkit"
+    xmlns:buttons="clr-namespace:Syncfusion.Maui.Toolkit.Buttons;assembly=Syncfusion.Maui.Toolkit"
+    xmlns:vm="clr-namespace:MyVocaList.UI.ViewModels"
+    xmlns:rm="clr-namespace:MyVocaList.Domain.ReadModels;assembly=MyVocaList.Domain"
+    xmlns:appbars="clr-namespace:MyVocaList.UI.Components.AppBars"
+    xmlns:views="clr-namespace:MyVocaList.UI.Components"
+    x:Class="MyVocaList.UI.Pages.Queue.QueueLivePage"
+    x:DataType="vm:QueueLiveViewModel"
+    Title="Live queue"
+    BackgroundColor="{StaticResource Surface}"
+    SafeAreaEdges="Container">
+
+    <Shell.TitleView>
+        <appbars:SmallAppBar Title="{Binding EventName}" Subtitle="{Binding StatusText}" />
+    </Shell.TitleView>
+
+    <Grid RowDefinitions="*,Auto,Auto">
+        <ScrollView Grid.Row="0">
+            <VerticalStackLayout Spacing="8" Padding="0,8">
+
+                <!-- Header: counts, round, elapsed, estimate (REQ-QUEUE-11) -->
+                <Border Margin="16,0" Padding="16" BackgroundColor="{StaticResource Surface}"
+                        Stroke="{StaticResource OnSurfaceVariant}" StrokeShape="RoundRectangle 12">
+                    <VerticalStackLayout Spacing="8">
+                        <Label StyleClass="Title.Medium" TextColor="{StaticResource OnSurface}">
+                            <Label.Text>
+                                <MultiBinding StringFormat="Elapsed {0} · ETA {1} · Round {2}">
+                                    <Binding Path="ElapsedText" />
+                                    <Binding Path="EstimatedCompletionText" />
+                                    <Binding Path="Round" />
+                                </MultiBinding>
+                            </Label.Text>
+                        </Label>
+                        <HorizontalStackLayout Spacing="16">
+                            <Label Text="{Binding WaitingCount, StringFormat='Waiting {0}'}" StyleClass="Label.Large" TextColor="{StaticResource OnSurfaceVariant}" />
+                            <Label Text="{Binding DoneCount, StringFormat='Done {0}'}" StyleClass="Label.Large" TextColor="{StaticResource OnSurfaceVariant}" />
+                            <Label Text="{Binding AbsentCount, StringFormat='Absent {0}'}" StyleClass="Label.Large" TextColor="{StaticResource OnSurfaceVariant}" />
+                        </HorizontalStackLayout>
+                    </VerticalStackLayout>
+                </Border>
+
+                <!-- Now Singing: bindings to the singing entry are added by T-046 (IsEmpty defaults to true) -->
+                <views:CurrentSingerCard x:Name="nowSinging" />
+
+                <!-- Up Next: always visible; row contents arrive with T-047a -->
+                <Label Text="Up Next" StyleClass="Title.Medium" TextColor="{StaticResource OnSurface}" Margin="16,8,16,0" />
+                <VerticalStackLayout x:Name="upNextList" BindableLayout.ItemsSource="{Binding UpNext}" Margin="16,0">
+                    <BindableLayout.ItemTemplate>
+                        <DataTemplate x:DataType="rm:QueueEntryView">
+                            <Label Text="{Binding PersonName}" MinimumHeightRequest="48" VerticalTextAlignment="Center"
+                                   StyleClass="Body.Large" TextColor="{StaticResource OnSurface}" />
+                        </DataTemplate>
+                    </BindableLayout.ItemTemplate>
+                </VerticalStackLayout>
+
+                <!-- Later (collapsed by default) -->
+                <toolkit:SfExpander IsExpanded="{Binding IsLaterExpanded, Mode=TwoWay}" Margin="16,0">
+                    <toolkit:SfExpander.Header>
+                        <Label Text="{Binding LaterTitle}" StyleClass="Title.Medium" TextColor="{StaticResource OnSurface}" VerticalOptions="Center" />
+                    </toolkit:SfExpander.Header>
+                    <toolkit:SfExpander.Content>
+                        <VerticalStackLayout BindableLayout.ItemsSource="{Binding Later}">
+                            <BindableLayout.ItemTemplate>
+                                <DataTemplate x:DataType="rm:QueueEntryView">
+                                    <Label Text="{Binding PersonName}" MinimumHeightRequest="48" VerticalTextAlignment="Center"
+                                           StyleClass="Body.Large" TextColor="{StaticResource OnSurface}" />
+                                </DataTemplate>
+                            </BindableLayout.ItemTemplate>
+                        </VerticalStackLayout>
+                    </toolkit:SfExpander.Content>
+                </toolkit:SfExpander>
+
+                <!-- Done -->
+                <toolkit:SfExpander IsExpanded="{Binding IsDoneExpanded, Mode=TwoWay}" Margin="16,0">
+                    <toolkit:SfExpander.Header>
+                        <Label Text="{Binding DoneTitle}" StyleClass="Title.Medium" TextColor="{StaticResource OnSurface}" VerticalOptions="Center" />
+                    </toolkit:SfExpander.Header>
+                    <toolkit:SfExpander.Content>
+                        <VerticalStackLayout BindableLayout.ItemsSource="{Binding Done}">
+                            <BindableLayout.ItemTemplate>
+                                <DataTemplate x:DataType="rm:QueueEntryView">
+                                    <Label Text="{Binding PersonName}" MinimumHeightRequest="48" VerticalTextAlignment="Center"
+                                           StyleClass="Body.Large" TextColor="{StaticResource OnSurfaceVariant}" />
+                                </DataTemplate>
+                            </BindableLayout.ItemTemplate>
+                        </VerticalStackLayout>
+                    </toolkit:SfExpander.Content>
+                </toolkit:SfExpander>
+
+                <!-- Absent -->
+                <toolkit:SfExpander IsExpanded="{Binding IsAbsentExpanded, Mode=TwoWay}" Margin="16,0">
+                    <toolkit:SfExpander.Header>
+                        <Label Text="{Binding AbsentTitle}" StyleClass="Title.Medium" TextColor="{StaticResource OnSurface}" VerticalOptions="Center" />
+                    </toolkit:SfExpander.Header>
+                    <toolkit:SfExpander.Content>
+                        <VerticalStackLayout BindableLayout.ItemsSource="{Binding Absent}">
+                            <BindableLayout.ItemTemplate>
+                                <DataTemplate x:DataType="rm:QueueEntryView">
+                                    <Label Text="{Binding PersonName}" MinimumHeightRequest="48" VerticalTextAlignment="Center"
+                                           StyleClass="Body.Large" TextColor="{StaticResource OnSurfaceVariant}" />
+                                </DataTemplate>
+                            </BindableLayout.ItemTemplate>
+                        </VerticalStackLayout>
+                    </toolkit:SfExpander.Content>
+                </toolkit:SfExpander>
+            </VerticalStackLayout>
+        </ScrollView>
+
+        <!-- Inline feedback line: no snackbar (REQ-QUEUE-47) -->
+        <Label Grid.Row="1" Text="{Binding FeedbackText}" IsVisible="{Binding HasFeedback}"
+               StyleClass="Body.Medium" TextColor="{StaticResource Error}" Margin="16,4" />
+
+        <!-- Bottom app bar: event actions and Add singer (REQ-QUEUE-17b) -->
+        <Grid Grid.Row="2" ColumnDefinitions="Auto,Auto,Auto,*" ColumnSpacing="8" Padding="16,8"
+              BackgroundColor="{StaticResource Surface}">
+            <buttons:SfButton Grid.Column="0" Text="Pause" Style="{StaticResource SfOutlinedButton}" HeightRequest="48"
+                              Command="{Binding PauseCommand}" IsVisible="{Binding IsPauseVisible}" />
+            <buttons:SfButton Grid.Column="1" Text="Resume" Style="{StaticResource SfOutlinedButton}" HeightRequest="48"
+                              Command="{Binding ResumeCommand}" IsVisible="{Binding IsResumeVisible}" />
+            <buttons:SfButton Grid.Column="2" Text="End event" Style="{StaticResource SfOutlinedButton}" HeightRequest="48"
+                              Command="{Binding EndEventCommand}" IsVisible="{Binding IsEndEventVisible}" />
+            <buttons:SfButton Grid.Column="3" Text="Add singer" Style="{StaticResource SfFilledButton}" HeightRequest="48"
+                              HorizontalOptions="End" Command="{Binding AddSingerCommand}" />
+        </Grid>
+    </Grid>
+</ContentPage>
