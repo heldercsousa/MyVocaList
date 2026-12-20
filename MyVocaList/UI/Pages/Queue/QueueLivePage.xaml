@@ -10,6 +10,7 @@
     xmlns:views="clr-namespace:MyVocaList.UI.Components"
     xmlns:sflv="clr-namespace:Syncfusion.Maui.ListView;assembly=Syncfusion.Maui.ListView"
     xmlns:qp="clr-namespace:MyVocaList.UI.Pages.Queue"
+    xmlns:sheets="clr-namespace:MyVocaList.UI.Components.Sheets"
     x:Class="MyVocaList.UI.Pages.Queue.QueueLivePage"
     x:DataType="vm:QueueLiveViewModel"
     Title="Live queue"
@@ -25,6 +26,7 @@
         <appbars:SmallAppBar Title="{Binding EventName}" Subtitle="{Binding StatusText}" />
     </Shell.TitleView>
 
+    <Grid>
     <Grid RowDefinitions="*,Auto,Auto">
         <ScrollView Grid.Row="0">
             <VerticalStackLayout Spacing="8" Padding="0,8">
@@ -70,7 +72,16 @@
                         <DataTemplate x:DataType="rm:QueueEntryView">
                             <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12" Padding="12,0" BackgroundColor="{StaticResource PrimaryContainer}">
                                 <Label Grid.Column="0" Text="{Binding Position}" VerticalOptions="Center" StyleClass="Label.Large" TextColor="{StaticResource OnPrimaryContainer}" />
-                                <Label Grid.Column="1" Text="{Binding PersonName}" VerticalOptions="Center" StyleClass="Body.Large" TextColor="{StaticResource OnPrimaryContainer}" />
+                                <VerticalStackLayout Grid.Column="1" VerticalOptions="Center">
+                                    <Label Text="{Binding PersonName}" StyleClass="Body.Large" TextColor="{StaticResource OnPrimaryContainer}" />
+                                    <!-- Song area: tap opens the song picker for this waiting entry (REQ-QUEUE-34) -->
+                                    <Label Text="{Binding SongTitle, TargetNullValue='No song'}" StyleClass="Body.Medium" TextColor="{StaticResource OnPrimaryContainer}">
+                                        <Label.GestureRecognizers>
+                                            <TapGestureRecognizer Command="{Binding Source={RelativeSource AncestorType={x:Type vm:QueueLiveViewModel}}, Path=ChangeRowSongCommand}"
+                                                                  CommandParameter="{Binding .}" />
+                                        </Label.GestureRecognizers>
+                                    </Label>
+                                </VerticalStackLayout>
                                     <buttons:SfCheckBox Grid.Column="2" VerticalOptions="Center" IsChecked="{Binding IsReady, Mode=OneWay}"
                                                         Command="{Binding Source={RelativeSource AncestorType={x:Type vm:QueueLiveViewModel}}, Path=ToggleReadyCommand}"
                                                         CommandParameter="{Binding .}"
@@ -184,5 +195,30 @@
             <buttons:SfButton Grid.Column="3" Text="Add singer" Style="{StaticResource SfFilledButton}" HeightRequest="48"
                               HorizontalOptions="End" Command="{Binding AddSingerCommand}" />
         </Grid>
+    </Grid>
+
+    <!-- Sheets: every property bound explicitly (RelativeSource does not work inside a bottom sheet). -->
+    <sheets:AddSingerSheet IsAddSingerOpen="{Binding AddSingerSheet.IsOpen}"
+                           TypedName="{Binding AddSingerSheet.TypedName, Mode=TwoWay}"
+                           OptionSource="{Binding AddSingerSheet.OptionSource}"
+                           SelectCommand="{Binding AddSingerSheet.SelectCommand}"
+                           AddTypedNameCommand="{Binding AddSingerSheet.AddTypedNameCommand}"
+                           OffersAddTypedName="{Binding AddSingerSheet.OffersAddTypedName}"
+                           AddTypedNameText="{Binding AddSingerSheet.AddTypedNameText}"
+                           Message="{Binding AddSingerSheet.Message}"
+                           DismissCommand="{Binding AddSingerSheet.CloseCommand}" />
+    <sheets:SongPickerSheet IsPickerOpen="{Binding SongPicker.IsOpen}"
+                            Query="{Binding SongPicker.Query, Mode=TwoWay}"
+                            Results="{Binding SongPicker.Results}"
+                            SearchCommand="{Binding SongPicker.SearchCommand}"
+                            PickCommand="{Binding SongPicker.PickCommand}"
+                            NoSongCommand="{Binding SongPicker.NoSongCommand}"
+                            DismissCommand="{Binding SongPicker.CloseCommand}" />
+    <sheets:ReadyCheckSheet IsReadyCheckOpen="{Binding IsReadyCheckSheetOpen}"
+                            MoveToEndCommand="{Binding MoveToEndCommand}"
+                            DismissCommand="{Binding DismissReadyCheckCommand}" />
+    <sheets:EndEventConfirmSheet IsQuestionOpen="{Binding IsEndEventSheetOpen}"
+                                 ConfirmCommand="{Binding ConfirmEndEventCommand}"
+                                 CancelCommand="{Binding CancelEndEventCommand}" />
     </Grid>
 </ContentPage>

@@ -15,7 +15,7 @@ public class QueueLiveViewModelTests
     private readonly FakeTimeProvider _time = new(FixedNow);
     private readonly Mock<ILogger<QueueLiveViewModel>> _logger = new();
 
-    private QueueLiveViewModel CreateSut() => new(_queue.Object, _events.Object, _awake, _time, _logger.Object);
+    private QueueLiveViewModel CreateSut() => new(_queue.Object, _events.Object, _awake, _time, _logger.Object, new AddSingerSheetViewModel(Mock.Of<IPersonService>(), _queue.Object), new SongPickerSheetViewModel(_queue.Object, Mock.Of<ISongRepository>()));
 
     private static QueueEntryView Entry(int id) =>
         new(id, id, $"Singer {id}", 1, id, false, null, null, null, null, null);
