@@ -22,7 +22,7 @@ The app's catalog and registration side is built. **The queue itself is not buil
 
 | Area | What ships |
 |------|-----------|
-| **Venues** | Create, edit, delete and search. International address fields; pick the place on a map to fill in the name and address from an online map; venue picture. A venue is a duplicate only if both name and address match. |
+| **Venues** | Create, edit, delete and search. International address fields; pick the place on an online map to fill in the name and address; venue picture. A venue is a duplicate only if both name and address match. |
 | **Singers** | Create, edit, delete and search. Birthday as day + month dropdowns; the list shows birthday and email. |
 | **Songs & artists** | A catalog where you type the title first, with suggestions from your own songs and an online song search; a pick fills in the artist and the lyrics. Artist suggestions come from an online search. A song shows your own picture, else the artist's photo with its credit, else a note placeholder. Fuzzy near-duplicate detection, karaoke video links and an in-app video search. **Artist catalogs** stay in sync with the songs automatically: a saved song (new or edited) appears in its artist's catalog, a changed artist moves it, and a deleted song leaves it. Adding cover songs to a catalog by hand is not built yet. |
 | **Lists** | One shared CRUD list pattern across pages: off-UI-thread loading with a shimmer, persistent search bar, multi-select gestures, MD3 overflow menus. |
@@ -38,6 +38,17 @@ The full list is generated from item frontmatter in [`Docs/Management/BACKLOG.md
 - Play Store / Samsung Galaxy Store pre-submission compliance, a full pre-release mobile test pass, and a large-volume data stress test.
 
 **After the MVP:** singer self-registration and self check-in, social features, Wi-Fi backup mirror, in-app tutorial, a project website, and richer online catalog browsing.
+
+## Where it came from
+
+This is the second version of the app. The first one, [Legacy_MyVocaListMVP](https://github.com/heldercsousa/Legacy_MyVocaListMVP), was built from June to December 2025 with .NET MAUI 8. I had brought web habits into mobile: hand-made UI components, and background work that competed with the UI thread. The app was slow, and its animations crashed on Android.
+
+On December 25, 2025 I started this repository. I kept the domain model and rebuilt the UI from zero. Two rules came out of that:
+
+- **Use proven components first.** A custom control needs a real gap to justify it. The UI library itself changed along the way, from UraniumUI to DevExpress to Syncfusion.
+- **Keep the UI thread for UI work.** Lists load their data off the UI thread and come back once, with the result ready.
+
+The full story is in the [legacy README](https://github.com/heldercsousa/Legacy_MyVocaListMVP#readme).
 
 ## Tech stack
 
@@ -104,7 +115,7 @@ The app creates and migrates its SQLite database on the device at startup. Migra
 
 ## How this app is built: Helder's role and the AI-assisted dev cycle
 
-MyVocaList is a solo project. **Helder Sousa** owns the product and acts as **architect and technical auditor**. Most of the code is written by **Claude Code** (Anthropic) working as the implementation specialist. It runs inside a development process that Helder designed and keeps refining. Of roughly 2,640 commits since the first one on 2025-12-25, about 1,620 carry a Claude co-author trailer.
+MyVocaList is a solo project. **Helder Sousa** owns the product and acts as **architect and technical auditor**. Most of the code is written by **Claude Code** (Anthropic) working as the implementation specialist. It runs inside a development process that Helder designed and keeps refining. Of roughly 3,200 commits since the first one on 2025-12-25, about 2,100 carry a Claude co-author trailer (December 2026).
 
 **What Helder does**
 - **Product owner.** Defines the vision, the features and their priority (the backlog), and the acceptance criteria.
@@ -116,7 +127,7 @@ MyVocaList is a solo project. **Helder Sousa** owns the product and acts as **ar
 
 **The process he set up**
 - **Spec-anchored SDD (spec-driven development).** Every feature has `requirements.md`, `design.md`, `tasks.md` and `task-log.md` under [`Docs/Management/`](Docs/Management/), and the spec changes before the code does. A shipped spec is never edited; later changes go in dated `changes/` folders beside it.
-- **Risk-tiered TDD.** Business logic gets full Red → Green → Refactor. Every test traces to an acceptance-criterion ID (`// [AC] REQ-…`). Repository tests run against real SQLite. The suite has about 1,780 test methods.
+- **Risk-tiered TDD.** Business logic gets full Red → Green → Refactor. Most tests trace to an acceptance-criterion ID (`// [AC] REQ-…`). Repository tests run against real SQLite.
 - **Orchestrator plus subagents.** A coordinating agent dispatches implementor subagents in waves of at most 4. Each works in its own git worktree on a task branch, and an independent `verifier` checks the result against the spec.
 - **Tracked bugs.** Each bug gets a severity, a generated ID and, when Critical or Major, a mandatory regression test that must fail before the fix and pass after it.
 - **Mechanical enforcement.** Claude Code hooks and git hooks block violations instead of relying on reminders. They cover constitutional constraints, worktree-only code edits, generated-backlog protection, `.sln` registration of docs and commit-message trailers.
