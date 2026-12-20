@@ -113,7 +113,7 @@ public partial class QueueLiveViewModel : ViewModelBase
     {
         var snapshot = await _queueService.GetSnapshotAsync(EventId, _time.GetUtcNow().UtcDateTime);
         Apply(snapshot);
-        ApplyNowSinging(snapshot);
+        await ApplyNowSingingAsync(snapshot);
         ApplyUndo(snapshot);
     }
 
@@ -135,6 +135,7 @@ public partial class QueueLiveViewModel : ViewModelBase
     {
         _screenAwake.SetKeepScreenOn(false);
         StopTimer();
+        StopDisplayTick();
     }
 
     private void Apply(QueueSnapshot s)

@@ -1,3 +1,4 @@
+using MyVocaList.Contracts.Enums;
 using MyVocaList.Domain.ReadModels;
 
 namespace MyVocaList.UI.ViewModels;
@@ -6,6 +7,8 @@ namespace MyVocaList.UI.ViewModels;
 public partial class QueueLiveViewModel
 {
     private QueueEntryView? _singing;
+    private ITimer? _displayTick;
+    private DateTime? _frozenAt;
 
     /// <summary>Raised when the next waiting singer is not Ready and the admin must decide; T-050 implements it.</summary>
     partial void OnReadyDecisionNeeded(PromotionResult result, bool afterFinish);
@@ -27,6 +30,17 @@ public partial class QueueLiveViewModel
     public IRelayCommand ChangeSongCommand => field ??= new RelayCommand(ChangeSong);
     public IRelayCommand OpenCommand => field ??= new RelayCommand(() => { });
 
+    private async Task ApplyNowSingingAsync(QueueSnapshot s)
+    {
+        _frozenAt = null;
+        if (s.Status == EventStatus.Paused && s.NowSinging is not null)
+        {
+            var (ok, _, ev) = await _eventService.GetAsync(EventId);
+            if (ok && ev?.Status == EventStatus.Paused) _frozenAt = ev.PausedAt;
+        }
+        ApplyNowSinging(s);
+    }
+
     private void ApplyNowSinging(QueueSnapshot s)
     {
         _singing = s.NowSinging;
@@ -35,9 +49,25 @@ public partial class QueueLiveViewModel
         SongText = _singing is null ? string.Empty
             : _singing.SongTitle is null ? "No song"
             : string.IsNullOrEmpty(_singing.ArtistName) ? _singing.SongTitle : $"{_singing.SongTitle} - {_singing.ArtistName}";
-        TimerText = _singing?.PerformanceStartTime is { } start
-            ? FormatElapsed(_time.GetUtcNow().UtcDateTime - start)
-            : "0:00";
+        UpdateTimerText();
+        if (_singing?.PerformanceStartTime is not null && s.Status == EventStatus.Started) StartDisplayTick(); else StopDisplayTick();
+    }
+
+    // Elapsed = (now, or PausedAt while Paused) - start - paused seconds (REQ-QUEUE-07, 08, 12).
+    private void UpdateTimerText()
+    {
+        if (_singing?.PerformanceStartTime is not { } start) { TimerText = "0:00"; return; }
+        var t = (_frozenAt ?? _time.GetUtcNow().UtcDateTime) - start - TimeSpan.FromSeconds(_singing.PausedSeconds);
+        TimerText = FormatElapsed(t < TimeSpan.Zero ? TimeSpan.Zero : t);
+    }
+
+    private void StartDisplayTick() =>
+        _displayTick ??= _time.CreateTimer(_ => UpdateTimerText(), null, TimeSpan.FromSeconds(1), TimeSpan.FromSeconds(1));
+
+    private void StopDisplayTick()
+    {
+        _displayTick?.Dispose();
+        _displayTick = null;
     }
 
     private async Task LoadEventNameAsync()
