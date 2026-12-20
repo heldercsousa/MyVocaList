@@ -43,6 +43,7 @@ public partial class QueueService
 
         undoService.Capture(ev.Id, UndoActionKind.Move, waiting.Select(CloneForUndo).ToList());
 
+        entry = waiting[oldIndex]; // the list instance, so the update holds one instance per Id
         waiting.RemoveAt(oldIndex);
         waiting.Insert(target, entry);
         for (var i = 0; i < waiting.Count; i++)

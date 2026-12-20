@@ -47,6 +47,7 @@ public partial class QueueService
 
             var all = await entries.GetByEventAsync(entry.EventId, ct);
             var waiting = all.Where(e => e.Status == QueueEntryStatus.Waiting).OrderBy(e => e.Position).ToList();
+            entry = waiting.FirstOrDefault(e => e.Id == entry.Id) ?? entry; // one instance per Id in the update below
             if (waiting.Count <= 1)
                 return (true, string.Empty, new PromotionResult(PromotionOutcome.NothingToMove, null, null, null));
 
@@ -63,7 +64,7 @@ public partial class QueueService
             entry.IsReady = false;
             await entries.UpdateRangeAsync(waiting, ct);
 
-            return await PromoteFirstWaitingAsync(sp, ev, ct);
+            return await PromoteFirstWaitingAsync(sp, ev, ct, waiting);
         }, ct);
 
     /// <inheritdoc />
@@ -87,10 +88,10 @@ public partial class QueueService
 
     /// <summary>Promotes the first Waiting entry when Ready, else reports the Ready-check decision; reused by Finish/Absent.</summary>
     internal async Task<(bool success, string message, PromotionResult? result)> PromoteFirstWaitingAsync(
-        IServiceProvider sp, Event ev, CancellationToken ct)
+        IServiceProvider sp, Event ev, CancellationToken ct, IReadOnlyCollection<QueueEntry>? pending = null)
     {
         var entries = sp.GetRequiredService<IQueueEntryRepository>();
-        var all = await entries.GetByEventAsync(ev.Id, ct);
+        var all = WithPending(await entries.GetByEventAsync(ev.Id, ct), pending);
 
         var blocked = CheckPromotable(ev, all);
         if (blocked is not null)
@@ -114,6 +115,16 @@ public partial class QueueService
 
         return (true, string.Empty, new PromotionResult(PromotionOutcome.Promoted, first.Id, null, null));
     }
+
+    /// <summary>
+    /// Replaces rows re-read from the store with the instances this unit of work already changed or tracks (matched by
+    /// Id). Repositories are NoTracking, so a re-read returns new instances: they would carry stale values (the changes
+    /// are not saved yet) and updating them would clash with the tracked instances of the same key.
+    /// </summary>
+    private static List<QueueEntry> WithPending(IReadOnlyList<QueueEntry> loaded, IReadOnlyCollection<QueueEntry>? pending)
+        => pending is null or { Count: 0 }
+            ? [.. loaded]
+            : [.. loaded.Select(e => pending.FirstOrDefault(p => p.Id == e.Id) ?? e)];
 
     private static (bool success, string message, PromotionResult? result)? CheckPromotable(
         Event ev, IReadOnlyList<QueueEntry> all)

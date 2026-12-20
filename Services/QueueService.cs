@@ -119,7 +119,7 @@ public partial class QueueService(IUnitOfWork uow, IQueueUndoService undoService
             await uow.FlushAsync(ct); // materialise the store-generated id before Capture
             undoService.Capture(ev.Id, UndoActionKind.Finish, before, [next.Id]);
 
-            return await PromoteFirstWaitingAsync(sp, ev, ct);
+            return await PromoteFirstWaitingAsync(sp, ev, ct, [entry, next]);
         }, ct);
 
     /// <inheritdoc />
@@ -145,7 +145,7 @@ public partial class QueueService(IUnitOfWork uow, IQueueUndoService undoService
                 undoService.Capture(ev.Id, UndoActionKind.Absent, [CloneForUndo(entry)]);
                 CloseEntry(entry, QueueEntryStatus.Absent, withDuration: false);
                 await entries.UpdateRangeAsync([entry], ct);
-                return await PromoteFirstWaitingAsync(sp, ev, ct);
+                return await PromoteFirstWaitingAsync(sp, ev, ct, [entry]);
             }
 
             if (entry.Status != QueueEntryStatus.Waiting)
@@ -178,6 +178,7 @@ public partial class QueueService(IUnitOfWork uow, IQueueUndoService undoService
         var waiting = all.Where(e => e.Status == QueueEntryStatus.Waiting).OrderBy(e => e.Position).ToList();
         undoService.Capture(entry.EventId, kind, waiting.Select(CloneForUndo).ToList());
 
+        entry = waiting.First(e => e.Id == entry.Id); // the list instance, so the update holds one instance per Id
         waiting.Remove(entry);
         entry.Status = status;
         entry.IsReady = false;

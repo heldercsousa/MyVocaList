@@ -106,6 +106,10 @@ public class UnitOfWorkReadScopeTests
         "QueueService.Promotion.cs",
         "QueueService.Ordering.cs",
         "QueueService.Snapshot.cs",
+        // QueueUndoService takes only IServiceScopeFactory and resolves its repositories from the scope's `sp`
+        // inside the unit of work: the same sp-only pattern as QueueService (extension of Helder's 2026-12-19
+        // allow-list decision, 2026-12-20).
+        "QueueUndoService.cs",
     ];
 
     // ── (ii) Non-zero-file guard ────────────────────────────────────────────
