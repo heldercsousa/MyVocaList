@@ -43,7 +43,7 @@ Partial-class ownership: `EventService.cs` is created by T-030 (lifecycle member
 ## Phase 3b — Registration and routes
 
 - [x] **T-040** Depends on T-023a, T-023b, T-030..T-039. In `MyVocaList/Extensions/ServiceCollectionExtensions.cs` (not `MauiProgram.cs`, which holds pages and ViewModels only): repositories (Scoped, next to `IVenueRepository`), services (Scoped, next to `IVenueService`), `IQueueUndoService` (Singleton; it resolves scoped repositories itself through `IServiceScopeFactory`). Services/repositories only. Files (1). Level C (DI plumbing; no-test decision logged; REQ-48 is verified by the Level A service tests and the UI tasks' Level B tests). Elevated. REQ-QUEUE-48.
-- [ ] **T-054a** Depends on T-040. Route constants in `MyVocaList/Navigation/Routes.cs`: `QueuePage`, `EventForm`, `QueueLive`, `QueuePerformance` (mirrors `Routes.Venues` / `Routes.VenueForm`). Files (1). Level C. Standard. REQ-QUEUE-03.
+- [x] **T-054a** Depends on T-040. Route constants in `MyVocaList/Navigation/Routes.cs`: `QueuePage`, `EventForm`, `QueueLive`, `QueuePerformance` (mirrors `Routes.Venues` / `Routes.VenueForm`). Files (1). Level C. Standard. REQ-QUEUE-03.
 
 ## Phase 4 — UI (one XAML file at a time: edit -> build -> fix)
 
