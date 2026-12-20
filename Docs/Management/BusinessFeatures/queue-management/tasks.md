@@ -49,7 +49,7 @@ Partial-class ownership: `EventService.cs` is created by T-030 (lifecycle member
 
 - [ ] **T-041a** Depends on T-054a, T-030. `QueueViewModel` (`CrudListViewModelBase`, shimmer; consumes `IEventService.GetPagedForListAsync`, added by T-030; Edit offered only while Created, Delete offered only for a Created event with `EntryCount` 0, a refused delete shows the service message in the feedback line) with VM tests and the architecture test `NoNativeDialogsTests`. Files (3), Passed: 13. Level B. Standard. REQ-QUEUE-01, 02a, 03, 04, 04d, 46.
 - [ ] **T-041b** Depends on T-041a. `QueuePage` XAML (FAB, row menu, delete-event confirmation `SfBottomSheet`, the only task owning it); registers `QueuePage` + `QueueViewModel` (Transient) in `MauiProgram.cs`. Files (3). Level B. Standard. REQ-QUEUE-04, 46, 49.
-- [ ] **T-042a** [P] Depends on T-030, T-002. `EventFormViewModel` with tests. Files (2), Passed: 5. Level B. Standard. REQ-QUEUE-02, 02a, 50.
+- [x] **T-042a** [P] Depends on T-030, T-002. `EventFormViewModel` with tests. Files (2), Passed: 5. Level B. Standard. REQ-QUEUE-02, 02a, 50.
 - [ ] **T-042b** Depends on T-042a, T-041b. `EventFormPage` XAML (`SafeAreaEdges="All"`); registers its page + ViewModel (Transient) in `MauiProgram.cs`. Files (3). Level B. Standard. REQ-QUEUE-02, 49.
 - [CANCELLED: removed, `EventsPage` does not exist in the repo (no page, route or DI); legacy entity removal is T-020a..c, REQ-QUEUE-05] **T-043** (empty task, number kept).
 - [x] **T-044** [P] Depends on T-040. Adapt `CurrentSingerCard` as the Now Singing card. Consumer grep (2026-12-18): only its own `.xaml` and `.xaml.cs` reference it, so it is not governed yet. Files (2). Does NOT edit `component-safety-gate.md` (T-045c does). Level C. Architectural. REQ-QUEUE-12.
