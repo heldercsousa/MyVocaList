@@ -22,7 +22,11 @@ public class Event : IAggregateRoot
 
     public EventStatus Status { get; set; }
 
-    public string Mode { get; set; } = "VideoKaraoke";
+    public QueueMode Mode { get; set; } = QueueMode.MechanicalKaraoke;
+
+    public DateTime? PausedAt { get; set; }
+
+    public int AccumulatedPausedSeconds { get; set; }
 
     public DateTime CreatedAt { get; set; }
 

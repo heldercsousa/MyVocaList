@@ -21,7 +21,13 @@ public class QueueEntry
 
     public DateTime? PerformanceEndTime { get; set; }
 
-    public int? PerformanceDurationMinutes { get; set; }
+    public int Round { get; set; } = 1;
+
+    public bool IsReady { get; set; }
+
+    public int PerformancePausedSeconds { get; set; }
+
+    public int? PerformanceDurationSeconds { get; set; }
 
     public DateTime CreatedAt { get; set; }
 
