@@ -71,5 +71,6 @@ public partial class QueueService
     private static QueueEntryView ToView(QueueEntry e)
         => new(e.Id, e.PersonId, e.Person.FullName, e.Round, e.Position, e.IsReady, e.SongId,
             e.Song?.Title, e.Song?.OriginalArtist?.Name, e.PerformanceStartTime,
-            e.PerformanceDurationSeconds is { } s ? TimeSpan.FromSeconds(s) : null);
+            e.PerformanceDurationSeconds is { } s ? TimeSpan.FromSeconds(s) : null,
+            e.PerformancePausedSeconds);
 }

@@ -16,4 +16,10 @@ public partial class QueuePerformancePage : ContentPage
         base.OnAppearing();
         await _viewModel.LoadAsync();
     }
+
+    protected override void OnDisappearing()
+    {
+        base.OnDisappearing();
+        _viewModel.OnLeave();
+    }
 }
