@@ -68,7 +68,7 @@ Partial-class ownership: `EventService.cs` is created by T-030 (lifecycle member
 - [ ] **T-052** Depends on T-047b, T-038, T-045c, T-051. Undo control, Paused/Finished states and the REQ-15 test `AddSingerButton_VisibleExceptWhenFinished` (Step 1). Files (3). Level B. Standard. REQ-QUEUE-10, 15, 37, 39a, 40, 07a.
 - [x] **T-053a** [P] Depends on T-046. `QueuePerformanceViewModel` with tests (video host navigation to `YouTubePlayerPage` ([videos](../../data-sources/videos.md)) in Mechanical Karaoke with the video chosen by REQ-QUEUE-54; song and lyrics area in Bandoke; fallbacks). Files (2), Passed: 8. Level B. Standard. REQ-QUEUE-17, 17a, 54.
 - [x] **T-053b** Depends on T-053a. `QueuePerformancePage` XAML; registers its page + ViewModel (Transient) in `MauiProgram.cs`. Files (3). Level B. Standard. REQ-QUEUE-17, 44, 49.
-- [ ] **T-055** Depends on T-048, T-049. Register `AddSingerSheetViewModel` and `SongPickerSheetViewModel` (Transient) in `MauiProgram.cs`. Files (1). Level C. Standard.
+- [x] **T-055** Depends on T-048, T-049. Register `AddSingerSheetViewModel` and `SongPickerSheetViewModel` (Transient) in `MauiProgram.cs`. Files (1). Level C. Standard.
 - [ ] **T-054b** Depends on T-041b, T-042b, T-045c, T-053b. `Routing.RegisterRoute` entries for the pushed pages (`EventForm`, `QueueLive`, `QueuePerformance`) in `MyVocaList/AppShell.xaml.cs` and the `QueuePage` entry (page map and flyout item) in `MyVocaList/Navigation/NavigationConfig.cs`, mirroring `Routes.Venues` / `Routes.VenueForm`. Files (2). Level C. Standard. REQ-QUEUE-03.
 
 ## Phase 5 — Verification
