@@ -1,0 +1,111 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<pages:CrudListPageBase
+    xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+    xmlns:buttons="clr-namespace:Syncfusion.Maui.Toolkit.Buttons;assembly=Syncfusion.Maui.Toolkit"
+    xmlns:dto="clr-namespace:MyVocaList.Contracts.DTOs.List;assembly=MyVocaList.Contracts"
+    xmlns:enums="clr-namespace:MyVocaList.Contracts.Enums;assembly=MyVocaList.Contracts"
+    xmlns:vm="clr-namespace:MyVocaList.UI.ViewModels"
+    xmlns:pages="clr-namespace:MyVocaList.UI.Pages.Base"
+    xmlns:appbars="clr-namespace:MyVocaList.UI.Components.AppBars"
+    xmlns:lists="clr-namespace:MyVocaList.UI.Components.Lists"
+    xmlns:views="clr-namespace:MyVocaList.UI.Components"
+    x:Class="MyVocaList.UI.Pages.Queue.QueuePage"
+    x:Name="page"
+    x:DataType="vm:QueueViewModel"
+    Title="Queue"
+    BackgroundColor="{StaticResource Surface}"
+    SafeAreaEdges="Container">
+
+    <pages:CrudListPageBase.Resources>
+        <!-- Row actions are shown per event status (REQ-QUEUE-02a, 04d); hidden by default, shown by triggers. -->
+        <Style x:Key="QueueRowAction" TargetType="buttons:SfButton" BasedOn="{StaticResource SfTextButton}">
+            <Setter Property="IsVisible" Value="False" />
+            <Setter Property="WidthRequest" Value="48" />
+            <Setter Property="HeightRequest" Value="48" />
+            <Setter Property="VerticalOptions" Value="Center" />
+        </Style>
+    </pages:CrudListPageBase.Resources>
+
+    <Shell.TitleView>
+        <appbars:SmallAppBar
+            Title="{Binding AppBarTitle}"
+            IsElevated="{Binding IsScrolled}" />
+    </Shell.TitleView>
+
+    <Grid RowDefinitions="Auto,*">
+        <!-- Inline feedback line: no snackbar (REQ-QUEUE-04d). -->
+        <Label Grid.Row="0"
+               Text="{Binding FeedbackMessage}"
+               StyleClass="Body.Medium"
+               TextColor="{StaticResource Error}"
+               Margin="16,0" />
+
+        <views:CrudListView Grid.Row="1"
+            ItemsSource="{Binding Events}"
+            SelectedItemsSource="{Binding SelectedEvents}"
+            IsEmptyNoItems="{Binding IsEmptyNoEvents}"
+            SearchText="{Binding SearchText, Mode=TwoWay}"
+            IsSearchBarElevated="{Binding IsScrolled}"
+            SearchPlaceholder="Search events..."
+            EmptyNoItemsIllustration="queue_music_outlined"
+            EmptyNoItemsHeadline="No event yet"
+            FabCommand="{Binding AddEventCommand}"
+            FabDescription="Add event">
+
+            <views:CrudListView.ItemTemplate>
+                <DataTemplate x:DataType="dto:EventListItemDto">
+                    <lists:ListItem Headline="{Binding Name}"
+                                    IsSelected="False">
+                        <lists:ListItem.SupportingText>
+                            <MultiBinding StringFormat="{}{0:ddd d MMM, HH:mm} - {1}">
+                                <Binding Path="ScheduledStart" />
+                                <Binding Path="Mode" />
+                            </MultiBinding>
+                        </lists:ListItem.SupportingText>
+                        <lists:ListItem.TrailingContent>
+                            <HorizontalStackLayout Spacing="4" VerticalOptions="Center">
+                                <Label Text="{Binding Status}"
+                                       StyleClass="Label.Medium"
+                                       TextColor="{StaticResource OnSurfaceVariant}"
+                                       VerticalOptions="Center" />
+                                <buttons:SfButton Style="{StaticResource QueueRowAction}"
+                                                  ImageSource="edit_outlined"
+                                                  Clicked="OnEditClicked">
+                                    <buttons:SfButton.Triggers>
+                                        <DataTrigger TargetType="buttons:SfButton" Binding="{Binding Status}" Value="{x:Static enums:EventStatus.Created}">
+                                            <Setter Property="IsVisible" Value="True" />
+                                        </DataTrigger>
+                                    </buttons:SfButton.Triggers>
+                                </buttons:SfButton>
+                                <buttons:SfButton Style="{StaticResource QueueRowAction}"
+                                                  ImageSource="delete_outlined"
+                                                  Clicked="OnDeleteClicked">
+                                    <buttons:SfButton.Triggers>
+                                        <MultiTrigger TargetType="buttons:SfButton">
+                                            <MultiTrigger.Conditions>
+                                                <BindingCondition Binding="{Binding Status}" Value="{x:Static enums:EventStatus.Created}" />
+                                                <BindingCondition Binding="{Binding EntryCount}" Value="0" />
+                                            </MultiTrigger.Conditions>
+                                            <Setter Property="IsVisible" Value="True" />
+                                        </MultiTrigger>
+                                    </buttons:SfButton.Triggers>
+                                </buttons:SfButton>
+                            </HorizontalStackLayout>
+                        </lists:ListItem.TrailingContent>
+                    </lists:ListItem>
+                </DataTemplate>
+            </views:CrudListView.ItemTemplate>
+
+            <views:CrudListView.SelectedItemTemplate>
+                <DataTemplate x:DataType="dto:EventListItemDto">
+                    <lists:ListItem Headline="{Binding Name}" IsSelected="True">
+                        <lists:ListItem.TrailingContent>
+                            <lists:ListItemCheckbox IsChecked="True" VerticalOptions="Center" />
+                        </lists:ListItem.TrailingContent>
+                    </lists:ListItem>
+                </DataTemplate>
+            </views:CrudListView.SelectedItemTemplate>
+        </views:CrudListView>
+    </Grid>
+</pages:CrudListPageBase>
