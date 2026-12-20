@@ -27,7 +27,7 @@ Statuses: 💡 Pending → 📋 Spec → 🗺️ Plan → 🟢 Ready → 🟡 In
 | 2026-12-17 | ↳ Idea: Songs list order by song title, by artist then title, or by discography release order and track order | 💡 Pending |
 | 2026-12-17 | ↳ Idea: Songs list type Table or Cards (Spotify-like), with Table as today's look kept as an option | 💡 Pending |
 | 2026-12-17 | ↳ Research and chat first: how list screens present songs (benchmark of Spotify-style layouts) and which options the user can set | 💡 Pending |
-| — | **Queue Entry Point Redesign — QueuePage as CRUD event list** | 💡 Pending |
+| — | **Queue Entry Point Redesign — QueuePage as CRUD event list** | 🟡 In Progress |
 | 2026-11-19 | ↳ Catalog as an auto-filled grouped grid, filled from karaoke participations | 💡 Pending |
 | — | | 🏁 **MVP release** |
 | — | **Music sourcing strategy — song data / lyrics / video / Bandokê / BYO audio** | 💡 Pending |

@@ -1,14 +1,14 @@
 ---
 id: queue-management
-title: "**Queue Entry Point Redesign — QueuePage as CRUD event list**"
-status: "💡 Pending"
+title: **Queue Entry Point Redesign — QueuePage as CRUD event list**
+status: 🟡 In Progress
 target: —
 section: BusinessFeatures
-kind: feature
-order: 300
-goal: "QueuePage becomes the CRUD list of events (FAB creates a queue; tap opens QueueManagementPage); EventsPage deleted."
-gate: "audit 2026-07-15 found NO implementation ever landed (registration only) — QueueManagementPage is unreachable in the app; Helder to re-prioritize."
+goal: QueuePage becomes the CRUD list of events (FAB creates a queue; tap opens QueueManagementPage); EventsPage deleted.
+gate: audit 2026-07-15 found NO implementation ever landed (registration only) — QueueManagementPage is unreachable in the app; Helder to re-prioritize.
 pointer: BusinessFeatures/queue-management/task-log.md
+order: 300
+kind: feature
 ---
 
 # Queue Entry Point Redesign — QueuePage as CRUD event list
