@@ -82,19 +82,11 @@ public partial class QueueService(IUnitOfWork uow, IQueueUndoService undoService
     #region Stubs (replaced by T-033..T-036 and T-039)
 
     /// <inheritdoc />
-    public Task<(bool success, string message, PromotionResult? result)> PromoteNextAsync(int eventId, CancellationToken ct = default)
-        => throw new NotImplementedException();
-
-    /// <inheritdoc />
     public Task<(bool success, string message, PromotionResult? result)> FinishSingerAsync(int entryId, CancellationToken ct = default)
         => throw new NotImplementedException();
 
     /// <inheritdoc />
     public Task<(bool success, string message, PromotionResult? result)> MarkAbsentAsync(int entryId, CancellationToken ct = default)
-        => throw new NotImplementedException();
-
-    /// <inheritdoc />
-    public Task<(bool success, string message, PromotionResult? result)> MoveToEndOfNext3Async(int entryId, bool extendsPrevious = false, CancellationToken ct = default)
         => throw new NotImplementedException();
 
     /// <inheritdoc />
@@ -107,10 +99,6 @@ public partial class QueueService(IUnitOfWork uow, IQueueUndoService undoService
 
     /// <inheritdoc />
     public Task<(bool success, string message)> MoveToEndAsync(int entryId, CancellationToken ct = default)
-        => throw new NotImplementedException();
-
-    /// <inheritdoc />
-    public Task<(bool success, string message)> SetReadyAsync(int entryId, bool isReady, CancellationToken ct = default)
         => throw new NotImplementedException();
 
     /// <inheritdoc />

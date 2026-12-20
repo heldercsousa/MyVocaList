@@ -100,7 +100,12 @@ public class UnitOfWorkReadScopeTests
         // QueueService takes no governed constructor parameter by design: it resolves every repository and
         // IPersonService from the unit-of-work lambda's `sp`, which is exactly what REQ-UOW-36/37 require.
         // The gate cannot recognise that pattern (Helder, 2026-12-19; .claude/exception-registry.md).
+        // QueueService.Promotion.cs, .Ordering.cs and .Snapshot.cs are partial files of the same service
+        // and follow the same sp-only pattern (extension of the same decision, 2026-12-20).
         "QueueService.cs",
+        "QueueService.Promotion.cs",
+        "QueueService.Ordering.cs",
+        "QueueService.Snapshot.cs",
     ];
 
     // ── (ii) Non-zero-file guard ────────────────────────────────────────────
