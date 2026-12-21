@@ -45,7 +45,7 @@
                 </CollectionView.ItemTemplate>
             </CollectionView>
             <BoxView Style="{StaticResource Divider}" />
-            <buttons:SfButton Text="No song"
+            <buttons:SfButton Text="No song" HeightRequest="48"
                               Style="{StaticResource SfOutlinedButton}"
                               Margin="24,12,24,0"
                               Clicked="OnNoSongClicked" />

@@ -49,12 +49,12 @@
 
                 <Label Text="Schedule" StyleClass="Title.Medium" TextColor="{StaticResource OnSurface}" />
 
-                <buttons:SfButton x:Name="startButton"
+                <buttons:SfButton x:Name="startButton" HeightRequest="48"
                                   Style="{StaticResource SfOutlinedButton}"
                                   Text="{Binding ScheduledStart, StringFormat='Start: {0:ddd, MMM d yyyy HH:mm}'}"
                                   HorizontalOptions="Fill"
                                   Clicked="OnStartClicked" />
-                <buttons:SfButton x:Name="endButton"
+                <buttons:SfButton x:Name="endButton" HeightRequest="48"
                                   Style="{StaticResource SfOutlinedButton}"
                                   Text="{Binding ScheduledEnd, StringFormat='End: {0:ddd, MMM d yyyy HH:mm}'}"
                                   HorizontalOptions="Fill"
@@ -94,11 +94,11 @@
                     </Label.Triggers>
                 </Label>
 
-                <buttons:SfButton Style="{StaticResource SfFilledButton}"
+                <buttons:SfButton Style="{StaticResource SfFilledButton}" HeightRequest="48"
                                   Text="Save"
                                   HorizontalOptions="Fill"
                                   Command="{Binding SaveCommand}" />
-                <buttons:SfButton Style="{StaticResource SfTextButton}"
+                <buttons:SfButton Style="{StaticResource SfTextButton}" HeightRequest="48"
                                   Text="Cancel"
                                   HorizontalOptions="Fill"
                                   Command="{Binding CancelCommand}" />

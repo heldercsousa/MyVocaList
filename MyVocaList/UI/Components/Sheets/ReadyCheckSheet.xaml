@@ -28,7 +28,7 @@
                    TextColor="{StaticResource OnSurface}"
                    Margin="24,0,24,16" />
             <BoxView Style="{StaticResource Divider}" />
-            <buttons:SfButton Text="Move to end of Next 3"
+            <buttons:SfButton Text="Move to end of Next 3" HeightRequest="48"
                               Style="{StaticResource SfOutlinedButton}"
                               Margin="24,12,24,0"
                               Clicked="OnMoveClicked" />
