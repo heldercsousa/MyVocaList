@@ -476,3 +476,6 @@ Status: To Review (T-060 stays open until Helder runs the fresh-session Rebuild 
 
 ### 2026-12-21 final device pass
 PASS: docked keyboard (no-match name; error text now above the field), Paused state on live + performance screens, performance-screen Finish, REQ-QUEUE-43 (KEEP_SCREEN_ON + wake lock), long list (last Waiting row clear of the bar). Accepted: the suggestion popup covers Cancel while open (governed AutocompleteField). PARTIAL: REQ-QUEUE-44 (FAB and on-stage buttons >= 48 dp; Add singer hit area >= ~130 px; others not measurable). Suite on develop: 2,779 passed, 0 failed. Rebuild Test: static only.
+
+### REQ-QUEUE-44 static audit (2026-12-21)
+Audit of every interactive control in the queue pages and sheets found 12 under 48 dp (shared button style is 40 dp high; swipe buttons 40; Next-row song label tap area). Fixed with local overrides (48 dp buttons, 56 dp swipe buttons, 48 dp tap container); global styles untouched. NOT re-checked on device. Open: venue field 24 dp icons and suggestion row height (AutocompleteField, governed; registered under autocomplete-component).
