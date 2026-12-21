@@ -9,9 +9,6 @@ namespace MyVocaList.UI.Pages.Queue;
 /// </summary>
 public sealed class UpNextDragBehavior : Behavior<SfListView>
 {
-    /// <summary>True when the attached list is the Later section (its indexes follow the Next-3 rows).</summary>
-    public bool IsLater { get; set; }
-
     protected override void OnAttachedTo(SfListView bindable)
     {
         base.OnAttachedTo(bindable);
@@ -30,11 +27,11 @@ public sealed class UpNextDragBehavior : Behavior<SfListView>
 
         switch (e.Action)
         {
-            case DragAction.Start when !vm.CanDrag(IsLater, e.OldIndex):
+            case DragAction.Start when !vm.CanDrag(e.OldIndex):
                 e.Cancel = true;
                 break;
             case DragAction.Drop:
-                _ = vm.DropAsync(IsLater, e.OldIndex, e.NewIndex);
+                _ = vm.DropAsync(e.OldIndex, e.NewIndex);
                 break;
         }
     }

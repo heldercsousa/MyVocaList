@@ -150,8 +150,8 @@ public class QueueLiveViewModelTests
     }
 
     [Fact]
-    // [AC] REQ-QUEUE-13: first 3 waiting highlighted; later ones in a collapsed Later section.
-    public async Task UpNext_First3Highlighted_LaterCollapsedByDefault()
+    // [AC] REQ-QUEUE-13: first 3 waiting highlighted; later ones form the Later part of the single Waiting list.
+    public async Task UpNext_First3Highlighted_LaterFollowsInOneList()
     {
         SetupSnapshot(Snap(waiting: 5));
         var sut = CreateSut();
@@ -160,8 +160,8 @@ public class QueueLiveViewModelTests
 
         Assert.Equal(3, sut.UpNext.Count);
         Assert.Equal(2, sut.Later.Count);
-        Assert.False(sut.IsLaterExpanded);
-        Assert.Equal("Later (2)", sut.LaterTitle);
+        Assert.Equal(5, sut.Waiting.Count);
+        Assert.True(sut.IsFirstLaterRow(sut.Later[0]));
     }
 
     [Fact]

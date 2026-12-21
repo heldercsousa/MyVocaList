@@ -17,27 +17,27 @@ public partial class QueueLiveViewModel
     public IAsyncRelayCommand<QueueEntryView> MoveToEndRowCommand => field ??= new AsyncRelayCommand<QueueEntryView>(MoveToEndRowAsync);
 
     /// <summary>True when the row is Waiting and may be picked up by a drag (REQ-QUEUE-32); Singing, Done and Absent never are.</summary>
-    public bool CanDrag(bool inLater, int index)
-    {
-        var list = inLater ? Later : UpNext;
-        return index >= 0 && index < list.Count;
-    }
+    public bool CanDrag(int index) => index >= 0 && index < Waiting.Count;
+
+    /// <summary>True when the row is in the first Waiting rows that get the Next-3 look.</summary>
+    public bool IsNextRow(QueueEntryView entry) => UpNext.Any(e => e.EntryId == entry.EntryId);
+
+    /// <summary>True for the first row after the Next-3 rows, which carries the "Later" divider.</summary>
+    public bool IsFirstLaterRow(QueueEntryView entry) => Later.Count > 0 && Later[0].EntryId == entry.EntryId;
 
     /// <summary>
-    /// Persists a drop. Driven by the event's old/new index, never by collection order inside the callback.
-    /// <paramref name="inLater"/> offsets the index by the Next-3 rows.
+    /// Persists a drop anywhere in the Waiting list (across Up Next and Later). Driven by the event's
+    /// old/new index, never by collection order inside the callback.
     /// </summary>
-    public async Task DropAsync(bool inLater, int oldIndex, int newIndex)
+    public async Task DropAsync(int oldIndex, int newIndex)
     {
-        if (!CanDrag(inLater, oldIndex) || oldIndex == newIndex)
+        if (!CanDrag(oldIndex) || oldIndex == newIndex)
         {
             await RefreshAsync();
             return;
         }
 
-        var entry = (inLater ? Later : UpNext)[oldIndex];
-        var offset = inLater ? UpNext.Count : 0;
-        var (success, message) = await _queueService.MoveAsync(entry.EntryId, offset + newIndex);
+        var (success, message) = await _queueService.MoveAsync(Waiting[oldIndex].EntryId, newIndex);
         if (!success) ShowFeedback(message);
         await RefreshAsync();
     }
@@ -78,11 +78,11 @@ public sealed class EntryIsReadyRowConverter : IMultiValueConverter
         throw new NotSupportedException();
 }
 
-/// <summary>Row count to list height (rows are 56 dp; the list sits inside a ScrollView).</summary>
+/// <summary>Row count to list height (rows are 56 dp, plus a 40 dp Later divider when rows follow the Next-3; the list sits inside a ScrollView).</summary>
 public sealed class RowsHeightConverter : IValueConverter
 {
     public object Convert(object? value, Type targetType, object? parameter, CultureInfo culture) =>
-        value is int n ? Math.Max(n, 1) * 56d : 56d;
+        value is int n ? Math.Max(n, 1) * 56d + (n > 3 ? 40d : 0d) : 56d;
 
     public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) =>
         throw new NotSupportedException();

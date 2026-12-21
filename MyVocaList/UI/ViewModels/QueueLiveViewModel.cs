@@ -69,6 +69,8 @@ public partial class QueueLiveViewModel : ViewModelBase
     public IRelayCommand EndEventCommand { get; }
     public IRelayCommand AddSingerCommand { get; }
 
+    /// <summary>All Waiting rows in queue order; the single draggable list (REQ-QUEUE-32).</summary>
+    public ObservableRangeCollection<QueueEntryView> Waiting { get; } = [];
     public ObservableRangeCollection<QueueEntryView> UpNext { get; } = [];
     public ObservableRangeCollection<QueueEntryView> Later { get; } = [];
     public ObservableRangeCollection<QueueEntryView> Done { get; } = [];
@@ -87,7 +89,6 @@ public partial class QueueLiveViewModel : ViewModelBase
     [ObservableProperty] private int _doneCount;
     [ObservableProperty] private int _absentCount;
     [ObservableProperty] private string _feedbackText = string.Empty;
-    [ObservableProperty] private bool _isLaterExpanded;
     [ObservableProperty] private bool _isDoneExpanded;
     [ObservableProperty] private bool _isAbsentExpanded;
 
@@ -95,7 +96,6 @@ public partial class QueueLiveViewModel : ViewModelBase
     public bool IsResumeVisible => Status == EventStatus.Paused;
     public bool IsEndEventVisible => Status is EventStatus.Started or EventStatus.Paused;
     public bool HasFeedback => !string.IsNullOrEmpty(FeedbackText);
-    public string LaterTitle => $"Later ({Later.Count})";
     public string DoneTitle => $"Done ({DoneCount})";
     public string AbsentTitle => $"Absent ({AbsentCount})";
 
@@ -158,6 +158,7 @@ public partial class QueueLiveViewModel : ViewModelBase
         DoneCount = s.DoneCount;
         AbsentCount = s.AbsentCount;
 
+        Waiting.ReplaceRange(s.Waiting);
         UpNext.ReplaceRange(s.Waiting.Take(HighlightedCount));
         Later.ReplaceRange(s.Waiting.Skip(HighlightedCount));
         Done.ReplaceRange(s.Done);
@@ -166,7 +167,6 @@ public partial class QueueLiveViewModel : ViewModelBase
         OnPropertyChanged(nameof(IsPauseVisible));
         OnPropertyChanged(nameof(IsResumeVisible));
         OnPropertyChanged(nameof(IsEndEventVisible));
-        OnPropertyChanged(nameof(LaterTitle));
         OnPropertyChanged(nameof(DoneTitle));
         OnPropertyChanged(nameof(AbsentTitle));
 
