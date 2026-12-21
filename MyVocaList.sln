@@ -2437,6 +2437,11 @@ Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "2026-12-20-BUG-106-add-even
 		Docs\Management\BusinessFeatures\queue-management\bugs\2026-12-20-BUG-106-add-event-crashes-the-app-xaml-load-nullreferenceexception-in-eventformpage\README.md = Docs\Management\BusinessFeatures\queue-management\bugs\2026-12-20-BUG-106-add-event-crashes-the-app-xaml-load-nullreferenceexception-in-eventformpage\README.md
 	EndProjectSection
 EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "2026-12-20-BUG-107-saving-an-event-without-a-venue-throws-instead-of-showing-select-a-venue", "2026-12-20-BUG-107-saving-an-event-without-a-venue-throws-instead-of-showing-select-a-venue", "{707FEAA7-F6B7-5145-AB4F-EF3DD2BEF852}"
+	ProjectSection(SolutionItems) = preProject
+		Docs\Management\BusinessFeatures\queue-management\bugs\2026-12-20-BUG-107-saving-an-event-without-a-venue-throws-instead-of-showing-select-a-venue\README.md = Docs\Management\BusinessFeatures\queue-management\bugs\2026-12-20-BUG-107-saving-an-event-without-a-venue-throws-instead-of-showing-select-a-venue\README.md
+	EndProjectSection
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -2942,6 +2947,7 @@ Global
 		{C164E127-51AA-5613-A8AB-373CAE8F72E8} = {E4EF4F4D-DC04-5806-A0C6-25A98D322D42}
 		{C74489E6-7CD7-5BEA-8995-8A9028FF420E} = {FA1234BC-0001-4000-8000-00000000007D}
 		{CC155158-AFF5-569A-9A5D-8E2487AEF959} = {FA1234BC-0001-4000-8000-000000000025}
+		{707FEAA7-F6B7-5145-AB4F-EF3DD2BEF852} = {FA1234BC-0001-4000-8000-000000000025}
 	EndGlobalSection
 	GlobalSection(ExtensibilityGlobals) = postSolution
 		SolutionGuid = {7EE1A88B-B001-4EC7-99CB-CEB69F38571C}
