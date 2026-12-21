@@ -4,6 +4,7 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
     xmlns:toolkit="http://schemas.syncfusion.com/maui/toolkit"
     xmlns:buttons="clr-namespace:Syncfusion.Maui.Toolkit.Buttons;assembly=Syncfusion.Maui.Toolkit"
+    xmlns:sfbuttons="clr-namespace:Syncfusion.Maui.Buttons;assembly=Syncfusion.Maui.Buttons"
     xmlns:vm="clr-namespace:MyVocaList.UI.ViewModels"
     xmlns:rm="clr-namespace:MyVocaList.Domain.ReadModels;assembly=MyVocaList.Domain"
     xmlns:appbars="clr-namespace:MyVocaList.UI.Components.AppBars"
@@ -34,16 +35,21 @@
                         </Label.GestureRecognizers>
                     </Label>
                 </VerticalStackLayout>
-                <buttons:SfCheckBox Grid.Column="2" VerticalOptions="Center" IsChecked="{Binding IsReady, Mode=OneWay}"
-                                    Command="{Binding Source={RelativeSource AncestorType={x:Type vm:QueueLiveViewModel}}, Path=ToggleReadyCommand}"
-                                    CommandParameter="{Binding .}">
-                    <buttons:SfCheckBox.IsVisible>
+                <!-- SfCheckBox has no Command: a 48x48 tap target hosts a non-interactive checkbox (REQ-QUEUE-29) -->
+                <Grid Grid.Column="2" WidthRequest="48" HeightRequest="48" VerticalOptions="Center">
+                    <Grid.IsVisible>
                         <MultiBinding Converter="{StaticResource IsFirstConv}">
                             <Binding Path="EntryId" />
                             <Binding Source="{RelativeSource AncestorType={x:Type vm:QueueLiveViewModel}}" Path="ReadyCheckboxEntryId" />
                         </MultiBinding>
-                    </buttons:SfCheckBox.IsVisible>
-                </buttons:SfCheckBox>
+                    </Grid.IsVisible>
+                    <Grid.GestureRecognizers>
+                        <TapGestureRecognizer Command="{Binding Source={RelativeSource AncestorType={x:Type vm:QueueLiveViewModel}}, Path=ToggleReadyCommand}"
+                                              CommandParameter="{Binding .}" />
+                    </Grid.GestureRecognizers>
+                    <sfbuttons:SfCheckBox HorizontalOptions="Center" VerticalOptions="Center" InputTransparent="True"
+                                          IsChecked="{Binding IsReady, Mode=OneWay}" />
+                </Grid>
             </Grid>
         </DataTemplate>
 
@@ -110,7 +116,7 @@
                 <Grid Margin="16,0">
                 <sflv:SfListView x:Name="waitingList" ItemsSource="{Binding Waiting}" ItemTemplate="{StaticResource WaitingRowSelector}"
                                  AutoFitMode="DynamicHeight" DragStartMode="OnHold" AllowSwiping="True" SelectionMode="None"
-                                 HeightRequest="{Binding Waiting.Count, Converter={StaticResource RowsHeightConv}}">
+                                 HeightRequest="{Binding WaitingCount, Converter={StaticResource RowsHeightConv}}">
                     <sflv:SfListView.Behaviors>
                         <qp:UpNextDragBehavior />
                     </sflv:SfListView.Behaviors>
