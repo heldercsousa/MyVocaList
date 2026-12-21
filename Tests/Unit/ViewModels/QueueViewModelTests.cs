@@ -114,4 +114,30 @@ public class QueueViewModelTests
     }
 
     private sealed class SingleThreadContext : SynchronizationContext { }
+
+    [Theory]
+    [InlineData(EventStatus.Created, 0, true, true)]
+    [InlineData(EventStatus.Created, 2, true, false)]
+    [InlineData(EventStatus.Started, 0, false, false)]
+    // [AC] REQ-QUEUE-04d: the row menu offers Delete only for a deletable event (Edit only while Created).
+    public void RowMenuCommands_CanExecute_FollowRowRules(EventStatus status, int entries, bool edit, bool delete)
+    {
+        var sut = CreateSut();
+        sut.OpenItemMenuCommand.Execute(Row(status: status, entries: entries));
+
+        Assert.Equal(edit, sut.EditItemCommand.CanExecute(null));
+        Assert.Equal(delete, sut.DeleteItemCommand.CanExecute(null));
+    }
+
+    [Fact]
+    // [AC] REQ-QUEUE-02a: the row menu Edit opens the event form, not the live screen.
+    public async Task RowMenuEdit_OpensEventForm()
+    {
+        var sut = CreateSut();
+        sut.OpenItemMenuCommand.Execute(Row(id: 7));
+
+        await sut.EditItemCommand.ExecuteAsync(null);
+
+        _navigation.Verify(n => n.GoToAsync($"{Routes.EventForm}?eventId=7"), Times.Once);
+    }
 }

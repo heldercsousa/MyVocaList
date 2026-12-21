@@ -120,8 +120,8 @@ public abstract partial class CrudListViewModelBase<TItem> : ViewModelBase, ICru
         ItemTapCommand = new AsyncRelayCommand<object>(OnItemTappedAsync);
         ItemLongPressCommand = new RelayCommand<object>(OnItemLongPressed);
         ToggleItemSelectionCommand = new RelayCommand<object>(ToggleItemSelection);
-        EditItemCommand = new AsyncRelayCommand(EditItemAsync);
-        DeleteItemCommand = new RelayCommand(DeleteItem);
+        EditItemCommand = new AsyncRelayCommand(EditItemAsync, () => ItemActionsTarget is null || CanEditItem(ItemActionsTarget));
+        DeleteItemCommand = new RelayCommand(DeleteItem, () => ItemActionsTarget is null || CanDeleteItem(ItemActionsTarget));
         DismissItemActionsCommand = new RelayCommand(CloseItemActions);
         OpenItemMenuCommand = new RelayCommand<object>(OpenItemMenu);
         DismissItemMenuCommand = new RelayCommand(CloseItemActions);
@@ -544,6 +544,8 @@ public abstract partial class CrudListViewModelBase<TItem> : ViewModelBase, ICru
         if (IsSelectionMode || parameter is not TItem item) return;
 
         ItemActionsTarget = item;
+        EditItemCommand.NotifyCanExecuteChanged();
+        DeleteItemCommand.NotifyCanExecuteChanged();
         IsItemMenuOpen = true;
     }
 
@@ -567,8 +569,17 @@ public abstract partial class CrudListViewModelBase<TItem> : ViewModelBase, ICru
         var target = ItemActionsTarget;
         CloseItemActions();
         if (target is not null)
-            await NavigateToEditAsync(target);
+            await EditFromMenuAsync(target);
     }
+
+    /// <summary>Whether the row menu offers Edit for the item. Default true; override to gate per item.</summary>
+    protected virtual bool CanEditItem(TItem item) => true;
+
+    /// <summary>Whether the row menu offers Delete for the item. Default true; override to gate per item.</summary>
+    protected virtual bool CanDeleteItem(TItem item) => true;
+
+    /// <summary>Action behind the row menu Edit entry. Defaults to the row-tap navigation.</summary>
+    protected virtual Task EditFromMenuAsync(TItem item) => NavigateToEditAsync(item);
 
     private void DeleteItem()
     {
