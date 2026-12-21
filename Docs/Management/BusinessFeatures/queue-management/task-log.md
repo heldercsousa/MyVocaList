@@ -457,3 +457,19 @@ Bugs found on the device and fixed; all nine are closed (status Fixed, 2026-12).
 Spec decisions by Helder, 2026-12-20, shipped: drag across Next 3 / Later via ONE Waiting list (no Later expander); 27a sheet closes; on-demand video; row actions via the shared CRUD overflow menu (Edit/Delete greyed, not hidden, when not allowed - a small deviation from REQ-QUEUE-04d "hidden"; `CrudListViewModelBase` got virtual `CanEditItem`/`CanDeleteItem`/`EditFromMenuAsync`); 4 s feedback line.
 
 Minor fixes shipped (commit-message-only): 1-based row numbers, Paused primary label, Queue list title, Edit Event title, default Start/End, End error clearing, single back arrow on the performance screen, Next 3 rows use SecondaryContainer.
+
+## 7. 2026-12-21 autonomous pass (MD3 bottom bar, keyboard, Paused)
+
+Status: To Review (T-060 stays open until Helder runs the fresh-session Rebuild Test).
+
+### Changed files
+- `MyVocaList/UI/Pages/Queue/QueueLivePage.xaml` (MD3 bottom app bar, extended FAB, `SafeAreaEdges="All"`), three new icons in `MyVocaList/Resources/Images/`.
+- `MyVocaList/UI/Components/Sheets/AddSingerSheet.xaml` (actions above the field).
+- `QueueLiveViewModel.NowSinging.cs`, `QueuePerformanceViewModel.cs` (Finish/Absent disabled while Paused) plus 2 regression tests (RED seen, then GREEN).
+- Docs: `requirements.md` REQ-QUEUE-04d, `design.md` section 4-7, `spec-changelog.md`, `tasks.md` T-060 note, `README.md`.
+
+### Verification evidence
+- Suite on develop: 2,779 passed, 0 failed. Android build exit 0.
+- Device (emulator-5556, API 36): bar and FAB render and tint correctly; FAB flow Start event > Start singer > Finish > Next singer; FAB disabled style while Paused; Undo; Finished state. Logcat: no FATAL/XamlParse/NullReference.
+- UNVERIFIED: Add singer with a docked keyboard (emulator showed a floating IME), Paused behaviour on device, REQ-QUEUE-43/44, performance-screen Finish, last Waiting row vs bar with a long list.
+- Known cosmetic: FAB shows the play icon for every label.

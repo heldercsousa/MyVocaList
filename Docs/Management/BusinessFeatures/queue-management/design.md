@@ -381,7 +381,7 @@ public interface IQueueUndoService          // registered Singleton (holds in-me
    As built (decision Helder, 2026-12-20): Up Next and Later are ONE `SfListView` over all Waiting rows (first 3 styled as Next 3, a "Later" divider before the rest) so a row can be dragged across the boundary (REQ-QUEUE-32); there is no Later expander.
 5. **Expandable sections** (Syncfusion Toolkit expander, or `SfListView` groups if T-002 finds the expander unavailable): Done, Absent.
 6. **Feedback line:** inline text for transient messages (REQ-QUEUE-47).
-7. **Bottom app bar:** add-singer (icon button), Undo (icon button), primary filled `SfButton` (Start event / Finish / Start singer / Next singer, >= 56 dp).
+7. **Bottom app bar (MD3):** page-context actions only as icon buttons on the leading side (Undo, Add singer); the main action (Start event / Start singer / Next singer / Finish) is an extended FAB (>= 56 dp) on the trailing side of the same bar, built from a local `ExtendedFab` style (the shared `SfFab` lives in a governed component and has no label). The FAB shows one play icon for every label (per-state icon deferred). Pause / Resume / End event stay in the top app bar menu. While Paused, Finish and Absent of the Now Singing entry are disabled (REQ-QUEUE-07a); Change song stays enabled. (Decided 2026-12-21.)
 
 Screen awake while Started (REQ-QUEUE-43).
 

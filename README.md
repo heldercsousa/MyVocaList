@@ -18,7 +18,11 @@ The admin of a karaoke event runs **one active singer queue at a time**, with ro
 
 ## What works today
 
-The app's catalog and registration side is built. **The queue itself is not built yet** (see [Roadmap](#roadmap)).
+The app's catalog and registration side is built. **Queue management is implemented and device-tested on an emulator, and is awaiting final acceptance** (see [Roadmap](#roadmap)).
+
+| Area | What ships |
+|------|-----------|
+| **Queue management** | An events list (create, edit while Created, delete when empty); a live stage screen with a Now Singing card, one draggable Waiting list, Done and Absent sections, Ready check, Undo, Pause / Resume / End from the top menu, and an MD3 bottom app bar with Undo, Add singer and an extended FAB for the main action; a performance screen with timer, video on demand and Next 3; completion estimate. |
 
 | Area | What ships |
 |------|-----------|
