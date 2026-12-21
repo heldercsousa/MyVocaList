@@ -50,7 +50,7 @@ As an admin, I want a list of my events so that I can create a queue or reopen o
 - **REQ-QUEUE-04a** IF the admin deletes a Started or Paused event, THEN `IEventService.DeleteAsync` SHALL return a failure with the message "End the event before deleting it" and change nothing.
 - **REQ-QUEUE-04b [Claude call]** IF the admin deletes a Finished event, THEN `IEventService.DeleteAsync` SHALL return a failure with the message "A finished event keeps its history and cannot be deleted" and change nothing.
 - **REQ-QUEUE-04c [Claude call]** IF the admin deletes a Created event that has at least one queue entry (in any entry status), THEN `IEventService.DeleteAsync` SHALL return a failure with the message "This event has queue activity and cannot be deleted" and change nothing.
-- **REQ-QUEUE-04d [Claude call]** The row menu SHALL offer Delete only for a deletable event (REQ-QUEUE-04); for any other event Delete SHALL be hidden. IF a delete is nevertheless refused by the service, THEN the UI SHALL show the service message in the feedback line.
+- **REQ-QUEUE-04d [Claude call]** The row menu SHALL offer Delete only for a deletable event (REQ-QUEUE-04); for any other event Delete SHALL be disabled (greyed out, as the shared CRUD menu does; decision 2026-12-21, was "hidden"). IF a delete is nevertheless refused by the service, THEN the UI SHALL show the service message in the feedback line.
 - **REQ-QUEUE-05** The system SHALL have no events page other than `QueuePage`. The legacy `Event` + `EventParticipation` entities and tables SHALL be removed by an EF migration, after `Venue.Events` is repointed to the new `Event` (REQ-QUEUE-51).
 
 ### Story 2 — Event lifecycle
