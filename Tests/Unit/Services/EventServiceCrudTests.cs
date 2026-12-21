@@ -79,6 +79,34 @@ public class EventServiceCrudTests
         VerifyNothingChanged();
     }
 
+    [Theory]
+    [InlineData(0)]
+    [InlineData(-1)]
+    public async Task CreateAsync_NoVenueSelected_Fails_SelectAVenue_WithoutVenueLookup(int venueId)
+    {
+        // [AC] REQ-QUEUE-02: venue is required ("Select a venue"); BUG-107 no repository lookup with id <= 0
+        var (success, message, _) = await _sut.CreateAsync(Input(venueId: venueId));
+
+        Assert.False(success);
+        Assert.Equal("Select a venue", message);
+        _venues.Verify(v => v.GetByIdAsync(It.Is<int>(i => i <= 0)), Times.Never);
+        VerifyNothingChanged();
+    }
+
+    [Fact]
+    public async Task UpdateAsync_NoVenueSelected_Fails_SelectAVenue_WithoutVenueLookup()
+    {
+        // [AC] REQ-QUEUE-02a: update validates venue like create; BUG-107 no repository lookup with id 0
+        GivenEvent(EventStatus.Created);
+
+        var (success, message, _) = await _sut.UpdateAsync(5, Input(venueId: 0));
+
+        Assert.False(success);
+        Assert.Equal("Select a venue", message);
+        _venues.Verify(v => v.GetByIdAsync(It.Is<int>(i => i <= 0)), Times.Never);
+        VerifyNothingChanged();
+    }
+
     [Fact]
     public async Task CreateAsync_UnknownVenue_Fails_SelectAVenue()
     {
