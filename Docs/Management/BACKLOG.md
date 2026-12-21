@@ -34,6 +34,7 @@ Statuses: 💡 Pending → 📋 Spec → 🗺️ Plan → 🟢 Ready → 🟡 In
 | 2026-12-20 | ↳ Start event crashes the app: nested transaction in StartIfNoneRunningAsync | 💡 Pending |
 | 2026-12-20 | ↳ Live screen Up Next list draws no Waiting rows | 💡 Pending |
 | 2026-12-20 | ↳ Reopening an event crashes: XamlParseException SfCheckBox not found | 💡 Pending |
+| 2026-12-20 | ↳ Live screen Elapsed header does not tick every second | 💡 Pending |
 | — | | 🏁 **MVP release** |
 | — | **Music sourcing strategy — song data / lyrics / video / Bandokê / BYO audio** | 💡 Pending |
 | 2026-11-27 | ↳ Share-to-song form, YouTube video titles and thumbnails, artist photo adoption and song image fallback | 💡 Pending |

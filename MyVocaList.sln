@@ -2457,6 +2457,11 @@ Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "2026-12-20-BUG-110-reopenin
 		Docs\Management\BusinessFeatures\queue-management\bugs\2026-12-20-BUG-110-reopening-an-event-crashes-xamlparseexception-sfcheckbox-not-found\README.md = Docs\Management\BusinessFeatures\queue-management\bugs\2026-12-20-BUG-110-reopening-an-event-crashes-xamlparseexception-sfcheckbox-not-found\README.md
 	EndProjectSection
 EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "2026-12-20-BUG-111-live-screen-elapsed-header-does-not-tick-every-second", "2026-12-20-BUG-111-live-screen-elapsed-header-does-not-tick-every-second", "{D7E04DB2-7DCE-5ADE-8521-1745803DC415}"
+	ProjectSection(SolutionItems) = preProject
+		Docs\Management\BusinessFeatures\queue-management\bugs\2026-12-20-BUG-111-live-screen-elapsed-header-does-not-tick-every-second\README.md = Docs\Management\BusinessFeatures\queue-management\bugs\2026-12-20-BUG-111-live-screen-elapsed-header-does-not-tick-every-second\README.md
+	EndProjectSection
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -2966,6 +2971,7 @@ Global
 		{90CB6A94-CEE1-5B11-A434-7F9E8EF956C5} = {FA1234BC-0001-4000-8000-000000000025}
 		{9065150B-9406-5FC8-AC08-FBAE80A83A1C} = {FA1234BC-0001-4000-8000-000000000025}
 		{FDB01B06-4EBC-53AD-8F5D-B88CA56E4852} = {FA1234BC-0001-4000-8000-000000000025}
+		{D7E04DB2-7DCE-5ADE-8521-1745803DC415} = {FA1234BC-0001-4000-8000-000000000025}
 	EndGlobalSection
 	GlobalSection(ExtensibilityGlobals) = postSolution
 		SolutionGuid = {7EE1A88B-B001-4EC7-99CB-CEB69F38571C}
