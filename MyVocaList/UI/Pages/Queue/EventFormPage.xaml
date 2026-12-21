@@ -105,7 +105,10 @@
             </VerticalStackLayout>
         </ScrollView>
 
-        <!-- Dialog-mode pickers; opened from the schedule buttons. -->
+        <!-- Dialog-mode pickers; opened from the schedule buttons. BUG-106: a picker placed directly in the page
+             Grid is measured to fill it and paints a blank surface over the form; host them in a zero-height,
+             input-transparent strip (the dialog itself opens above the page, independent of this host size). -->
+        <Grid HeightRequest="0" VerticalOptions="End" InputTransparent="True">
         <picker:SfDateTimePicker x:Name="startPicker" Mode="Dialog" OkButtonClicked="OnStartPicked">
             <picker:SfDateTimePicker.FooterView>
                 <picker:PickerFooterView ShowOkButton="True" Height="48" />
@@ -116,5 +119,6 @@
                 <picker:PickerFooterView ShowOkButton="True" Height="48" />
             </picker:SfDateTimePicker.FooterView>
         </picker:SfDateTimePicker>
+        </Grid>
     </Grid>
 </ContentPage>
