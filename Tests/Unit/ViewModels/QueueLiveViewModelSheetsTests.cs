@@ -35,7 +35,7 @@ public class QueueLiveViewModelSheetsTests
                 TimeSpan.Zero, null, false));
         var sut = new QueueLiveViewModel(_queue.Object, _events.Object, _awake.Object, new FixedTime(FixedNow), _logger.Object,
             new AddSingerSheetViewModel(Mock.Of<IPersonService>(), _queue.Object),
-            new SongPickerSheetViewModel(_queue.Object, Mock.Of<ISongRepository>()), Mock.Of<IQueueUndoService>());
+            new SongPickerSheetViewModel(_queue.Object, Mock.Of<ISongRepository>()), Mock.Of<IQueueUndoService>(), Mock.Of<MyVocaList.UI.Services.INavigationService>());
         await sut.LoadAsync(EventId);
         return sut;
     }

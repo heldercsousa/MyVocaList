@@ -47,7 +47,7 @@ public class QueueLiveViewModelTimerTests
             Mock.Of<ILogger<QueueLiveViewModel>>(),
             new AddSingerSheetViewModel(Mock.Of<IPersonService>(), queue.Object),
             new SongPickerSheetViewModel(queue.Object, Mock.Of<MyVocaList.Domain.RepositoryInterface.ISongRepository>()),
-            Mock.Of<IQueueUndoService>());
+            Mock.Of<IQueueUndoService>(), Mock.Of<MyVocaList.UI.Services.INavigationService>());
         await sut.LoadAsync(EventId);
         return (sut, time);
     }

@@ -1,6 +1,7 @@
 using MyVocaList.Contracts.Enums;
 using MyVocaList.Domain.ReadModels;
 using MyVocaList.UI.Collections;
+using MyVocaList.UI.Services;
 
 namespace MyVocaList.UI.ViewModels;
 
@@ -21,6 +22,7 @@ public partial class QueueLiveViewModel : ViewModelBase
     private readonly TimeProvider _time;
     private readonly ILogger<QueueLiveViewModel> _logger;
     private readonly IQueueUndoService _undoService;
+    private readonly INavigationService _navigation;
     private ITimer? _estimateTimer;
     private ITimer? _feedbackTimer;
     private int _feedbackVersion;
@@ -35,8 +37,10 @@ public partial class QueueLiveViewModel : ViewModelBase
         ILogger<QueueLiveViewModel> logger,
         AddSingerSheetViewModel addSingerSheet,
         SongPickerSheetViewModel songPicker,
-        IQueueUndoService undoService)
+        IQueueUndoService undoService,
+        INavigationService navigation)
     {
+        _navigation = navigation;
         _undoService = undoService;
         _queueService = queueService;
         _eventService = eventService;

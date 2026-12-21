@@ -1,5 +1,6 @@
 using MyVocaList.Contracts.Enums;
 using MyVocaList.Domain.ReadModels;
+using MyVocaList.Navigation;
 
 namespace MyVocaList.UI.ViewModels;
 
@@ -28,7 +29,7 @@ public partial class QueueLiveViewModel
     public IAsyncRelayCommand FinishCommand => field ??= new AsyncRelayCommand(FinishAsync);
     public IAsyncRelayCommand AbsentCommand => field ??= new AsyncRelayCommand(AbsentAsync);
     public IRelayCommand ChangeSongCommand => field ??= new RelayCommand(ChangeSong);
-    public IRelayCommand OpenCommand => field ??= new RelayCommand(() => { });
+    public IAsyncRelayCommand OpenCommand => field ??= new AsyncRelayCommand(OpenAsync);
 
     private async Task ApplyNowSingingAsync(QueueSnapshot s)
     {
@@ -97,6 +98,11 @@ public partial class QueueLiveViewModel
 
         await RefreshAsync();
     }
+
+    // Card tap opens the performance screen of the singing entry (REQ-QUEUE-17).
+    private Task OpenAsync() => _singing is { } entry
+        ? _navigation.GoToAsync($"{Routes.QueuePerformance}?eventId={EventId}&entryId={entry.EntryId}")
+        : Task.CompletedTask;
 
     private void ChangeSong()
     {

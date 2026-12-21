@@ -27,7 +27,7 @@ public class QueueLiveViewModelUndoTests
             Mock.Of<ILogger<QueueLiveViewModel>>(),
             new AddSingerSheetViewModel(Mock.Of<IPersonService>(), _queue.Object),
             new SongPickerSheetViewModel(_queue.Object, Mock.Of<MyVocaList.Domain.RepositoryInterface.ISongRepository>()),
-            _undo.Object);
+            _undo.Object, Mock.Of<MyVocaList.UI.Services.INavigationService>());
         await sut.LoadAsync(EventId);
         return sut;
     }
