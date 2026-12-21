@@ -149,4 +149,21 @@ public class QueuePerformanceViewModelTests
         _entries.Verify(r => r.PickVideoIdAsync(5, It.IsAny<CancellationToken>()), Times.Once);
         _entries.VerifyNoOtherCalls();
     }
+
+    [Theory]
+    [InlineData(true, "True")]
+    [InlineData(false, "False")]
+    // [AC] REQ-QUEUE-17c: a NeedsReadyDecision outcome returns to the live screen carrying the candidate and the Finish flag.
+    public async Task Promotion_NeedsReadyDecision_ReturnsToLiveWithCandidateAndFlag(bool afterFinish, string flag)
+    {
+        var sut = await LoadedAsync(QueueMode.MechanicalKaraoke, null);
+        var needs = new PromotionResult(PromotionOutcome.NeedsReadyDecision, null, 9, null);
+        _queue.Setup(q => q.FinishSingerAsync(EntryId, It.IsAny<CancellationToken>())).ReturnsAsync((true, "", needs));
+        _queue.Setup(q => q.MarkAbsentAsync(EntryId, It.IsAny<CancellationToken>())).ReturnsAsync((true, "", needs));
+
+        await (afterFinish ? sut.FinishCommand : sut.AbsentCommand).ExecuteAsync(null);
+
+        _nav.Verify(n => n.GoToAsync($"..?readyCandidate=9&readyAfterFinish={flag}"), Times.Once);
+        _nav.Verify(n => n.GoBackAsync(), Times.Never);
+    }
 }

@@ -10,6 +10,8 @@ namespace MyVocaList.UI.ViewModels;
 /// feedback line and section state (REQ-QUEUE-11, 13, 14, 16, 17b, 43, 45, 47). Business rules stay in the services.
 /// </summary>
 [QueryProperty(nameof(EventIdRaw), "eventId")]
+[QueryProperty(nameof(ReadyCandidateRaw), "readyCandidate")]
+[QueryProperty(nameof(ReadyAfterFinishRaw), "readyAfterFinish")]
 public partial class QueueLiveViewModel : ViewModelBase
 {
     private const int HighlightedCount = 3;
@@ -117,6 +119,7 @@ public partial class QueueLiveViewModel : ViewModelBase
         EventId = eventId;
         await LoadEventNameAsync();
         await RefreshAsync();
+        ApplyPendingReadyCheck();
     }
 
     /// <summary>Re-reads the snapshot (REQ-QUEUE-16) and applies header, sections, screen-awake and timer.</summary>

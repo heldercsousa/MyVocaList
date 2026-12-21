@@ -127,4 +127,29 @@ public class QueueLiveViewModelReadyCheckTests
         public void Dispose() { }
         public ValueTask DisposeAsync() => ValueTask.CompletedTask;
     }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    // [AC] REQ-QUEUE-17c: returning from the performance view with a candidate opens the Ready-check sheet with the same Finish flag.
+    public async Task ReturnedWithCandidate_OpensReadyCheckSheetWithSameFlag(bool afterFinish)
+    {
+        _queue.Setup(q => q.GetSnapshotAsync(EventId, It.IsAny<DateTime>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new QueueSnapshot(EventId, EventStatus.Started, 1, null, [], [], [], 0, 0, 0, TimeSpan.Zero, null, false));
+        var sut = new QueueLiveViewModel(_queue.Object, _events.Object, _awake.Object, _time, _logger.Object, new AddSingerSheetViewModel(Mock.Of<IPersonService>(), _queue.Object), new SongPickerSheetViewModel(_queue.Object, Mock.Of<MyVocaList.Domain.RepositoryInterface.ISongRepository>()), Mock.Of<IQueueUndoService>(), Mock.Of<MyVocaList.UI.Services.INavigationService>())
+        {
+            ReadyCandidateRaw = CandidateId.ToString(),
+            ReadyAfterFinishRaw = afterFinish.ToString()
+        };
+
+        await sut.LoadAsync(EventId);
+
+        Assert.True(sut.IsReadyCheckSheetOpen);
+        Assert.Equal(CandidateId, sut.ReadyCheckCandidateEntryId);
+        Assert.Equal(afterFinish, sut.ReadyCheckAfterFinish);
+
+        SetupMove(afterFinish, new PromotionResult(PromotionOutcome.Promoted, 5, null, null));
+        await sut.MoveToEndCommand.ExecuteAsync(null);
+        _queue.Verify(q => q.MoveToEndOfNext3Async(CandidateId, afterFinish, It.IsAny<CancellationToken>()), Times.Once);
+    }
 }
