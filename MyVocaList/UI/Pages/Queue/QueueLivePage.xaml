@@ -5,6 +5,7 @@
     xmlns:toolkit="http://schemas.syncfusion.com/maui/toolkit"
     xmlns:buttons="clr-namespace:Syncfusion.Maui.Toolkit.Buttons;assembly=Syncfusion.Maui.Toolkit"
     xmlns:sfbuttons="clr-namespace:Syncfusion.Maui.Buttons;assembly=Syncfusion.Maui.Buttons"
+    xmlns:behaviors="clr-namespace:MyVocaList.UI.Behaviors"
     xmlns:vm="clr-namespace:MyVocaList.UI.ViewModels"
     xmlns:rm="clr-namespace:MyVocaList.Domain.ReadModels;assembly=MyVocaList.Domain"
     xmlns:appbars="clr-namespace:MyVocaList.UI.Components.AppBars"
@@ -21,6 +22,26 @@
     <ContentPage.Resources>
         <vm:EntryIsReadyRowConverter x:Key="IsFirstConv" />
         <vm:RowsHeightConverter x:Key="RowsHeightConv" />
+        <Style x:Key="ExtendedFab" TargetType="Border">
+            <Setter Property="BackgroundColor" Value="{StaticResource Primary}" />
+            <Setter Property="StrokeThickness" Value="0" />
+            <Setter Property="StrokeShape" Value="RoundRectangle 16" />
+            <Setter Property="HeightRequest" Value="56" />
+            <Setter Property="MinimumWidthRequest" Value="80" />
+            <Setter Property="Padding" Value="16,0" />
+            <Setter Property="VisualStateManager.VisualStateGroups">
+                <VisualStateGroupList>
+                    <VisualStateGroup x:Name="CommonStates">
+                        <VisualState x:Name="Normal" />
+                        <VisualState x:Name="Disabled">
+                            <VisualState.Setters>
+                                <Setter Property="Opacity" Value="0.38" />
+                            </VisualState.Setters>
+                        </VisualState>
+                    </VisualStateGroup>
+                </VisualStateGroupList>
+            </Setter>
+        </Style>
 
         <DataTemplate x:Key="NextRowTemplate" x:DataType="rm:QueueEntryView">
             <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12" Padding="12,0" HeightRequest="56" BackgroundColor="{StaticResource SecondaryContainer}">
@@ -175,16 +196,28 @@
         <Label Grid.Row="1" Text="{Binding FeedbackText}" IsVisible="{Binding HasFeedback}"
                StyleClass="Body.Medium" TextColor="{StaticResource Error}" Margin="16,4" />
 
-        <!-- Bottom bar: Undo and Add singer; Pause, Resume and End event live in the top app bar overflow menu (REQ-QUEUE-17b) -->
-        <Grid Grid.Row="2" RowDefinitions="Auto,Auto" ColumnDefinitions="*,*" ColumnSpacing="8" RowSpacing="8" Padding="16,8"
+        <!-- MD3 bottom app bar: page-context actions as icon buttons (Undo, Add singer) on the leading side,
+             the main action as an extended FAB on the trailing side (REQ-QUEUE-15). Pause, Resume and End event stay in the top app bar overflow menu (REQ-QUEUE-17b). -->
+        <Grid Grid.Row="2" ColumnDefinitions="Auto,Auto,*,Auto" ColumnSpacing="4" Padding="4,12,16,12"
               BackgroundColor="{StaticResource Surface}">
-            <buttons:SfButton Grid.Row="1" Grid.ColumnSpan="2" Text="{Binding PrimaryText}" Style="{StaticResource SfFilledButton}"
-                              HeightRequest="56" HorizontalOptions="Fill"
-                              Command="{Binding PrimaryCommand}" IsEnabled="{Binding IsPrimaryEnabled}" />
-            <buttons:SfButton Grid.Column="0" Text="Undo" Style="{StaticResource SfOutlinedButton}" HeightRequest="48"
-                              Command="{Binding UndoCommand}" IsEnabled="{Binding CanUndo}" IsVisible="{Binding IsUndoVisible}" />
-            <buttons:SfButton Grid.Column="1" Text="Add singer" Style="{StaticResource SfFilledButton}" HeightRequest="48"
-                              HorizontalOptions="Fill" Command="{Binding AddSingerCommand}" IsVisible="{Binding IsAddSingerVisible}" />
+            <ImageButton Grid.Column="0" Style="{StaticResource SfIconButton}" Source="undo_outlined" VerticalOptions="Center"
+                         SemanticProperties.Description="Undo" ToolTipProperties.Text="Undo"
+                         Command="{Binding UndoCommand}" IsEnabled="{Binding CanUndo}" IsVisible="{Binding IsUndoVisible}" />
+            <ImageButton Grid.Column="1" Style="{StaticResource SfIconButton}" Source="person_add_outlined" VerticalOptions="Center"
+                         SemanticProperties.Description="Add singer" ToolTipProperties.Text="Add singer"
+                         Command="{Binding AddSingerCommand}" IsVisible="{Binding IsAddSingerVisible}" />
+            <!-- Extended FAB (MD3): icon + label, Primary container, CornerLarge. Border hosts the tap target because the label changes by state. -->
+            <Border Grid.Column="3" Style="{StaticResource ExtendedFab}" IsEnabled="{Binding IsPrimaryEnabled}"
+                    SemanticProperties.Description="{Binding PrimaryText}" SemanticProperties.Hint="Main action">
+                <Border.GestureRecognizers>
+                    <TapGestureRecognizer Command="{Binding PrimaryCommand}" />
+                </Border.GestureRecognizers>
+                <HorizontalStackLayout Spacing="8" VerticalOptions="Center">
+                    <Image Source="play_arrow_filled" WidthRequest="24" HeightRequest="24" VerticalOptions="Center"
+                           behaviors:IconTint.Color="{StaticResource OnPrimary}" />
+                    <Label Text="{Binding PrimaryText}" StyleClass="Label.Large" TextColor="{StaticResource OnPrimary}" VerticalOptions="Center" />
+                </HorizontalStackLayout>
+            </Border>
         </Grid>
     </Grid>
 
