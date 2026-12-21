@@ -1,6 +1,6 @@
 # Queue Management — Requirements
 
-> Status: draft, unshipped (revised in place 2026-12-17 on Helder's decisions). Not yet through the fresh spec-reviewer run or Helder's gate.
+> Status: implemented, pending close-out (revised in place 2026-12-17 and 2026-12-21 on Helder's decisions; Rebuild Test run statically 2026-12-21). REQ-QUEUE-43 and 44 are device-unverified. Not yet shipped, so edits stay in place until Helder's gate.
 > Items marked **[Claude call]** are Claude's calls, not Helder's decisions; Helder accepts or strikes them at the gate.
 
 ## Overview
@@ -12,13 +12,13 @@ Entry point: `QueuePage` is a CRUD list of events (FAB creates an event; tapping
 ## Decisions recorded (Helder, 2026-12-17)
 
 - **Event model:** the base is the newer `Domain/Entities/Event.cs` + `QueueEntry`. They are already registered in `AppDbContext` (DbSet + EF configuration). The legacy `Domain/Entity/Event.cs` + `EventParticipation` are retired: only `Venue.Events` still points at the legacy type (repointed, REQ-QUEUE-51), data is disposable (no data migration), and an EF migration drops their tables. Storage decisions: `design.md § Data storage review`.
-- **Drag-reorder:** time-boxed spike T-001 first. Fallback if the spike fails: move up / move down / move to end actions (REQ-QUEUE-32a..32c, conditional on the spike outcome).
+- **Drag-reorder:** time-boxed spike T-001 first (outcome: PARTIAL PASS, drag shipped; REQ-QUEUE-32a..32c are NOT built in the UI, service-level only, kept as an unused fallback). Fallback if the spike fails: move up / move down / move to end actions (REQ-QUEUE-32a..32c, conditional on the spike outcome).
 - **`CurrentSingerCard`:** reuse and adapt it. It has no consumers today, so it is not governed. Adapting it while it has no consumers is not a governed change. It becomes governed the moment a second consumer binds (the queue page is the first); per `component-change-governance.md` it SHALL then be added to the list in `.claude/library/component-safety-gate.md` in the same commit (see T-044).
 - **Bandokê:** same stage screen, no video panel; the performance view shows the song and a lyrics area.
 - **[Claude call]** The Estimated completion needs 5 finished performances.
 - **[Claude call]** `NextSingerAlertService` stays untouched and out of the first release.
 
-## Current state (code facts, 2026-12-17)
+## Pre-implementation baseline (code facts, 2026-12-17; historical, superseded by the shipped code)
 
 Recorded so the spec is not read as describing what exists.
 
@@ -71,7 +71,7 @@ As an admin running the night, I want one screen with everything so that I never
 - **REQ-QUEUE-12** The live screen SHALL show a Now Singing card (adapted `CurrentSingerCard`) with: singer name, song (title and artist, or the text "No song"), a running performance timer, and the actions Finish, Absent and Change song. WHEN nobody is singing, the card SHALL show the empty-stage text "Nobody on stage".
 - **REQ-QUEUE-13** The live screen SHALL show an Up Next list of Waiting entries in queue order. Rows at positions 1 to 3 SHALL use the highlighted container color and a position badge; rows from position 4 SHALL follow in the same list, after a "Later" divider, so that a row can be dragged across the boundary (REQ-QUEUE-32; decision Helder, 2026-12-20; there is no collapsible Later section).
 - **REQ-QUEUE-14** The live screen SHALL show expandable "Done" and "Absent" sections, collapsed by default, each titled with its count.
-- **REQ-QUEUE-15** The live screen SHALL show an add-singer button within the bottom app bar (visible without scrolling) in every event status except Finished.
+- **REQ-QUEUE-15** The live screen SHALL show an add-singer icon button on the leading side of the bottom app bar (visible without scrolling) in every event status except Finished.
 - **REQ-QUEUE-16** WHEN the queue contents change by any action in this spec, the live screen SHALL update counts, round and Estimated completion within 200 ms of the action completing, without a manual refresh.
 - **REQ-QUEUE-17** WHEN the admin taps the Now Singing card body, the system SHALL open the performance view with large Finish, Absent and Change song buttons and the timer. In Mechanical Karaoke the view SHALL also offer to open, on demand and never automatically (decision Helder, 2026-12-20), the in-app video of the entry's song via `YouTubePlayerPage` (`Routes.YouTubePlayer`, parameter `v`) when the song has a video (which one: REQ-QUEUE-54); in Bandokê the view SHALL show the song and a lyrics area and no video panel. Returning SHALL restore the live screen without altering any state.
 - **REQ-QUEUE-17a** IF the Now Singing entry has no song, or the song has no video, THEN the performance view SHALL show the text "No video" (Mechanical Karaoke) or "No song selected" (Bandokê) and the buttons SHALL still work.
@@ -120,7 +120,7 @@ As an admin, I want finished singers to return to the end of the queue so that t
 - **REQ-QUEUE-36** Each singer's returning entry SHALL start with no song (REQ-QUEUE-18); the previous song remains on the Done entry.
 
 ### Story 10 — Undo
-- **REQ-QUEUE-37** The live screen SHALL show an Undo control in the bottom app bar, enabled only while an undo target exists.
+- **REQ-QUEUE-37** The live screen SHALL show an Undo icon button on the leading side of the bottom app bar, enabled only while an undo target exists.
 - **REQ-QUEUE-38** The undoable actions are exactly: Finish, Absent (Now Singing or Waiting), move/reorder, Remove, Add singer. The following SHALL NOT be undoable and SHALL NOT replace or clear the undo target: Ready tick, song change, event lifecycle (start, pause, resume, end). Only the most recent undoable action is kept (one level, replacing any earlier one).
 - **REQ-QUEUE-38a** A Finish that is followed by a Move-to-end of Next 3 from the Ready-check (REQ-QUEUE-30) SHALL count as one undo unit: one Undo reverts both.
 - **REQ-QUEUE-39** WHEN the admin taps Undo, the system SHALL restore the exact queue state from before the last undoable action (positions, statuses, Ready flags, rounds, timestamps; for Finish, the singer returns to Singing with the timer resumed from its pre-finish value, and the appended next-round entry and any promotion are reverted; for Add, the entry is deleted and the remaining Waiting positions are closed up with no gap, and a Person created by that Add remains) and clear the undo target.
@@ -129,7 +129,7 @@ As an admin, I want finished singers to return to the end of the queue so that t
 - **REQ-QUEUE-40** WHEN the event becomes Finished, the system SHALL clear the undo target and hide the Undo control.
 
 ### Story 11 — Primary button and live-screen behavior
-- **REQ-QUEUE-41 [Claude call]** The live screen SHALL have one primary filled button in the bottom app bar, state-driven with distinct labels: "Start event" (event Created); "Finish" (someone singing, event Started); "Start singer" (event Started, nobody singing, no singer has sung yet in this event, Waiting entries exist); "Next singer" (event Started, nobody singing, Waiting entries exist, at least one performance Done or Absent). WHEN Next 1 is not Ready, "Start singer" and "Next singer" SHALL open the Ready-check sheet (REQ-QUEUE-30) instead of promoting. "Start event" SHALL always be enabled while the event is Created, even with an empty queue (REQ-QUEUE-06). While Started, the button SHALL be disabled when nobody is singing and no entry is Waiting; it SHALL be disabled while Paused and while Finished. It SHALL be at least 56 dp high.
+- **REQ-QUEUE-41 [Claude call]** The live screen SHALL have one primary action, an extended FAB (icon + label) on the trailing side of the bottom app bar, state-driven with distinct labels: "Start event" (event Created); "Finish" (someone singing, event Started); "Start singer" (event Started, nobody singing, no singer has sung yet in this event, Waiting entries exist); "Next singer" (event Started, nobody singing, Waiting entries exist, at least one performance Done or Absent). WHEN Next 1 is not Ready, "Start singer" and "Next singer" SHALL open the Ready-check sheet (REQ-QUEUE-30) instead of promoting. "Start event" SHALL always be enabled while the event is Created, even with an empty queue (REQ-QUEUE-06). While Started, the button SHALL be disabled when nobody is singing and no entry is Waiting; it SHALL be disabled while Paused and while Finished. The FAB SHALL be at least 56 dp high.
 - **REQ-QUEUE-42 [Claude call]** Swiping a Waiting row SHALL reveal two actions: Absent and Move to end. Absent on a Waiting row SHALL mark it Absent without creating a return entry and without promotion (`MarkAbsentAsync` returns `NothingToPromote`); Absent on the Singing entry follows the promotion rules of REQ-QUEUE-21.
 - **REQ-QUEUE-42a** IF exactly one Waiting entry exists, THEN Move to end SHALL be a no-op with no change to any state and no undo target created.
 - **REQ-QUEUE-43 [Claude call]** The system SHALL keep the screen awake while the live screen is open and the event is Started.

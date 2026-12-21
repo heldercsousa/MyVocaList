@@ -1,6 +1,6 @@
 # Queue Management — Design
 
-> Draft, unshipped; revised in place 2026-12-17. Requirements: `requirements.md` (REQ-QUEUE-NN). All open questions are resolved (see `requirements.md § Decisions recorded`).
+> Implemented, pending close-out; revised in place 2026-12-17 and 2026-12-21. Requirements: `requirements.md` (REQ-QUEUE-NN). All open questions are resolved (see `requirements.md § Decisions recorded`).
 
 ## Architecture
 
