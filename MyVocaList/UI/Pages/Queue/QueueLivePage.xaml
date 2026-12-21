@@ -24,7 +24,7 @@
 
         <DataTemplate x:Key="NextRowTemplate" x:DataType="rm:QueueEntryView">
             <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12" Padding="12,0" HeightRequest="56" BackgroundColor="{StaticResource PrimaryContainer}">
-                <Label Grid.Column="0" Text="{Binding Position}" VerticalOptions="Center" StyleClass="Label.Large" TextColor="{StaticResource OnPrimaryContainer}" />
+                <Label Grid.Column="0" Text="{Binding DisplayPosition}" VerticalOptions="Center" StyleClass="Label.Large" TextColor="{StaticResource OnPrimaryContainer}" />
                 <VerticalStackLayout Grid.Column="1" VerticalOptions="Center">
                     <Label Text="{Binding PersonName}" StyleClass="Body.Large" TextColor="{StaticResource OnPrimaryContainer}" />
                     <!-- Song area: tap opens the song picker for this waiting entry (REQ-QUEUE-34) -->
@@ -55,7 +55,7 @@
 
         <DataTemplate x:Key="LaterRowTemplate" x:DataType="rm:QueueEntryView">
             <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12" Padding="12,0" HeightRequest="56" BackgroundColor="{StaticResource Surface}">
-                <Label Grid.Column="0" Text="{Binding Position}" VerticalOptions="Center" StyleClass="Label.Large" TextColor="{StaticResource OnSurface}" />
+                <Label Grid.Column="0" Text="{Binding DisplayPosition}" VerticalOptions="Center" StyleClass="Label.Large" TextColor="{StaticResource OnSurface}" />
                 <Label Grid.Column="1" Text="{Binding PersonName}" VerticalOptions="Center" StyleClass="Body.Large" TextColor="{StaticResource OnSurface}" />
             </Grid>
         </DataTemplate>
@@ -64,7 +64,7 @@
             <VerticalStackLayout BackgroundColor="{StaticResource Surface}">
                 <Label Text="Later" StyleClass="Title.Medium" TextColor="{StaticResource OnSurface}" HeightRequest="40" VerticalTextAlignment="Center" Padding="12,0" />
                 <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12" Padding="12,0" HeightRequest="56">
-                    <Label Grid.Column="0" Text="{Binding Position}" VerticalOptions="Center" StyleClass="Label.Large" TextColor="{StaticResource OnSurface}" />
+                    <Label Grid.Column="0" Text="{Binding DisplayPosition}" VerticalOptions="Center" StyleClass="Label.Large" TextColor="{StaticResource OnSurface}" />
                     <Label Grid.Column="1" Text="{Binding PersonName}" VerticalOptions="Center" StyleClass="Body.Large" TextColor="{StaticResource OnSurface}" />
                 </Grid>
             </VerticalStackLayout>
