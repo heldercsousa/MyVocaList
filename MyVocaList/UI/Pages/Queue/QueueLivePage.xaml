@@ -16,7 +16,7 @@
     x:DataType="vm:QueueLiveViewModel"
     Title="Live queue"
     BackgroundColor="{StaticResource Surface}"
-    SafeAreaEdges="Container">
+    SafeAreaEdges="All">
 
     <ContentPage.Resources>
         <vm:EntryIsReadyRowConverter x:Key="IsFirstConv" />
