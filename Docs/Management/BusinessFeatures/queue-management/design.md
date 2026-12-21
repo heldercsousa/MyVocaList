@@ -385,13 +385,13 @@ public interface IQueueUndoService          // registered Singleton (holds in-me
 Screen awake while Started (REQ-QUEUE-43).
 
 ### QueuePerformancePage
-Large Finish / Absent / Change song `SfButton`s, timer. Mechanical Karaoke: video host navigating to `YouTubePlayerPage` (`Routes.YouTubePlayer`, query `v`) when the song has a video id; Bandokê: song title/artist and a lyrics area, no video panel (REQ-QUEUE-17, 17a).
+Large Finish / Absent / Change song `SfButton`s, timer. Mechanical Karaoke: video host navigating to `YouTubePlayerPage` (`Routes.YouTubePlayer`, query `v`) when the song has a video id (opened on demand by an "Open video" action, not automatically; decision Helder, 2026-12-20); Bandokê: song title/artist and a lyrics area, no video panel (REQ-QUEUE-17, 17a).
 
 ### Sheets (`SfBottomSheet`)
 Add-singer (text field + match list + "Add <name>"), song picker (search + list + "No song"), Ready-check ("Move to end of Next 3" / "Cancel"), confirmations (delete event, offered only for a deletable event; end event).
 
 ### Delete-event flow
-Row menu shows Delete only when the list item says the event is deletable (Status Created and `EntryCount` = 0; the events list query projects `EntryCount`). Tap -> confirmation `SfBottomSheet` -> `IEventService.DeleteAsync`. The service re-checks (status, then entry count through `IQueueEntryRepository`) and returns a failure tuple with the message of REQ-QUEUE-04a / 04b / 04c if refused; the UI shows that message in the feedback line and reloads the list. No cascade exists, so a bypassed check still fails at the database (Restrict).
+Row menu shows Delete only when the list item says the event is deletable (Status Created and `EntryCount` = 0; the events list query projects `EntryCount`). The row menu is the shared CRUD overflow button and sheet (`ListItemOverflowButton`, `CrudListView`), the same pattern as the other CRUD lists; the confirmation is the shared delete confirm sheet, not a dedicated one (`CrudListView` is a governed component; decision Helder, 2026-12-20). Tap -> confirmation `SfBottomSheet` -> `IEventService.DeleteAsync`. The service re-checks (status, then entry count through `IQueueEntryRepository`) and returns a failure tuple with the message of REQ-QUEUE-04a / 04b / 04c if refused; the UI shows that message in the feedback line and reloads the list. No cascade exists, so a bypassed check still fails at the database (Restrict).
 
 ## Interaction flows
 

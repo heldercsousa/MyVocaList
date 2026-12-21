@@ -97,7 +97,7 @@ As an admin, I want finished singers to return to the end of the queue so that t
 - **REQ-QUEUE-25** WHEN the admin taps add-singer, the system SHALL open an `SfBottomSheet` with one text field; typing a name SHALL filter existing `Person` rows (database collation, no C# normalization) and show at most 20 matches.
 - **REQ-QUEUE-26** WHEN the admin picks a match, the system SHALL append a Waiting entry for that person at the end of the queue and close the sheet.
 - **REQ-QUEUE-27** IF no match exists, THEN the sheet SHALL offer "Add <typed name>"; WHEN tapped, the system SHALL create the `Person` through `IPersonService.CreatePersonAsync` and append their Waiting entry in the same step, with no other form. IF person creation fails validation, THEN the sheet SHALL stay open and show the validation message.
-- **REQ-QUEUE-27a** IF the person already has a Waiting or Singing entry in this event, THEN the system SHALL reject the add with the message "Already in the queue" and not create a second entry.
+- **REQ-QUEUE-27a** IF the person already has a Waiting or Singing entry in this event, THEN the system SHALL reject the add with the message "Already in the queue" and not create a second entry. The add-singer sheet SHALL close and the message SHALL appear in the live screen's feedback line (REQ-QUEUE-47); no sheet stays on screen (decision Helder, 2026-12-20).
 
 ### Story 7 — Promotion and Ready-check
 - **REQ-QUEUE-28** WHEN the admin finishes or marks absent the Now Singing entry (or taps "Start singer" / "Next singer" with nobody singing), the system SHALL promote the first Waiting entry to Singing and start its timer only when it is Ready, otherwise it SHALL return NeedsReadyDecision (REQ-QUEUE-30); IF there is no Waiting entry, THEN nobody is singing and the live screen shows the empty-stage state.
@@ -108,7 +108,7 @@ As an admin, I want finished singers to return to the end of the queue so that t
 - **REQ-QUEUE-31** WHEN the admin reorders (drag or move actions, REQ-QUEUE-32, 32a..32c) or moves an entry to the end (REQ-QUEUE-42, REQ-QUEUE-30), the moved entry's Ready flag SHALL reset to false. A position shift caused only by another entry leaving the list SHALL NOT reset any Ready flag.
 
 ### Story 8 — Reorder
-- **REQ-QUEUE-32** WHEN the admin drags a Waiting row and drops it, the system SHALL reorder the Waiting entries and persist the new order on drop. Singing, Done and Absent entries SHALL NOT be draggable. (Applies if spike T-001 passes.)
+- **REQ-QUEUE-32** WHEN the admin drags a Waiting row and drops it, the system SHALL reorder the Waiting entries and persist the new order on drop. The row MAY be dropped at any position of the Waiting list, including across the Up Next / Later boundary; the host is not restricted (decision Helder, 2026-12-20). Singing, Done and Absent entries SHALL NOT be draggable. (Applies if spike T-001 passes.)
 - **REQ-QUEUE-32a** WHERE the spike fails (conditional on T-001), each Waiting row SHALL offer "Move up", moving it one position earlier; it SHALL be disabled on the first row.
 - **REQ-QUEUE-32b** WHERE the spike fails, each Waiting row SHALL offer "Move down", moving it one position later; it SHALL be disabled on the last row.
 - **REQ-QUEUE-32c** WHERE the spike fails, each Waiting row SHALL offer "Move to end"; it SHALL be disabled on the last row.
@@ -138,7 +138,7 @@ As an admin, I want finished singers to return to the end of the queue so that t
 
 ### Story 12 — Structural (Constitutional)
 - **REQ-QUEUE-46** Every confirmation and picker SHALL use `SfBottomSheet`; the feature SHALL NOT call `DisplayAlert`, `DisplayActionSheet` or `DisplayPromptAsync`.
-- **REQ-QUEUE-47** Transient feedback (for example "Already in the queue") SHALL be shown as inline text in the live screen's feedback line, replaced by a snackbar if task T-002 finds one in the Syncfusion MAUI Toolkit. Either way the message text is the one defined in the AC.
+- **REQ-QUEUE-47** Transient feedback (for example "Already in the queue") SHALL be shown as inline text in the live screen's feedback line, replaced by a snackbar if task T-002 finds one in the Syncfusion MAUI Toolkit. Either way the message text is the one defined in the AC. The feedback line SHALL clear itself 4 seconds after it is shown.
 - **REQ-QUEUE-48** All business rules (promotion, rounds, ETA, undo, Ready-check branching) SHALL live in Services; ViewModels and pages SHALL only call them and render the returned result.
 - **REQ-QUEUE-49** Every `ContentPage` added SHALL declare `SafeAreaEdges="Container"` (`"All"` on pages with text input, including the event form page).
 - **REQ-QUEUE-50** Event mode SHALL be an enum `QueueMode { MechanicalKaraoke, Bandoke }` stored as a typed column, not a free string.
