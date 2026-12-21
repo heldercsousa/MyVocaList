@@ -79,6 +79,22 @@ public class QueueLiveViewModelNowSingingTests
         _queue.Verify(q => q.MarkAbsentAsync(SingingId, It.IsAny<CancellationToken>()), Times.Once);
     }
 
+    [Theory]
+    [InlineData(EventStatus.Started, true)]
+    [InlineData(EventStatus.Paused, false)]
+    // [AC] REQ-QUEUE-07a: while Paused, Finish and Absent of the Now Singing entry are disabled; Change song stays enabled.
+    public async Task FinishAbsent_DisabledWhilePaused_ChangeSongStaysEnabled(EventStatus status, bool enabled)
+    {
+        _queue.Setup(q => q.GetSnapshotAsync(EventId, It.IsAny<DateTime>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new QueueSnapshot(EventId, status, 1, Singing(), [], [], [], 0, 0, 0, TimeSpan.Zero, null, false));
+        var sut = CreateSut();
+        await sut.LoadAsync(EventId);
+
+        Assert.Equal(enabled, sut.FinishCommand.CanExecute(null));
+        Assert.Equal(enabled, sut.AbsentCommand.CanExecute(null));
+        Assert.True(sut.ChangeSongCommand.CanExecute(null));
+    }
+
     [Fact]
     // [AC] REQ-QUEUE-34: Change song targets the singing entry.
     public async Task ChangeSong_SetsPickerTargetToSingingEntry()

@@ -26,6 +26,7 @@ public partial class QueuePerformanceViewModel : ViewModelBase
     private DateTime? _performanceStart;
     private int _pausedSeconds;
     private DateTime? _frozenAt;
+    private bool _isPaused;
 
     public QueuePerformanceViewModel(
         IQueueService queueService,
@@ -66,8 +67,9 @@ public partial class QueuePerformanceViewModel : ViewModelBase
     public bool HasFallback => !string.IsNullOrEmpty(FallbackText);
     public bool ShowLyricsArea => IsBandoke && string.IsNullOrEmpty(FallbackText);
 
-    public IAsyncRelayCommand FinishCommand => field ??= new AsyncRelayCommand(() => RunPromotionAsync(true));
-    public IAsyncRelayCommand AbsentCommand => field ??= new AsyncRelayCommand(() => RunPromotionAsync(false));
+    // Blocked while Paused (REQ-QUEUE-07a); the service still enforces it.
+    public IAsyncRelayCommand FinishCommand => field ??= new AsyncRelayCommand(() => RunPromotionAsync(true), () => !_isPaused);
+    public IAsyncRelayCommand AbsentCommand => field ??= new AsyncRelayCommand(() => RunPromotionAsync(false), () => !_isPaused);
     public IRelayCommand ChangeSongCommand => field ??= new RelayCommand(() => ChangeSongRequested?.Invoke(EntryId));
     public IAsyncRelayCommand OpenVideoCommand => field ??= new AsyncRelayCommand(OpenVideoAsync);
     public IAsyncRelayCommand ReturnCommand => field ??= new AsyncRelayCommand(_navigation.GoBackAsync);
@@ -85,6 +87,9 @@ public partial class QueuePerformanceViewModel : ViewModelBase
         _performanceStart = entry?.PerformanceStartTime;
         _pausedSeconds = entry?.PausedSeconds ?? 0;
         _frozenAt = pausedAt;
+        _isPaused = snapshot.Status == EventStatus.Paused;
+        FinishCommand.NotifyCanExecuteChanged();
+        AbsentCommand.NotifyCanExecuteChanged();
         UpdateTimerText();
         if (entry is not null && snapshot.Status == EventStatus.Started) StartTick(); else StopTick();
 
