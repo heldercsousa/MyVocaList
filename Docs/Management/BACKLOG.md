@@ -31,6 +31,9 @@ Statuses: 💡 Pending → 📋 Spec → 🗺️ Plan → 🟢 Ready → 🟡 In
 | 2026-11-19 | ↳ Catalog as an auto-filled grouped grid, filled from karaoke participations | 💡 Pending |
 | 2026-12-20 | ↳ Add event crashes the app (XAML load NullReferenceException in EventFormPage) | 💡 Pending |
 | 2026-12-20 | ↳ Saving an event without a venue throws instead of showing Select a venue | 💡 Pending |
+| 2026-12-20 | ↳ Start event crashes the app: nested transaction in StartIfNoneRunningAsync | 💡 Pending |
+| 2026-12-20 | ↳ Live screen Up Next list draws no Waiting rows | 💡 Pending |
+| 2026-12-20 | ↳ Reopening an event crashes: XamlParseException SfCheckBox not found | 💡 Pending |
 | — | | 🏁 **MVP release** |
 | — | **Music sourcing strategy — song data / lyrics / video / Bandokê / BYO audio** | 💡 Pending |
 | 2026-11-27 | ↳ Share-to-song form, YouTube video titles and thumbnails, artist photo adoption and song image fallback | 💡 Pending |
