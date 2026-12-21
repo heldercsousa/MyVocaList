@@ -12,9 +12,7 @@
     SafeAreaEdges="Container">
 
     <Shell.TitleView>
-        <appbars:SmallAppBar Title="Now singing"
-                             NavigationIcon="arrow_back_outlined"
-                             NavigationCommand="{Binding ReturnCommand}" />
+        <appbars:SmallAppBar Title="Now singing" />
     </Shell.TitleView>
 
     <ScrollView>
