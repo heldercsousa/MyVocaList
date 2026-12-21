@@ -14,8 +14,16 @@ public class EventFormViewModelTests
     private readonly Mock<INavigationService> _nav = new();
     private readonly Mock<IVenueService> _venues = new();
 
+    private readonly FakeTimeProvider _time = new(new DateTimeOffset(2026, 12, 20, 18, 10, 0, TimeSpan.Zero));
+
+    private sealed class FakeTimeProvider(DateTimeOffset now) : TimeProvider
+    {
+        public override DateTimeOffset GetUtcNow() => now;
+        public override TimeZoneInfo LocalTimeZone => TimeZoneInfo.Utc;
+    }
+
     private EventFormViewModel CreateSut() =>
-        new(_service.Object, _venues.Object, _nav.Object, new Mock<ILogger<EventFormViewModel>>().Object);
+        new(_service.Object, _venues.Object, _nav.Object, new Mock<ILogger<EventFormViewModel>>().Object, _time);
 
     private static readonly DateTime Start = new(2026, 12, 20, 20, 0, 0);
 
@@ -206,5 +214,34 @@ public class EventFormViewModelTests
         Assert.Null(sut.VenueId);
         _service.Verify(s => s.CreateAsync(It.Is<EventInput>(i => i.VenueId == 0), default), Times.Once);
         Assert.Equal("Select a venue", sut.VenueErrorText);
+    }
+
+    [Fact]
+    // [AC] REQ-QUEUE-02: a new event defaults to the next half hour, two hours long.
+    public void New_DefaultsStartToNextHalfHour_AndEndTwoHoursLater()
+    {
+        var sut = CreateSut();
+        Assert.Equal(new DateTime(2026, 12, 20, 18, 30, 0), sut.ScheduledStart);
+        Assert.Equal(new DateTime(2026, 12, 20, 20, 30, 0), sut.ScheduledEnd);
+    }
+
+    [Fact]
+    // [AC] REQ-QUEUE-02a: the form is titled Edit Event once the id arrives, New Event otherwise.
+    public void PageTitle_FollowsEventId()
+    {
+        var sut = CreateSut();
+        Assert.Equal("New Event", sut.PageTitle);
+        sut.EventIdRaw = "7";
+        Assert.Equal("Edit Event", sut.PageTitle);
+    }
+
+    [Fact]
+    // [AC] REQ-QUEUE-02: the schedule error clears when a picker value changes.
+    public void ScheduleError_ClearsWhenEndChanges()
+    {
+        var sut = CreateSut();
+        sut.ScheduleErrorText = "End must be 15 minutes to 24 hours after start";
+        sut.ScheduledEnd = sut.ScheduledStart.AddHours(3);
+        Assert.Equal(string.Empty, sut.ScheduleErrorText);
     }
 }
