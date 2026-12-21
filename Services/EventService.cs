@@ -272,7 +272,7 @@ public sealed class EventService : IEventService
         if (name.Length > MaxNameLength)
             return "Name must be 100 characters or fewer";
 
-        if (await venues.GetByIdAsync(input.VenueId) == null)
+        if (input.VenueId <= 0 || await venues.GetByIdAsync(input.VenueId) == null)
             return "Select a venue";
 
         if (input.ScheduledStart == default || input.ScheduledEnd == default)
