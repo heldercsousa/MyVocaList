@@ -127,7 +127,7 @@ public class QueueLiveViewModelTests
         SetupSnapshot(Snap(EventStatus.Started));
         var sut = CreateSut();
         await sut.LoadAsync(EventId);
-        var timer = Assert.Single(_time.Timers);
+        var timer = Assert.Single(_time.Timers, t => t.Period == TimeSpan.FromSeconds(60));
         Assert.Equal(TimeSpan.FromSeconds(60), timer.Period);
         _queue.Invocations.Clear();
 

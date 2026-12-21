@@ -88,4 +88,25 @@ public class QueueLiveViewModelTimerTests
         sut.OnLeave();
         Assert.True(Assert.Single(time.Timers, t => t.Period == TimeSpan.FromSeconds(1)).Disposed);
     }
+
+    [Fact]
+    // [AC] REQ-QUEUE-11: the header Elapsed time advances on the one-second tick while Started
+    public async Task Started_OneSecondTick_AdvancesElapsedText()
+    {
+        var (sut, time) = await LoadedAsync(EventStatus.Started, 0, null, T0.AddSeconds(5));
+        Assert.Equal("0:00", sut.ElapsedText);
+        var tick = Assert.Single(time.Timers, t => t.Period == TimeSpan.FromSeconds(1));
+        time.Now = T0.AddSeconds(71);
+        tick.Fire();
+        Assert.Equal("1:06", sut.ElapsedText);
+    }
+
+    [Fact]
+    // [AC] REQ-QUEUE-11: the header Elapsed time is frozen while Paused
+    public async Task Paused_ElapsedText_NotTicking()
+    {
+        var (sut, time) = await LoadedAsync(EventStatus.Paused, 10, T0.AddSeconds(70), T0.AddSeconds(500));
+        Assert.Equal("0:00", sut.ElapsedText);
+        Assert.DoesNotContain(time.Timers, t => t.Period == TimeSpan.FromSeconds(1));
+    }
 }

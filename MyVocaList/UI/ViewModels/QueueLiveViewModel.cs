@@ -24,6 +24,8 @@ public partial class QueueLiveViewModel : ViewModelBase
     private ITimer? _estimateTimer;
     private ITimer? _feedbackTimer;
     private int _feedbackVersion;
+    private TimeSpan _elapsedBase;
+    private DateTime _elapsedAt;
 
     public QueueLiveViewModel(
         IQueueService queueService,
@@ -149,6 +151,8 @@ public partial class QueueLiveViewModel : ViewModelBase
             EventStatus.Finished => "Finished",
             _ => "Created"
         };
+        _elapsedBase = s.Elapsed;
+        _elapsedAt = _time.GetUtcNow().UtcDateTime;
         ElapsedText = FormatElapsed(s.Elapsed);
         EstimatedCompletionText = s.EstimatedCompletion is { } e
             ? DateTime.SpecifyKind(e, DateTimeKind.Utc).ToLocalTime().ToString("t")
@@ -174,6 +178,10 @@ public partial class QueueLiveViewModel : ViewModelBase
         _screenAwake.SetKeepScreenOn(started);
         if (started) StartTimer(); else StopTimer();
     }
+
+    // While Started the header clock advances from the last snapshot; while Paused it stays frozen (REQ-QUEUE-11).
+    private void UpdateElapsedText() =>
+        ElapsedText = FormatElapsed(_elapsedBase + (_time.GetUtcNow().UtcDateTime - _elapsedAt));
 
     private static string FormatElapsed(TimeSpan t) =>
         t.TotalHours >= 1 ? $"{(int)t.TotalHours}:{t.Minutes:00}:{t.Seconds:00}" : $"{(int)t.TotalMinutes}:{t.Seconds:00}";
