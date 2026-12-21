@@ -2,9 +2,7 @@
 <pages:CrudListPageBase
     xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
     xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
-    xmlns:buttons="clr-namespace:Syncfusion.Maui.Toolkit.Buttons;assembly=Syncfusion.Maui.Toolkit"
     xmlns:dto="clr-namespace:MyVocaList.Contracts.DTOs.List;assembly=MyVocaList.Contracts"
-    xmlns:enums="clr-namespace:MyVocaList.Contracts.Enums;assembly=MyVocaList.Contracts"
     xmlns:vm="clr-namespace:MyVocaList.UI.ViewModels"
     xmlns:pages="clr-namespace:MyVocaList.UI.Pages.Base"
     xmlns:appbars="clr-namespace:MyVocaList.UI.Components.AppBars"
@@ -16,16 +14,6 @@
     Title="Queue"
     BackgroundColor="{StaticResource Surface}"
     SafeAreaEdges="Container">
-
-    <pages:CrudListPageBase.Resources>
-        <!-- Row actions are shown per event status (REQ-QUEUE-02a, 04d); hidden by default, shown by triggers. -->
-        <Style x:Key="QueueRowAction" TargetType="buttons:SfButton" BasedOn="{StaticResource SfTextButton}">
-            <Setter Property="IsVisible" Value="False" />
-            <Setter Property="WidthRequest" Value="48" />
-            <Setter Property="HeightRequest" Value="48" />
-            <Setter Property="VerticalOptions" Value="Center" />
-        </Style>
-    </pages:CrudListPageBase.Resources>
 
     <Shell.TitleView>
         <appbars:SmallAppBar
@@ -64,33 +52,13 @@
                             </MultiBinding>
                         </lists:ListItem.SupportingText>
                         <lists:ListItem.TrailingContent>
-                            <HorizontalStackLayout Spacing="4" VerticalOptions="Center">
+                            <HorizontalStackLayout Spacing="8" VerticalOptions="Center">
                                 <Label Text="{Binding Status}"
                                        StyleClass="Label.Medium"
                                        TextColor="{StaticResource OnSurfaceVariant}"
                                        VerticalOptions="Center" />
-                                <buttons:SfButton Style="{StaticResource QueueRowAction}"
-                                                  ImageSource="edit_outlined"
-                                                  Clicked="OnEditClicked">
-                                    <buttons:SfButton.Triggers>
-                                        <DataTrigger TargetType="buttons:SfButton" Binding="{Binding Status}" Value="{x:Static enums:EventStatus.Created}">
-                                            <Setter Property="IsVisible" Value="True" />
-                                        </DataTrigger>
-                                    </buttons:SfButton.Triggers>
-                                </buttons:SfButton>
-                                <buttons:SfButton Style="{StaticResource QueueRowAction}"
-                                                  ImageSource="delete_outlined"
-                                                  Clicked="OnDeleteClicked">
-                                    <buttons:SfButton.Triggers>
-                                        <MultiTrigger TargetType="buttons:SfButton">
-                                            <MultiTrigger.Conditions>
-                                                <BindingCondition Binding="{Binding Status}" Value="{x:Static enums:EventStatus.Created}" />
-                                                <BindingCondition Binding="{Binding EntryCount}" Value="0" />
-                                            </MultiTrigger.Conditions>
-                                            <Setter Property="IsVisible" Value="True" />
-                                        </MultiTrigger>
-                                    </buttons:SfButton.Triggers>
-                                </buttons:SfButton>
+                                <lists:ListItemOverflowButton />
+                                <lists:ListItemCheckbox VerticalOptions="Center" />
                             </HorizontalStackLayout>
                         </lists:ListItem.TrailingContent>
                     </lists:ListItem>

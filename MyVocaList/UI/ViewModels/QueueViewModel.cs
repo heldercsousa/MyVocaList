@@ -47,6 +47,12 @@ public partial class QueueViewModel : CrudListViewModelBase<EventListItemDto>
     public Task EditEventAsync(EventListItemDto item) =>
         _navigation.GoToAsync($"{Routes.EventForm}?eventId={item.Id}");
 
+    protected override bool CanEditItem(EventListItemDto item) => IsEditVisible(item);
+
+    protected override bool CanDeleteItem(EventListItemDto item) => IsDeleteVisible(item);
+
+    protected override Task EditFromMenuAsync(EventListItemDto item) => EditEventAsync(item);
+
     protected override ObservableRangeCollection<EventListItemDto> Items => Events;
     protected override ObservableRangeCollection<EventListItemDto> SelectedItems => SelectedEvents;
 
