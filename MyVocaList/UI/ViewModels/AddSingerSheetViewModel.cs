@@ -27,6 +27,12 @@ public partial class AddSingerSheetViewModel : ViewModelBase
     /// <summary>Raised after a singer was appended and the sheet closed; the host refreshes the queue.</summary>
     public event EventHandler? SingerAdded;
 
+    /// <summary>Service message for a person already Waiting or Singing (REQ-QUEUE-27a); mirrors the service text.</summary>
+    public const string AlreadyInQueueMessage = "Already in the queue";
+
+    /// <summary>Raised after the sheet closed because the person is already queued; carries the message for the host's feedback line (REQ-QUEUE-27a).</summary>
+    public event EventHandler<string>? AlreadyInQueue;
+
     /// <summary>Person matches for the typed text, for the <c>AutocompleteField</c>.</summary>
     public IMenuOptionSource OptionSource { get; }
 
@@ -96,6 +102,14 @@ public partial class AddSingerSheetViewModel : ViewModelBase
 
     private void Complete(bool success, string message)
     {
+        if (!success && message == AlreadyInQueueMessage)
+        {
+            Message = string.Empty;
+            IsOpen = false;
+            AlreadyInQueue?.Invoke(this, message);
+            return;
+        }
+
         if (!success)
         {
             Message = message;

@@ -92,17 +92,20 @@ public class AddSingerSheetViewModelTests
     }
 
     [Fact]
-    // [AC] REQ-QUEUE-27a: an already queued person is rejected with the service message in the sheet's feedback line.
-    public async Task AlreadyInQueue_ShowsMessage_SheetBehaviorPerSpec()
+    // [AC] REQ-QUEUE-27a: an already queued person closes the sheet and reports the message to the host's feedback line.
+    public async Task AlreadyInQueue_ClosesSheet_RaisesAlreadyInQueue()
     {
         _queue.Setup(q => q.AddSingerAsync(EventId, 3, It.IsAny<CancellationToken>()))
               .ReturnsAsync((false, "Already in the queue", (QueueEntry?)null));
         var sut = CreateSut();
+        sut.Open(EventId);
+        string? raised = null;
+        sut.AlreadyInQueue += (_, m) => raised = m;
 
         await sut.SelectCommand.ExecuteAsync(new AutocompleteSuggestion("Ana Souza", "", Ana()));
 
-        Assert.Equal("Already in the queue", sut.Message);
-        Assert.True(sut.IsOpen);
+        Assert.Equal("Already in the queue", raised);
+        Assert.False(sut.IsOpen);
         _queue.Verify(q => q.AddNewSingerAsync(It.IsAny<int>(), It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Never);
     }
 }

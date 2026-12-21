@@ -68,4 +68,22 @@ public class QueueLiveViewModelFeedbackTests
         public void Dispose() { }
         public ValueTask DisposeAsync() => ValueTask.CompletedTask;
     }
+
+    [Fact]
+    // [AC] REQ-QUEUE-27a: an already-queued rejection from the sheet shows in the live screen feedback line.
+    public async Task AddSingerAlreadyInQueue_ShowsMessageInLiveFeedback()
+    {
+        var queue = new Mock<IQueueService>();
+        queue.Setup(q => q.AddSingerAsync(It.IsAny<int>(), 3, It.IsAny<CancellationToken>()))
+             .ReturnsAsync((false, "Already in the queue", (MyVocaList.Domain.Entities.QueueEntry?)null));
+        var sheet = new AddSingerSheetViewModel(Mock.Of<IPersonService>(), queue.Object);
+        var sut = new QueueLiveViewModel(queue.Object, Mock.Of<IEventService>(), new FakeScreenAwake(), _time, Mock.Of<ILogger<QueueLiveViewModel>>(),
+            sheet, new SongPickerSheetViewModel(queue.Object, Mock.Of<ISongRepository>()), Mock.Of<IQueueUndoService>());
+        sheet.Open(1);
+
+        await sheet.SelectCommand.ExecuteAsync(new MyVocaList.Contracts.Models.AutocompleteSuggestion("Ana", "", new MyVocaList.Domain.Entity.Person { Id = 3 }));
+
+        Assert.False(sheet.IsOpen);
+        Assert.Equal("Already in the queue", sut.FeedbackText);
+    }
 }

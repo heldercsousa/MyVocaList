@@ -44,6 +44,7 @@ public partial class QueueLiveViewModel : ViewModelBase
         AddSingerSheet = addSingerSheet;
         SongPicker = songPicker;
         AddSingerSheet.SingerAdded += (_, _) => PendingSheetRefresh = RefreshSafeAsync();
+        AddSingerSheet.AlreadyInQueue += (_, message) => ShowFeedback(message);
         SongPicker.SongSaved += () => PendingSheetRefresh = RefreshSafeAsync();
 
         PauseCommand = new AsyncRelayCommand(PauseAsync);
