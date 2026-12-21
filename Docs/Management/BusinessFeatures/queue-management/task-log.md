@@ -473,3 +473,6 @@ Status: To Review (T-060 stays open until Helder runs the fresh-session Rebuild 
 - Device (emulator-5556, API 36): bar and FAB render and tint correctly; FAB flow Start event > Start singer > Finish > Next singer; FAB disabled style while Paused; Undo; Finished state. Logcat: no FATAL/XamlParse/NullReference.
 - UNVERIFIED: Add singer with a docked keyboard (emulator showed a floating IME), Paused behaviour on device, REQ-QUEUE-43/44, performance-screen Finish, last Waiting row vs bar with a long list.
 - Known cosmetic: FAB shows the play icon for every label.
+
+### 2026-12-21 final device pass
+PASS: docked keyboard (no-match name; error text now above the field), Paused state on live + performance screens, performance-screen Finish, REQ-QUEUE-43 (KEEP_SCREEN_ON + wake lock), long list (last Waiting row clear of the bar). Accepted: the suggestion popup covers Cancel while open (governed AutocompleteField). PARTIAL: REQ-QUEUE-44 (FAB and on-stage buttons >= 48 dp; Add singer hit area >= ~130 px; others not measurable). Suite 2,780 expected / see run. Rebuild Test: static only.
