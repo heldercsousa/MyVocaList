@@ -29,7 +29,7 @@
                    TextColor="{StaticResource OnSurface}"
                    Margin="24,0,24,16" />
             <BoxView Style="{StaticResource Divider}" />
-            <buttons:SfButton Text="End event"
+            <buttons:SfButton Text="End event" HeightRequest="48"
                               Style="{StaticResource SfOutlinedButton}"
                               Margin="24,12,24,0"
                               Clicked="OnConfirmClicked" />

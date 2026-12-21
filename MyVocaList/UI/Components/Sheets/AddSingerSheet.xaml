@@ -31,7 +31,7 @@
                                   Text="Cancel"
                                   Style="{StaticResource SfBottomSheetCancelAction}"
                                   Clicked="OnCancelClicked" />
-                <buttons:SfButton x:Name="addTypedButton"
+                <buttons:SfButton x:Name="addTypedButton" HeightRequest="48"
                                   Grid.Column="1"
                                   Style="{StaticResource SfOutlinedButton}"
                                   IsVisible="False"

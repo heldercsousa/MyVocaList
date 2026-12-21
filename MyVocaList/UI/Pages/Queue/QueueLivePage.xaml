@@ -49,12 +49,13 @@
                 <VerticalStackLayout Grid.Column="1" VerticalOptions="Center">
                     <Label Text="{Binding PersonName}" StyleClass="Body.Large" TextColor="{StaticResource OnSecondaryContainer}" />
                     <!-- Song area: tap opens the song picker for this waiting entry (REQ-QUEUE-34) -->
-                    <Label Text="{Binding SongTitle, TargetNullValue='No song'}" StyleClass="Body.Medium" TextColor="{StaticResource OnSecondaryContainer}">
-                        <Label.GestureRecognizers>
+                    <Grid MinimumHeightRequest="48" VerticalOptions="Center">
+                        <Grid.GestureRecognizers>
                             <TapGestureRecognizer Command="{Binding Source={RelativeSource AncestorType={x:Type vm:QueueLiveViewModel}}, Path=ChangeRowSongCommand}"
                                                   CommandParameter="{Binding .}" />
-                        </Label.GestureRecognizers>
-                    </Label>
+                        </Grid.GestureRecognizers>
+                        <Label Text="{Binding SongTitle, TargetNullValue='No song'}" StyleClass="Body.Medium" TextColor="{StaticResource OnSecondaryContainer}" VerticalOptions="Center" />
+                    </Grid>
                 </VerticalStackLayout>
                 <!-- SfCheckBox has no Command: a 48x48 tap target hosts a non-interactive checkbox (REQ-QUEUE-29) -->
                 <Grid Grid.Column="2" WidthRequest="48" HeightRequest="48" VerticalOptions="Center"
@@ -145,9 +146,9 @@
                     <sflv:SfListView.EndSwipeTemplate>
                         <DataTemplate x:DataType="rm:QueueEntryView">
                             <HorizontalStackLayout>
-                                <buttons:SfButton Text="Absent" WidthRequest="96" Style="{StaticResource SfOutlinedButton}"
+                                <buttons:SfButton Text="Absent" WidthRequest="96" HeightRequest="56" Style="{StaticResource SfOutlinedButton}"
                                                   Command="{Binding Source={RelativeSource AncestorType={x:Type vm:QueueLiveViewModel}}, Path=AbsentRowCommand}" CommandParameter="{Binding .}" />
-                                <buttons:SfButton Text="Move to end" WidthRequest="120" Style="{StaticResource SfOutlinedButton}"
+                                <buttons:SfButton Text="Move to end" WidthRequest="120" HeightRequest="56" Style="{StaticResource SfOutlinedButton}"
                                                   Command="{Binding Source={RelativeSource AncestorType={x:Type vm:QueueLiveViewModel}}, Path=MoveToEndRowCommand}" CommandParameter="{Binding .}" />
                             </HorizontalStackLayout>
                         </DataTemplate>
