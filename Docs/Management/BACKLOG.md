@@ -62,4 +62,5 @@ Statuses: 💡 Pending → 📋 Spec → 🗺️ Plan → 🟢 Ready → 🟡 In
 | 2026-12-02 | ↳ Version name never goes below an earlier build | 💡 Pending |
 | 2026-12-12 | ↳ Evaluate AGENTS.md and where agent guidelines should live | 💡 Pending |
 | 2026-12-18 | ↳ Replace cascade delete across the infra layer with a less destructive behavior | 💡 Pending |
+| 2026-12-21 | ↳ AutocompleteField suggestion popup covers sibling actions in the Add singer sheet | 💡 Pending |
 <!-- BACKLOG:GENERATED:END dev-cycle-craft -->

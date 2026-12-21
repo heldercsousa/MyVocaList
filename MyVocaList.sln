@@ -2477,6 +2477,11 @@ Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "2026-12-20-BUG-114-finished
 		Docs\Management\BusinessFeatures\queue-management\bugs\2026-12-20-BUG-114-finished-event-still-allows-drag-and-ready-checkbox-gestures\README.md = Docs\Management\BusinessFeatures\queue-management\bugs\2026-12-20-BUG-114-finished-event-still-allows-drag-and-ready-checkbox-gestures\README.md
 	EndProjectSection
 EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "2026-12-21-autocompletefield-suggestion-popup-covers-sibling-actions-in-the-add-singer-sheet", "2026-12-21-autocompletefield-suggestion-popup-covers-sibling-actions-in-the-add-singer-sheet", "{64F36082-0336-5794-8047-A10ADCA34EA7}"
+	ProjectSection(SolutionItems) = preProject
+		Docs\Management\DevCycleCraft\autocomplete-component\changes\2026-12-21-autocompletefield-suggestion-popup-covers-sibling-actions-in-the-add-singer-sheet\README.md = Docs\Management\DevCycleCraft\autocomplete-component\changes\2026-12-21-autocompletefield-suggestion-popup-covers-sibling-actions-in-the-add-singer-sheet\README.md
+	EndProjectSection
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -2990,6 +2995,7 @@ Global
 		{ABE178BC-C2CC-5D31-B644-416973148364} = {FA1234BC-0001-4000-8000-000000000025}
 		{C45F1251-E0C6-57D2-A249-DE0E34FE483C} = {FA1234BC-0001-4000-8000-000000000025}
 		{670FCF9F-BBE0-5671-9A73-BA5D4C7C9A17} = {FA1234BC-0001-4000-8000-000000000025}
+		{64F36082-0336-5794-8047-A10ADCA34EA7} = {D544AE2B-DCB2-4C1D-9BEC-D913DF6585DD}
 	EndGlobalSection
 	GlobalSection(ExtensibilityGlobals) = postSolution
 		SolutionGuid = {7EE1A88B-B001-4EC7-99CB-CEB69F38571C}
