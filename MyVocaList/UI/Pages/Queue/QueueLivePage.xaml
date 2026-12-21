@@ -36,7 +36,8 @@
                     </Label>
                 </VerticalStackLayout>
                 <!-- SfCheckBox has no Command: a 48x48 tap target hosts a non-interactive checkbox (REQ-QUEUE-29) -->
-                <Grid Grid.Column="2" WidthRequest="48" HeightRequest="48" VerticalOptions="Center">
+                <Grid Grid.Column="2" WidthRequest="48" HeightRequest="48" VerticalOptions="Center"
+                      IsEnabled="{Binding Source={RelativeSource AncestorType={x:Type vm:QueueLiveViewModel}}, Path=IsRowInteractive}">
                     <Grid.IsVisible>
                         <MultiBinding Converter="{StaticResource IsFirstConv}">
                             <Binding Path="EntryId" />
@@ -115,7 +116,7 @@
                 <Label Text="Up Next" StyleClass="Title.Medium" TextColor="{StaticResource OnSurface}" Margin="16,8,16,0" />
                 <Grid Margin="16,0">
                 <sflv:SfListView x:Name="waitingList" ItemsSource="{Binding Waiting}" ItemTemplate="{StaticResource WaitingRowSelector}"
-                                 AutoFitMode="DynamicHeight" DragStartMode="OnHold" AllowSwiping="True" SelectionMode="None"
+                                 AutoFitMode="DynamicHeight" DragStartMode="OnHold" AllowSwiping="{Binding IsRowInteractive}" SelectionMode="None"
                                  HeightRequest="{Binding WaitingCount, Converter={StaticResource RowsHeightConv}}">
                     <sflv:SfListView.Behaviors>
                         <qp:UpNextDragBehavior />
@@ -174,22 +175,16 @@
         <Label Grid.Row="1" Text="{Binding FeedbackText}" IsVisible="{Binding HasFeedback}"
                StyleClass="Body.Medium" TextColor="{StaticResource Error}" Margin="16,4" />
 
-        <!-- Bottom app bar: event actions and Add singer (REQ-QUEUE-17b) -->
-        <Grid Grid.Row="2" RowDefinitions="Auto,Auto" ColumnDefinitions="Auto,Auto,Auto,Auto,*" ColumnSpacing="8" RowSpacing="8" Padding="16,8"
+        <!-- Bottom bar: Undo and Add singer; Pause, Resume and End event live in the top app bar overflow menu (REQ-QUEUE-17b) -->
+        <Grid Grid.Row="2" RowDefinitions="Auto,Auto" ColumnDefinitions="*,*" ColumnSpacing="8" RowSpacing="8" Padding="16,8"
               BackgroundColor="{StaticResource Surface}">
-            <buttons:SfButton Grid.Row="1" Grid.ColumnSpan="5" Text="{Binding PrimaryText}" Style="{StaticResource SfFilledButton}"
+            <buttons:SfButton Grid.Row="1" Grid.ColumnSpan="2" Text="{Binding PrimaryText}" Style="{StaticResource SfFilledButton}"
                               HeightRequest="56" HorizontalOptions="Fill"
                               Command="{Binding PrimaryCommand}" IsEnabled="{Binding IsPrimaryEnabled}" />
-            <buttons:SfButton Grid.Column="0" Text="Pause" Style="{StaticResource SfOutlinedButton}" HeightRequest="48"
-                              Command="{Binding PauseCommand}" IsVisible="{Binding IsPauseVisible}" />
-            <buttons:SfButton Grid.Column="1" Text="Resume" Style="{StaticResource SfOutlinedButton}" HeightRequest="48"
-                              Command="{Binding ResumeCommand}" IsVisible="{Binding IsResumeVisible}" />
-            <buttons:SfButton Grid.Column="2" Text="End event" Style="{StaticResource SfOutlinedButton}" HeightRequest="48"
-                              Command="{Binding EndEventCommand}" IsVisible="{Binding IsEndEventVisible}" />
-            <buttons:SfButton Grid.Column="3" Text="Undo" Style="{StaticResource SfOutlinedButton}" HeightRequest="48"
+            <buttons:SfButton Grid.Column="0" Text="Undo" Style="{StaticResource SfOutlinedButton}" HeightRequest="48"
                               Command="{Binding UndoCommand}" IsEnabled="{Binding CanUndo}" IsVisible="{Binding IsUndoVisible}" />
-            <buttons:SfButton Grid.Column="4" Text="Add singer" Style="{StaticResource SfFilledButton}" HeightRequest="48"
-                              HorizontalOptions="End" Command="{Binding AddSingerCommand}" IsVisible="{Binding IsAddSingerVisible}" />
+            <buttons:SfButton Grid.Column="1" Text="Add singer" Style="{StaticResource SfFilledButton}" HeightRequest="48"
+                              HorizontalOptions="Fill" Command="{Binding AddSingerCommand}" IsVisible="{Binding IsAddSingerVisible}" />
         </Grid>
     </Grid>
 

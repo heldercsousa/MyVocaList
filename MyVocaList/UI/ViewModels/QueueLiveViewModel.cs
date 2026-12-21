@@ -101,6 +101,10 @@ public partial class QueueLiveViewModel : ViewModelBase
     public bool IsPauseVisible => Status == EventStatus.Started;
     public bool IsResumeVisible => Status == EventStatus.Paused;
     public bool IsEndEventVisible => Status is EventStatus.Started or EventStatus.Paused;
+    /// <summary>True while the event is Finished: the screen is read-only (REQ-QUEUE-10).</summary>
+    public bool IsFinished => Status == EventStatus.Finished;
+    /// <summary>Inverse of <see cref="IsFinished"/>; binds the row gestures (swipe, Ready tap) in XAML.</summary>
+    public bool IsRowInteractive => !IsFinished;
     public bool HasFeedback => !string.IsNullOrEmpty(FeedbackText);
     public string DoneTitle => $"Done ({DoneCount})";
     public string AbsentTitle => $"Absent ({AbsentCount})";
@@ -175,6 +179,8 @@ public partial class QueueLiveViewModel : ViewModelBase
         OnPropertyChanged(nameof(IsPauseVisible));
         OnPropertyChanged(nameof(IsResumeVisible));
         OnPropertyChanged(nameof(IsEndEventVisible));
+        OnPropertyChanged(nameof(IsFinished));
+        OnPropertyChanged(nameof(IsRowInteractive));
         OnPropertyChanged(nameof(DoneTitle));
         OnPropertyChanged(nameof(AbsentTitle));
 

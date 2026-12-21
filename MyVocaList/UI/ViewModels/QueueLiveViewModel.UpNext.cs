@@ -16,8 +16,8 @@ public partial class QueueLiveViewModel
     public IAsyncRelayCommand<QueueEntryView> AbsentRowCommand => field ??= new AsyncRelayCommand<QueueEntryView>(AbsentRowAsync);
     public IAsyncRelayCommand<QueueEntryView> MoveToEndRowCommand => field ??= new AsyncRelayCommand<QueueEntryView>(MoveToEndRowAsync);
 
-    /// <summary>True when the row is Waiting and may be picked up by a drag (REQ-QUEUE-32); Singing, Done and Absent never are.</summary>
-    public bool CanDrag(int index) => index >= 0 && index < Waiting.Count;
+    /// <summary>True when the row is Waiting and may be picked up by a drag (REQ-QUEUE-32); Singing, Done and Absent never are, and nothing is while Finished (REQ-QUEUE-10).</summary>
+    public bool CanDrag(int index) => !IsFinished && index >= 0 && index < Waiting.Count;
 
     /// <summary>True when the row is in the first Waiting rows that get the Next-3 look.</summary>
     public bool IsNextRow(QueueEntryView entry) => UpNext.Any(e => e.EntryId == entry.EntryId);
@@ -44,7 +44,7 @@ public partial class QueueLiveViewModel
 
     private async Task ToggleReadyAsync(QueueEntryView? entry)
     {
-        if (entry is null) return;
+        if (entry is null || IsFinished) return;
         var (success, message) = await _queueService.SetReadyAsync(entry.EntryId, !entry.IsReady);
         if (!success) ShowFeedback(message);
         await RefreshAsync();
@@ -52,7 +52,7 @@ public partial class QueueLiveViewModel
 
     private async Task AbsentRowAsync(QueueEntryView? entry)
     {
-        if (entry is null) return;
+        if (entry is null || IsFinished) return;
         var (success, message, result) = await _queueService.MarkAbsentAsync(entry.EntryId);
         if (!success) ShowFeedback(message);
         else if (!string.IsNullOrEmpty(result?.Message)) ShowFeedback(result.Message);
@@ -61,7 +61,7 @@ public partial class QueueLiveViewModel
 
     private async Task MoveToEndRowAsync(QueueEntryView? entry)
     {
-        if (entry is null || WaitingCount <= 1) return; // REQ-QUEUE-42a: no-op for a single Waiting entry
+        if (entry is null || IsFinished || WaitingCount <= 1) return; // REQ-QUEUE-42a: no-op for a single Waiting entry
         var (success, message) = await _queueService.MoveToEndAsync(entry.EntryId);
         if (!success) ShowFeedback(message);
         await RefreshAsync();
