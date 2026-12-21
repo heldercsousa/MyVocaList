@@ -43,7 +43,7 @@ Format: EARS per `spec-writing-guide.md`. IDs are `REQ-QUEUE-NN`.
 As an admin, I want a list of my events so that I can create a queue or reopen one.
 
 - **REQ-QUEUE-01** The system SHALL show `QueuePage` as a CRUD list of events ordered by scheduled start, newest first, loaded off the UI thread with the shimmer pattern used by the Venues list.
-- **REQ-QUEUE-02** WHEN the admin taps the FAB, the system SHALL open the event form page and, on valid save, create the event with status Created, an empty queue, and the chosen mode.
+- **REQ-QUEUE-02** WHEN the admin taps the FAB, the system SHALL open the event form page and, on valid save, create the event with status Created, an empty queue, and the chosen mode. **[Claude call]** The new-event form SHALL default the scheduled start to the next full half hour (local time) and the end to start plus 2 hours, and SHALL leave the mode unselected so the admin must pick one; the page title SHALL be "New Event" when creating and "Edit Event" when editing (decision 2026-12-21, Rebuild Test).
 - **REQ-QUEUE-02a [Claude call]** An event SHALL be editable ONLY while its status is Created. WHEN the admin opens a Created event from its row menu, the system SHALL open the event form prefilled and, on valid save, update name, venue, schedule and mode. For a Started, Paused or Finished event the row menu SHALL NOT offer Edit, and `IEventService.UpdateAsync` SHALL reject the change with "Only a Created event can be edited".
 - **REQ-QUEUE-03** WHEN the admin taps an event row, the system SHALL open the live screen for that event.
 - **REQ-QUEUE-04 [Claude call]** An event SHALL be deletable ONLY when its status is Created AND it has zero queue entries (no performance activity). WHEN the admin deletes such an event, the system SHALL ask for confirmation in an `SfBottomSheet` and, on confirmation, delete the event. The system SHALL never delete queue entries as a side effect of deleting an event (no cascade, REQ-QUEUE-56).
@@ -61,13 +61,13 @@ As an admin, I want to start, pause, resume and end an event so that timing is a
 - **REQ-QUEUE-07** WHEN the admin pauses a Started event, the system SHALL set status Paused and freeze the Now Singing timer and the elapsed clock.
 - **REQ-QUEUE-07a** WHILE the event is Paused, the system SHALL block Finish, promotion of any singer, and Absent of the Now Singing entry (each rejected with the message "Resume the event first"); adding, removing, reordering, Absent of a Waiting row (allowed while Created, Started and Paused; Absent of the Singing entry requires Started), Ready tick and song changes SHALL remain allowed.
 - **REQ-QUEUE-08** WHEN the admin resumes a Paused event, the system SHALL set status Started and continue the frozen timers from their frozen values (paused time excluded from durations).
-- **REQ-QUEUE-09** WHEN the admin ends a Started or Paused event, the system SHALL ask for confirmation in an `SfBottomSheet` and, on confirmation, set status Finished, record the actual end timestamp (an open pause is first folded into the accumulated paused time) and make the screen read-only. **[Claude call]** Completion stats (distinct singers, performances, absent count, elapsed time) are NOT stored: they are derived from the entries and the event's timing columns and shown in the header (REQ-QUEUE-11). A Singing entry at that moment SHALL be marked Done with its duration up to the end, and NO next-round Waiting entry SHALL be appended for that person. Waiting entries SHALL stay Waiting. `PerformancePausedSeconds` of an entry SHALL be written when the event resumes (the closed pause is added to the Singing entry) and when the entry finishes (a still-open pause is closed first).
+- **REQ-QUEUE-09** WHEN the admin ends a Started or Paused event, the system SHALL ask for confirmation in an `SfBottomSheet` and, on confirmation, set status Finished, record the actual end timestamp (an open pause is first folded into the accumulated paused time) and make the screen read-only. **[Claude call]** Completion stats (performances, absent count, elapsed time) are NOT stored: they are derived from the entries and the event's timing columns and shown in the header (REQ-QUEUE-11); no distinct-singers count is shown (decision 2026-12-21, Rebuild Test). A Singing entry at that moment SHALL be marked Done with its duration up to the end, and NO next-round Waiting entry SHALL be appended for that person. Waiting entries SHALL stay Waiting. `PerformancePausedSeconds` of an entry SHALL be written when the event resumes (the closed pause is added to the Singing entry) and when the entry finishes (a still-open pause is closed first).
 - **REQ-QUEUE-10** WHILE the event is Finished, the system SHALL disable every mutating action, including Undo.
 
 ### Story 3 — Live stage screen
 As an admin running the night, I want one screen with everything so that I never navigate mid-show.
 
-- **REQ-QUEUE-11** The live screen SHALL show a header with: event name, a status chip (Created, LIVE, Paused or Finished), elapsed time (mm:ss, or h:mm:ss from one hour), the Estimated completion, the current round number, and counts of Waiting, Done and Absent entries. Elapsed time SHALL equal now minus actual start minus paused time, and SHALL be 0:00 while Created.
+- **REQ-QUEUE-11** The live screen SHALL show a header with: event name, a status chip (Created, LIVE, Paused or Finished), elapsed time (mm:ss, or h:mm:ss from one hour), the Estimated completion, the current round number, and counts of Waiting, Done and Absent entries. Elapsed time SHALL equal now minus actual start minus paused time, and SHALL be 0:00 while Created; while Finished, the actual end timestamp replaces now.
 - **REQ-QUEUE-12** The live screen SHALL show a Now Singing card (adapted `CurrentSingerCard`) with: singer name, song (title and artist, or the text "No song"), a running performance timer, and the actions Finish, Absent and Change song. WHEN nobody is singing, the card SHALL show the empty-stage text "Nobody on stage".
 - **REQ-QUEUE-13** The live screen SHALL show an Up Next list of Waiting entries in queue order. Rows at positions 1 to 3 SHALL use the highlighted container color and a position badge; rows from position 4 SHALL follow in the same list, after a "Later" divider, so that a row can be dragged across the boundary (REQ-QUEUE-32; decision Helder, 2026-12-20; there is no collapsible Later section).
 - **REQ-QUEUE-14** The live screen SHALL show expandable "Done" and "Absent" sections, collapsed by default, each titled with its count.
@@ -76,6 +76,7 @@ As an admin running the night, I want one screen with everything so that I never
 - **REQ-QUEUE-17** WHEN the admin taps the Now Singing card body, the system SHALL open the performance view with large Finish, Absent and Change song buttons and the timer. In Mechanical Karaoke the view SHALL also offer to open, on demand and never automatically (decision Helder, 2026-12-20), the in-app video of the entry's song via `YouTubePlayerPage` (`Routes.YouTubePlayer`, parameter `v`) when the song has a video (which one: REQ-QUEUE-54); in Bandokê the view SHALL show the song and a lyrics area and no video panel. Returning SHALL restore the live screen without altering any state.
 - **REQ-QUEUE-17a** IF the Now Singing entry has no song, or the song has no video, THEN the performance view SHALL show the text "No video" (Mechanical Karaoke) or "No song selected" (Bandokê) and the buttons SHALL still work.
 - **REQ-QUEUE-17b** The live screen SHALL provide event controls in a top app bar menu: Pause (while Started), Resume (while Paused), End event (while Started or Paused). While Created the primary button is "Start event" (REQ-QUEUE-41).
+- **REQ-QUEUE-17c** WHEN Finish or Absent on the performance view returns NeedsReadyDecision, the system SHALL return to the live screen and open the Ready-check sheet there (REQ-QUEUE-30), exactly as if the action had been taken on the live screen; for any other outcome it SHALL return to the live screen (decision 2026-12-21, Rebuild Test).
 
 ### Story 4 — Rounds and progression
 As an admin, I want finished singers to return to the end of the queue so that the night keeps flowing without re-registering.
@@ -83,7 +84,7 @@ As an admin, I want finished singers to return to the end of the queue so that t
 - **REQ-QUEUE-18** WHEN a singer is finished, the system SHALL record the end timestamp and duration, mark the entry Done, and append a new Waiting entry for the same person at the end of the queue with round = previous round + 1, no song and Ready false.
 - **REQ-QUEUE-19** The round number shown in the header SHALL be the round of the Now Singing entry, or, when nobody is singing, the lowest round among Waiting entries; it SHALL be 1 for an empty queue.
 - **REQ-QUEUE-19a** WHEN a person with a Done, Absent or Removed entry in this event is added again, the new entry's round SHALL be that person's highest previous round + 1; a person's first entry in an event SHALL be round 1.
-- **REQ-QUEUE-20** WHEN the admin removes a Waiting entry, the system SHALL mark it Removed and create no further entries for that person; their Done entries remain in history. Removal SHALL be available on every Waiting row.
+- **REQ-QUEUE-20** WHEN the admin removes a Waiting entry, the system SHALL mark it Removed and create no further entries for that person; their Done entries remain in history. Removal SHALL be available on every Waiting row, as a Remove swipe action next to Absent (decision 2026-12-21, Rebuild Test).
 - **REQ-QUEUE-21** WHEN the admin marks the Now Singing entry Absent, the system SHALL mark it Absent, SHALL NOT create a new Waiting entry for that person, and SHALL promote the next singer under REQ-QUEUE-28.
 
 ### Story 5 — Estimate
@@ -96,7 +97,7 @@ As an admin, I want finished singers to return to the end of the queue so that t
 ### Story 6 — Adding singers
 - **REQ-QUEUE-25** WHEN the admin taps add-singer, the system SHALL open an `SfBottomSheet` with one text field; typing a name SHALL filter existing `Person` rows (database collation, no C# normalization) and show at most 20 matches.
 - **REQ-QUEUE-26** WHEN the admin picks a match, the system SHALL append a Waiting entry for that person at the end of the queue and close the sheet.
-- **REQ-QUEUE-27** IF no match exists, THEN the sheet SHALL offer "Add <typed name>"; WHEN tapped, the system SHALL create the `Person` through `IPersonService.CreatePersonAsync` and append their Waiting entry in the same step, with no other form. IF person creation fails validation, THEN the sheet SHALL stay open and show the validation message.
+- **REQ-QUEUE-27** IF no match exists, THEN the sheet SHALL offer "Add <typed name>"; WHEN tapped, the system SHALL create the `Person` through `IPersonService.CreatePersonAsync` and append their Waiting entry in the same step, with no other form. The offer SHALL appear only when the search returns zero matches (decision 2026-12-21, Rebuild Test); known limitation: a new name contained in an existing one ("Ana" while "Ana Souza" exists) cannot be added from the sheet. IF person creation fails validation, THEN the sheet SHALL stay open and show the validation message.
 - **REQ-QUEUE-27a** IF the person already has a Waiting or Singing entry in this event, THEN the system SHALL reject the add with the message "Already in the queue" and not create a second entry. The add-singer sheet SHALL close and the message SHALL appear in the live screen's feedback line (REQ-QUEUE-47); no sheet stays on screen (decision Helder, 2026-12-20).
 
 ### Story 7 — Promotion and Ready-check
@@ -121,9 +122,9 @@ As an admin, I want finished singers to return to the end of the queue so that t
 
 ### Story 10 — Undo
 - **REQ-QUEUE-37** The live screen SHALL show an Undo icon button on the leading side of the bottom app bar, enabled only while an undo target exists.
-- **REQ-QUEUE-38** The undoable actions are exactly: Finish, Absent (Now Singing or Waiting), move/reorder, Remove, Add singer. The following SHALL NOT be undoable and SHALL NOT replace or clear the undo target: Ready tick, song change, event lifecycle (start, pause, resume, end). Only the most recent undoable action is kept (one level, replacing any earlier one).
+- **REQ-QUEUE-38** The undoable actions are exactly: Finish, Absent (Now Singing or Waiting), move/reorder, Remove, Add singer. The following SHALL NOT be undoable and SHALL NOT replace or clear the undo target: Ready tick, song change, event lifecycle (start, pause, resume, end). Only the most recent undoable action is kept (one level, replacing any earlier one). A manual promotion ("Start singer" / "Next singer" with nobody singing) SHALL NOT be undoable and SHALL clear the undo target, so that Undo never deletes or moves the entry now on stage (decision 2026-12-21, Rebuild Test).
 - **REQ-QUEUE-38a** A Finish that is followed by a Move-to-end of Next 3 from the Ready-check (REQ-QUEUE-30) SHALL count as one undo unit: one Undo reverts both.
-- **REQ-QUEUE-39** WHEN the admin taps Undo, the system SHALL restore the exact queue state from before the last undoable action (positions, statuses, Ready flags, rounds, timestamps; for Finish, the singer returns to Singing with the timer resumed from its pre-finish value, and the appended next-round entry and any promotion are reverted; for Add, the entry is deleted and the remaining Waiting positions are closed up with no gap, and a Person created by that Add remains) and clear the undo target.
+- **REQ-QUEUE-39** WHEN the admin taps Undo, the system SHALL restore the exact queue state from before the last undoable action (positions, statuses, Ready flags, rounds, timestamps; for Finish, the singer returns to Singing with its performance start timestamp and paused seconds restored as they were, so the time between Finish and Undo counts in the performance timer (decision 2026-12-21, Rebuild Test), and the appended next-round entry and any promotion are reverted; for Add, the entry is deleted and the remaining Waiting positions are closed up with no gap, and a Person created by that Add remains) and clear the undo target.
 - **REQ-QUEUE-39a** WHILE the event is Paused, Undo of a Finish or of an Absent of the Now Singing entry SHALL be rejected with "Resume the event first"; other undos SHALL be allowed.
 - **REQ-QUEUE-39b** WHEN the app is closed and reopened, the undo target SHALL be gone (Undo disabled); queue state is unaffected.
 - **REQ-QUEUE-40** WHEN the event becomes Finished, the system SHALL clear the undo target and hide the Undo control.
@@ -160,12 +161,12 @@ As an admin, I want finished singers to return to the end of the queue so that t
 | Add singer | eventId, personId or typed name | entry | event not Finished; REQ-QUEUE-27a |
 | Finish / Absent | entryId | promotion result (Absent on Waiting: NothingToPromote) | Finish: entry Singing, event Started. Absent of a Waiting row: allowed while Created, Started and Paused. Absent of the Singing entry: event Started (Paused rules REQ-QUEUE-07a) |
 | Promote | eventId | promotion result | event Started, nobody singing |
-| Remove / Move / Ready / Song | entryId (+ index, flag, songId?) | updated snapshot | entry Waiting (Song also Singing); event not Finished |
-| Undo | eventId | updated snapshot | undo target exists |
+| Remove / Move / Ready / Song | entryId (+ index, flag, songId?) | (success, message); the screen reloads the snapshot | entry Waiting (Song also Singing); event not Finished |
+| Undo | eventId | (success, message); the screen reloads the snapshot | undo target exists |
 
 ## Integration contracts
 
-- **Person:** `IPersonService.CreatePersonAsync(fullName)` and `SearchPersonsAsync(term, maxResults)`; rows are never recreated or edited by the queue.
+- **Person:** `IPersonService.CreatePersonAsync(fullName, ...)` (the queue passes null for the optional fields) and `SearchPersonsAsync(term, maxResults)`; rows are never recreated or edited by the queue.
 - **Song / Venue:** read through `ISongRepository` and `IVenueRepository`; the queue only stores `SongId` and `VenueId`.
 - **Video:** `YouTubePlayerPage` via `Routes.YouTubePlayer`, query parameter `v` = the song's video id ([videos](../../data-sources/videos.md)).
 
@@ -174,13 +175,13 @@ As an admin, I want finished singers to return to the end of the queue so that t
 ### Event (messages shown inline under the field)
 - Name: required, 1 to 100 chars, unique per venue per scheduled date (database collation, case-insensitive). Messages: "Name is required", "Name must be 100 characters or fewer", "An event with this name already exists at this venue on this date".
 - Venue: required, must exist. Message: "Select a venue".
-- Scheduled start and end: required; end is at least 15 minutes and at most 24 hours after start. Messages: "Start and end are required", "End must be 15 minutes to 24 hours after start".
+- Scheduled start and end: always present (non-nullable, defaulted by REQ-QUEUE-02, so no "required" message exists); end is at least 15 minutes and at most 24 hours after start. Message: "End must be 15 minutes to 24 hours after start".
 - Mode: required `QueueMode`. Message: "Select a mode".
 - Each rule SHALL be rejected with its message and no save (REQ-QUEUE-02, 02a).
 
 ### Queue entry
 - Person: required, must exist.
-- Event: status Created, Started or Paused to mutate; Finished is read-only ("This event is finished").
+- Event: status Created, Started or Paused to mutate; Finished is read-only ("The event is finished").
 - At most one entry per (event, person) in status Waiting or Singing ("Already in the queue").
 - Song: optional, must exist.
 - Round: integer >= 1, strictly increasing per person within the event.
