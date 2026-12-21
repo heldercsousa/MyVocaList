@@ -486,3 +486,33 @@ Audit of every interactive control in the queue pages and sheets found 12 under 
 - Opening Queue from the drawer gave an app ANR: input dispatching timed out after 5 s on the first tap, with CPU load 2.47 at the time. The Queue page did render.
 - Bounds hit (2 failed attempts), so the check stopped and the emulator was shut down. The REQ-44 local fixes remain **UNVERIFIED on device**.
 - Open question for Helder: an overloaded emulator plus a cold Debug JIT, or real UI-thread work on the first Queue navigation? Re-check on the physical phone or a Release build.
+
+## 8. 2026-12-21 Rebuild Test #2 and fixes T-061..T-063
+
+Status: To Review.
+
+### Rebuild Test #2 result
+Fresh-session rebuild from the spec found 13 divergences (A-M), above the 4+ threshold, so the spec was revised (ef0f30d2):
+- Code gaps became T-061 (A, E), T-062 (C) and T-063 (D).
+- Spec-only fixes: B, F, G, H, I, K and L.
+- M was already correct.
+- J (Add offer only on zero matches, so "Ana" vs "Ana Souza" offers no Add) is accepted as a limitation: an exact-match check would need C#-side normalization, which the constraints registry forbids.
+
+### Changed files
+- T-061 (d07f0d6b): `Services/QueueService.Promotion.cs` (`PromoteNextAsync` clears undo on Promoted), `MyVocaList/UI/ViewModels/QueueLiveViewModel.EndEvent.cs` (clear after a successful End event), tests in `QueueServicePromotionTests.cs`, `QueueLiveViewModelEndEventTests.cs`, `Tests/Integration/UnitOfWork/QueueUndoRoundTripTests.cs`.
+- T-062 (c6dcaeb7): `QueuePerformanceViewModel.cs` (NeedsReadyDecision navigates back with `readyCandidate` + `readyAfterFinish`), `QueueLiveViewModel.cs`, `QueueLiveViewModel.ReadyCheck.cs` (opens the sheet once after `LoadAsync`), tests in `QueuePerformanceViewModelTests.cs`, `QueueLiveViewModelReadyCheckTests.cs`.
+- T-063 (42aacc45): `QueueLivePage.xaml` (Remove swipe button, 96x56 dp, Error colour), `QueueLiveViewModel.UpNext.cs` (`RemoveRowCommand`), tests in `QueueLiveViewModelUpNextTests.cs`.
+
+### AC traceability
+| AC | Criterion | Implementation | Test |
+|----|-----------|----------------|------|
+| REQ-QUEUE-38 | Manual promotion clears the undo target | `QueueService.PromoteNextAsync` | `QueueServicePromotionTests` (Promoted clears; NeedsReadyDecision does not); `QueueUndoRoundTripTests` (Add > Promote > Undo refused, Singing entry kept) |
+| REQ-QUEUE-40 | Ending the event clears undo | `QueueLiveViewModel.ConfirmEndEventAsync` | `QueueLiveViewModelEndEventTests` (success clears; refusal does not) |
+| REQ-QUEUE-17c | Ready decision from the performance view opens the sheet on the live screen | `QueuePerformanceViewModel.RunPromotionAsync`, `QueueLiveViewModel` query properties | `QueuePerformanceViewModelTests`, `QueueLiveViewModelReadyCheckTests` (theories, True/False flag) |
+| REQ-QUEUE-20 | Remove a Waiting entry from the live screen | `QueueLiveViewModel.RemoveRowAsync`, swipe button | `QueueLiveViewModelUpNextTests` (2 tests) |
+
+### Verification evidence
+- Develop after the three merges: 2,790 passed, 0 failed. Android build: 0 errors, with SDK 10.0.116 pinned through a temporary global.json (not committed).
+- T-061: RED seen (3 of 29 failed before the fix). T-062 and T-063: tests written alongside the code, RED not seen.
+- UNVERIFIED on device: the Remove swipe, and whether Shell applies the T-062 query values before `OnAppearing` runs `LoadAsync`.
+- Environment: SDK 11.0.100 is installed and no global.json pins the SDK; under SDK 11 the Android compile fails (CS0108 `AddSingerSheet.Close()` hides `SfBottomSheet.Close()`; CS0618 `SemanticExtensions` obsolete in `Menu.xaml.cs`). Decision pending with Helder.
