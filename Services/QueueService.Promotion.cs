@@ -26,7 +26,10 @@ public partial class QueueService
             if (ev is null)
                 return (false, EventNotFoundMessage, null);
 
-            return await PromoteFirstWaitingAsync(sp, ev, ct);
+            var promoted = await PromoteFirstWaitingAsync(sp, ev, ct);
+            if (promoted.result?.Outcome == PromotionOutcome.Promoted)
+                undoService.Clear(eventId); // REQ-QUEUE-38: a manual promotion is not undoable and drops the earlier target
+            return promoted;
         }, ct);
 
     /// <inheritdoc />

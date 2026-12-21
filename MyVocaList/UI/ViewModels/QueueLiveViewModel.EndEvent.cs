@@ -19,6 +19,7 @@ public partial class QueueLiveViewModel
         IsEndEventSheetOpen = false;
         var (success, message, _) = await _eventService.FinishAsync(EventId);
         if (!success) ShowFeedback(message);
+        else _undoService.Clear(EventId); // REQ-QUEUE-40: nothing is undoable once the event is Finished
         await RefreshAsync();
     }
 }

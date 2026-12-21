@@ -219,4 +219,23 @@ public class QueueUndoRoundTripTests : IAsyncLifetime
         Assert.Equal(1, row.Position);
         Assert.Equal(song.Id, row.SongId);
     }
+
+    // [AC] REQ-QUEUE-38: Undo after a manual promotion is refused and the Singing entry survives
+    [Fact]
+    public async Task AddSinger_ThenPromoteNext_ThenUndo_IsRefused_AndSingingEntryRemains()
+    {
+        var person = new Person { FullName = "Solo" };
+        _host.Db.Add(person);
+        await _host.Db.SaveChangesAsync();
+        _host.Db.ChangeTracker.Clear();
+
+        var (_, _, added) = await _queue.AddSingerAsync(_eventId, person.Id);
+        await _queue.SetReadyAsync(added!.Id, true);
+        await _queue.PromoteNextAsync(_eventId);
+        var (success, _) = await _undo.UndoAsync(_eventId);
+
+        var row = await _host.Db.QueueEntries.AsNoTracking().SingleAsync(e => e.Id == added.Id);
+        Assert.False(success);
+        Assert.Equal(QueueEntryStatus.Singing, row.Status);
+    }
 }

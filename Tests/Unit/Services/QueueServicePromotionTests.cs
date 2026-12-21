@@ -59,6 +59,28 @@ public class QueueServicePromotionTests
     private List<int> WaitingOrder() =>
         _all.Where(e => e.Status == QueueEntryStatus.Waiting).OrderBy(e => e.Position).Select(e => e.Id).ToList();
 
+    // [AC] REQ-QUEUE-38: a manual promotion clears the undo target
+    [Fact]
+    public async Task PromoteNextAsync_Promoted_ClearsUndoTarget()
+    {
+        Waiting(1, 0, ready: true);
+
+        await _sut.PromoteNextAsync(EventId);
+
+        _undo.Verify(u => u.Clear(EventId), Times.Once);
+    }
+
+    // [AC] REQ-QUEUE-38: a promotion that changes nothing leaves the undo target alone
+    [Fact]
+    public async Task PromoteNextAsync_NeedsReadyDecision_DoesNotClearUndoTarget()
+    {
+        Waiting(1, 0);
+
+        await _sut.PromoteNextAsync(EventId);
+
+        _undo.Verify(u => u.Clear(It.IsAny<int>()), Times.Never);
+    }
+
     // [AC] REQ-QUEUE-28: promote the first Waiting entry to Singing and start its timer when it is Ready
     [Fact]
     public async Task PromoteNextAsync_FirstReady_PromotesAndStartsTimer()
