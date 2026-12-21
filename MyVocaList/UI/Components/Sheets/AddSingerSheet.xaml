@@ -20,7 +20,8 @@
     </bottomsheet:SfBottomSheet.Background>
 
     <bottomsheet:SfBottomSheet.BottomSheetContent>
-        <VerticalStackLayout Padding="0,0,0,24" SafeAreaEdges="All">
+        <ScrollView SafeAreaEdges="All">
+        <VerticalStackLayout Padding="0,0,0,24">
             <Label Text="Add singer"
                    Style="{StaticResource BottomSheetTitle}"
                    Margin="24,20,24,8" />
@@ -42,5 +43,6 @@
                               Style="{StaticResource SfBottomSheetCancelAction}"
                               Clicked="OnCancelClicked" />
         </VerticalStackLayout>
+        </ScrollView>
     </bottomsheet:SfBottomSheet.BottomSheetContent>
 </bottomsheet:SfBottomSheet>
