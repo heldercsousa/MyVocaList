@@ -37,15 +37,16 @@
                                   IsVisible="False"
                                   Clicked="OnAddTypedClicked" />
             </Grid>
-            <textfields:AutocompleteField x:Name="nameField"
-                                          LabelText="Singer name"
-                                          PlaceholderText="Search or type a name..."
-                                          Margin="24,0,24,8" />
+            <!-- Error text sits above the field so a docked keyboard cannot hide it. -->
             <Label x:Name="messageLabel"
                    StyleClass="Body.Medium"
                    TextColor="{StaticResource Error}"
                    IsVisible="False"
                    Margin="24,0,24,8" />
+            <textfields:AutocompleteField x:Name="nameField"
+                                          LabelText="Singer name"
+                                          PlaceholderText="Search or type a name..."
+                                          Margin="24,0,24,8" />
         </VerticalStackLayout>
         </ScrollView>
     </bottomsheet:SfBottomSheet.BottomSheetContent>
