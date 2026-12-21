@@ -148,10 +148,15 @@ public partial class QueuePerformanceViewModel : ViewModelBase
 
     private async Task RunPromotionAsync(bool afterFinish)
     {
-        var (success, message, _) = afterFinish
+        var (success, message, result) = afterFinish
             ? await _queueService.FinishSingerAsync(EntryId)
             : await _queueService.MarkAbsentAsync(EntryId);
         if (!success) FallbackText = message;
+        else if (result is { Outcome: PromotionOutcome.NeedsReadyDecision, CandidateEntryId: { } candidate })
+        {
+            // REQ-QUEUE-17c: the live screen hosts the Ready-check sheet; hand it the candidate and the Finish flag.
+            await _navigation.GoToAsync($"..?readyCandidate={candidate}&readyAfterFinish={afterFinish}");
+        }
         else await _navigation.GoBackAsync();
     }
 }

@@ -19,6 +19,22 @@ public partial class QueueLiveViewModel
     /// <summary>Cancel, Back and tap outside; changes nothing. The parameter is ignored.</summary>
     public IRelayCommand<string?> DismissReadyCheckCommand => field ??= new RelayCommand<string?>(_ => IsReadyCheckSheetOpen = false);
 
+    private int? _pendingReadyCandidate;
+    private bool _pendingReadyAfterFinish;
+
+    // Back-navigation query from the performance view (REQ-QUEUE-17c); applied once the screen has loaded.
+    public string ReadyCandidateRaw { set { if (int.TryParse(value, out var id)) _pendingReadyCandidate = id; } }
+    public string ReadyAfterFinishRaw { set { if (bool.TryParse(value, out var b)) _pendingReadyAfterFinish = b; } }
+
+    private void ApplyPendingReadyCheck()
+    {
+        if (_pendingReadyCandidate is not { } candidate) return;
+        _pendingReadyCandidate = null;
+        ReadyCheckCandidateEntryId = candidate;
+        ReadyCheckAfterFinish = _pendingReadyAfterFinish;
+        IsReadyCheckSheetOpen = true;
+    }
+
     partial void OnReadyDecisionNeeded(PromotionResult result, bool afterFinish) => IsReadyCheckSheetOpen = true;
 
     private async Task MoveToEndAsync()
