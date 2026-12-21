@@ -26,8 +26,9 @@ public partial class QueueLiveViewModel
     public bool ReadyCheckAfterFinish { get; private set; }
     public int? SongPickerTargetEntryId { get; private set; }
 
-    public IAsyncRelayCommand FinishCommand => field ??= new AsyncRelayCommand(FinishAsync);
-    public IAsyncRelayCommand AbsentCommand => field ??= new AsyncRelayCommand(AbsentAsync);
+    // Finish and Absent of the Now Singing entry are blocked while Paused (REQ-QUEUE-07a); the service still enforces it.
+    public IAsyncRelayCommand FinishCommand => field ??= new AsyncRelayCommand(FinishAsync, () => Status != EventStatus.Paused);
+    public IAsyncRelayCommand AbsentCommand => field ??= new AsyncRelayCommand(AbsentAsync, () => Status != EventStatus.Paused);
     public IRelayCommand ChangeSongCommand => field ??= new RelayCommand(ChangeSong);
     public IAsyncRelayCommand OpenCommand => field ??= new AsyncRelayCommand(OpenAsync);
 
@@ -44,6 +45,8 @@ public partial class QueueLiveViewModel
 
     private void ApplyNowSinging(QueueSnapshot s)
     {
+        FinishCommand.NotifyCanExecuteChanged();
+        AbsentCommand.NotifyCanExecuteChanged();
         _singing = s.NowSinging;
         IsEmpty = _singing is null;
         SingerName = _singing?.PersonName ?? string.Empty;

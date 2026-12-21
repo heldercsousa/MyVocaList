@@ -25,6 +25,18 @@
             <Label Text="Add singer"
                    Style="{StaticResource BottomSheetTitle}"
                    Margin="24,20,24,8" />
+            <!-- Actions sit above the field: the suggestion popup opens below it and the on-screen keyboard rises from the bottom, so neither can cover them. -->
+            <Grid ColumnDefinitions="*,*" ColumnSpacing="12" Margin="24,0,24,8">
+                <buttons:SfButton Grid.Column="0"
+                                  Text="Cancel"
+                                  Style="{StaticResource SfBottomSheetCancelAction}"
+                                  Clicked="OnCancelClicked" />
+                <buttons:SfButton x:Name="addTypedButton"
+                                  Grid.Column="1"
+                                  Style="{StaticResource SfOutlinedButton}"
+                                  IsVisible="False"
+                                  Clicked="OnAddTypedClicked" />
+            </Grid>
             <textfields:AutocompleteField x:Name="nameField"
                                           LabelText="Singer name"
                                           PlaceholderText="Search or type a name..."
@@ -34,14 +46,6 @@
                    TextColor="{StaticResource Error}"
                    IsVisible="False"
                    Margin="24,0,24,8" />
-            <buttons:SfButton x:Name="addTypedButton"
-                              Style="{StaticResource SfOutlinedButton}"
-                              IsVisible="False"
-                              Margin="24,4,24,0"
-                              Clicked="OnAddTypedClicked" />
-            <buttons:SfButton Text="Cancel"
-                              Style="{StaticResource SfBottomSheetCancelAction}"
-                              Clicked="OnCancelClicked" />
         </VerticalStackLayout>
         </ScrollView>
     </bottomsheet:SfBottomSheet.BottomSheetContent>

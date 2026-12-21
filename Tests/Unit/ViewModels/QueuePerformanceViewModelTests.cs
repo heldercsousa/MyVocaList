@@ -108,6 +108,26 @@ public class QueuePerformanceViewModelTests
         Assert.Equal(EntryId, requested);
     }
 
+    [Theory]
+    [InlineData(EventStatus.Started, true)]
+    [InlineData(EventStatus.Paused, false)]
+    // [AC] REQ-QUEUE-07a: while Paused, Finish and Absent are disabled on the performance screen; Change song stays enabled.
+    public async Task FinishAbsent_DisabledWhilePaused_ChangeSongStaysEnabled(EventStatus status, bool enabled)
+    {
+        _events.Setup(e => e.GetAsync(EventId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync((true, "ok", new Event { Name = "Night", Venue = null!, Mode = QueueMode.MechanicalKaraoke, Status = status, PausedAt = FixedNow }));
+        var entry = new QueueEntryView(EntryId, 1, "Ana", 1, 0, true, null, null, null, FixedNow, null);
+        _queue.Setup(q => q.GetSnapshotAsync(EventId, It.IsAny<DateTime>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new QueueSnapshot(EventId, status, 1, entry, [], [], [], 0, 0, 0, TimeSpan.Zero, null, false));
+        var sut = new QueuePerformanceViewModel(_queue.Object, _events.Object, _songs.Object, _entries.Object,
+            _nav.Object, new FixedTime(FixedNow)) { EventIdRaw = EventId.ToString(), EntryIdRaw = EntryId.ToString() };
+        await sut.LoadAsync();
+
+        Assert.Equal(enabled, sut.FinishCommand.CanExecute(null));
+        Assert.Equal(enabled, sut.AbsentCommand.CanExecute(null));
+        Assert.True(sut.ChangeSongCommand.CanExecute(null));
+    }
+
     [Fact]
     // [AC] REQ-QUEUE-17: returning restores the live screen without any mutating service call.
     public async Task Return_DoesNotAlterState()
