@@ -34,6 +34,11 @@ public partial class QueueViewModel : CrudListViewModelBase<EventListItemDto>
 
     public IAsyncRelayCommand AddEventCommand { get; }
 
+    public string AppBarTitle => SelectedCount == 0 ? "Queue" : $"{SelectedCount} selected";
+
+    protected override void OnSelectedCountUpdated(int value)
+        => OnPropertyChanged(nameof(AppBarTitle));
+
     public bool IsEmptyNoEvents => IsEmpty && string.IsNullOrWhiteSpace(SearchText);
     public override bool IsEmptyNoResults => IsEmpty && !string.IsNullOrWhiteSpace(SearchText);
 

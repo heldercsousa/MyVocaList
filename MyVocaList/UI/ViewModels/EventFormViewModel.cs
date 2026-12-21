@@ -15,9 +15,16 @@ public partial class EventFormViewModel : ViewModelBase
     private readonly IVenueService _venueService;
     private readonly INavigationService _navigation;
     private readonly ILogger<EventFormViewModel> _logger;
+    private readonly TimeProvider _time;
 
-    public EventFormViewModel(IEventService eventService, IVenueService venueService, INavigationService navigation, ILogger<EventFormViewModel> logger)
+    public EventFormViewModel(IEventService eventService, IVenueService venueService, INavigationService navigation, ILogger<EventFormViewModel> logger, TimeProvider time)
     {
+        _time = time;
+        // Create-mode defaults: next full half hour, two hours long (edit mode overwrites them in LoadAsync).
+        var now = _time.GetLocalNow().DateTime;
+        var start = new DateTime(now.Year, now.Month, now.Day, now.Hour, now.Minute < 30 ? 30 : 0, 0).AddHours(now.Minute < 30 ? 0 : 1);
+        _scheduledStart = start;
+        _scheduledEnd = start.AddHours(2);
         _eventService = eventService;
         _venueService = venueService;
         _navigation = navigation;
@@ -72,7 +79,15 @@ public partial class EventFormViewModel : ViewModelBase
 
     partial void OnVenueErrorTextChanged(string value) => OnPropertyChanged(nameof(VenueHasError));
     partial void OnIsBusyChanged(bool value) => SaveCommand.NotifyCanExecuteChanged();
-    partial void OnEventIdChanged(int? value) => OnPropertyChanged(nameof(IsEditMode));
+    partial void OnEventIdChanged(int? value)
+    {
+        OnPropertyChanged(nameof(IsEditMode));
+        OnPropertyChanged(nameof(PageTitle));
+    }
+
+    // A picked value invalidates the previous schedule error; the next save re-validates.
+    partial void OnScheduledStartChanged(DateTime value) => ScheduleErrorText = string.Empty;
+    partial void OnScheduledEndChanged(DateTime value) => ScheduleErrorText = string.Empty;
 
     /// <summary>Edit mode: prefills the form from the stored event.</summary>
     public async Task LoadAsync()
