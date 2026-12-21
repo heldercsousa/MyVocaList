@@ -91,30 +91,29 @@ public class QueueLiveViewModelUpNextTests
     }
 
     [Fact]
-    // [AC] REQ-QUEUE-32: a drop persists via MoveAsync with the event's new index; Later rows offset by the Next-3 rows.
-    public async Task Drop_CallsMoveAsyncWithNewIndex_PersistsOnDrop()
+    // [AC] REQ-QUEUE-32: a drop anywhere in the Waiting list (across Up Next and Later) persists via MoveAsync with the event-wide index.
+    public async Task Drop_CallsMoveAsyncWithEventWideIndex_AcrossSections()
     {
         var sut = await LoadedAsync(5);
         _queue.Setup(q => q.MoveAsync(It.IsAny<int>(), It.IsAny<int>(), It.IsAny<CancellationToken>())).ReturnsAsync((true, string.Empty));
 
-        await sut.DropAsync(inLater: false, oldIndex: 2, newIndex: 0);
-        await sut.DropAsync(inLater: true, oldIndex: 1, newIndex: 0);
+        await sut.DropAsync(oldIndex: 2, newIndex: 4); // Up Next -> Later
+        await sut.DropAsync(oldIndex: 4, newIndex: 0); // Later -> Up Next
 
-        _queue.Verify(q => q.MoveAsync(3, 0, It.IsAny<CancellationToken>()), Times.Once);
-        _queue.Verify(q => q.MoveAsync(5, 3, It.IsAny<CancellationToken>()), Times.Once);
+        _queue.Verify(q => q.MoveAsync(3, 4, It.IsAny<CancellationToken>()), Times.Once);
+        _queue.Verify(q => q.MoveAsync(5, 0, It.IsAny<CancellationToken>()), Times.Once);
     }
 
     [Fact]
-    // [AC] REQ-QUEUE-32: only Waiting rows are draggable; indexes outside the lists (Singing, Done, Absent) are refused.
+    // [AC] REQ-QUEUE-32: only Waiting rows are draggable; indexes outside the list (Singing, Done, Absent) are refused.
     public async Task NonWaitingRows_NotDraggable()
     {
         var sut = await LoadedAsync(4);
 
-        Assert.True(sut.CanDrag(false, 0));
-        Assert.True(sut.CanDrag(true, 0));
-        Assert.False(sut.CanDrag(true, 1));
-        Assert.False(sut.CanDrag(false, 3));
-        Assert.False(sut.CanDrag(false, -1));
+        Assert.True(sut.CanDrag(0));
+        Assert.True(sut.CanDrag(3));
+        Assert.False(sut.CanDrag(4));
+        Assert.False(sut.CanDrag(-1));
     }
 }
 
