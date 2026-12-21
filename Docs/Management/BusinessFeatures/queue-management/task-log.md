@@ -401,7 +401,7 @@ Test names are `Class.Method` under `Tests/`, found by their `[AC] REQ-QUEUE-NN`
 | 10 | `QueueViewModel` Edit entry uses `EditEventAsync`. | Info |
 | 11 | T-047a: the spec has no pinned row, so `e.Cancel` is only exercised at ViewModel level; cross-list drag (Up Next to Later) is unsupported; `UpdateSource` is not set (the ViewModel refreshes after a drop). | Minor |
 | 12 | The Up Next Next-3 row styling and the sheet hosting layout (sheets as Grid siblings) are unverified on a device. | Follow-up |
-| 13 | T-048 REQ-QUEUE-27a assumption: the add-singer sheet stays open and shows the service message after "already in the queue". Helder to confirm. | Follow-up |
+| 13 | T-048 REQ-QUEUE-27a: RESOLVED 2026-12-20 (Helder): the sheet closes and the message shows in the feedback line (commit `03ee2a25`). Rebuild Test decisions also shipped: row overflow menu `2e60fe0d` (edit/delete greyed, not hidden, when not allowed; `CrudListViewModelBase` got virtual `CanEditItem`/`CanDeleteItem`/`EditFromMenuAsync`), single draggable Waiting list `f3793d80`. Device-unverified. | FIXED |
 | 14 | `QueuePerformanceViewModel` and `SongPickerSheetViewModel` inject repositories directly (precedent: `SongFormViewModel`). | Info |
 | 15 | The video opens on demand through `OpenVideoCommand`, not automatically on load (check REQ-QUEUE-17 wording). | Follow-up |
 | 16 | FIXED 2026-12-20 (09ac173c): the feedback line clears after 4 s (private constant; the spec gives no duration, decision to record). Callback runs on a thread-pool thread: unverified on a device. | Minor |

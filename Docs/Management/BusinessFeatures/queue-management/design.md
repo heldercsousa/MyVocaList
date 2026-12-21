@@ -378,7 +378,8 @@ public interface IQueueUndoService          // registered Singleton (holds in-me
 2. **Header:** status chip, elapsed, Estimated completion, round, Waiting / Done / Absent counts.
 3. **Now Singing card** (adapted `CurrentSingerCard`): singer, song, timer; Finish, Absent, Change song as `SfButton`s. Tap body opens `QueuePerformancePage`.
 4. **Up Next** (`SfListView`): positions 1 to 3 highlighted with badge; "Ready" `SfCheckBox` on Next 1; swipe (`SfListView` swipe templates) for Absent / Move to end; reorder per T-001 (drag, or per-row Move up / Move down / Move to end).
-5. **Expandable sections** (Syncfusion Toolkit expander, or `SfListView` groups if T-002 finds the expander unavailable): Later, Done, Absent.
+   As built (decision Helder, 2026-12-20): Up Next and Later are ONE `SfListView` over all Waiting rows (first 3 styled as Next 3, a "Later" divider before the rest) so a row can be dragged across the boundary (REQ-QUEUE-32); there is no Later expander.
+5. **Expandable sections** (Syncfusion Toolkit expander, or `SfListView` groups if T-002 finds the expander unavailable): Done, Absent.
 6. **Feedback line:** inline text for transient messages (REQ-QUEUE-47).
 7. **Bottom app bar:** add-singer (icon button), Undo (icon button), primary filled `SfButton` (Start event / Finish / Start singer / Next singer, >= 56 dp).
 
