@@ -479,3 +479,10 @@ PASS: docked keyboard (no-match name; error text now above the field), Paused st
 
 ### REQ-QUEUE-44 static audit (2026-12-21)
 Audit of every interactive control in the queue pages and sheets found 12 under 48 dp (shared button style is 40 dp high; swipe buttons 40; Next-row song label tap area). Fixed with local overrides (48 dp buttons, 56 dp swipe buttons, 48 dp tap container); global styles untouched. NOT re-checked on device. Open: venue field 24 dp icons and suggestion row height (AutocompleteField, governed; registered under autocomplete-component).
+
+### 2026-12-21 REQ-QUEUE-44 device recheck: aborted, UNVERIFIED
+
+- Fresh boot of `queue_4gb_api36`, Debug build installed. System UI showed an ANR right after boot.
+- Opening Queue from the drawer gave an app ANR: input dispatching timed out after 5 s on the first tap, with CPU load 2.47 at the time. The Queue page did render.
+- Bounds hit (2 failed attempts), so the check stopped and the emulator was shut down. The REQ-44 local fixes remain **UNVERIFIED on device**.
+- Open question for Helder: an overloaded emulator plus a cold Debug JIT, or real UI-thread work on the first Queue navigation? Re-check on the physical phone or a Release build.
