@@ -36,7 +36,8 @@
                     </Label>
                 </VerticalStackLayout>
                 <!-- SfCheckBox has no Command: a 48x48 tap target hosts a non-interactive checkbox (REQ-QUEUE-29) -->
-                <Grid Grid.Column="2" WidthRequest="48" HeightRequest="48" VerticalOptions="Center">
+                <Grid Grid.Column="2" WidthRequest="48" HeightRequest="48" VerticalOptions="Center"
+                      IsEnabled="{Binding Source={RelativeSource AncestorType={x:Type vm:QueueLiveViewModel}}, Path=IsRowInteractive}">
                     <Grid.IsVisible>
                         <MultiBinding Converter="{StaticResource IsFirstConv}">
                             <Binding Path="EntryId" />
@@ -115,7 +116,7 @@
                 <Label Text="Up Next" StyleClass="Title.Medium" TextColor="{StaticResource OnSurface}" Margin="16,8,16,0" />
                 <Grid Margin="16,0">
                 <sflv:SfListView x:Name="waitingList" ItemsSource="{Binding Waiting}" ItemTemplate="{StaticResource WaitingRowSelector}"
-                                 AutoFitMode="DynamicHeight" DragStartMode="OnHold" AllowSwiping="True" SelectionMode="None"
+                                 AutoFitMode="DynamicHeight" DragStartMode="OnHold" AllowSwiping="{Binding IsRowInteractive}" SelectionMode="None"
                                  HeightRequest="{Binding WaitingCount, Converter={StaticResource RowsHeightConv}}">
                     <sflv:SfListView.Behaviors>
                         <qp:UpNextDragBehavior />
