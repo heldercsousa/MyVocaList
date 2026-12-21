@@ -67,6 +67,33 @@ public class QueueLiveViewModelUpNextTests
     }
 
     [Fact]
+    // [AC] REQ-QUEUE-20: the Remove swipe action removes the Waiting entry via the service and shows a non-empty message.
+    public async Task RemoveRow_CallsRemoveAsync_AndShowsFeedback()
+    {
+        var sut = await LoadedAsync(3);
+        _queue.Setup(q => q.RemoveAsync(2, It.IsAny<CancellationToken>())).ReturnsAsync((true, string.Empty));
+
+        await sut.RemoveRowCommand.ExecuteAsync(sut.UpNext[1]);
+
+        _queue.Verify(q => q.RemoveAsync(2, It.IsAny<CancellationToken>()), Times.Once);
+        Assert.False(string.IsNullOrWhiteSpace(sut.FeedbackText));
+    }
+
+    [Fact]
+    // [AC] REQ-QUEUE-20: Remove is not available once the event is Finished.
+    public async Task RemoveRow_WhenFinished_IsNoOp()
+    {
+        var sut = await LoadedAsync(2);
+        _queue.Setup(q => q.GetSnapshotAsync(EventId, It.IsAny<DateTime>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new QueueSnapshot(EventId, EventStatus.Finished, 1, null, [Row(1)], [], [], 1, 0, 0, TimeSpan.Zero, null, false));
+        await sut.LoadAsync(EventId);
+
+        await sut.RemoveRowCommand.ExecuteAsync(Row(1));
+
+        _queue.Verify(q => q.RemoveAsync(It.IsAny<int>(), It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    [Fact]
     // [AC] REQ-QUEUE-42a: Move to end is a no-op when exactly one Waiting entry exists.
     public async Task MoveToEnd_SingleRow_DisabledOrNoOp()
     {

@@ -14,6 +14,7 @@ public partial class QueueLiveViewModel
 
     public IAsyncRelayCommand<QueueEntryView> ToggleReadyCommand => field ??= new AsyncRelayCommand<QueueEntryView>(ToggleReadyAsync);
     public IAsyncRelayCommand<QueueEntryView> AbsentRowCommand => field ??= new AsyncRelayCommand<QueueEntryView>(AbsentRowAsync);
+    public IAsyncRelayCommand<QueueEntryView> RemoveRowCommand => field ??= new AsyncRelayCommand<QueueEntryView>(RemoveRowAsync);
     public IAsyncRelayCommand<QueueEntryView> MoveToEndRowCommand => field ??= new AsyncRelayCommand<QueueEntryView>(MoveToEndRowAsync);
 
     /// <summary>True when the row is Waiting and may be picked up by a drag (REQ-QUEUE-32); Singing, Done and Absent never are, and nothing is while Finished (REQ-QUEUE-10).</summary>
@@ -56,6 +57,15 @@ public partial class QueueLiveViewModel
         var (success, message, result) = await _queueService.MarkAbsentAsync(entry.EntryId);
         if (!success) ShowFeedback(message);
         else if (!string.IsNullOrEmpty(result?.Message)) ShowFeedback(result.Message);
+        await RefreshAsync();
+    }
+
+    /// <summary>Removes a Waiting row (REQ-QUEUE-20); the service captures the undo unit (REQ-QUEUE-38).</summary>
+    private async Task RemoveRowAsync(QueueEntryView? entry)
+    {
+        if (entry is null || IsFinished) return;
+        var (success, message) = await _queueService.RemoveAsync(entry.EntryId);
+        ShowFeedback(success ? $"{entry.PersonName} removed" : message);
         await RefreshAsync();
     }
 
