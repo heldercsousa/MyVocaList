@@ -9,7 +9,7 @@ public class QueueLiveViewModelFeedbackTests
         var queue = new Mock<IQueueService>();
         return new(queue.Object, Mock.Of<IEventService>(), new FakeScreenAwake(), _time, Mock.Of<ILogger<QueueLiveViewModel>>(),
             new AddSingerSheetViewModel(Mock.Of<IPersonService>(), queue.Object),
-            new SongPickerSheetViewModel(queue.Object, Mock.Of<ISongRepository>()), Mock.Of<IQueueUndoService>());
+            new SongPickerSheetViewModel(queue.Object, Mock.Of<ISongRepository>()), Mock.Of<IQueueUndoService>(), Mock.Of<MyVocaList.UI.Services.INavigationService>());
     }
 
     [Fact]
@@ -78,7 +78,7 @@ public class QueueLiveViewModelFeedbackTests
              .ReturnsAsync((false, "Already in the queue", (MyVocaList.Domain.Entities.QueueEntry?)null));
         var sheet = new AddSingerSheetViewModel(Mock.Of<IPersonService>(), queue.Object);
         var sut = new QueueLiveViewModel(queue.Object, Mock.Of<IEventService>(), new FakeScreenAwake(), _time, Mock.Of<ILogger<QueueLiveViewModel>>(),
-            sheet, new SongPickerSheetViewModel(queue.Object, Mock.Of<ISongRepository>()), Mock.Of<IQueueUndoService>());
+            sheet, new SongPickerSheetViewModel(queue.Object, Mock.Of<ISongRepository>()), Mock.Of<IQueueUndoService>(), Mock.Of<MyVocaList.UI.Services.INavigationService>());
         sheet.Open(1);
 
         await sheet.SelectCommand.ExecuteAsync(new MyVocaList.Contracts.Models.AutocompleteSuggestion("Ana", "", new MyVocaList.Domain.Entity.Person { Id = 3 }));

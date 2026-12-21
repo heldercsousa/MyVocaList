@@ -12,7 +12,7 @@ public partial class QueueLiveViewModel
     public string PrimaryText => Status switch
     {
         EventStatus.Created => "Start event",
-        EventStatus.Started when !IsEmpty => "Finish",
+        EventStatus.Started or EventStatus.Paused when !IsEmpty => "Finish",
         _ when HasSung => "Next singer",
         _ => "Start singer"
     };

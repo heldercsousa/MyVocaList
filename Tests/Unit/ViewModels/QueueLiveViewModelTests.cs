@@ -15,7 +15,7 @@ public class QueueLiveViewModelTests
     private readonly FakeTimeProvider _time = new(FixedNow);
     private readonly Mock<ILogger<QueueLiveViewModel>> _logger = new();
 
-    private QueueLiveViewModel CreateSut() => new(_queue.Object, _events.Object, _awake, _time, _logger.Object, new AddSingerSheetViewModel(Mock.Of<IPersonService>(), _queue.Object), new SongPickerSheetViewModel(_queue.Object, Mock.Of<ISongRepository>()), Mock.Of<IQueueUndoService>());
+    private QueueLiveViewModel CreateSut() => new(_queue.Object, _events.Object, _awake, _time, _logger.Object, new AddSingerSheetViewModel(Mock.Of<IPersonService>(), _queue.Object), new SongPickerSheetViewModel(_queue.Object, Mock.Of<ISongRepository>()), Mock.Of<IQueueUndoService>(), Mock.Of<MyVocaList.UI.Services.INavigationService>());
 
     private static QueueEntryView Entry(int id) =>
         new(id, id, $"Singer {id}", 1, id, false, null, null, null, null, null);
@@ -127,7 +127,7 @@ public class QueueLiveViewModelTests
         SetupSnapshot(Snap(EventStatus.Started));
         var sut = CreateSut();
         await sut.LoadAsync(EventId);
-        var timer = Assert.Single(_time.Timers);
+        var timer = Assert.Single(_time.Timers, t => t.Period == TimeSpan.FromSeconds(60));
         Assert.Equal(TimeSpan.FromSeconds(60), timer.Period);
         _queue.Invocations.Clear();
 

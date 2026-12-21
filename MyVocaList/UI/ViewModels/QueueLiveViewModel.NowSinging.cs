@@ -1,5 +1,6 @@
 using MyVocaList.Contracts.Enums;
 using MyVocaList.Domain.ReadModels;
+using MyVocaList.Navigation;
 
 namespace MyVocaList.UI.ViewModels;
 
@@ -28,7 +29,7 @@ public partial class QueueLiveViewModel
     public IAsyncRelayCommand FinishCommand => field ??= new AsyncRelayCommand(FinishAsync);
     public IAsyncRelayCommand AbsentCommand => field ??= new AsyncRelayCommand(AbsentAsync);
     public IRelayCommand ChangeSongCommand => field ??= new RelayCommand(ChangeSong);
-    public IRelayCommand OpenCommand => field ??= new RelayCommand(() => { });
+    public IAsyncRelayCommand OpenCommand => field ??= new AsyncRelayCommand(OpenAsync);
 
     private async Task ApplyNowSingingAsync(QueueSnapshot s)
     {
@@ -50,7 +51,7 @@ public partial class QueueLiveViewModel
             : _singing.SongTitle is null ? "No song"
             : string.IsNullOrEmpty(_singing.ArtistName) ? _singing.SongTitle : $"{_singing.SongTitle} - {_singing.ArtistName}";
         UpdateTimerText();
-        if (_singing?.PerformanceStartTime is not null && s.Status == EventStatus.Started) StartDisplayTick(); else StopDisplayTick();
+        if (s.Status == EventStatus.Started) StartDisplayTick(); else StopDisplayTick();
     }
 
     // Elapsed = (now, or PausedAt while Paused) - start - paused seconds (REQ-QUEUE-07, 08, 12).
@@ -62,7 +63,7 @@ public partial class QueueLiveViewModel
     }
 
     private void StartDisplayTick() =>
-        _displayTick ??= _time.CreateTimer(_ => UpdateTimerText(), null, TimeSpan.FromSeconds(1), TimeSpan.FromSeconds(1));
+        _displayTick ??= _time.CreateTimer(_ => { UpdateTimerText(); UpdateElapsedText(); }, null, TimeSpan.FromSeconds(1), TimeSpan.FromSeconds(1));
 
     private void StopDisplayTick()
     {
@@ -97,6 +98,11 @@ public partial class QueueLiveViewModel
 
         await RefreshAsync();
     }
+
+    // Card tap opens the performance screen of the singing entry (REQ-QUEUE-17).
+    private Task OpenAsync() => _singing is { } entry
+        ? _navigation.GoToAsync($"{Routes.QueuePerformance}?eventId={EventId}&entryId={entry.EntryId}")
+        : Task.CompletedTask;
 
     private void ChangeSong()
     {

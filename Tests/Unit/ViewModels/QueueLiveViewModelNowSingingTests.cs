@@ -14,9 +14,10 @@ public class QueueLiveViewModelNowSingingTests
     private readonly Mock<IEventService> _events = new();
     private readonly Mock<IScreenAwakeService> _awake = new();
     private readonly Mock<ILogger<QueueLiveViewModel>> _logger = new();
+    private readonly Mock<MyVocaList.UI.Services.INavigationService> _nav = new();
     private readonly FixedTime _time = new(FixedNow);
 
-    private QueueLiveViewModel CreateSut() => new(_queue.Object, _events.Object, _awake.Object, _time, _logger.Object, new AddSingerSheetViewModel(Mock.Of<IPersonService>(), _queue.Object), new SongPickerSheetViewModel(_queue.Object, Mock.Of<MyVocaList.Domain.RepositoryInterface.ISongRepository>()), Mock.Of<IQueueUndoService>());
+    private QueueLiveViewModel CreateSut() => new(_queue.Object, _events.Object, _awake.Object, _time, _logger.Object, new AddSingerSheetViewModel(Mock.Of<IPersonService>(), _queue.Object), new SongPickerSheetViewModel(_queue.Object, Mock.Of<MyVocaList.Domain.RepositoryInterface.ISongRepository>()), Mock.Of<IQueueUndoService>(), _nav.Object);
 
     private static QueueEntryView Singing(string? title = "Song A", string? artist = "Artist A") =>
         new(SingingId, 1, "Ana", 1, 0, true, title is null ? null : 5, title, artist, FixedNow.AddSeconds(-65), null);
@@ -122,5 +123,27 @@ public class QueueLiveViewModelNowSingingTests
         public bool Change(TimeSpan dueTime, TimeSpan period) => true;
         public void Dispose() { }
         public ValueTask DisposeAsync() => ValueTask.CompletedTask;
+    }
+
+    [Fact]
+    // [AC] REQ-QUEUE-17: tapping the Now Singing card opens the performance screen for the singing entry
+    public async Task Open_WhenSomebodySings_NavigatesToPerformanceWithEventAndEntryId()
+    {
+        var sut = await LoadedAsync(Singing());
+
+        sut.OpenCommand.Execute(null);
+
+        _nav.Verify(n => n.GoToAsync($"{MyVocaList.Navigation.Routes.QueuePerformance}?eventId={EventId}&entryId={SingingId}"), Times.Once);
+    }
+
+    [Fact]
+    // [AC] REQ-QUEUE-17: with nobody singing the card tap does nothing
+    public async Task Open_WhenNobodySings_DoesNotNavigate()
+    {
+        var sut = await LoadedAsync(null);
+
+        sut.OpenCommand.Execute(null);
+
+        _nav.Verify(n => n.GoToAsync(It.IsAny<string>()), Times.Never);
     }
 }

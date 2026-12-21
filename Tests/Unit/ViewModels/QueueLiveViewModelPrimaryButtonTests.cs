@@ -24,7 +24,7 @@ public class QueueLiveViewModelPrimaryButtonTests
             .ReturnsAsync(new QueueSnapshot(EventId, status, 1, now, wait, [], [], waiting, done, absent, TimeSpan.Zero, null, false));
         var sut = new QueueLiveViewModel(_queue.Object, _events.Object, _awake.Object, _time, _logger.Object,
             new AddSingerSheetViewModel(Mock.Of<IPersonService>(), _queue.Object),
-            new SongPickerSheetViewModel(_queue.Object, Mock.Of<MyVocaList.Domain.RepositoryInterface.ISongRepository>()), Mock.Of<IQueueUndoService>());
+            new SongPickerSheetViewModel(_queue.Object, Mock.Of<MyVocaList.Domain.RepositoryInterface.ISongRepository>()), Mock.Of<IQueueUndoService>(), Mock.Of<MyVocaList.UI.Services.INavigationService>());
         await sut.LoadAsync(EventId);
         return sut;
     }
@@ -37,6 +37,7 @@ public class QueueLiveViewModelPrimaryButtonTests
     [InlineData(EventStatus.Started, false, 2, 1, 0, "Next singer", true)]
     [InlineData(EventStatus.Started, false, 0, 0, 0, "Start singer", false)]
     [InlineData(EventStatus.Paused, false, 2, 0, 0, "Start singer", false)]
+    [InlineData(EventStatus.Paused, true, 2, 0, 0, "Finish", false)]
     [InlineData(EventStatus.Finished, false, 0, 1, 0, "Next singer", false)]
     public async Task PrimaryButton_StateDriven(EventStatus status, bool singing, int waiting, int done, int absent, string label, bool enabled)
     {
