@@ -2462,6 +2462,21 @@ Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "2026-12-20-BUG-111-live-scr
 		Docs\Management\BusinessFeatures\queue-management\bugs\2026-12-20-BUG-111-live-screen-elapsed-header-does-not-tick-every-second\README.md = Docs\Management\BusinessFeatures\queue-management\bugs\2026-12-20-BUG-111-live-screen-elapsed-header-does-not-tick-every-second\README.md
 	EndProjectSection
 EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "2026-12-20-BUG-112-tapping-the-now-singing-card-does-not-open-the-performance-screen", "2026-12-20-BUG-112-tapping-the-now-singing-card-does-not-open-the-performance-screen", "{ABE178BC-C2CC-5D31-B644-416973148364}"
+	ProjectSection(SolutionItems) = preProject
+		Docs\Management\BusinessFeatures\queue-management\bugs\2026-12-20-BUG-112-tapping-the-now-singing-card-does-not-open-the-performance-screen\README.md = Docs\Management\BusinessFeatures\queue-management\bugs\2026-12-20-BUG-112-tapping-the-now-singing-card-does-not-open-the-performance-screen\README.md
+	EndProjectSection
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "2026-12-20-BUG-113-pause-resume-end-event-are-bottom-bar-buttons-instead-of-the-top-app-bar-menu", "2026-12-20-BUG-113-pause-resume-end-event-are-bottom-bar-buttons-instead-of-the-top-app-bar-menu", "{C45F1251-E0C6-57D2-A249-DE0E34FE483C}"
+	ProjectSection(SolutionItems) = preProject
+		Docs\Management\BusinessFeatures\queue-management\bugs\2026-12-20-BUG-113-pause-resume-end-event-are-bottom-bar-buttons-instead-of-the-top-app-bar-menu\README.md = Docs\Management\BusinessFeatures\queue-management\bugs\2026-12-20-BUG-113-pause-resume-end-event-are-bottom-bar-buttons-instead-of-the-top-app-bar-menu\README.md
+	EndProjectSection
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "2026-12-20-BUG-114-finished-event-still-allows-drag-and-ready-checkbox-gestures", "2026-12-20-BUG-114-finished-event-still-allows-drag-and-ready-checkbox-gestures", "{670FCF9F-BBE0-5671-9A73-BA5D4C7C9A17}"
+	ProjectSection(SolutionItems) = preProject
+		Docs\Management\BusinessFeatures\queue-management\bugs\2026-12-20-BUG-114-finished-event-still-allows-drag-and-ready-checkbox-gestures\README.md = Docs\Management\BusinessFeatures\queue-management\bugs\2026-12-20-BUG-114-finished-event-still-allows-drag-and-ready-checkbox-gestures\README.md
+	EndProjectSection
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -2972,6 +2987,9 @@ Global
 		{9065150B-9406-5FC8-AC08-FBAE80A83A1C} = {FA1234BC-0001-4000-8000-000000000025}
 		{FDB01B06-4EBC-53AD-8F5D-B88CA56E4852} = {FA1234BC-0001-4000-8000-000000000025}
 		{D7E04DB2-7DCE-5ADE-8521-1745803DC415} = {FA1234BC-0001-4000-8000-000000000025}
+		{ABE178BC-C2CC-5D31-B644-416973148364} = {FA1234BC-0001-4000-8000-000000000025}
+		{C45F1251-E0C6-57D2-A249-DE0E34FE483C} = {FA1234BC-0001-4000-8000-000000000025}
+		{670FCF9F-BBE0-5671-9A73-BA5D4C7C9A17} = {FA1234BC-0001-4000-8000-000000000025}
 	EndGlobalSection
 	GlobalSection(ExtensibilityGlobals) = postSolution
 		SolutionGuid = {7EE1A88B-B001-4EC7-99CB-CEB69F38571C}
