@@ -80,20 +80,16 @@ public class EventRepository(AppDbContext context) : IEventRepository
     /// <inheritdoc />
     public async Task<bool> StartIfNoneRunningAsync(int eventId, DateTime now, CancellationToken ct = default)
     {
-        await using var tx = await _context.Database.BeginTransactionAsync(ct);
-        var anyRunning = await _context.QueueManagementEvents.AsNoTracking()
-            .AnyAsync(e => e.Id != eventId && (e.Status == EventStatus.Started || e.Status == EventStatus.Paused), ct);
-        if (anyRunning)
-        {
-            return false;
-        }
-
-        var updated = await _context.QueueManagementEvents.Where(e => e.Id == eventId)
+        // One atomic conditional UPDATE: no transaction of its own, so it joins the ambient UnitOfWork
+        // transaction (BUG-108) and is still race-free when called standalone.
+        var updated = await _context.QueueManagementEvents
+            .Where(e => e.Id == eventId
+                && !_context.QueueManagementEvents.Any(o => o.Id != eventId
+                    && (o.Status == EventStatus.Started || o.Status == EventStatus.Paused)))
             .ExecuteUpdateAsync(s => s
                 .SetProperty(e => e.Status, EventStatus.Started)
                 .SetProperty(e => e.ActualStartTime, now)
                 .SetProperty(e => e.ModifiedAt, now), ct);
-        await tx.CommitAsync(ct);
         return updated > 0;
     }
 }
