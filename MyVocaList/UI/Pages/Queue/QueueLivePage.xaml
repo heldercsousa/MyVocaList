@@ -148,6 +148,8 @@
                             <HorizontalStackLayout>
                                 <buttons:SfButton Text="Absent" WidthRequest="96" HeightRequest="56" Style="{StaticResource SfOutlinedButton}"
                                                   Command="{Binding Source={RelativeSource AncestorType={x:Type vm:QueueLiveViewModel}}, Path=AbsentRowCommand}" CommandParameter="{Binding .}" />
+                                <buttons:SfButton Text="Remove" WidthRequest="96" HeightRequest="56" Style="{StaticResource SfOutlinedButton}" TextColor="{StaticResource Error}"
+                                                  Command="{Binding Source={RelativeSource AncestorType={x:Type vm:QueueLiveViewModel}}, Path=RemoveRowCommand}" CommandParameter="{Binding .}" />
                                 <buttons:SfButton Text="Move to end" WidthRequest="120" HeightRequest="56" Style="{StaticResource SfOutlinedButton}"
                                                   Command="{Binding Source={RelativeSource AncestorType={x:Type vm:QueueLiveViewModel}}, Path=MoveToEndRowCommand}" CommandParameter="{Binding .}" />
                             </HorizontalStackLayout>
