@@ -70,7 +70,7 @@
                         <TapGestureRecognizer Command="{Binding Source={RelativeSource AncestorType={x:Type vm:QueueLiveViewModel}}, Path=ToggleReadyCommand}"
                                               CommandParameter="{Binding .}" />
                     </Grid.GestureRecognizers>
-                    <sfbuttons:SfCheckBox HorizontalOptions="Center" VerticalOptions="Center" InputTransparent="True"
+                    <sfbuttons:SfCheckBox WidthRequest="48" HeightRequest="48" HorizontalOptions="Center" VerticalOptions="Center" InputTransparent="True"
                                           IsChecked="{Binding IsReady, Mode=OneWay}" />
                 </Grid>
             </Grid>
@@ -138,7 +138,7 @@
                 <Label Text="Up Next" StyleClass="Title.Medium" TextColor="{StaticResource OnSurface}" Margin="16,8,16,0" />
                 <Grid Margin="16,0">
                 <sflv:SfListView x:Name="waitingList" ItemsSource="{Binding Waiting}" ItemTemplate="{StaticResource WaitingRowSelector}"
-                                 AutoFitMode="DynamicHeight" DragStartMode="OnHold" AllowSwiping="{Binding IsRowInteractive}" SelectionMode="None"
+                                 AutoFitMode="DynamicHeight" DragStartMode="OnHold" AllowSwiping="{Binding IsRowInteractive}" SwipeOffset="312" SelectionMode="None"
                                  HeightRequest="{Binding WaitingCount, Converter={StaticResource RowsHeightConv}}">
                     <sflv:SfListView.Behaviors>
                         <qp:UpNextDragBehavior />
@@ -162,7 +162,7 @@
                 <!-- Done -->
                 <toolkit:SfExpander IsExpanded="{Binding IsDoneExpanded, Mode=TwoWay}" Margin="16,0">
                     <toolkit:SfExpander.Header>
-                        <Label Text="{Binding DoneTitle}" StyleClass="Title.Medium" TextColor="{StaticResource OnSurface}" VerticalOptions="Center" />
+                        <Label Text="{Binding DoneTitle}" StyleClass="Title.Medium" TextColor="{StaticResource OnSurface}" VerticalOptions="Center" MinimumHeightRequest="48" VerticalTextAlignment="Center" />
                     </toolkit:SfExpander.Header>
                     <toolkit:SfExpander.Content>
                         <VerticalStackLayout BindableLayout.ItemsSource="{Binding Done}">
@@ -179,7 +179,7 @@
                 <!-- Absent -->
                 <toolkit:SfExpander IsExpanded="{Binding IsAbsentExpanded, Mode=TwoWay}" Margin="16,0">
                     <toolkit:SfExpander.Header>
-                        <Label Text="{Binding AbsentTitle}" StyleClass="Title.Medium" TextColor="{StaticResource OnSurface}" VerticalOptions="Center" />
+                        <Label Text="{Binding AbsentTitle}" StyleClass="Title.Medium" TextColor="{StaticResource OnSurface}" VerticalOptions="Center" MinimumHeightRequest="48" VerticalTextAlignment="Center" />
                     </toolkit:SfExpander.Header>
                     <toolkit:SfExpander.Content>
                         <VerticalStackLayout BindableLayout.ItemsSource="{Binding Absent}">
