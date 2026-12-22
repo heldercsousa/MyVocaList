@@ -86,7 +86,7 @@ public class QueueLiveViewModelUndoTests
 
     [Fact]
     // [AC] REQ-QUEUE-07a: Paused blocks Finish/promotion controls and keeps Resume and Add singer.
-    public async Task Paused_BlocksFinishAndPromoteButtons_AllowsAddAndReady()
+    public async Task Paused_DisablesPrimary_ShowsResumeAndAddSinger_ReadyCommandExists()
     {
         var sut = await OpenedAsync(EventStatus.Paused, false, singing: true);
 

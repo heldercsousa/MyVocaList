@@ -28,7 +28,7 @@ public partial class AddSingerSheetViewModel : ViewModelBase
     public event EventHandler? SingerAdded;
 
     /// <summary>Service message for a person already Waiting or Singing (REQ-QUEUE-27a); mirrors the service text.</summary>
-    public const string AlreadyInQueueMessage = "Already in the queue";
+    public const string AlreadyInQueueMessage = QueueService.AlreadyInQueueMessage;
 
     /// <summary>Raised after the sheet closed because the person is already queued; carries the message for the host's feedback line (REQ-QUEUE-27a).</summary>
     public event EventHandler<string>? AlreadyInQueue;
