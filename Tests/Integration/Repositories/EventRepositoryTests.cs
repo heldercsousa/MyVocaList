@@ -51,7 +51,7 @@ public class EventRepositoryTests : IAsyncLifetime
     [Fact]
     public async Task GetPagedForListAsync_ProjectsEntryCount()
     {
-        // [AC] REQ-QUEUE-04: list rows carry the number of queue entries
+        // [AC] REQ-QUEUE-04d: list rows carry the number of queue entries
         var ev = await AddEventAsync("Night", new DateTime(2026, 1, 1, 20, 0, 0));
         var person = new Person("Singer");
         var person2 = new Person("Singer Two");
@@ -71,7 +71,7 @@ public class EventRepositoryTests : IAsyncLifetime
     [Fact]
     public async Task NameExistsAtVenueOnDateAsync_DifferentCaseAndAccent_ReturnsTrue()
     {
-        // [AC] REQ-QUEUE-01: event name unique per venue and date, case and accent insensitive
+        // [AC] REQ-QUEUE-02: event name unique per venue and date, case and accent insensitive
         await AddEventAsync("Noite Esp\u00e9cial", new DateTime(2026, 5, 10, 21, 0, 0));
 
         var exists = await _repo.NameExistsAtVenueOnDateAsync("NOITE ESPECIAL", _venueId, new DateTime(2026, 5, 10, 8, 0, 0), null);
@@ -82,7 +82,7 @@ public class EventRepositoryTests : IAsyncLifetime
     [Fact]
     public async Task NameExistsAtVenueOnDateAsync_SameNameOtherDate_ReturnsFalse()
     {
-        // [AC] REQ-QUEUE-01: same name on another date is allowed
+        // [AC] REQ-QUEUE-02: same name on another date is allowed
         await AddEventAsync("Noite", new DateTime(2026, 5, 10, 21, 0, 0));
 
         var exists = await _repo.NameExistsAtVenueOnDateAsync("Noite", _venueId, new DateTime(2026, 5, 11, 21, 0, 0), null);

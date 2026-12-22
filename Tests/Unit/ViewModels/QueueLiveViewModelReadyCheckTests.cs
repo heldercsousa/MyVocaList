@@ -61,7 +61,7 @@ public class QueueLiveViewModelReadyCheckTests
 
     [Fact]
     // [AC] REQ-QUEUE-38a: opened by a promotion other than Finish, the move is its own undo unit.
-    public async Task MoveToEndChosen_OpenedFromPromote_CallsMoveToEndOfNext3AsyncWithExtendsPreviousFalse()
+    public async Task MoveToEndChosen_OpenedFromAbsent_CallsMoveToEndOfNext3AsyncWithExtendsPreviousFalse()
     {
         var sut = await OpenedAsync(afterFinish: false);
         SetupMove(false, new PromotionResult(PromotionOutcome.Promoted, 5, null, null));

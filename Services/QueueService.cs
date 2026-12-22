@@ -12,7 +12,7 @@ namespace MyVocaList.Services;
 /// <inheritdoc />
 public partial class QueueService(IUnitOfWork uow, IQueueUndoService undoService, IQueueEstimateService? estimateService = null) : IQueueService
 {
-    internal const string AlreadyInQueueMessage = "Already in the queue";
+    public const string AlreadyInQueueMessage = "Already in the queue";
     internal const string EventFinishedMessage = "The event is finished";
     internal const string EventNotFoundMessage = "Event not found";
     internal const string PersonNotFoundMessage = "Person not found";

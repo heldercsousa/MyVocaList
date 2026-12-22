@@ -5,7 +5,7 @@ namespace MyVocaList.Tests.Unit.ReadModels;
 public class QueueEntryViewTests
 {
     [Fact]
-    // [AC] REQ-QUEUE-16: Waiting rows are numbered from 1 for display; the stored Position stays 0-based
+    // [AC] REQ-QUEUE-13: Waiting rows are numbered from 1 for display; the stored Position stays 0-based
     public void DisplayPosition_IsPositionPlusOne()
     {
         var row = new QueueEntryView(1, 1, "Dan Wu", 1, 0, true, null, null, null, null, null);
