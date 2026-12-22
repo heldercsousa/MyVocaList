@@ -713,6 +713,7 @@ Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "queue-management", "queue-m
 		Docs\Management\BusinessFeatures\queue-management\prototype\09-finished-readonly.html = Docs\Management\BusinessFeatures\queue-management\prototype\09-finished-readonly.html
 		Docs\Management\BusinessFeatures\queue-management\prototype\index.html = Docs\Management\BusinessFeatures\queue-management\prototype\index.html
 		Docs\Management\BusinessFeatures\queue-management\prototype\screens.css = Docs\Management\BusinessFeatures\queue-management\prototype\screens.css
+		Docs\Management\BusinessFeatures\queue-management\handoff.md = Docs\Management\BusinessFeatures\queue-management\handoff.md
 	EndProjectSection
 EndProject
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "changes", "changes", "{FA1234BC-0001-4000-8000-0000000000A2}"
