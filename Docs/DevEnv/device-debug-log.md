@@ -111,3 +111,9 @@ Galaxy S23 Ultra, debug build 0.3.0-alpha.0.352 (develop after T-061..T-063 and 
   - uiautomator cannot dump while a stage timer ticks.
   - A Samsung Account "Policies updated" screen interrupted singer adds three times; each time it was dismissed with Back and nothing was accepted.
 - **Test data left on the phone:** event "QA_Event" with singers QA Ana, QA Ben and QA Cy.
+- **Re-check after T-064**, debug 0.3.0-alpha.0.354, over the USB cable:
+  - Swipe buttons: swiping a Waiting row shows Absent 96×56, Remove 96×56 and Move to end 120×56 dp, all fully visible. The swipe must start inside the row: a swipe from the right screen edge triggers Android's back gesture and reveals nothing.
+  - Ready checkbox: 48×48 dp.
+  - Done and Absent headers: 48 dp tall. The Syncfusion chevron inside each header is 40 dp wide.
+  - Rows 1–3 keep their highlighted fill, as REQ-QUEUE-13 requires.
+  - The "More options" toolbar button is still 40×48. It is the platform toolbar's own button.

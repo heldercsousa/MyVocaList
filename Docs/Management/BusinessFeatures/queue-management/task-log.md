@@ -525,3 +525,14 @@ Debug build 0.3.0-alpha.0.352, run over the USB cable. Full detail: `Docs/DevEnv
 - REQ-QUEUE-44: FAIL. Remove is 4×56 dp, the Ready checkbox 48×40, the overflow 40×48 and the group expanders 40×22.
 - Up Next rows render solid purple (visual bug).
 - First open: about 2.6 s main-thread block, no ANR. Helder accepted about 4 s earlier.
+
+### T-064 (2026-12-22): device-check layout fixes
+- Changed files: `MyVocaList/UI/Pages/Queue/QueueLivePage.xaml`. Commit 6fa5d626 set `SwipeOffset="312"`, made the Ready `SfCheckBox` 48×48 and gave the expander header labels `MinimumHeightRequest="48"`. Commit 15495700 restored the `SecondaryContainer` row fill: that fill is REQ-QUEUE-13's highlight for positions 1–3, not a bug, so the earlier "purple rows" finding was wrong.
+- Verification:
+  - Android build: 0 errors.
+  - Tests: 2,790 passed. The first pre-commit run failed once and passed on retry; the failing test was not identified.
+  - S23 build 0.3.0-alpha.0.354, re-checked over the USB cable: Absent, Remove and Move to end are 96, 96 and 120 × 56 dp, all visible; the checkbox is 48×48; the headers are 48 dp tall.
+- Still open:
+  - The "More options" toolbar button is 40×48. It is the platform toolbar's own button, so a fix needs the shared toolbar style or `SmallAppBar`, a governed change awaiting Helder.
+  - The expander chevron is 40 dp wide inside a 48 dp header.
+- Level C, UI-only; no automated test.
