@@ -44,17 +44,17 @@
         </Style>
 
         <DataTemplate x:Key="NextRowTemplate" x:DataType="rm:QueueEntryView">
-            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12" Padding="12,0" HeightRequest="56" BackgroundColor="{StaticResource SecondaryContainer}">
-                <Label Grid.Column="0" Text="{Binding DisplayPosition}" VerticalOptions="Center" StyleClass="Label.Large" TextColor="{StaticResource OnSecondaryContainer}" />
+            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12" Padding="12,0" HeightRequest="56" BackgroundColor="{StaticResource Surface}">
+                <Label Grid.Column="0" Text="{Binding DisplayPosition}" VerticalOptions="Center" StyleClass="Label.Large" TextColor="{StaticResource OnSurface}" />
                 <VerticalStackLayout Grid.Column="1" VerticalOptions="Center">
-                    <Label Text="{Binding PersonName}" StyleClass="Body.Large" TextColor="{StaticResource OnSecondaryContainer}" />
+                    <Label Text="{Binding PersonName}" StyleClass="Body.Large" TextColor="{StaticResource OnSurface}" />
                     <!-- Song area: tap opens the song picker for this waiting entry (REQ-QUEUE-34) -->
                     <Grid MinimumHeightRequest="48" VerticalOptions="Center">
                         <Grid.GestureRecognizers>
                             <TapGestureRecognizer Command="{Binding Source={RelativeSource AncestorType={x:Type vm:QueueLiveViewModel}}, Path=ChangeRowSongCommand}"
                                                   CommandParameter="{Binding .}" />
                         </Grid.GestureRecognizers>
-                        <Label Text="{Binding SongTitle, TargetNullValue='No song'}" StyleClass="Body.Medium" TextColor="{StaticResource OnSecondaryContainer}" VerticalOptions="Center" />
+                        <Label Text="{Binding SongTitle, TargetNullValue='No song'}" StyleClass="Body.Medium" TextColor="{StaticResource OnSurface}" VerticalOptions="Center" />
                     </Grid>
                 </VerticalStackLayout>
                 <!-- SfCheckBox has no Command: a 48x48 tap target hosts a non-interactive checkbox (REQ-QUEUE-29) -->
@@ -70,7 +70,7 @@
                         <TapGestureRecognizer Command="{Binding Source={RelativeSource AncestorType={x:Type vm:QueueLiveViewModel}}, Path=ToggleReadyCommand}"
                                               CommandParameter="{Binding .}" />
                     </Grid.GestureRecognizers>
-                    <sfbuttons:SfCheckBox HorizontalOptions="Center" VerticalOptions="Center" InputTransparent="True"
+                    <sfbuttons:SfCheckBox WidthRequest="48" HeightRequest="48" HorizontalOptions="Center" VerticalOptions="Center" InputTransparent="True"
                                           IsChecked="{Binding IsReady, Mode=OneWay}" />
                 </Grid>
             </Grid>
@@ -138,7 +138,7 @@
                 <Label Text="Up Next" StyleClass="Title.Medium" TextColor="{StaticResource OnSurface}" Margin="16,8,16,0" />
                 <Grid Margin="16,0">
                 <sflv:SfListView x:Name="waitingList" ItemsSource="{Binding Waiting}" ItemTemplate="{StaticResource WaitingRowSelector}"
-                                 AutoFitMode="DynamicHeight" DragStartMode="OnHold" AllowSwiping="{Binding IsRowInteractive}" SelectionMode="None"
+                                 AutoFitMode="DynamicHeight" DragStartMode="OnHold" AllowSwiping="{Binding IsRowInteractive}" SwipeOffset="312" SelectionMode="None"
                                  HeightRequest="{Binding WaitingCount, Converter={StaticResource RowsHeightConv}}">
                     <sflv:SfListView.Behaviors>
                         <qp:UpNextDragBehavior />
@@ -162,7 +162,7 @@
                 <!-- Done -->
                 <toolkit:SfExpander IsExpanded="{Binding IsDoneExpanded, Mode=TwoWay}" Margin="16,0">
                     <toolkit:SfExpander.Header>
-                        <Label Text="{Binding DoneTitle}" StyleClass="Title.Medium" TextColor="{StaticResource OnSurface}" VerticalOptions="Center" />
+                        <Label Text="{Binding DoneTitle}" StyleClass="Title.Medium" TextColor="{StaticResource OnSurface}" VerticalOptions="Center" MinimumHeightRequest="48" VerticalTextAlignment="Center" />
                     </toolkit:SfExpander.Header>
                     <toolkit:SfExpander.Content>
                         <VerticalStackLayout BindableLayout.ItemsSource="{Binding Done}">
@@ -179,7 +179,7 @@
                 <!-- Absent -->
                 <toolkit:SfExpander IsExpanded="{Binding IsAbsentExpanded, Mode=TwoWay}" Margin="16,0">
                     <toolkit:SfExpander.Header>
-                        <Label Text="{Binding AbsentTitle}" StyleClass="Title.Medium" TextColor="{StaticResource OnSurface}" VerticalOptions="Center" />
+                        <Label Text="{Binding AbsentTitle}" StyleClass="Title.Medium" TextColor="{StaticResource OnSurface}" VerticalOptions="Center" MinimumHeightRequest="48" VerticalTextAlignment="Center" />
                     </toolkit:SfExpander.Header>
                     <toolkit:SfExpander.Content>
                         <VerticalStackLayout BindableLayout.ItemsSource="{Binding Absent}">
