@@ -44,17 +44,17 @@
         </Style>
 
         <DataTemplate x:Key="NextRowTemplate" x:DataType="rm:QueueEntryView">
-            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12" Padding="12,0" HeightRequest="56" BackgroundColor="{StaticResource Surface}">
-                <Label Grid.Column="0" Text="{Binding DisplayPosition}" VerticalOptions="Center" StyleClass="Label.Large" TextColor="{StaticResource OnSurface}" />
+            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12" Padding="12,0" HeightRequest="56" BackgroundColor="{StaticResource SecondaryContainer}">
+                <Label Grid.Column="0" Text="{Binding DisplayPosition}" VerticalOptions="Center" StyleClass="Label.Large" TextColor="{StaticResource OnSecondaryContainer}" />
                 <VerticalStackLayout Grid.Column="1" VerticalOptions="Center">
-                    <Label Text="{Binding PersonName}" StyleClass="Body.Large" TextColor="{StaticResource OnSurface}" />
+                    <Label Text="{Binding PersonName}" StyleClass="Body.Large" TextColor="{StaticResource OnSecondaryContainer}" />
                     <!-- Song area: tap opens the song picker for this waiting entry (REQ-QUEUE-34) -->
                     <Grid MinimumHeightRequest="48" VerticalOptions="Center">
                         <Grid.GestureRecognizers>
                             <TapGestureRecognizer Command="{Binding Source={RelativeSource AncestorType={x:Type vm:QueueLiveViewModel}}, Path=ChangeRowSongCommand}"
                                                   CommandParameter="{Binding .}" />
                         </Grid.GestureRecognizers>
-                        <Label Text="{Binding SongTitle, TargetNullValue='No song'}" StyleClass="Body.Medium" TextColor="{StaticResource OnSurface}" VerticalOptions="Center" />
+                        <Label Text="{Binding SongTitle, TargetNullValue='No song'}" StyleClass="Body.Medium" TextColor="{StaticResource OnSecondaryContainer}" VerticalOptions="Center" />
                     </Grid>
                 </VerticalStackLayout>
                 <!-- SfCheckBox has no Command: a 48x48 tap target hosts a non-interactive checkbox (REQ-QUEUE-29) -->
