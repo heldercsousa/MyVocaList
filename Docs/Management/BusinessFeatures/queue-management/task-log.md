@@ -516,3 +516,12 @@ Fresh-session rebuild from the spec found 13 divergences (A-M), above the 4+ thr
 - T-061: RED seen (3 of 29 failed before the fix). T-062 and T-063: tests written alongside the code, RED not seen.
 - UNVERIFIED on device: the Remove swipe, and whether Shell applies the T-062 query values before `OnAppearing` runs `LoadAsync`.
 - Environment: SDK 11.0.100 is installed and no global.json pins the SDK; under SDK 11 the Android compile fails (CS0108 `AddSingerSheet.Close()` hides `SfBottomSheet.Close()`; CS0618 `SemanticExtensions` obsolete in `Menu.xaml.cs`). Decision pending with Helder.
+
+### Device checks on the S23 (2026-12-22)
+Debug build 0.3.0-alpha.0.352, run over the USB cable. Full detail: `Docs/DevEnv/device-debug-log.md`.
+- T-061: PASS. After a manual start, Undo is disabled and the singer stays on stage.
+- T-062: PASS, for both Finish and Absent. The live screen reopens the Ready-check sheet, so Shell applies the query values before `LoadAsync`.
+- T-063: FAIL (layout). Remove works, but the swipe panel clips the button to 4 dp.
+- REQ-QUEUE-44: FAIL. Remove is 4×56 dp, the Ready checkbox 48×40, the overflow 40×48 and the group expanders 40×22.
+- Up Next rows render solid purple (visual bug).
+- First open: about 2.6 s main-thread block, no ANR. Helder accepted about 4 s earlier.

@@ -91,3 +91,23 @@ This log records each debugging session on Helder's own phone over USB, newest f
 - The app log shows the iTunes search took about 1.2 s (23:22:28.600 → 23:22:29.796).
 - Between the typed text and the suggestion list there are about 1.8 s of frames. In all of them the right end of the field shows only the clear (X) icon; **no loading indicator is visible**.
 - Conclusion: on the phone, the loading indicator (REQ-ITS-07) does not appear. The cause is not investigated yet; it is recorded in the iTunes change task-log.
+
+### 2026-12-22 — queue-management device checks
+
+Galaxy S23 Ultra, debug build 0.3.0-alpha.0.352 (develop after T-061..T-063 and cleanup), installed with `dotnet build -t:Install -p:AdbTarget=-d`. The tests ran over the USB cable. The phone uses a density override of 420, so dp = px × 160 / 420.
+
+- **Queue first open:** no ANR and no FATAL in two cold runs. The main thread blocks for about 2.6 s after tapping Queue (Choreographer "Skipped 159–163 frames"; HWUI "Davey" of 1392 ms on one run).
+- **REQ-QUEUE-44 touch targets.** Four targets are below 48 dp:
+  - Remove swipe button: 4×56 dp, clipped.
+  - Ready checkbox on a row: 48×40.
+  - Live-screen overflow button: 40×48.
+  - Done/Absent group expanders: 40×22.
+  - Everything else measured is ≥48 dp: back arrow, bottom-bar Undo and Add singer, FAB, Absent swipe, both sheets' buttons, card buttons.
+- **T-063 Remove:** it works (feedback "QA Cy removed"; Undo restores the row), but only through the 4 dp sliver at the screen edge. The swipe panel is sized for one button.
+- **T-061:** after a manual Start singer, Undo is dimmed and the singer stays on stage. PASS.
+- **T-062:** Finish and Absent in the performance view both return to the live screen with the Ready-check sheet open for the next unready singer. PASS.
+- **Other observations:**
+  - The Up Next rows render solid purple.
+  - uiautomator cannot dump while a stage timer ticks.
+  - A Samsung Account "Policies updated" screen interrupted singer adds three times; each time it was dismissed with Back and nothing was accepted.
+- **Test data left on the phone:** event "QA_Event" with singers QA Ana, QA Ben and QA Cy.

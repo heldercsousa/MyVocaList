@@ -79,3 +79,9 @@ Partial-class ownership: `EventService.cs` is created by T-030 (lifecycle member
 - [x] **T-061** [P] Added 2026-12-21 (Rebuild Test, risks A and E). `PromoteNextAsync` clears the undo target (REQ-QUEUE-38: Undo of an Add must never delete the promoted Singing entry); ending the event clears the undo target (REQ-QUEUE-40: the live screen calls `IQueueUndoService.Clear` after `FinishAsync` succeeds). Files: `Services/QueueService.Promotion.cs`, `QueueLiveViewModel.EndEvent.cs`, tests. Level A. REQ-QUEUE-38, 40.
 - [x] **T-062** [P] Added 2026-12-21 (Rebuild Test, risk C). Finish/Absent on the performance view that returns NeedsReadyDecision returns to the live screen and opens the Ready-check sheet there. Files: `QueuePerformanceViewModel.cs`, a `QueueLiveViewModel` partial, tests. Level B. REQ-QUEUE-17c, 30.
 - [x] **T-063** [P] Added 2026-12-21 (Rebuild Test, risk D). Remove swipe action on each Waiting row, next to Absent, calling `IQueueService.RemoveAsync`. Files: `QueueLivePage.xaml`, a `QueueLiveViewModel` partial, tests. Level B. REQ-QUEUE-20.
+- [ ] **T-064** Added 2026-12-22 (S23 device check). On `QueueLivePage.xaml`, fix what the phone exposed:
+  - Widen the swipe panel so both Absent and Remove show at 96×56 dp (Remove is clipped to 4 dp).
+  - Bring the Ready checkbox (48×40), the overflow button (40×48) and the Done/Absent group expanders (40×22) up to at least 48×48 dp.
+  - Remove the solid purple fill on Up Next rows.
+
+  No governed component is to be touched; stop and report if one would be. Files: `QueueLivePage.xaml` (plus its code-behind only if needed). UI-only, Level C; verify on the S23 over the USB cable. REQ-QUEUE-20, 44.
