@@ -23,9 +23,8 @@ namespace MyVocaList.UI.Components.TextFields;
 ///   <c>SelectedItem</c> stays <c>null</c>: resetting it after a pick would empty the text (the control writes
 ///   the selected item's text, or an empty one, into the editor). The field writes the option's
 ///   <c>Headline</c> itself.</item>
-///   <item><c>SfAutocomplete</c> has no read-only property; read-only and locked set its inner entry's
-///   <c>IsReadOnly</c> and the control's <c>InputTransparent</c>, as the control does itself for a non-editable
-///   combo box.</item>
+///   <item><c>SfAutocomplete</c> has no read-only property; while read-only or locked, a second layout with a
+///   read-only <c>Entry</c> is shown in place of the editable one.</item>
 /// </list>
 /// </remarks>
 public partial class AutocompleteField : ContentView
@@ -302,6 +301,7 @@ public partial class AutocompleteField : ContentView
     // REQ-ACF-30: one-shot flag set when a pick drops focus, so the blur it causes is not forwarded.
     // Cleared by that blur, by the next user keystroke, or by the next focus.
     private bool _pickBlurPending;
+    private readonly AutocompleteEditingSession _editingSession = new();
 
     // RC-B (REQ-ACF-25): the text the last routed pick left in the editor. A request that echoes it is not a
     // new search. Cleared by the first real edit (a keystroke whose text is not the echo).
@@ -338,14 +338,36 @@ public partial class AutocompleteField : ContentView
         editor.Unfocused += OnUnfocused;
         editor.ClearButtonClicked += OnClearButtonClicked;
 
-        // The inner entry may not exist until the control's handler is created: re-apply the mode then.
-        editor.HandlerChanged += (_, _) => ApplyMode();
+        // One height for all menu rows. A font scale change recreates the activity, so reading it once is enough.
+        editor.DropDownItemHeight = AutocompleteFieldLogic.DropDownRowHeight(FontScale);
 
         ApplyMode();
         ApplySupportingText();
     }
 
+    private static double FontScale =>
+#if ANDROID
+        Android.App.Application.Context.Resources?.Configuration?.FontScale ?? 1;
+#else
+        1;
+#endif
+
     // ── Public API ─────────────────────────────────────────────────────────
+
+    /// <summary>Raised when the editor takes focus.</summary>
+    public event EventHandler? EditingStarted;
+
+    /// <summary>
+    /// Raised once after the user has left the editor (blur, pick or menu closed while blurred). Not raised by the
+    /// X of a locked field.
+    /// </summary>
+    public event EventHandler? EditingEnded;
+
+    /// <summary>Whether the editor has focus.</summary>
+    public bool IsEditorFocused => editor?.IsFocused == true;
+
+    /// <summary>Removes focus from the editor.</summary>
+    public void UnfocusEditor() => editor?.Unfocus();
 
     /// <summary>
     /// Focuses the inner editor; on Android this shows the soft keyboard when the editor is not
@@ -397,43 +419,18 @@ public partial class AutocompleteField : ContentView
             return;
 
         var mode = CurrentMode;
-        switch (mode)
+        var isEditable = mode == FieldMode.Editable;
+        layout.IsVisible = isEditable;
+        readOnlyLayout.IsVisible = !isEditable;
+        readOnlyLayout.ShowTrailingView = mode == FieldMode.Locked && AutocompleteFieldLogic.ShowClearIcon(mode, Text);
+
+        if (!isEditable)
         {
-            case FieldMode.ReadOnly:
-                SetInputReadOnly(true);
-                editor.IsClearButtonVisible = false;
-                layout.ShowTrailingView = false;
-                IsDropDownOpen = false;
-                break;
-
-            case FieldMode.Locked:
-                // Mechanism B: true read-only text; the X is the trailing view.
-                SetInputReadOnly(true);
-                editor.IsClearButtonVisible = false;
-                layout.ShowTrailingView = AutocompleteFieldLogic.ShowClearIcon(mode, Text);
-                IsDropDownOpen = false;
-                break;
-
-            default: // FieldMode.Editable: the built-in clear button is the X (shown while focused and non-empty).
-                SetInputReadOnly(false);
-                layout.ShowTrailingView = false;
-                editor.IsClearButtonVisible = true;
-                break;
+            IsDropDownOpen = false;
+            if (editor.IsFocused)
+                editor.Unfocus();
         }
     }
-
-    // SfAutocomplete has no IsReadOnly: block taps on the control and make its inner entry read-only.
-    private void SetInputReadOnly(bool isReadOnly)
-    {
-        editor.InputTransparent = isReadOnly;
-
-        if (FindInnerEntry() is { } entry)
-            entry.IsReadOnly = isReadOnly;
-    }
-
-    // The control's text entry (an Entry subclass inside its visual tree), or null before it is created.
-    private Entry? FindInnerEntry() =>
-        ((IVisualTreeElement)editor).GetVisualTreeDescendants().OfType<Entry>().FirstOrDefault();
 
     // Called from the HasError and SupportingText callbacks (Review Focus 5).
     private void ApplySupportingText()
@@ -441,7 +438,9 @@ public partial class AutocompleteField : ContentView
         if (layout is null)
             return;
 
-        layout.HelperText = AutocompleteFieldLogic.BottomSupportingText(HasError, SupportingText);
+        var helperText = AutocompleteFieldLogic.BottomSupportingText(HasError, SupportingText);
+        layout.HelperText = helperText;
+        readOnlyLayout.HelperText = helperText;
         ApplyOutline();
     }
 
@@ -457,26 +456,13 @@ public partial class AutocompleteField : ContentView
         var hintKey = HasError ? ErrorColorKey : editor.IsFocused ? FocusedColorKey : HintColorKey;
 
         if (TryGetToken(isActive ? hintKey : OutlineColorKey) is { } stroke)
-            layout.Stroke = stroke;
+            layout.Stroke = readOnlyLayout.Stroke = stroke;
 
         if (TryGetToken(hintKey) is { } hint)
+        {
             layout.HintLabelStyle = new Syncfusion.Maui.Core.LabelStyle { TextColor = hint };
-
-        ApplyCaretColor();
-    }
-
-    // MD3 text field caret color = primary. The control exposes no cursor color, so tint the inner entry's native
-    // cursor drawable (Android 10+; the older default stays).
-    private void ApplyCaretColor()
-    {
-#if ANDROID
-        if (!OperatingSystem.IsAndroidVersionAtLeast(29)
-            || FindInnerEntry()?.Handler?.PlatformView is not Android.Widget.EditText editText
-            || TryGetToken(FocusedColorKey) is not { } primary)
-            return;
-
-        editText.TextCursorDrawable?.SetTint(Microsoft.Maui.Platform.ColorExtensions.ToPlatform(primary));
-#endif
+            readOnlyLayout.HintLabelStyle = new Syncfusion.Maui.Core.LabelStyle { TextColor = hint };
+        }
     }
 
     private static Color? TryGetToken(string key) =>
@@ -573,7 +559,6 @@ public partial class AutocompleteField : ContentView
         if (!AutocompleteFieldLogic.ShowsMenu(options))
             return null;
 
-        ApplyRowHeight(options);
         return options;
     }
 
@@ -582,57 +567,6 @@ public partial class AutocompleteField : ContentView
     private static void LogSearchFailure(Exception exception) =>
         Serilog.Log.ForContext("SourceContext", nameof(AutocompleteField))
             .Error(exception, "Autocomplete option search failed");
-
-    // ── Menu row height (view-only) ────────────────────────────────────────
-
-    // The control gives every menu row one height (its auto-fit is internal), while each row must fit
-    // its content. So the row template is measured for each row shape in the options (leading image / avatar /
-    // none, with or without supporting and trailing text), and the tallest shape sets the height. The measurement
-    // uses the real template, type styles and font scale, so large-font settings and the 56 dp song image fit.
-    // Cached per shape; a font-scale change recreates the activity (MainActivity does not handle fontScale).
-    private readonly Dictionary<(AutocompleteLeadingKind Leading, bool HasSupporting, bool HasTrailing), double> _rowHeights = [];
-
-    private void ApplyRowHeight(IReadOnlyList<AutocompleteSuggestion> options)
-    {
-        var height = options
-            .DistinctBy(RowShape)
-            .Select(MeasureRowHeight)
-            .DefaultIfEmpty(0)
-            .Max();
-
-        if (height > 0 && Math.Abs(editor.DropDownItemHeight - height) >= 1)
-            editor.DropDownItemHeight = height;
-    }
-
-    // Matches the template's visibility rules: the supporting and trailing labels show when the text is not null.
-    private static (AutocompleteLeadingKind, bool, bool) RowShape(AutocompleteSuggestion option) =>
-        (option.LeadingKind, option.SupportingText is not null, option.TrailingText is not null);
-
-    // The row's measured height in device-independent units, or 0 when it cannot be measured (no handler yet).
-    private double MeasureRowHeight(AutocompleteSuggestion option)
-    {
-        var shape = RowShape(option);
-        if (_rowHeights.TryGetValue(shape, out var cached))
-            return cached;
-
-        if (editor.Handler?.MauiContext is not { } context || editor.ItemTemplate?.CreateContent() is not View row)
-            return 0;
-
-        // The leading slot has a fixed size, so the image itself is not needed (and not loaded) to measure the row.
-        row.BindingContext = option with { ImageUrl = null };
-        try
-        {
-            Microsoft.Maui.Platform.ElementExtensions.ToHandler(row, context);
-            var width = editor.Width > 0 ? editor.Width : double.PositiveInfinity;
-            var height = Math.Ceiling(((IView)row).Measure(width, double.PositiveInfinity).Height);
-            _rowHeights[shape] = height;
-            return height;
-        }
-        finally
-        {
-            row.DisconnectHandlers();
-        }
-    }
 
     // ── Pick (REQ-ACF-01, -11b, -11e, -23, -30; BUG-061) ───────────────────
 
@@ -675,19 +609,13 @@ public partial class AutocompleteField : ContentView
         editor.Unfocus();
 
         // RC-C (REQ-ACF-30b): Unfocus() does not hide the soft keyboard on Android; hide it explicitly.
-        _ = HideSoftKeyboardAsync();
+        HideSoftKeyboard();
     }
 
-    // RC-C (REQ-ACF-30b): hide the IME after a pick. MAUI 10 SoftInputExtensions.HideSoftInputAsync on the inner
-    // entry (an ITextInput); otherwise the Android InputMethodManager on the handler's platform view.
-    private async Task HideSoftKeyboardAsync()
+    // Hides the keyboard after a pick (REQ-ACF-30b). Unfocus() alone leaves it open, and the control's inner
+    // entry is not reached any more, so Android is asked through the control's own platform view.
+    private void HideSoftKeyboard()
     {
-        if (FindInnerEntry() is Microsoft.Maui.ITextInput textInput)
-        {
-            await textInput.HideSoftInputAsync(CancellationToken.None);
-            return;
-        }
-
 #if ANDROID
         if (editor.Handler?.PlatformView is Android.Views.View view
             && view.Context?.GetSystemService(Android.Content.Context.InputMethodService)
@@ -708,6 +636,9 @@ public partial class AutocompleteField : ContentView
         // T12: a search still pending when the user leaves the field must not open the menu afterwards.
         _filter.Cancel();
 
+        // One turn later the blur command has run and a menu that took the focus is open.
+        Dispatcher.Dispatch(RaiseEditingEndedIfSettled);
+
         var isPickBlur = _pickBlurPending;
         _pickBlurPending = false;
 
@@ -724,6 +655,24 @@ public partial class AutocompleteField : ContentView
     {
         _pickBlurPending = false;
         ApplyOutline();
+        _editingSession.Start();
+        EditingStarted?.Invoke(this, EventArgs.Empty);
+    }
+
+    private void RaiseEditingEndedIfSettled()
+    {
+        if (_editingSession.TryEnd(editor.IsFocused, IsDropDownOpen))
+            EditingEnded?.Invoke(this, EventArgs.Empty);
+    }
+
+    /// <inheritdoc />
+    protected override void OnPropertyChanged([System.Runtime.CompilerServices.CallerMemberName] string? propertyName = null)
+    {
+        base.OnPropertyChanged(propertyName);
+
+        // The menu may close while the editor is already blurred.
+        if (propertyName == nameof(IsDropDownOpen) && !IsDropDownOpen && editor is not null)
+            Dispatcher.Dispatch(RaiseEditingEndedIfSettled);
     }
 
     // ── X (clear) ──────────────────────────────────────────────────────────
@@ -739,7 +688,8 @@ public partial class AutocompleteField : ContentView
         IsLocked = false;
         ApplyMode();
         ExecuteClearCommand();
-        FocusEditor();
+        // The editable layout has just become visible: focus after layout has run.
+        Dispatcher.Dispatch(() => FocusEditor());
     }
 
     // The built-in clear button is the X while editable. Syncfusion raises the event AFTER it has emptied the text
