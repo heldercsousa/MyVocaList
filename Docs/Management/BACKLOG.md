@@ -29,6 +29,10 @@ Statuses: 💡 Pending → 📋 Spec → 🗺️ Plan → 🟢 Ready → 🟡 In
 | 2026-12-17 | ↳ Research and chat first: how list screens present songs (benchmark of Spotify-style layouts) and which options the user can set | 💡 Pending |
 | — | **Queue Entry Point Redesign — QueuePage as CRUD event list** | 🟡 In Progress |
 | 2026-11-19 | ↳ Catalog as an auto-filled grouped grid, filled from karaoke participations | 💡 Pending |
+| 2026-12-30 | ↳ Q1 Compare our custom components with Syncfusion built-ins | 💡 Pending |
+| 2026-12-30 | ↳ Q2 UX critique of the queue screens | 💡 Pending |
+| 2026-12-30 | ↳ Q3 Redesign directions for the queue screens | 💡 Pending |
+| 2026-12-31 | ↳ Add singer field locks after the first letter when the sheet is reopened | 💡 Pending |
 | — | | 🏁 **MVP release** |
 | — | **Music sourcing strategy — song data / lyrics / video / Bandokê / BYO audio** | 💡 Pending |
 | 2026-11-27 | ↳ Share-to-song form, YouTube video titles and thumbnails, artist photo adoption and song image fallback | 💡 Pending |
@@ -53,10 +57,15 @@ Statuses: 💡 Pending → 📋 Spec → 🗺️ Plan → 🟢 Ready → 🟡 In
 <!-- BACKLOG:GENERATED:BEGIN dev-cycle-craft -->
 | Target | Activity | Status |
 |--------|----------|--------|
+| 2026-12-30 | **Guidelines from live sources, enforced by hooks, plus a UI/UX toolkit** | 🟡 In Progress |
+| 2026-12-30 | ↳ G7 UI and UX toolkit | 🟡 In Progress |
 | — | Large-volume data stress test (1–2 year seed) | 💡 Pending |
 | — | Play Store + Samsung Galaxy Store pre-submission compliance | 💡 Pending |
 | 2026-11-22 | ↳ Early-version notice in the app inviting feedback and suggestions | 💡 Pending |
 | — | Full pre-release mobile testing checklist (all categories) | 💡 Pending |
+| 2026-12-30 | ↳ F2 Remove proven-unnecessary workarounds from AutocompleteField and TapToEditField | 🟡 In Progress |
+| 2026-12-30 | ↳ F3 Reduce OutlinedTextField to a plain search input | 🟡 In Progress |
+| 2026-12-31 | ↳ Typing an option's exact text and pressing Enter skips the pick | 💡 Pending |
 | — | ↳ CRUD list app bar in selection mode: Songs shows title plus count, the other lists only the count | 💡 Pending |
 | — | ↳ ListItem: empty slots not rendered, content fills the freed width; spacing aligned to MD3 List - Common tokens | 💡 Pending |
 | 2026-12-02 | ↳ Version name never goes below an earlier build | 💡 Pending |

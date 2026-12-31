@@ -11,9 +11,9 @@ namespace MyVocaList.UI.Components.TextFields;
 /// returns to the text state. Every state decision is delegated to <see cref="TapToEditFieldLogic"/>.
 /// </summary>
 /// <remarks>
-/// The wrapper adds no member to <see cref="AutocompleteField"/> and does not change it (design.md § 2.5).
-/// It reaches the wrapped field only through its public surface: <c>IsLocked</c>, <c>FocusEditor()</c> and
-/// <c>PropertyChanged</c>.
+/// A wrapped <see cref="AutocompleteField"/> reports its own focus through <c>EditingStarted</c> and
+/// <c>EditingEnded</c>. Any other editor is an <c>InputView</c>, alone or inside a text input layout, and its
+/// focus events are used.
 /// </remarks>
 [ContentProperty(nameof(Editor))]
 public partial class TapToEditField : ContentView
@@ -150,13 +150,10 @@ public partial class TapToEditField : ContentView
     /// </summary>
     public bool IsEditorVisible { get; private set; } = true;
 
-    // The first MAUI InputView (Entry/Editor) in the editor's tree, while subscribed.
-    private VisualElement? _innerEditor;
+    // The wrapped InputView, while subscribed (not used for an AutocompleteField).
+    private InputView? _inputEditor;
 
-    // The editor whose Loaded/HandlerChanged is watched until its inner editor can be found.
-    private View? _retryHost;
-
-    // The wrapped field, while its PropertyChanged is watched for IsLocked.
+    // The wrapped field, while subscribed.
     private AutocompleteField? _autocomplete;
 
     // ── Constructor ────────────────────────────────────────────────────────
@@ -195,90 +192,55 @@ public partial class TapToEditField : ContentView
     {
         Detach();
 
-        if (Editor is AutocompleteField field)
+        switch (Editor)
         {
-            _autocomplete = field;
-            field.PropertyChanged += OnAutocompletePropertyChanged;
+            case AutocompleteField field:
+                _autocomplete = field;
+                field.EditingStarted += OnEditingStarted;
+                field.EditingEnded += OnEditingEnded;
+                field.PropertyChanged += OnAutocompletePropertyChanged;
+                break;
+
+            case { } editor when InputEditorOf(editor) is { } input:
+                _inputEditor = input;
+                input.Focused += OnInputFocused;
+                input.Unfocused += OnInputUnfocused;
+                break;
         }
 
-        AttachInnerEditor();
-    }
-
-    private void AttachInnerEditor()
-    {
-        var editor = Editor;
-        if (editor is null)
-            return;
-
-        var inner = FindInnerEditor(editor);
-        if (inner is null)
-        {
-            // The inner editor may not exist until the editor's handler is created: retry then.
-            _retryHost = editor;
-            editor.Loaded += OnRetryHostReady;
-            editor.HandlerChanged += OnRetryHostReady;
-            return;
-        }
-
-        _innerEditor = inner;
-        inner.Focused += OnInnerEditorFocused;
-        inner.Unfocused += OnInnerEditorUnfocused;
-
-        // Focus given before this subscription (e.g. a page focusing the editor on appearing) raised no Focused.
-        if (inner.IsFocused)
+        // Focus given before this subscription (e.g. a page focusing the editor on appearing) raised no event.
+        if (IsWrappedEditorFocused)
             IsEditing = true;
     }
 
     private void Detach()
     {
-        DetachRetryHost();
-
-        if (_innerEditor is not null)
+        if (_inputEditor is not null)
         {
-            _innerEditor.Focused -= OnInnerEditorFocused;
-            _innerEditor.Unfocused -= OnInnerEditorUnfocused;
-            _innerEditor = null;
+            _inputEditor.Focused -= OnInputFocused;
+            _inputEditor.Unfocused -= OnInputUnfocused;
+            _inputEditor = null;
         }
 
         if (_autocomplete is not null)
         {
+            _autocomplete.EditingStarted -= OnEditingStarted;
+            _autocomplete.EditingEnded -= OnEditingEnded;
             _autocomplete.PropertyChanged -= OnAutocompletePropertyChanged;
             _autocomplete = null;
         }
     }
 
-    private void DetachRetryHost()
+    private static InputView? InputEditorOf(View editor) => editor switch
     {
-        if (_retryHost is null)
-            return;
+        InputView input => input,
+        Syncfusion.Maui.Toolkit.TextInputLayout.SfTextInputLayout { Content: InputView input } => input,
+        Syncfusion.Maui.Core.SfTextInputLayout { Content: InputView input } => input,
+        _ => null
+    };
 
-        _retryHost.Loaded -= OnRetryHostReady;
-        _retryHost.HandlerChanged -= OnRetryHostReady;
-        _retryHost = null;
-    }
-
-    private void OnRetryHostReady(object? sender, EventArgs e)
-    {
-        if (!ReferenceEquals(sender, Editor) || _innerEditor is not null)
-            return;
-
-        DetachRetryHost();
-        AttachInnerEditor();
-    }
-
-    // The editor itself when it is a MAUI InputView, else the first such descendant.
-    private static VisualElement? FindInnerEditor(View editor)
-    {
-        if (IsInputEditor(editor))
-            return editor;
-
-        return ((IVisualTreeElement)editor)
-            .GetVisualTreeDescendants()
-            .OfType<VisualElement>()
-            .FirstOrDefault(IsInputEditor);
-    }
-
-    private static bool IsInputEditor(VisualElement element) => element is InputView;
+    private bool IsWrappedEditorFocused =>
+        _autocomplete?.IsEditorFocused == true || _inputEditor?.IsFocused == true;
 
     // ── State application ─────────────────────────────────────────────────
 
@@ -289,11 +251,14 @@ public partial class TapToEditField : ContentView
         if (textPresenter is null || editorHost is null)
             return;
 
-        var showsText = TapToEditFieldLogic.ShowsText(Text, IsEditing, HasError, _innerEditor?.IsFocused == true);
+        var showsText = TapToEditFieldLogic.ShowsText(Text, IsEditing, HasError, IsWrappedEditorFocused);
 
         // Hiding a focused editor (e.g. IsEditing reset by the page) would leave the keyboard open.
-        if (showsText && _innerEditor?.IsFocused == true)
-            _innerEditor.Unfocus();
+        if (showsText && IsWrappedEditorFocused)
+        {
+            _autocomplete?.UnfocusEditor();
+            _inputEditor?.Unfocus();
+        }
 
         textPresenter.IsVisible = showsText;
         editorHost.IsVisible = !showsText;
@@ -344,57 +309,50 @@ public partial class TapToEditField : ContentView
             return;
         }
 
-        (_innerEditor ?? FindInnerEditor(editor))?.Focus();
+        InputEditorOf(editor)?.Focus();
     }
 
     // ── Leaving the editor state (REQ-PIC-25) ──────────────────────────────
 
     // A focus that did not come from a tap (e.g. typing into a blank field, or a page focusing the editor)
     // is an edit too: without it, the first non-blank keystroke would switch to the text state mid-typing.
-    private void OnInnerEditorFocused(object? sender, FocusEventArgs e) => IsEditing = true;
+    private void OnEditingStarted(object? sender, EventArgs e) => IsEditing = true;
 
-    // The delay lets a pick, the X icon and blur validation (which may set HasError) finish first.
-    private void OnInnerEditorUnfocused(object? sender, FocusEventArgs e) => ScheduleBlurCheck();
+    private void OnEditingEnded(object? sender, EventArgs e) => EndEditing();
 
-    private void ScheduleBlurCheck()
+    private void OnInputFocused(object? sender, FocusEventArgs e) => IsEditing = true;
+
+    // One turn later, so blur validation (which may set HasError) has run.
+    private void OnInputUnfocused(object? sender, FocusEventArgs e)
     {
-        var blurred = _innerEditor;
-        Dispatcher.DispatchDelayed(TimeSpan.FromMilliseconds(TapToEditFieldLogic.BlurSettleMilliseconds), () =>
+        var blurred = _inputEditor;
+        Dispatcher.Dispatch(() =>
         {
-            // Stale: the editor was replaced or the wrapper was unloaded during the delay.
-            if (blurred is null || !ReferenceEquals(blurred, _innerEditor))
-                return;
-
-            if (TapToEditFieldLogic.ShouldEndEditingAfterBlur(blurred.IsFocused, _autocomplete?.IsDropDownOpen ?? false))
-                IsEditing = false;
-
-            // IsEditing may already be false (focus never set it): re-evaluate so the text state shows.
-            ApplyState();
+            if (blurred is not null && ReferenceEquals(blurred, _inputEditor)
+                && TapToEditFieldLogic.ShouldEndEditingAfterBlur(blurred.IsFocused, isDropDownOpen: false))
+                EndEditing();
         });
+    }
+
+    private void EndEditing()
+    {
+        IsEditing = false;
+
+        // IsEditing may already be false (focus never set it): re-evaluate so the text state shows.
+        ApplyState();
     }
 
     // A pick locks the wrapped field: back to the text state. Dispatched so the field's own pick handling
     // (select command, unfocus, keyboard hide) completes before its host is hidden.
     private void OnAutocompletePropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
-        if (sender is AutocompleteField { IsDropDownOpen: false }
-            && e.PropertyName == nameof(AutocompleteField.IsDropDownOpen))
-        {
-            // The menu closed while the editor may already be blurred: the blur check was skipped, so re-run it.
-            ScheduleBlurCheck();
-            return;
-        }
-
         if (e.PropertyName != nameof(AutocompleteField.IsLocked) || sender is not AutocompleteField { IsLocked: true })
             return;
 
         Dispatcher.Dispatch(() =>
         {
             if (ReferenceEquals(sender, _autocomplete) && _autocomplete.IsLocked)
-            {
-                IsEditing = false;
-                ApplyState();
-            }
+                EndEditing();
         });
     }
 }

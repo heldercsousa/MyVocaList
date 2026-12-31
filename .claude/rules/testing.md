@@ -1,6 +1,6 @@
 # Testing Rules — Routing Table
 
-> Full detail (structure, patterns, naming, Tester/Builder split, running tests, quality-audit, anti-patterns) lives in `.claude/library/testing-reference.md`; periodic techniques in `library/mutation-testing-stryker.md` and `library/property-based-testing-fscheck.md`. The project-core never-miss rules stay inline. TDD applies to all new/modified Services, ViewModels, Repositories. Generic xUnit/Moq/ViewModel setup: `maui-unit-testing` skill. (`superpowers:test-driven-development` is deliberately NOT enabled — see the authority note below.)
+> Full detail (structure, patterns, naming, Tester/Builder split, running tests, quality-audit) lives in `.claude/library/testing-reference.md`; periodic techniques in `library/mutation-testing-stryker.md` and `library/property-based-testing-fscheck.md`. The project-core never-miss rules stay inline. TDD applies to all new/modified Services, ViewModels, Repositories. Generic xUnit/Moq/ViewModel setup: `maui-unit-testing` skill. (`superpowers:test-driven-development` is deliberately NOT enabled — see the authority note below.)
 
 ## TDD within SDD (never-miss)
 
@@ -43,4 +43,4 @@ During Green, the Builder edits **production code only**. Never edit a test to p
 
 | Need | Source |
 |------|--------|
-| Structure, test-type patterns, naming, what-to-test, Tester/Builder split, running tests, quality-audit, full anti-pattern table | `.claude/library/testing-reference.md` (family index — read ONLY the section file needed) |
+| Structure, test-type patterns, naming, what-to-test, Tester/Builder split, running tests, quality-audit | `.claude/library/testing-reference.md` (family index — read ONLY the section file needed) |

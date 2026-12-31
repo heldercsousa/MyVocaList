@@ -61,8 +61,25 @@ Task format and phase template: `workflow-rule-4.md`.
 ## Rule 5 — Task Status Registration
 Outcomes go in the feature's `task-log.md`. A `To Review` entry without `### Changed files` is **invalid**; user-facing behavior needs the AC traceability matrix. **Checkpoint Ping `[HARD RULE]`:** multi-step work keeps a live `### Checkpoint` block (Context manifest ≤ 8 files) updated before each step, after each build/test, at phase changes, and at least every ~10 minutes (`session-ops.md § Checkpoint Ping & Context Manifest`). Template: `workflow-rule-5.md`.
 
-## Rule 6 — Research Tool Gate (never-miss)
-Library/framework/API docs → Context7 first; `WebSearch`/`WebFetch` only for what Context7 does not cover. Main agent and subagents alike.
+## Rule 6 — Source Order for Docs and Examples `[HARD RULE — amended 2026-12-30]`
+Main agent and subagents alike. Stop at the first level that answers the question:
+1. **This solution** — a similar screen, component or test, plus our own rules, unless that example is due for replacement. A lookup is not needed when this answers it.
+2. **Syncfusion built-in** (`CLAUDE.md § Constitutional Constraints`, Syncfusion gate).
+3. **Official docs through the source below**, always for the pinned version.
+4. **`WebSearch`/`WebFetch` — last option,** only after the sources below were tried for that question.
+
+| Subject | 1st | 2nd | 3rd |
+|---|---|---|---|
+| Syncfusion Toolkit | Context7 `/syncfusion/maui-toolkit` | `sf-maui-mcp` | package XML docs |
+| Syncfusion suite (Inputs, Buttons, ListView, Core) | `sf-maui-mcp` | package XML docs | – |
+| MD3 | Context7 `/websites/m3_material_io` | `playwright-cli` on m3.material.io | – |
+| MAUI · EF Core · SQLite · test libraries | Context7 | Microsoft Learn MCP | – |
+| C# · .NET · DI | Microsoft Learn MCP | Context7 | – |
+| SDD theory | Context7 `/github/spec-kit` | – | – |
+| Any other library | Context7 | – | – |
+
+Package XML docs: `~/.nuget/packages/syncfusion.maui.*/<version>/lib/`. **Source down** (error, not an empty result): tell Helder, then use the next source.
+**Guideline files** hold only our decisions, our deviations with the reason, known traps and links to living examples — never copied outside facts or code that exists in the repo.
 
 ## Rule 7 — Session Start Protocol
 Before code or dispatch, in order: `handoff.md` if present, else `python .claude/scripts/backlog/backlog_gen.py query --status "🟡,🟢"` (**not** BACKLOG.md) → `ACTIVE-CONSIDERATIONS.md` → the feature's `tasks.md`, `requirements.md`, `design.md`, `task-log.md` → lease refresh (`reclaim.py`, `resume.py <session_id>`). Hook health is reported by the SessionStart hook. **Never glob `Docs/`.** Resuming interrupted work: LEDGER row → task-log `### Checkpoint` → only its manifest files. Detail: `workflow-rules-6-7-8.md § Rule 7`.

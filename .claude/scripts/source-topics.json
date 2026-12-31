@@ -1,0 +1,36 @@
+{
+  "_comment": "Read by source-gate.py. Mirrors the table in .claude/rules/workflow.md Rule 6. First matching topic wins. `sources` are tried in order; `pattern` is case-sensitive unless it starts with (?i).",
+  "topics": [
+    {
+      "name": "Syncfusion",
+      "pattern": "(?i:syncfusion)|\\bSf[A-Z]\\w+",
+      "sources": ["sf-maui-mcp", "context7"]
+    },
+    {
+      "name": "MD3",
+      "pattern": "(?i)material design|\\bmd3\\b|m3\\.material\\.io|material ?3\\b",
+      "sources": ["context7", "m3-site"]
+    },
+    {
+      "name": "MAUI / EF Core / SQLite / test libraries",
+      "pattern": "(?i)\\bmaui\\b|ef ?core|entity ?framework|microsoft\\.data\\.sqlite|\\bxunit\\b|\\bmoq\\b",
+      "sources": ["context7", "microsoft-learn"]
+    },
+    {
+      "name": "C# / .NET",
+      "pattern": "(?i)\\bc#|\\bcsharp\\b|(?<!asp)(?<!\\w)\\.net\\b(?!/)|\\bdotnet\\b|learn\\.microsoft\\.com",
+      "sources": ["microsoft-learn", "context7"]
+    },
+    {
+      "name": "SDD",
+      "pattern": "(?i)spec[- ]?kit|spec[- ]driven",
+      "sources": ["context7"]
+    }
+  ],
+  "hints": {
+    "sf-maui-mcp": "mcp__sf-maui-mcp__search_docs (one control, one property)",
+    "context7": "mcp__context7__query-docs (/syncfusion/maui-toolkit, /websites/m3_material_io, /github/spec-kit; otherwise mcp__context7__resolve-library-id first)",
+    "microsoft-learn": "mcp__microsoft-learn__microsoft_docs_search",
+    "m3-site": "playwright-cli on m3.material.io"
+  }
+}

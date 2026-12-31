@@ -2,16 +2,11 @@
 
 > Section file split from `workflow-reference.md` on 2026-07-14 (token-scoped reads). Index + never-miss rules: `workflow-reference.md`.
 
-## Rule 6 — Research Tool Gate (Context7 → WebSearch)
+## Rule 6 — Source Order for Docs and Examples
 
-Before any web research query, follow this hierarchy:
+The rule and the source table are in `.claude/rules/workflow.md` Rule 6. Enforcement: `source-gate.py` (`workflow-hooks-invariant.md`). Servers, outages and answer size: `mcp-governance.md`.
 
-1. **Library / framework / SDK / API docs** → Context7 (`mcp__context7__resolve-library-id` → `mcp__context7__query-docs`)
-2. **General web research** (comparisons, news, tool evaluations, articles) → `WebSearch` / `WebFetch` — only when Context7 does not cover the topic
-
-> Amended 2026-07-08: the former tier 2 (Exa MCP `exa_search`) was removed — the `exa` server has been disabled locally since before 2026-07-07 and was never in the Security Stance approved list; the rule routed research to a tool that could not respond (BACKLOG row 220c). Re-adding Exa requires the Security Stance review.
-
-This applies to **both the main agent and all subagents.**
+General research that is not about docs (comparisons, news, tool evaluations) goes to `WebSearch` / `WebFetch` directly.
 
 ---
 

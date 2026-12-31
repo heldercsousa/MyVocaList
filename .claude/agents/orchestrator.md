@@ -166,7 +166,7 @@ Before dispatching any subagent (for any task), run through this checklist. A wa
 - [ ] Each subagent briefing includes a role scope block (Role, Scope, Files owned, Files off-limits, Spec source)
 - [ ] Each briefing references file paths only — no pasted rule file content
 - [ ] Contracts from the previous wave (if any) are included verbatim in briefings that depend on them
-- [ ] For UI/coding tasks: confirm subagent briefing includes instruction to invoke `myvocalist-coding` skill per CLAUDE.md § Skill & MCP Lookup
+- [ ] For UI/coding tasks: confirm subagent briefing includes instruction to invoke `myvocalist-coding` skill per project-governance-reference.md § MCP & skill routing
 
 **Failing any item:** Fix the blocker before dispatching. A "we'll sort it out" wave produces proportionally more rework than a well-prepared wave.
 

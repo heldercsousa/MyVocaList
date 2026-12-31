@@ -7,12 +7,6 @@ namespace MyVocaList.UI.Components.TextFields;
 internal static class TapToEditFieldLogic
 {
     /// <summary>
-    /// Wait after a blur before the editor state may end, so a pick, the X icon and blur validation
-    /// (which may set <c>HasError</c>) finish first (design.md § 2.5).
-    /// </summary>
-    public const int BlurSettleMilliseconds = 250;
-
-    /// <summary>
     /// The text state (REQ-PIC-23) shows WHILE the value is not blank, the field is not being edited, the inner
     /// editor does not hold focus and the field shows no error; otherwise the editor state shows (REQ-PIC-24).
     /// A focused editor always keeps the editor state: focus can arrive before the wrapper subscribed to it
@@ -29,8 +23,8 @@ internal static class TapToEditFieldLogic
         => releasesPickOnEdit && isLocked;
 
     /// <summary>
-    /// After a blur and the settle delay, the editor state ends only when the inner editor has not taken
-    /// focus back in the meantime and the suggestions menu is closed (REQ-PIC-25). An open menu keeps the
+    /// After a blur, the editor state ends only when the inner editor does not hold
+    /// focus and the suggestions menu is closed (REQ-PIC-25). An open menu keeps the
     /// state: typing the first character opens it and may blur the editor, which must not switch to the text state.
     /// </summary>
     public static bool ShouldEndEditingAfterBlur(bool isEditorFocused, bool isDropDownOpen)

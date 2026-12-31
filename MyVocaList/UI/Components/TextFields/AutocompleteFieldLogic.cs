@@ -38,6 +38,9 @@ internal enum PickRoute
 /// </summary>
 internal static class AutocompleteFieldLogic
 {
+    /// <summary>Height of a two-line menu row: 72 (MD3 two-line item), or more when large text needs it.</summary>
+    public static double DropDownRowHeight(double fontScale) => Math.Max(72, 16 + 40 * fontScale);
+
     /// <summary>
     /// Computes the current <see cref="FieldMode"/>. With <paramref name="isPickLockEnabled"/> false the
     /// lock flag is ignored, so only read-only wins over Editable. REQ-ACF-02, -03, -05a, -12b, -29.
@@ -100,4 +103,21 @@ internal static class AutocompleteFieldLogic
     /// the field never shows its "Not found" row. REQ-ACF-31.
     /// </summary>
     internal static bool ShowsMenu(IReadOnlyList<AutocompleteSuggestion>? options) => options is { Count: > 0 };
+}
+
+/// <summary>Raises "editing ended" once per focus session.</summary>
+internal sealed class AutocompleteEditingSession
+{
+    private bool _isEditing;
+
+    public void Start() => _isEditing = true;
+
+    public bool TryEnd(bool isEditorFocused, bool isDropDownOpen)
+    {
+        if (!_isEditing || isEditorFocused || isDropDownOpen)
+            return false;
+
+        _isEditing = false;
+        return true;
+    }
 }

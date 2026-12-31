@@ -1,79 +1,89 @@
-# M3 Components — AppBar Patterns
+# M3 Components — our decisions, deviations and traps
 
----
+Values live in the XAML and `MaterialStyles.xaml` files named below. MD3 guidance comes from the Rule 6 source (`workflow.md`). Paths are under `MyVocaList/`.
 
-## ⚠️ Check Syncfusion before building custom
+## All components
 
-This file is the registry of what we built custom, not the first place to look. Before a new component or style, check whether Syncfusion has one (Context7 `/syncfusion/maui-toolkit`, then `sf-maui-mcp`; project notes: `syncfusion-patterns.md`). MD3 values: m3.material.io is authoritative.
+- **Syncfusion first.** This file lists what we built custom. Before a new component or style, check the Toolkit, then the suite (`syncfusion-patterns.md`).
+- **Style keys must exist.** Grep `MaterialStyles.xaml` / `MaterialColors.xaml` before writing a `StaticResource`; add a missing style in the same commit or earlier. A missing key crashes at runtime, not at build.
+- BottomSheet Label/Button styles go in `MaterialStyles.xaml`, near the bottom-sheet action styles.
+- **Never name a text BindableProperty `Body`.** In MD3 anatomy, body is a structural slot. Use `SupportingText`.
+- Slot names: `Headline`, `SupportingText`, `Overline`, `Illustration`, `LeadingContent`, `TrailingContent`.
+- Type scale: use the `StyleClass` entries in `Resources/Styles/MaterialStyles.xaml`.
+- Color tokens: the MD3 name without the `color` prefix (`colorOnSurface` → `OnSurface`); values in `Resources/Styles/MaterialColors.xaml`.
 
----
+## App bars and search
 
-## ⚠️ Styles Must Exist Before Use
+Files: `UI/Components/AppBars/` (`AppBarBase`, `SmallAppBar`, `SearchAppBar`, `SearchBar`).
 
-Before referencing any style key in XAML (e.g. `Style="{StaticResource BottomSheetTitle}"`):
+### Shared base class
 
-1. **Verify** the key exists in `MaterialStyles.xaml` or `MaterialColors.xaml` — grep for it.
-2. **If missing:** add the style definition before (or in the same commit as) the XAML reference.
-3. **Never** leave a `StaticResource` reference with no corresponding definition — it is a runtime crash, not a build error.
-4. **Ownership:** BottomSheet-specific Label/Button styles belong in `MaterialStyles.xaml` near the `SfBottomSheetDestructiveAction` / `SfBottomSheetCancelAction` block.
+- **Trap (CS0263):** a subclass of `AppBarBase` must use `<appbars:AppBarBase>` as its XAML root, not `<ContentView>`. See `SmallAppBar.xaml`.
+- `AppBarBase` owns the shared BindableProperties, with `typeof(AppBarBase)` as `declaringType`. Subclass-only properties use the subclass type.
 
-**Previously missing style now defined:**
-- `BottomSheetTitle` — `TargetType="Label"`, titleLarge: 22sp RobotoRegular, `OnSurface` color, `Padding="24,16,24,8"`. Used as the title label inside bottom-sheet content. Added 2026-06-13 after being referenced in XAML before it existed.
+### SearchAppBar (replaces the app bar)
 
----
+- **Retired for CRUD list pages** (2026-07-19): `crud-appbar-list-toolbar.md § App Bar — Laws and Variants`.
+- Kept for picker pages (`SongPickerPage`, `ArtistPickerPage`, `QueueSongPickerPage`, `YouTubeSearchPage`) until their migration. No page referenced the component on 2026-12-30.
+- The leading icon is `arrow_back_outlined` as soon as the bar shows, never `search_outlined`. Back clears and dismisses search; it does not navigate. The field takes focus on show. See `SearchAppBar.xaml.cs`.
+- The search-to-back icon change on focus is only for persistent inline search bars, never for the bar swap.
 
-## MD3 Terminology Conventions
+### SearchBar (persistent, inside page content)
 
-### "Body" means a structural slot — not text content
-In MD3 component anatomy, **"body"** refers to a **structural container or slot**:
-- Bottom sheet: Container → Header → **Body** (entire scrollable content area)
-- Dialog: Container → Header → **Body** (supporting text + actions area)
+- Sits in Row 0 of `CrudListView` and never replaces `Shell.TitleView`. No back arrow, `BackCommand` or auto-focus (REQ-SEARCHBAR-03). Governed component: `component-safety-gate.md`.
+- **Deviation, no recorded reason (Helder to decide):** MD3 search bar margin is 24dp unfocused and 12dp focused (m3.material.io/components/search/specs). `SearchBar.xaml` uses 16dp horizontal, 8dp vertical, in both states. Its color is `SurfaceContainerLow`; MD3 lists surface container high for the bar.
 
-**Never** name a BindableProperty `Body` for text content — it collides with MD3's container/slot meaning.
+### Autocomplete
 
-**Use `SupportingText` instead** — MD3's cross-component term for secondary descriptive text. Consistent across Lists, Cards, Chips, Dialogs, and Empty state (supporting text slot). Our existing `ListItem.SupportingText` already follows this.
+`AutocompleteField` (Syncfusion `SfAutocomplete`): see **`ux-patterns.md § Autocomplete — docked menu, no customisation`**.
 
-### Complete MD3 type scale — MAUI StyleClass keys
+## Lists
 
-| MD3 role | Style class | Family | sp | Weight |
-|---|---|---|---|---|
-| Display Large | `Display.Large` | RobotoRegular | 57 | Regular |
-| Headline Large | `Headline.Large` | RobotoRegular | 32 | Regular |
-| Title Large | `Title.Large` | RobotoRegular | 22 | Regular |
-| Title Medium | `Title.Medium` | RobotoMedium | 16 | Medium |
-| Body Large | `Body.Large` | RobotoRegular | 16 | Regular |
-| Body Medium | `Body.Medium` | RobotoRegular | 14 | Regular |
-| Body Small | `Body.Small` | RobotoRegular | 12 | Regular |
-| Label Large | `Label.Large` | RobotoMedium | 14 | Medium |
-| Label Medium | `Label.Medium` | RobotoMedium | 12 | Medium |
-| Label Small | `Label.Small` | RobotoMedium | 11 | Medium |
+`SfListView` rows use `UI/Components/Lists/ListItem.xaml` (+ `.xaml.cs`). Slot styles, padding and heights are there. Overline uses `Label.Small`, which is Medium weight in `MaterialStyles.xaml`.
 
-> All 10 entries are defined in `MaterialStyles.xaml` as `StyleClass` entries. `Label.Small` weight is Medium per MD3 spec.
+- **3-line:** set `SupportingMaxLines="2"`. Leading, text and trailing then top-align with an 8dp top margin (`ListItem.xaml.cs`).
+- `IsInteractive="False"` for display-only rows (embedded section headers, info rows).
+- **Multi-action row:** same `ListItem`; put `ListItemOverflowButton` or an `ImageButton` with its own `Command` in `TrailingContent`.
+- **Leading presets:** `ListItemLeadingAvatar`, `ListItemLeadingImage`, `ListItemLeadingMonogram`.
+- Row templates: `UI/Pages/Venues/VenuesPage.xaml`, `UI/Pages/Artists/ArtistsPage.xaml`.
 
-### Anatomy slot terms used in this codebase
+### Selection checkbox placement (our rule)
 
-| MD3 anatomy term | Used for |
+| Row | Checkbox slot |
 |---|---|
-| `Headline` | Primary text in list items, empty states, dialogs |
-| `SupportingText` | Secondary/descriptive text (replaces "Body" for text) |
-| `Illustration` | Icon or image in empty states |
-| `LeadingContent` | Left slot in list items |
-| `TrailingContent` | Right slot in list items |
-| `Overline` | Label above headline in list items |
+| Text only, or with a leading element and no trailing action | `TrailingContent` |
+| With an independent trailing action button | `LeadingContent`; drop the leading icon to avoid crowding |
 
----
+### Traps
 
-> **This file is now an index** (split 2026-07-14 for token-scoped subagent reads). Read ONLY the section file(s) your task needs — never all of them. Inbound `§` references resolve via the table below.
+- `ColumnSpacing` applies even to invisible `Auto` columns. Space slots with `Margin`.
+- `IsSelected` changes only the row background. The consumer must also update `ListItemCheckbox`.
+- Inside a `DataTemplate`, bind a trailing action through `Source={x:Reference page}` (compiled binding issue).
 
-| Section file | Covers |
-|---|---|
-| `m3-appbars.md` | M3 Top App Bars (Small, Search, standalone) + shared base class + tokens + files — SmallAppBar, SearchAppBar, AppBarBase, token mapping |
-| `m3-lists.md` | M3 Lists — list item component — ListItem anatomy + variants |
-| `m3-floating-toolbar.md` | M3 Floating Toolbar — FloatingToolbar spec |
-| `m3-emptystate-chips.md` | M3 Empty State + Filter Chip — EmptyState, FilterChip |
+## Floating toolbar
 
----
+`UI/Components/Toolbars/FloatingToolbar.xaml` (+ `.xaml.cs`): sizes, colors and slot properties. It is an M3 Expressive component; "vibrant" is the official term for its color scheme.
 
-## Search — autocomplete (cross-ref stub)
+- **Deviation:** `SecondaryContainer` / `OnSecondaryContainer` instead of MD3 vibrant `PrimaryContainer` / `OnPrimaryContainer`, chosen for contrast in the former indigo theme. Not re-checked since the palette changed to "Karaoke Neon" (2026-06-10).
+- **Selected (amended 2026-11-11):** MD3 toggle tonal (`SurfaceContainer` / `OnSurface`), not `Primary`. The paired FAB is the only `Primary` action ("Emphasize one action at a time").
+- No shadow: tint conveys elevation in dark mode.
+- No scroll animation: it adds jitter and race risk for little benefit.
+- Component limit: 5 slots. Every `ActionNDescription` is mandatory (TalkBack label).
+- **Use** for contextual page actions, such as CRUD selection actions. CRUD lists show it only in selection mode.
+- **Do not use** for a single action (use a FAB), navigation (Shell flyout), or up to 3 actions that fit the `SmallAppBar` trailing slots.
+- Full-screen CRUD forms save through a Shell `ToolbarItem`: `crud-form-page.md § Save/Cancel placement`.
+- **Page layout:** see `UI/Components/CrudListView.xaml`. The FAB sits right of the toolbar in one centered `HorizontalStackLayout`, and the list reserves bottom margin for them. **Never** use independent overlays for FAB and toolbar (retired).
+- **Why custom:** .NET MAUI `ToolbarItem` only adds to the Shell top bar. Syncfusion documents `SfToolbar` and `SfOverlayToolbar`; their fit is not assessed yet (item Q1).
+- **Bottom app bar:** MD3 no longer recommends it; the docked toolbar replaces it (m3.material.io/components/toolbars/specs).
 
-Shared component `AutocompleteField` (Syncfusion `SfAutocomplete`, docked menu = MD3 exposed dropdown / filtering menu). Rule: **`ux-patterns.md § Autocomplete — docked menu, no customisation`**.
+## Empty state
+
+`UI/Components/States/EmptyState.xaml`: `Illustration`, `Headline`, optional `SupportingText`. The consumer sets `IsVisible` and `Margin`; see `CrudListView.xaml`.
+
+## Filter chips
+
+Use `SfChipGroup ChipType="Filter"` to switch a list between subsets. Place it above the list, below the app bar (`CrudListView.FilterContent`). Example: `UI/Pages/Artists/ArtistsPage.xaml` + `.xaml.cs`. Theme keys: `Resources/Styles/SyncfusionTheme.xaml`.
+
+## Navigation drawer
+
+Section headers use `NavDrawerSectionHeader` (MD3 Label Medium, not Label Large). Example: `AppShell.xaml`.

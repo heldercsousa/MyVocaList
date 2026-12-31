@@ -30,7 +30,7 @@ Fresh-context spec reviewer. Read the spec with no prior context bias — verify
 
 ### SDD Structural Completeness
 
-- [ ] All 7 SDD elements present in the spec:
+- [ ] All 7 SDD elements present in the spec, or stated as not applicable:
   1. **Inputs** — what data/events trigger the feature
   2. **Outputs** — what the feature produces/returns
   3. **Preconditions** — what must be true before the feature runs
@@ -44,7 +44,7 @@ Fresh-context spec reviewer. Read the spec with no prior context bias — verify
 ### Acceptance Criteria Quality
 
 - [ ] Every user story has ≥ 1 acceptance criterion
-- [ ] Every AC is in Given/When/Then or EARS/GEARS format
+- [ ] Every AC is in Given/When/Then or EARS format
 - [ ] No vague ACs: no "fast", "validates input", "handles errors", "properly", "correctly"
 - [ ] Every AC is testable without ambiguity — a developer can write a test from it without asking questions
 - [ ] Validation rules cover all input fields and business constraints
@@ -66,7 +66,7 @@ Fresh-context spec reviewer. Read the spec with no prior context bias — verify
 
 ### Conflict Check
 
-- [ ] No conflict with existing specs in `Docs/specs/` (check other features' requirements.md for overlapping domain terms or shared entity definitions)
+- [ ] No conflict with existing specs in `Docs/Management/` (check the related features' requirements.md for overlapping domain terms or shared entity definitions)
 - [ ] No contradiction between `requirements.md` and `design.md` in the same spec
 
 ### Spec Quality Four-Gate

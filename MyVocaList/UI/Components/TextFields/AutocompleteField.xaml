@@ -14,7 +14,7 @@
         <!-- MD3 outlined text field: the setters of the app's SfTextInputLayout style (MaterialStyles.xaml), which
              targets the Toolkit layout. SfAutocomplete needs the Community-suite layout (Syncfusion.Maui.Core), which
              does not read the app's SfTextInputLayout* theme keys (emulator, T3.3), so the outline and hint colors per
-             state (enabled / focused / error) are applied in code-behind (ApplyOutline), as OutlinedTextField does. -->
+             state (enabled / focused / error) are applied in code-behind (ApplyOutline). -->
         <Style x:Key="AutocompleteFieldSfLayout" TargetType="core:SfTextInputLayout">
             <Setter Property="ContainerType" Value="Outlined" />
             <Setter Property="OutlineCornerRadius" Value="4" />
@@ -33,13 +33,12 @@
     </ContentView.Resources>
 
     <!-- MD3 exposed dropdown menu (text field + menu of options), built on SfAutocomplete inside an outlined
-         SfTextInputLayout. Lock mechanism B: while locked the input is read-only and the X is
-         the trailing view; while editable the X is the built-in clear button. Read-only, icon and menu state are
-         applied in code-behind (ApplyMode), never by triggers. Only the X colour uses a trigger (HasError -> Error).
+         SfTextInputLayout. While read-only or locked, a second layout with a read-only Entry replaces it; its
+         trailing view is the X of the locked state. While editable the X is the built-in clear button. Layout,
+         icon and menu state are applied in code-behind (ApplyMode), never by triggers. Only the X colour uses a trigger (HasError -> Error).
          The menu shows exactly what the field's search returns (FilterBehavior and SearchBehavior are set in code-behind):
          no "No Results Found" row (empty NoResultsFoundText), no pre-selected row, no auto-appended text.
-         Menu rows share one height (the control has no public auto-fit): code-behind measures this row template for the
-         shapes in each result and sets DropDownItemHeight to the tallest (ApplyRowHeight). -->
+         Menu rows share one height (the control has no public auto-fit), computed from the font scale in code-behind. -->
     <Grid>
     <core:SfTextInputLayout x:Name="layout"
                             Style="{StaticResource AutocompleteFieldSfLayout}"
@@ -120,7 +119,28 @@
             </inputs:SfAutocomplete.ItemTemplate>
         </inputs:SfAutocomplete>
 
-        <!-- Lock mechanism B: the X while locked (the input is read-only then). Shown by ApplyMode. -->
+    </core:SfTextInputLayout>
+
+    <!-- Read-only and locked look. A hidden layout is out of the accessibility tree. -->
+    <core:SfTextInputLayout x:Name="readOnlyLayout"
+                            IsVisible="False"
+                            Style="{StaticResource AutocompleteFieldSfLayout}"
+                            Hint="{Binding LabelText, Source={x:Reference self}}"
+                            HasError="{Binding HasError, Source={x:Reference self}}"
+                            ErrorText="{Binding ErrorText, Source={x:Reference self}}"
+                            ShowTrailingView="False"
+                            TrailingViewPosition="Inside">
+
+        <!-- Same text size as the editor, which does not follow the system font scale. -->
+        <Entry IsReadOnly="True"
+               FontSize="{Binding FontSize, Source={x:Reference editor}}"
+               FontAutoScalingEnabled="False"
+               IsSpellCheckEnabled="False"
+               IsTextPredictionEnabled="False"
+               Text="{Binding Text, Source={x:Reference self}, Mode=OneWay}"
+               TextColor="{StaticResource OnSurface}" />
+
+        <!-- The X while locked. Shown by ApplyMode. -->
         <core:SfTextInputLayout.TrailingView>
             <ImageButton x:Name="lockedClearButton"
                          Source="close_outlined"
