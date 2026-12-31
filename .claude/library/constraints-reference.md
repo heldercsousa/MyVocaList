@@ -7,7 +7,7 @@
 
 ## .NET MAUI
 
-- **SafeAreaEdges default:** `.NET MAUI 10` breaking change — `ContentPage` defaults to `SafeAreaEdges="None"`. Every `ContentPage` must declare `SafeAreaEdges="Container"`, or `"All"` on pages with text input, or content renders behind the status bar / notch (and, without SoftInput, under the keyboard). `All` = system bars + notch + keyboard (Microsoft Learn, "Safe area layout", .NET MAUI 10). Enforced by `process_checks.py`. (CLAUDE.md)
+- **SafeAreaEdges:** `ContentPage` defaults to `None` in .NET MAUI 10, so content goes behind the bars. Declare `"Container"`, or `"All"` on pages with text input. Checked by `process_checks.py`.
 - **Incremental XAML edits:** Edit one XAML file → build → fix before editing the next. Rationale: XAML parser errors cascade across files, making the error source ambiguous when batching changes. (CLAUDE.md Constitutional Constraints)
 
 ---
@@ -35,18 +35,20 @@
   - **Delete** a file → remove its entry from the `.sln`.
 
   **New Solution Folder pattern** (copy when adding a folder for a new feature):
-  \\\${nl}  Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "feature-name", "feature-name", "{NEW-GUID}"
+  ```
+  Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "feature-name", "feature-name", "{NEW-GUID}"
   	ProjectSection(SolutionItems) = preProject
   		Docs\Management\[Path]\file.md = Docs\Management\[Path]\file.md
   	EndProjectSection
   EndProject
-  \\\${nl}  Then add a `NestedProjects` entry in `GlobalSection(NestedProjects)`:
+  ```
+  Then add a `NestedProjects` entry in `GlobalSection(NestedProjects)`:
   - Under `BusinessFeatures` → parent `{8AB01C9F-E0FD-49D5-AE2C-E27AD8C8F05D}`
   - Under `DevCycleCraft` → parent `{0C4BA720-519E-4818-BD9B-34AC19E4FCD7}`
   - Under `Management` root → parent `{15F1DA03-2180-47BF-BC40-1BB457C97F9E}`
 
   **GUIDs — single source of truth for the counter (do not restate the number elsewhere):**
-  The final GUID segment is **exactly 12 hex characters**. Use `{FA1234BC-0001-4000-8000-0000000000XX}` — ten zeros followed by a two-hex-digit counter. Highest value in use is `D4`, so the next free is `D5`.
+  The final GUID segment is **exactly 12 hex characters**. Use `{FA1234BC-0001-4000-8000-0000000000XX}` — ten zeros followed by a two-hex-digit counter.
 
   > **Never hand-count.** Derive the next value from the `.sln` itself:
   > `python -c "import re;print(max(re.findall(r'FA1234BC-0001-4000-8000-0000000000(..)',open('MyVocaList.sln',encoding='utf-8-sig').read())))"`
@@ -61,17 +63,11 @@
 
 ## Design / Prototyping Tools
 
-- **Stitch MCP — generates CSS/HTML/Tailwind, NOT MudBlazor:** Stitch converts designs to pure CSS + HTML or Tailwind — no MudBlazor Code Connect integration. Do NOT use Stitch to generate MudBlazor components. Use MudMCP (`mudblazor` server key) for component docs and generation. Stitch's only value in this project is design-token export (palette, typography) → manual mapping to `MudTheme`. Evaluated 2026-06-02.
-- **Figma MCP — no MudBlazor Code Connect; $15/month minimum:** Figma MCP requires a paid plan ($15/month Professional) for useful call volume. No MudBlazor Code Connect plugin exists. Not suitable for MudBlazor code generation from designs. Evaluated 2026-06-02.
+- **Stitch MCP:** returns HTML, CSS and images, not MAUI or MudBlazor code. Approved 2026-12-30 as a visual reference only (`mcp-governance.md § Stitch`).
+- **Figma MCP:** evaluated 2026-06-02 and not used: paid plan, and no code generation for our UI libraries.
 
 ---
 
 ## How to add entries
 
-When a session discovers a new constraint — a Syncfusion behavior, an EF Core migration limit, a MAUI platform quirk, a SQLite performance requirement — add an entry here before ending the session:
-
-1. Place it under the appropriate section header (create one if needed).
-2. One bullet per constraint. Include the symptom, the rule, and a reference file in parentheses if one exists.
-3. Commit the update as part of the task commit (Rule 3).
-
-Signs a constraint was discovered: "I found that…", "turns out…", "this fails because…", "we need to avoid…" appearing before a build fix.
+When work shows a new constraint (a Syncfusion behaviour, a MAUI quirk, a migration limit), add one bullet under the matching section before the session ends: symptom, rule, and a file that shows it. Commit it with the task.

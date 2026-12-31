@@ -1,8 +1,6 @@
 # Syncfusion — project decisions and gotchas
 
-API details are not kept here. Look them up:
-- Toolkit controls: Context7 `/syncfusion/maui-toolkit` (version from `Directory.Packages.props`).
-- Community-License suite (Inputs, Buttons): `sf-maui-mcp`; results can be noisy, so check them against the package version.
+API details are not kept here; look them up per `.claude/rules/workflow.md` Rule 6.
 
 ## Styles must exist before use
 

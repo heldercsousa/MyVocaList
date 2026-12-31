@@ -1,78 +1,46 @@
 # Development Workflow — Reference — Rule 1 — Spec-First (full detail)
 
-> Section file split from `workflow-reference.md` on 2026-07-14 (token-scoped reads). Index + never-miss rules: `workflow-reference.md`.
+> Index + never-miss rules: `workflow-reference.md`.
 
 ## Rule 1 — Spec-First
 
-**Before writing any implementation code for a feature, read `Docs/Management/[section-or-filing-dir]/[feature]/design.md`.**
+Read the feature's `design.md` before implementation code (`workflow.md § Rule 1`). Spec versus code conflicts: `CLAUDE.md § Development Methodology`. Never fix code and leave the spec describing something that no longer exists.
 
-No exceptions. Code written without reading the spec is code that may contradict it.
-
-### Spec as source of truth
-
-The spec is the authoritative description of intended behavior. When spec and code disagree:
-
-- **If the spec is complete and was approved:** the code is wrong. Fix the code.
-- **If the spec has a gap or is ambiguous:** stop, clarify with Helder, update the spec, then fix the code.
-- **Never:** silently fix the code and leave the spec describing something that no longer exists.
-
-### Spec structure
-| File | What it answers |
-|------|----------------|
-| `requirements.md` | User stories, acceptance criteria, validation rules, out-of-scope |
-| `design.md` | Architecture, interfaces, page structure, interaction flows, key decisions |
-| `tasks.md` | Ordered checkboxed tasks — check off as each completes |
-
-> **Spec-writing detail:** For AC format (Given/When/Then, EARS), spec language rules, requirements.md and design.md mandatory sections, reversibility documentation, demo statement format, spec ownership constraints, tacit knowledge capture, over-specification guard, versioning discipline, rebuild test, and functional vs technical separation — see `.claude/library/spec-writing-guide.md`.
+Spec files: `requirements.md`, `design.md`, `tasks.md`. How to write them: `spec-writing-guide.md`.
 
 ### Spec decision table — ceremony, scope, and required artifacts
 
-| Task type | Estimated effort | Spec required? | Ceremony level | Required artifacts |
-|-----------|-----------------|----------------|----------------|-------------------|
-| Typo fix, comment update | < 5 min | No | None | Descriptive commit message |
-| Single-file cosmetic change (color, padding, label) | < 15 min | No | None | Descriptive commit message |
-| Single-file logic fix (bug with known cause) | < 30 min | No | Minimal | Commit message as spec (Bug Fix Pattern) |
-| Docs/rules/config update | < 30 min | No | Minimal | Commit message |
-| Small isolated change (1 file, no interface change, < 1 hour) | 30–60 min | No | Light | `tasks.md` entry + commit message (only if task is tracked in an active feature plan) |
-| Multi-file change within one layer | 1–2 hours | No | Standard | `tasks.md` + inline design notes in commit |
-| Cross-layer feature (any two of: Domain, Infra, Services, UI) | 2–8 hours | **Yes** | Full | All three spec files |
-| Multi-session feature | > 8 hours | **Yes** | Full + Decision log | All three spec files + `decisions.md` |
-| New feature (any complexity) | Any | **Yes** | Full | All three spec files |
-| Non-trivial refactor (cross-layer, affects interfaces) | Any | **Yes** | Full | `design.md` + `tasks.md` |
-| Bug fix | Any | No | Minimal | Commit message as spec (Bug Fix Pattern) |
-| Spike / discovery work | Any | No | Minimal | `findings.md` artifact |
-| Architectural change (new pattern, new dependency, schema change) | Any | **Yes** | Full + Helder review | All three spec files + Helder sign-off |
+| Task or signal | Spec / required artifacts |
+|----------------|---------------------------|
+| Typo, comment, single-file cosmetic (< 15 min) | None; descriptive commit message |
+| Bug fix (any); docs/rules/config update (< 30 min) | No spec; commit message (`workflow.md § Bug Fix Pattern`) |
+| 1 file, no interface change, < 1 h; reversible one-file change | No spec; commit message, plus `tasks.md` entry only if tracked in an active plan |
+| Multi-file within one layer, 1–2 h | No spec; `tasks.md` + design notes in commit |
+| ≥ 2 layers (Domain, Infra, Services, UI) **or** > 2 h; any new feature | **Full:** all three spec files, no exceptions |
+| Multi-session (> 8 h) | Full + `decisions.md` |
+| Architectural change (new pattern, dependency, schema) | Full + Helder sign-off |
+| Non-trivial refactor (cross-layer, affects interfaces) | `design.md` + `tasks.md` |
+| New repository interface | `design.md` + update `requirements.md` |
+| Public contract change (DTO, interface signature) | `design.md`; flag downstream consumers in `tasks.md` |
+| "Where should this logic live?" | Stop; write a `design.md` |
+| Spike / discovery | `findings.md` |
 
-**Key thresholds:**
-- **≥ 2 layers OR > 2 hours** → Full ceremony with all three spec files. No exceptions.
-- **Single file, < 1 hour** → Light ceremony; `tasks.md` entry only if tracked in an active plan.
-- **Typo / cosmetic / bug fix** → No spec required; commit message is the artifact.
-
-**Blast radius principle:** Ceremony level must be proportional to the blast radius — how widely the change's consequences spread if it turns out to be wrong.
-
-**When in doubt:** Write a spec. A 10-minute spec prevents a 2-hour rewrite.
+**When in doubt, write a spec.**
 
 ### New feature workflow
 
-**Item `README.md` frontmatter is the source of truth for feature sequencing; `BACKLOG.md` is its generated view.** The main agent (not subagents) updates status at each milestone below with `backlog_gen.py status <ID> "<status>"` — never by editing a row.
+Item `README.md` frontmatter is the source of truth for sequencing; `BACKLOG.md` is its generated view. The main agent (not subagents) sets status with `backlog_gen.py status <ID> "<status>"`, never by editing a row.
 
-0. **Identify** — run `backlog_gen.py query --status "🟢,💡"`; pick the highest-priority `🟢 Ready` Business Features item, or the next `💡 Pending` item if none are Ready
-1. **Brainstorm** — invoke `superpowers:brainstorming`; `backlog_gen.py status <ID> "📋 Spec"`
-2. **Write spec** — write all three files; user reviews and approves; `backlog_gen.py status <ID> "🗺️ Plan"`
-   - **2a. Constitution check** — verify the feature does not violate any Non-Negotiable rule in CLAUDE.md before writing the spec
-3. **Write plan** — invoke `superpowers:writing-plans`; user approves; `backlog_gen.py status <ID> "🟢 Ready"`
-4. **Implement** — delegate to a subagent (see Rule 2); `backlog_gen.py status <ID> "🟡 In Progress"`
-5. **Phase-gate review** — invoke `/sln-review` after each phase before starting the next
-   - On ship: `backlog_gen.py status <ID> "✅ Done" --closed YYYY-MM`; the row then renders into `backlog-archive/BACKLOG-ARCHIVE-YYYY-MM.md` automatically — **do not move a row by hand.**
+0. **Identify** — `backlog_gen.py query --status "🟢,💡"`; highest-priority `🟢 Ready` Business Features item, else the next `💡 Pending`
+1. **Brainstorm** — `superpowers:brainstorming`; status `📋 Spec`
+2. **Write spec** — first check it against CLAUDE.md's non-negotiables; write all three files; Helder approves; status `🗺️ Plan`
+3. **Write plan** — `superpowers:writing-plans`; Helder approves; status `🟢 Ready`
+4. **Implement** — delegate to a subagent (Rule 2); status `🟡 In Progress`
+5. **Phase-gate review** — `/sln-review` after each phase before the next. On ship: `backlog_gen.py status <ID> "✅ Done" --closed YYYY-MM`; the row moves to `backlog-archive/` by itself, never by hand.
 
 ### Proactive BACKLOG triage — Untracked work
 
-**Any work identified during a session that is not already registered must get an item folder before proceeding.**
-
-This applies to:
-- A new DevCycleCraft activity (tooling change, process rule, infrastructure work)
-- A business feature idea mentioned in conversation (even informally)
-- A significant constraint, investigation, or one-off fix that took material effort
+**Unregistered work gets an item folder before proceeding:** a DevCycleCraft activity (tooling, process rule, infrastructure), a feature idea Helder mentions even informally, a process gap, or a constraint, investigation or one-off fix that took material effort. Check with `backlog_gen.py query`.
 
 **Format — never hand-write a row.** Which path you take depends on the kind:
 
@@ -94,13 +62,6 @@ file set + frontmatter`), add the `.sln` entry, then run `backlog_gen.py regen`.
 directly in the frontmatter — `register` has no `--status` flag; `backlog_gen.py status <ID>
 "<status>"` changes it afterwards.
 
-**Trigger questions** (ask at any point in a session):
-- "Does what I'm about to do have an item folder?" (`backlog_gen.py query` to check)
-- "Did Helder mention a feature or idea that has no BACKLOG row?"
-- "Did I discover a process gap that warrants a DevCycleCraft entry?"
-
-If the answer is "no" to the first, or "yes" to the others → add the entry, then proceed.
-
 ### Spec quality gate (mandatory before implementation)
 
 **No subagent may be dispatched to implement a feature until this gate is passed:**
@@ -113,38 +74,19 @@ If the answer is "no" to the first, or "yes" to the others → add the entry, th
 - [ ] `design.md` lists all layers affected
 - [ ] Invariants & Postconditions are documented
 - [ ] No acceptance criterion is vague or untestable
-- [ ] Spec quality four-gate has been applied (Correctness, Completeness, Consistency, Testability)
+- [ ] Spec quality four-gate has been applied (below)
 - [ ] Helder has reviewed and approved the spec
 
 ### Spec quality four-gate review
 
-Before marking a spec as ready for implementation, it must pass all four gates:
-
-1. **Correctness gate** — does the spec match what Helder described? (no hallucinated requirements)
-2. **Completeness gate** — does every story have a criterion? Are error paths covered?
-3. **Consistency gate** — do the requirements and design agree with each other? No contradictions?
-4. **Testability gate** — can a developer write a test from every acceptance criterion without asking questions?
-
-### SDD decision table for medium-complexity tasks
-
-| Signal | SDD action |
-|--------|-----------|
-| Change touches ≥ 2 layers (e.g. Domain + UI) | All three spec files |
-| Change introduces a new repository interface | Write `design.md` + update `requirements.md` |
-| Change affects an existing public contract (DTO, interface signature) | Write `design.md`; flag downstream consumers in `tasks.md` |
-| Change is reversible and affects only one file | Commit message spec is sufficient |
-| You find yourself asking "where should this logic live?" | Stop — write a `design.md` |
-| Estimated time > 2 hours | Full three-file spec required |
+1. **Correctness** — matches what Helder described; no hallucinated requirements
+2. **Completeness** — every story has a criterion; error paths covered
+3. **Consistency** — requirements and design agree
+4. **Testability** — a test can be written from every criterion without asking questions
 
 ### Spike validation task pattern
 
-A **spike** is a time-boxed exploration task used when the right implementation approach is genuinely unknown. Spikes produce a findings artifact, not production code.
-
-**When to use a spike:**
-- A library integration has never been used in this codebase and its behavior is uncertain
-- Two valid approaches exist and the trade-offs cannot be evaluated without trying both
-- An external API or MCP must be called and the response shape is unknown
-- A performance concern exists but its magnitude is unquantified
+A spike is a time-boxed exploration when the right approach is genuinely unknown: an unused library integration, two approaches that need trying, an unknown API/MCP response shape, or an unquantified performance concern. It produces findings, not production code.
 
 **Spike task format in `tasks.md`:**
 ```markdown
@@ -169,7 +111,7 @@ A **spike** is a time-boxed exploration task used when the right implementation 
 
 ### Discovery mode
 
-When the right solution is unknown, run a spike (above), delete its code, then write the spec from `findings.md`. Do not skip spec-writing because "we already know the solution."
+Run a spike, delete its code, then write the spec from `findings.md`. Do not skip spec-writing because "we already know the solution."
 
 ### Bug fix pattern — commit message as spec
 
@@ -177,30 +119,11 @@ See `workflow.md § Bug Fix Pattern`.
 
 ### Brownfield rule — spec new code only
 
-Write specs only for code you are about to write or significantly change. Do not spec code that is already in production and not being touched.
+Spec only code you are about to write or significantly change.
 
 ### When to update specs (Spec-Anchored maintenance)
 
-**Update a spec when:**
-- A new requirement is added to an existing feature
-- A bug fix reveals a gap in the spec's error path coverage
-- A design decision changes during implementation (update before committing the code)
-- A review reveals spec/code divergence
-- A new constraint is discovered that affects behavior
+- **Update:** new requirement; a bug fix reveals a missing error path; a design decision changes (update before committing the code); review finds spec/code divergence; a new constraint affects behaviour.
+- **Do not update:** internal refactor with no observable change; renames or moves within a layer; tests for already-specified behaviour.
 
-**Do NOT update a spec when:**
-- Refactoring internal implementation details with no observable behavior change
-- Renaming variables or moving code within the same layer
-- Adding test coverage for already-specified behavior
-
-### ROI J-Curve awareness
-
-The SDD workflow has a **J-Curve ROI profile**: it costs more time upfront and returns that investment later (fewer rewrites, faster subagent execution, less debugging).
-
-- The first 1–2 features using SDD will feel slower than coding without it
-- The return starts showing on the 3rd–4th feature
-- By the 5th+ feature, SDD overhead is approximately break-even with ad-hoc coding
-
-**J-Curve trap:** Abandoning SDD during the "this takes longer" phase before reaching the return phase. **Counter-measure:** Commit to SDD for a minimum of 3 complete features before evaluating its ROI.
-
----
+Shipped specs: `spec-writing-guide.md § Spec versioning discipline`.

@@ -1,6 +1,6 @@
 # CRUD Page Design Laws — Page migration checklist + spec-first development
 
-> Section file split from `crud-pages.md` on 2026-07-14 (token-scoped reads). Index + never-miss rules: `crud-pages.md`.
+> Index + never-miss rules: `crud-pages.md`.
 
 ## Page migration checklist
 
@@ -32,36 +32,22 @@ Use when migrating an existing CRUD list page to `CrudListView` (or building a n
 **DI**
 - [ ] Page and ViewModel both registered as `AddTransient` in `MauiProgram.cs`
 
----
-
 ## Spec-First Development
 
-Every new CRUD feature gets a spec before any code is written. Copy the structure from `Docs/specs/venues/` — three files:
+Every new CRUD feature has an approved spec before code: `requirements.md` (what), `design.md` (how), `tasks.md` (checkboxed steps) in its feature folder (`CLAUDE.md § Docs/ Folder Layout`; anatomy: `spec-writing-guide.md`). Code that contradicts the spec means one of the two must change.
 
-| File | What it answers |
-|------|----------------|
-| `Docs/Management/[section-or-filing-dir]/[feature]/requirements.md` | What the feature must do. User stories, acceptance criteria, data model, validation rules, out-of-scope. |
-| `Docs/Management/[section-or-filing-dir]/[feature]/design.md` | How it works technically. Architecture layers, interfaces, page structure, interaction flows, error handling, key decisions. |
-| `Docs/Management/[section-or-filing-dir]/[feature]/tasks.md` | Ordered, checkboxed implementation steps. Checked off as work completes. |
-
-The spec is the contract. Code that contradicts the spec is a bug or a spec update — one of the two must change.
-
-**Requirement syntax (GEARS):** Write acceptance criteria as `shall` statements:
+**Requirement syntax (GEARS):** one behavior per sentence, one sentence per line.
 ```
 When [trigger], the [subject] shall [behavior].
 While [state], the [subject] shall [behavior].
 If [condition], then the [subject] shall [behavior].
 ```
-One behavior per sentence. One sentence per line.
 
 ### Collaborative workflow — how to start a new CRUD with Claude
 
-1. **Brainstorm** — invoke `superpowers:brainstorming`. Discuss the feature together: data model, UX flows, edge cases, approaches. Reach agreement on the design before any writing.
-2. **Write spec** — Claude writes `Docs/Management/[section-or-filing-dir]/[feature]/requirements.md`, `design.md`, `tasks.md` based on the agreed design. User reviews and approves.
-3. **Write plan** — invoke `superpowers:writing-plans`. Claude produces `Docs/Management/[section-or-filing-dir]/[feature]/plan.md` — the step-by-step implementation plan with code templates.
-4. **Implement** — invoke `superpowers:executing-plans` (or `superpowers:subagent-driven-development`). Follow the plan task by task, building against the spec.
-5. **Review** — invoke `superpowers:requesting-code-review` after each major task or phase.
-
-Never skip straight to implementation. Brainstorm → Spec → Plan → Implement → Review, in that order.
-
----
+Never skip to implementation:
+1. `superpowers:brainstorming`: agree data model, UX flows, edge cases, approach.
+2. Write `requirements.md`, `design.md`, `tasks.md`; the user approves.
+3. `superpowers:writing-plans`: `plan.md`.
+4. `superpowers:subagent-driven-development` (or `executing-plans`).
+5. `superpowers:requesting-code-review` after each major task or phase.

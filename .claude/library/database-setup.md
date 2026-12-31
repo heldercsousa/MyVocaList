@@ -1,150 +1,61 @@
 # Database Setup & Schema Synchronization
 
-> **Maintenance Note:** This file documents the current database solution and must be updated whenever the database provider changes (e.g., SQLite → PostgreSQL, SQL Server). See the "Maintenance" section at the bottom.
+> Update this file whenever the database provider changes (see Maintenance).
 
 ## Current Database Solution
 
-- **Provider:** SQLite via EF Core 10
-- **Schema Management:** EF Core migrations (`.cs` files in `Infra/Migrations/`)
-- **Test Database:** Real SQLite temp files (one per test run) via `TestDbContextFactory`
-- **MCP Query Database:** `.claude/MyVocaList.db` (synced automatically after migrations)
-
----
+- **Provider:** SQLite via EF Core; migrations in `Infra/Migrations/`.
+- **Tests:** real SQLite temp files via `TestDbContextFactory`.
+- **MCP query database:** `.claude/MyVocaList.db`. The app's own DB lives on the device and is migrated at startup.
 
 ## Initial Setup (Fresh Clone)
 
 ```bash
-# 1. Restore dependencies
 dotnet restore
-
-# 2. Sync schema to the MCP query database (the app's own DB lives on the device
-#    and is migrated by the app at startup — there is no desktop app DB to update)
 dotnet ef database update -p Infra -s Infra --connection "Data Source=<absolute repo path>/.claude/MyVocaList.db"
-
-# 3. Verify tests run with current schema
 dotnet test Tests/MyVocaList.Tests.csproj
 ```
-
----
 
 ## Adding a New Migration
 
-When adding new tables, columns, or constraints:
-
 ```bash
-# 1. Create the migration
 dotnet ef migrations add MigrationDescription -p Infra -s Infra
-
-# 2. Sync the MCP query database (the app migrates the device DB at startup)
 dotnet ef database update -p Infra -s Infra --connection "Data Source=<absolute repo path>/.claude/MyVocaList.db"
-
-# 3. Verify tests still pass
 dotnet test Tests/MyVocaList.Tests.csproj
 ```
 
----
+**Traps:**
+- The app project (`MyVocaList`) cannot be the EF startup project: it targets `net10.0-android` and has no desktop `deps.json`. Use `-s Infra`, which has a design-time factory (`Infra/AppDbContextFactory.cs`).
+- EF resolves a relative `Data Source` against `Infra/`, so a relative path fails with `SQLite Error 14: unable to open database file`. Always use an absolute path.
 
 ## How Tests Guarantee Current Schema
 
-**Location:** `Tests/Infrastructure/TestDbContextFactory.cs`
-
-```csharp
-public static AppDbContext Create()
-{
-    var dbPath = Path.Combine(Path.GetTempPath(), $"myvocalist_test_{Guid.NewGuid():N}.db");
-    
-    var options = new DbContextOptionsBuilder<AppDbContext>()
-        .UseSqlite($"Data Source={dbPath}")
-        .AddInterceptors(new CollationInterceptor())
-        .UseQueryTrackingBehavior(QueryTrackingBehavior.NoTracking)
-        .Options;
-
-    return new AppDbContext(options);
-}
-```
-
-**Why this works:**
-1. Creates a **real SQLite database** (not in-memory) for each test
-2. Uses a unique temp file (`Guid.NewGuid()`) to avoid test collisions
-3. Automatically applies current migrations when the `DbContext` is instantiated
-4. **No manual schema sync needed for tests** — they always run with the latest schema
-
-**Result:** Tests pass on any machine (fresh clone, CI/CD, parallel test runs) without setup.
-
----
+`Tests/Infrastructure/TestDbContextFactory.cs` gives each test a unique temp-file SQLite database (not in-memory) with `CollationInterceptor`. The test creates the schema from the current model or migrations, so no manual sync is needed.
 
 ## SQLite MCP Database Synchronization
 
-**Location:** `.claude/MyVocaList.db`
-
-**Auto-sync Mechanism:**
-- Configured in `.claude/settings.json` → `PostToolUse` hook
-- Triggers after any `dotnet ef database update` command and runs `.claude/scripts/sync-mcp-db.ps1`
-- The script applies the migrations to `.claude/MyVocaList.db` and prints `SQLite MCP DB synced…` or `SQLite MCP DB sync FAILED…` (it never blocks)
-- Running the manual command below also fires the hook; the second run is a no-op
-
-**Manual Sync (if the hook doesn't run):**
-```bash
-dotnet ef database update -p Infra -s Infra --connection "Data Source=<absolute repo path>/.claude/MyVocaList.db"
-```
-
-**Why `-p Infra -s Infra` and an absolute path:**
-- The app project (`MyVocaList`) cannot be the EF startup project: it targets `net10.0-android` and has no desktop `deps.json`. `Infra` has a design-time factory (`Infra/AppDbContextFactory.cs`).
-- EF resolves a relative `Data Source` against the startup project folder (`Infra/`), so `.claude/MyVocaList.db` fails with `SQLite Error 14: unable to open database file`.
-- The database uses the `NOCASE_NOACCENT` collation, which the SQLite MCP server does not register: queries touching collated columns fail there with `no such collation sequence`. For such queries use Python `sqlite3` with `create_collation('NOCASE_NOACCENT', …)`.
-
-**Why MCP needs sync:**
-- Claude Code's SQLite MCP queries `.claude/MyVocaList.db` for schema inspection
-- If this DB has an old schema, MCP queries fail or return wrong results
-- Auto-sync ensures the MCP always sees the current schema
-
----
+- A `PostToolUse` hook in `.claude/settings.json` runs `.claude/scripts/sync-mcp-db.ps1` after any `dotnet ef database update`. It prints `SQLite MCP DB synced…` or `SQLite MCP DB sync FAILED…` and never blocks.
+- If the hook does not run, run the `database update` command above (when the hook works, its second run is a no-op).
+- A stale schema makes MCP queries fail or return wrong results.
+- **Collation limitation:** the SQLite MCP server does not register `NOCASE_NOACCENT`, so queries touching collated columns fail with `no such collation sequence`. Use Python `sqlite3` with `create_collation('NOCASE_NOACCENT', …)`.
 
 ## Verification Checklist
 
-Run this after any migration changes:
+After any migration change:
 
 ```bash
-# Build succeeds with 0 errors
 dotnet build
-
-# Tests pass (uses current schema via TestDbContextFactory)
 dotnet test Tests/MyVocaList.Tests.csproj
-
-# The model has no changes missing a migration
 dotnet ef migrations has-pending-model-changes -p Infra -s Infra
-
-# MCP database has every migration applied (pending ones are marked "(Pending)")
+# pending migrations are marked "(Pending)"
 dotnet ef migrations list -p Infra -s Infra --connection "Data Source=<absolute repo path>/.claude/MyVocaList.db"
 ```
 
----
-
 ## Maintenance: When Database Solution Changes
 
-**If migrating to a different database provider (e.g., PostgreSQL, SQL Server):**
-
-This file **must** be updated to reflect:
-1. New provider name and version
-2. New connection string format
-3. New migration command syntax (if different)
-4. New test database setup (if using containers, Docker, etc.)
-5. New MCP sync mechanism (if applicable)
-6. Any new verification checklist items
-
-**Files to update simultaneously:**
-- `.claude/library/database-setup.md` (this file) — PRIMARY AUTHORITY
-- `README.md` → keep link but no DB-specific details
-- `.claude/settings.json` → update PostToolUse hook if needed
-- `.claude/scripts/sync-mcp-db.ps1` → the command the hook runs
-- `TestDbContextFactory.cs` → update provider and temp DB path
-- `.claude/.mcp.json` → update SQLite MCP reference if migrating away from SQLite
-
-**Process:**
-1. Update spec in `Docs/Management/` documenting the new database solution
-2. Update migration code and config in `Infra/`
-3. Update `TestDbContextFactory.cs` to use the new provider
-4. Update `.claude/.mcp.json` if needed (or remove if no longer applicable)
-5. Update this file with the new procedures
-6. Verify tests pass on a fresh clone
-7. Commit all changes together with a clear migration commit message
+Spec the new solution in `Docs/Management/` first. Then change these together, verify tests on a fresh clone, and commit them in one migration commit:
+- `Infra/` migration code and config
+- `TestDbContextFactory.cs` (provider, temp DB)
+- `.claude/settings.json` hook and `.claude/scripts/sync-mcp-db.ps1`
+- `.claude/.mcp.json` SQLite MCP entry (update or remove)
+- this file (primary authority: provider, connection string, commands, test DB, MCP sync, checklist); `README.md` keeps only its link
