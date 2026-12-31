@@ -1,4 +1,4 @@
-﻿using MyVocaList.Contracts.Models;
+using MyVocaList.Contracts.Models;
 using MyVocaList.Domain.Constants;
 using MyVocaList.Extensions.Strings;
 using MyVocaList.UI.Models;

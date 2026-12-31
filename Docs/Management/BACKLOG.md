@@ -32,6 +32,7 @@ Statuses: 💡 Pending → 📋 Spec → 🗺️ Plan → 🟢 Ready → 🟡 In
 | 2026-12-30 | ↳ Q1 Compare our custom components with Syncfusion built-ins | 💡 Pending |
 | 2026-12-30 | ↳ Q2 UX critique of the queue screens | 💡 Pending |
 | 2026-12-30 | ↳ Q3 Redesign directions for the queue screens | 💡 Pending |
+| 2026-12-31 | ↳ Add singer field locks after the first letter when the sheet is reopened | 💡 Pending |
 | — | | 🏁 **MVP release** |
 | — | **Music sourcing strategy — song data / lyrics / video / Bandokê / BYO audio** | 💡 Pending |
 | 2026-11-27 | ↳ Share-to-song form, YouTube video titles and thumbnails, artist photo adoption and song image fallback | 💡 Pending |
@@ -64,6 +65,7 @@ Statuses: 💡 Pending → 📋 Spec → 🗺️ Plan → 🟢 Ready → 🟡 In
 | — | Full pre-release mobile testing checklist (all categories) | 💡 Pending |
 | 2026-12-30 | ↳ F2 Remove proven-unnecessary workarounds from AutocompleteField and TapToEditField | 🟡 In Progress |
 | 2026-12-30 | ↳ F3 Reduce OutlinedTextField to a plain search input | 🟡 In Progress |
+| 2026-12-31 | ↳ Typing an option's exact text and pressing Enter skips the pick | 💡 Pending |
 | — | ↳ CRUD list app bar in selection mode: Songs shows title plus count, the other lists only the count | 💡 Pending |
 | — | ↳ ListItem: empty slots not rendered, content fills the freed width; spacing aligned to MD3 List - Common tokens | 💡 Pending |
 | 2026-12-02 | ↳ Version name never goes below an earlier build | 💡 Pending |

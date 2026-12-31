@@ -2562,6 +2562,16 @@ Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "2026-12-30-q3-redesign-dire
 		Docs\Management\BusinessFeatures\queue-management\changes\2026-12-30-q3-redesign-directions-for-the-queue-screens\README.md = Docs\Management\BusinessFeatures\queue-management\changes\2026-12-30-q3-redesign-directions-for-the-queue-screens\README.md
 	EndProjectSection
 EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "2026-12-31-BUG-115-typing-an-option-s-exact-text-and-pressing-enter-skips-the-pick", "2026-12-31-BUG-115-typing-an-option-s-exact-text-and-pressing-enter-skips-the-pick", "{FB90DD9E-BAC6-5C25-A7EC-02592038A9ED}"
+	ProjectSection(SolutionItems) = preProject
+		Docs\Management\DevCycleCraft\autocomplete-component\bugs\2026-12-31-BUG-115-typing-an-option-s-exact-text-and-pressing-enter-skips-the-pick\README.md = Docs\Management\DevCycleCraft\autocomplete-component\bugs\2026-12-31-BUG-115-typing-an-option-s-exact-text-and-pressing-enter-skips-the-pick\README.md
+	EndProjectSection
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "2026-12-31-BUG-116-add-singer-field-locks-after-the-first-letter-when-the-sheet-is-reopened", "2026-12-31-BUG-116-add-singer-field-locks-after-the-first-letter-when-the-sheet-is-reopened", "{04A360E7-4634-5DBF-A533-D66D96534FBE}"
+	ProjectSection(SolutionItems) = preProject
+		Docs\Management\BusinessFeatures\queue-management\bugs\2026-12-31-BUG-116-add-singer-field-locks-after-the-first-letter-when-the-sheet-is-reopened\README.md = Docs\Management\BusinessFeatures\queue-management\bugs\2026-12-31-BUG-116-add-singer-field-locks-after-the-first-letter-when-the-sheet-is-reopened\README.md
+	EndProjectSection
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -3092,6 +3102,8 @@ Global
 		{59D7CE3E-7194-5A34-9344-E4987DBB271D} = {FA1234BC-0001-4000-8000-0000000000A2}
 		{320ED3E5-4785-5180-BFCA-96B4C4050E4D} = {FA1234BC-0001-4000-8000-0000000000A2}
 		{467C0EEB-88A8-5028-B539-7B0438DC6DC6} = {FA1234BC-0001-4000-8000-0000000000A2}
+		{FB90DD9E-BAC6-5C25-A7EC-02592038A9ED} = {1AAD9972-3FB1-449D-B8DD-145C107CBD67}
+		{04A360E7-4634-5DBF-A533-D66D96534FBE} = {FA1234BC-0001-4000-8000-000000000025}
 	EndGlobalSection
 	GlobalSection(ExtensibilityGlobals) = postSolution
 		SolutionGuid = {7EE1A88B-B001-4EC7-99CB-CEB69F38571C}
