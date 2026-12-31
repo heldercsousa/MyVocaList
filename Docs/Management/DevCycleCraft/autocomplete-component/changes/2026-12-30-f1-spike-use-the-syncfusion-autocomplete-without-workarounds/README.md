@@ -1,7 +1,7 @@
 ---
 id: f1-spike-use-the-syncfusion-autocomplete-without-workarounds
 title: "F1 Spike: use the Syncfusion autocomplete without workarounds"
-status: 💡 Pending
+status: 🟡 In Progress
 target: 2026-12-30
 section: DevCycleCraft
 parent: autocomplete-component

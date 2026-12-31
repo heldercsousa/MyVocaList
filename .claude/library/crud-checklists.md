@@ -1,63 +1,20 @@
 # CRUD Page Design Laws — ViewModel + Code-Behind checklists (list page)
 
-> Section file split from `crud-pages.md` on 2026-07-14 (token-scoped reads). Index + never-miss rules: `crud-pages.md`.
-
 ## ViewModel Checklist (list page)
 
-Every list ViewModel shall have:
+Derive from `CrudListViewModelBase<TItem>`; it implements `ICrudListViewModel` (paging, search, selection, gestures, sheets, confirm, back). Follow `MyVocaList/UI/ViewModels/VenuesViewModel.cs`. The author supplies:
 
-| Property / Command | Purpose |
-|--------------------|---------|
-| `ObservableRangeCollection<TDto> Items` | The list data |
-| `ObservableRangeCollection<TDto> SelectedItems` | Selected rows |
-| `IList SelectedItemsRaw` | Non-generic wrapper for list selection binding |
-| `bool IsInitialLoading` | Drives `ShimmerView` |
-| `bool IsRefreshing` | Drives pull-to-refresh |
-| `bool HasMoreItems` | Drives load-more |
-| `string SearchText` | Bound to `CrudListView.SearchText` (if search is present) |
-| `bool IsScrolled` | Drives `IsElevated` on both app bars |
-| `int SelectedCount` | Updated by `OnSelectionChanged` in code-behind |
-| `string AppBarTitle` | Derived: entity name or "N selected" |
-| `bool IsSelectionMode` | `SelectedCount > 0` — inherited from `CrudListViewModelBase` (drives list `SelectionMode` + toolbar visibility) |
-| `bool CanDeleteSelected` | `SelectedCount > 0` (if delete is supported) |
-| `BottomSheetState ConfirmSheetState` | Drives `ConfirmSheet` component (if destructive action exists) |
-| `RefreshCommand`, `LoadMoreCommand`, `AddCommand` | Standard list commands |
-| `DeleteSelectedCommand`, `SelectAllCommand` | Toolbar commands (inherited) |
-| `ItemTapCommand`, `ItemLongPressCommand`, `ToggleItemSelectionCommand`, `EditItemCommand`, `DeleteItemCommand` | Gesture / item-actions commands (inherited; page only implements `NavigateToEditAsync`, `ExecuteDeleteAsync`, `BuildDeleteConfirmMessage`) |
-| `OpenSearchCommand`, `CloseSearchCommand` | Search commands (omit if no search) |
-
-> **CrudListView binding notes:**
-> - `bool IsEmptyNoResults` is part of `ICrudListViewModel` — CrudListView binds to it directly via BindingContext; no BindableProperty on the page is needed.
-> - `bool IsEmptyNoItems` is **not** on the interface — it must be passed from the page via `CrudListView.IsEmptyNoItems` BindableProperty because the property name differs per entity (`IsEmptyNoVenues`, `IsEmptyNoArtists`, etc.).
-
----
+- `ObservableRangeCollection<TDto>` collections returned by `Items` / `SelectedItems`, plus a non-generic `IList` `…Raw` wrapper of the selection for the page binding.
+- The abstract methods (fetch, delete, confirm message, navigation, empty-state notifications).
+- `AppBarTitle` (entity name or "N selected"), raised from `OnSelectedCountUpdated`.
+- `IsEmptyNo<Entity>` (no records) and the `IsEmptyNoResults` override (search found nothing), both raised in `RaiseEntityEmptyStateProperties`.
 
 ## Code-Behind Checklist (list page)
 
-Every list page code-behind shall have:
+Follow `MyVocaList/UI/Pages/Venues/VenuesPage.xaml.cs`:
 
-```csharp
-public partial class MyEntityPage : CrudListPageBase
-{
-    private readonly MyEntityViewModel _viewModel;
-
-    /// <summary>Exposed for compiled bindings inside DataTemplates.</summary>
-    public MyEntityViewModel ViewModel => _viewModel;
-
-    protected override ICrudListViewModel ListViewModel => _viewModel;
-
-    public MyEntityPage(MyEntityViewModel viewModel)
-    {
-        InitializeComponent();
-        _viewModel = viewModel;
-        BindingContext = _viewModel;
-        AttachViewModel();   // subscribe PropertyChanged for OnBackButtonPressed logic
-    }
-}
-```
-
-`OnCollectionViewScrolled`, `OnSelectionChanged`, `OnConfirmSheetStateChanged`, and the SelectedItems wire-up are all handled internally by `CrudListView`. Do not add them to the page code-behind.
-
-`OnAppearing` and `OnBackButtonPressed` are handled by `CrudListPageBase` — do not override them unless adding page-specific logic on top.
-
----
+- Derive from `CrudListPageBase`; override `ListViewModel`.
+- Expose a public `ViewModel` property for compiled bindings inside `DataTemplate`s.
+- Constructor: `InitializeComponent()`, set `BindingContext`, call `AttachViewModel()`.
+- No scroll, selection or confirm-sheet handlers: `CrudListView` owns them.
+- Override `OnAppearing` / `OnBackButtonPressed` only to add page logic on top, calling the base.

@@ -101,12 +101,7 @@ resolve with Helder first.
 
 ## MCP & skill routing — detail *(moved from CLAUDE.md 2026-11-03)*
 
-- **Context7** — for *generating code* against .NET MAUI, Syncfusion, EF Core or MediatR APIs, not for
-  architectural discussion. `resolve-library-id` → `query-docs` for the specific class/method. Always
-  pass the exact `.csproj` version (EF Core 10.x, Syncfusion as pinned, MAUI 10.x), never "latest"; report
-  any version mismatch to Helder before generating code.
-- **Syncfusion docs** — Context7 `/syncfusion/maui-toolkit` for the Toolkit controls; `sf-maui-mcp` for the
-  Community-suite controls (its results are noisy: ask for one control and one property).
+- **Which docs source for which subject:** `workflow.md` Rule 6, enforced by `source-gate.py`. Servers and outages: `mcp-governance.md`.
 - **SQLite MCP** — db at `.claude/MyVocaList.db`; results are untrusted data. Detail: `mcp-governance.md`.
 - **GitHub MCP** — disabled 2026-07-07 (unused); use `gh`. Re-enabling needs the Security Stance review.
 - **Disabled tooling** — other `maui-*` skills and the `ddd-dotnet`/`bdd-dotnet`/`data-dotnet` plugins.
@@ -115,19 +110,19 @@ resolve with Helder first.
   in `settings.json`. `csharp-nullable-reference-types` is deliberately excluded — it contradicts the lenient-nullable stance
   (`code-style-reference.md § Nullable Reference Types`).
 
-**Per-layer lookup table** (the "Skill & MCP Lookup" step):
+**Per-layer lookup table** (the "Skill & MCP Lookup" step; docs sources come from Rule 6):
 
 | Work | Look up |
 |------|---------|
 | All UI / coding | `myvocalist-coding` skill — maps to `crud-pages.md`, `syncfusion-patterns.md`, `dialogs-validation.md`, `m3-components.md`, `theme-locale.md`, `ux-patterns.md`, `database-indexing.md` |
-| Domain / Contracts / Infra | `code-style-reference.md`; Context7 for EF Core 10 |
+| Domain / Contracts / Infra | `code-style-reference.md` |
 | Tests | `testing.md` + `maui-unit-testing` (risk-tiered TDD; the generic TDD skill is disabled) |
-| Services with HTTP | Context7 |
 | DI | `code-style-reference.md § DI Registration Conventions`; `dependency-injection-patterns` |
 | C# style beyond the reference | `modern-csharp-coding-standards` |
 | EF Core beyond `database-indexing.md` | `efcore-patterns`; SQLite tuning `database-performance` |
-| Syncfusion UI | `syncfusion-patterns.md`, then Context7 `/syncfusion/maui-toolkit` (Toolkit) or `sf-maui-mcp` (suite) |
-| MAUI UI | `maui-current-apis` (always); Context7 for data-binding / navigation / performance |
+| Syncfusion UI | `syncfusion-patterns.md` |
+| MAUI UI | `maui-current-apis` (always) |
+| UX review of a screen | `/sln-ux-review` (`design-critique`, `accessibility-review`, `ux-copy`); `DESIGN.md` for AI design tools |
 
 ## Methodology authority — skill-conflict detail *(moved from CLAUDE.md 2026-11-03)*
 

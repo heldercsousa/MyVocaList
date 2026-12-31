@@ -44,7 +44,7 @@ Files: `UI/Components/AppBars/` (`AppBarBase`, `SmallAppBar`, `SearchAppBar`, `S
 - **3-line:** set `SupportingMaxLines="2"`. Leading, text and trailing then top-align with an 8dp top margin (`ListItem.xaml.cs`).
 - `IsInteractive="False"` for display-only rows (embedded section headers, info rows).
 - **Multi-action row:** same `ListItem`; put `ListItemOverflowButton` or an `ImageButton` with its own `Command` in `TrailingContent`.
-- **Leading presets:** `ListItemLeadingIcon`, `ListItemLeadingAvatar`, `ListItemLeadingImage`, `ListItemLeadingMonogram`.
+- **Leading presets:** `ListItemLeadingAvatar`, `ListItemLeadingImage`, `ListItemLeadingMonogram`.
 - Row templates: `UI/Pages/Venues/VenuesPage.xaml`, `UI/Pages/Artists/ArtistsPage.xaml`.
 
 ### Selection checkbox placement (our rule)
@@ -71,7 +71,7 @@ Files: `UI/Components/AppBars/` (`AppBarBase`, `SmallAppBar`, `SearchAppBar`, `S
 - Component limit: 5 slots. Every `ActionNDescription` is mandatory (TalkBack label).
 - **Use** for contextual page actions, such as CRUD selection actions. CRUD lists show it only in selection mode.
 - **Do not use** for a single action (use a FAB), navigation (Shell flyout), or up to 3 actions that fit the `SmallAppBar` trailing slots.
-- Full-screen CRUD forms save through a Shell `ToolbarItem`: `crud-pages.md § Save/Cancel placement (full-screen forms)`.
+- Full-screen CRUD forms save through a Shell `ToolbarItem`: `crud-form-page.md § Save/Cancel placement`.
 - **Page layout:** see `UI/Components/CrudListView.xaml`. The FAB sits right of the toolbar in one centered `HorizontalStackLayout`, and the list reserves bottom margin for them. **Never** use independent overlays for FAB and toolbar (retired).
 - **Why custom:** .NET MAUI `ToolbarItem` only adds to the Shell top bar. Syncfusion documents `SfToolbar` and `SfOverlayToolbar`; their fit is not assessed yet (item Q1).
 - **Bottom app bar:** MD3 no longer recommends it; the docked toolbar replaces it (m3.material.io/components/toolbars/specs).
