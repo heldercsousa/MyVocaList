@@ -126,7 +126,7 @@ Before writing any code, confirm these preconditions are in place:
 - [ ] If TDD applies (see `testing.md`): a failing test file exists, OR writing the test is the first step of this task
 - [ ] The acceptance criteria that this task addresses have been identified (for AC traceability matrix)
 - [ ] The role scope block has been confirmed (files owned, files off-limits)
-- [ ] Required MCPs for this task are available (per CLAUDE.md § MCP Availability Gate). If unavailable: set status `blocked: MCP unavailable`, stop.
+- [ ] Docs sources follow `workflow.md` Rule 6. A source that is down is reported in the task-log and the next one is used; stop with `blocked: no source` only when none is left.
 
 **If any gate item fails:**
 - Spec files missing → set task-log status to `blocked: spec gap`, stop
