@@ -1,12 +1,13 @@
 ---
 id: f1-spike-use-the-syncfusion-autocomplete-without-workarounds
 title: "F1 Spike: use the Syncfusion autocomplete without workarounds"
-status: 🟡 In Progress
+status: ✅ Done
 target: 2026-12-30
 section: DevCycleCraft
 parent: autocomplete-component
 goal: Find out which workarounds in the shared autocomplete field the control makes unnecessary.
 gate: waits for G6
+closed: 2026-12
 kind: change
 ---
 

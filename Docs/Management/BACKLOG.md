@@ -62,8 +62,7 @@ Statuses: 💡 Pending → 📋 Spec → 🗺️ Plan → 🟢 Ready → 🟡 In
 | — | Play Store + Samsung Galaxy Store pre-submission compliance | 💡 Pending |
 | 2026-11-22 | ↳ Early-version notice in the app inviting feedback and suggestions | 💡 Pending |
 | — | Full pre-release mobile testing checklist (all categories) | 💡 Pending |
-| 2026-12-30 | ↳ F1 Spike: use the Syncfusion autocomplete without workarounds | 🟡 In Progress |
-| 2026-12-30 | ↳ F2 Remove proven-unnecessary workarounds from AutocompleteField and TapToEditField | 💡 Pending |
+| 2026-12-30 | ↳ F2 Remove proven-unnecessary workarounds from AutocompleteField and TapToEditField | 🟡 In Progress |
 | 2026-12-30 | ↳ F3 Reduce OutlinedTextField to a plain search input | 🟡 In Progress |
 | — | ↳ CRUD list app bar in selection mode: Songs shows title plus count, the other lists only the count | 💡 Pending |
 | — | ↳ ListItem: empty slots not rendered, content fills the freed width; spacing aligned to MD3 List - Common tokens | 💡 Pending |
