@@ -61,6 +61,7 @@ _ITF_GOVERNED_COMPONENTS = {
     "ListItem",
     "EmptyState",
     "AutocompleteField",
+    "SearchInputField",
     "CrudListView",
 }
 
