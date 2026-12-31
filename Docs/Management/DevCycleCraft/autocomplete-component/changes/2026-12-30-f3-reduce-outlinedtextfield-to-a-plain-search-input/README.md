@@ -24,3 +24,43 @@ Both users set `ShowOutline="False"`. Consumer map and risk table first.
 ## Done when
 
 Tests and Android build pass; phone check of the search bars.
+
+Approval for this shared-component change was given in advance by Helder (2026-12-30).
+
+## Consumer map
+
+Two methods, same result: `git grep -nE "OutlinedTextField|SearchAppBar|SearchBar"` and a Python walk of
+`.cs`/`.xaml`/`.csproj`/`.json`/`.xml` files outside `Docs/`, `.claude/`, `bin/`, `obj/`.
+
+| Component | Consumers |
+|-----------|-----------|
+| `OutlinedTextField` | `AppBars/SearchBar.xaml` (+ `.cs` `ClearSearchFocus`), `AppBars/SearchAppBar.xaml` (+ `.cs` `InnerEntry`) |
+| `OutlinedTextFieldSfEntry` | `OutlinedTextField.xaml` only |
+| `SearchBar` | `CrudListView.xaml` (+ `.cs` calls `ClearSearchFocus`), used by `VenuesPage`, `PeoplePage`, `ArtistsPage`, `SongsPage`, `QueuePage` |
+| `SearchAppBar` | none (no XAML or code instantiates it) |
+
+No test references any of the four.
+
+| Consumer | Risk and check |
+|----------|----------------|
+| `SearchBar` | Field size or focus drop could change. Check: build; on phone, pill layout, typing, clear button, Search key. |
+| `SearchBar.ClearSearchFocus` | It casts `Content` to `Border`; without an update it would silently keep focus. Check: cast updated; on phone, start a selection while the keyboard is open. |
+| `SearchAppBar` | Same cast in `InnerEntry`. Unused at run time; check: build. |
+| `CrudListView` and its five pages | Inherit the `SearchBar` risk; no source change. Check on phone: search and selection on each page. |
+
+## Result
+
+- Renamed to `SearchInputField` (inner class `SearchInputFieldEntry`).
+- Removed the outlined mode (`ShowOutline`, `ApplyOutline`, focus handlers, stroke, corner radius, the `Border`)
+  and `IsPassword`, which no consumer set. The `ContentView` now holds the padding (16,0) and minimum height (56dp).
+- Kept `Text`, `Placeholder`, `Keyboard`, `ReturnType`, `ReturnCommand`, `Completed`, `ClearButtonVisibility` and
+  the native underline removal. `ReturnCommand` and `Completed` have no consumer today; kept as search input API.
+- The handler mapping that removes the underline is existing code, moved under the new name, and is still needed.
+
+## Finding for Q1
+
+`SearchAppBar` is used by no page. It was not deleted.
+
+## Open
+
+Phone check of the search bars: not done.

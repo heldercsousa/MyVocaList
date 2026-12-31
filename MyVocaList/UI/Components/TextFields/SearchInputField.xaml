@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentView
+    xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+    xmlns:local="clr-namespace:MyVocaList.UI.Components.TextFields"
+    x:Class="MyVocaList.UI.Components.TextFields.SearchInputField"
+    x:Name="self"
+    Padding="16,0"
+    MinimumHeightRequest="56">
+
+    <!-- Borderless search input (stock MAUI Entry); the hosting bar supplies the shape and background. -->
+    <local:SearchInputFieldEntry x:Name="entry"
+                                 BackgroundColor="Transparent"
+                                 TextColor="{StaticResource OnSurface}"
+                                 PlaceholderColor="{StaticResource OnSurfaceVariant}"
+                                 VerticalOptions="Center"
+                                 Text="{Binding Text, Source={x:Reference self}, Mode=TwoWay}"
+                                 Placeholder="{Binding Placeholder, Source={x:Reference self}}"
+                                 Keyboard="{Binding Keyboard, Source={x:Reference self}}"
+                                 ReturnType="{Binding ReturnType, Source={x:Reference self}}"
+                                 ReturnCommand="{Binding ReturnCommand, Source={x:Reference self}}"
+                                 ClearButtonVisibility="{Binding ClearButtonVisibility, Source={x:Reference self}}"
+                                 Completed="OnEntryCompleted" />
+</ContentView>

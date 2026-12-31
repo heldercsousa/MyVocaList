@@ -21,7 +21,7 @@
         </Border.StrokeShape>
 
         <!-- Leading search_outlined icon is non-interactive (plain Image, no button).
-             Search input: OutlinedTextField (SfTextInputLayout fails here, design § Control mapping),
+             Search input: SearchInputField (SfTextInputLayout fails here, design § Control mapping),
              trailing auto clear icon = ClearButtonVisibility WhileEditing.
              No back arrow, no BackCommand, no auto-focus (REQ-SEARCHBAR-03). -->
         <Grid ColumnDefinitions="Auto,*" ColumnSpacing="0" VerticalOptions="Center">
@@ -33,17 +33,16 @@
                    VerticalOptions="Center"
                    behaviors:IconTint.Color="{StaticResource OnSurfaceVariant}"
                    AutomationProperties.IsInAccessibleTree="False" />
-            <textfields:OutlinedTextField x:Name="searchEdit"
-                                            Grid.Column="1"
-                                            Text="{Binding SearchText, Source={x:Reference self}, Mode=TwoWay}"
-                                            Placeholder="{Binding Placeholder, Source={x:Reference self}}"
-                                            ClearButtonVisibility="WhileEditing"
-                                            Keyboard="Text"
-                                            ReturnType="Search"
-                                            ShowOutline="False"
-                                            VerticalOptions="Center"
-                                            Margin="-4,0,0,0"
-                                            SemanticProperties.Description="{Binding Placeholder, Source={x:Reference self}}" />
+            <textfields:SearchInputField x:Name="searchEdit"
+                                         Grid.Column="1"
+                                         Text="{Binding SearchText, Source={x:Reference self}, Mode=TwoWay}"
+                                         Placeholder="{Binding Placeholder, Source={x:Reference self}}"
+                                         ClearButtonVisibility="WhileEditing"
+                                         Keyboard="Text"
+                                         ReturnType="Search"
+                                         VerticalOptions="Center"
+                                         Margin="-4,0,0,0"
+                                         SemanticProperties.Description="{Binding Placeholder, Source={x:Reference self}}" />
         </Grid>
     </Border>
 </appbars:AppBarBase>
