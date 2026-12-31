@@ -2483,6 +2483,83 @@ Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "2026-12-21-autocompletefiel
 		Docs\Management\DevCycleCraft\autocomplete-component\changes\2026-12-21-autocompletefield-suggestion-popup-covers-sibling-actions-in-the-add-singer-sheet\README.md = Docs\Management\DevCycleCraft\autocomplete-component\changes\2026-12-21-autocompletefield-suggestion-popup-covers-sibling-actions-in-the-add-singer-sheet\README.md
 	EndProjectSection
 EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "guidelines-live-sources", "guidelines-live-sources", "{C80FE957-3D7C-5053-A19D-5E966C70935A}"
+	ProjectSection(SolutionItems) = preProject
+		Docs\Management\DevCycleCraft\guidelines-live-sources\README.md = Docs\Management\DevCycleCraft\guidelines-live-sources\README.md
+	EndProjectSection
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "changes", "changes", "{03F1DEB1-CB99-5C54-A321-C477698F0906}"
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "2026-12-30-g1-source-order-rule", "2026-12-30-g1-source-order-rule", "{231C3CDF-8844-56C5-8B9C-5577C171BB38}"
+	ProjectSection(SolutionItems) = preProject
+		Docs\Management\DevCycleCraft\guidelines-live-sources\changes\2026-12-30-g1-source-order-rule\README.md = Docs\Management\DevCycleCraft\guidelines-live-sources\changes\2026-12-30-g1-source-order-rule\README.md
+	EndProjectSection
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "2026-12-30-g2-documentation-sources-and-mcp-governance", "2026-12-30-g2-documentation-sources-and-mcp-governance", "{DDF4FBD6-D799-5B35-94AF-3B75335D6136}"
+	ProjectSection(SolutionItems) = preProject
+		Docs\Management\DevCycleCraft\guidelines-live-sources\changes\2026-12-30-g2-documentation-sources-and-mcp-governance\README.md = Docs\Management\DevCycleCraft\guidelines-live-sources\changes\2026-12-30-g2-documentation-sources-and-mcp-governance\README.md
+	EndProjectSection
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "2026-12-30-g3-md3-guidelines-reduced-to-our-decisions", "2026-12-30-g3-md3-guidelines-reduced-to-our-decisions", "{A893C1E8-CD58-5622-A1C4-E184D5A3838A}"
+	ProjectSection(SolutionItems) = preProject
+		Docs\Management\DevCycleCraft\guidelines-live-sources\changes\2026-12-30-g3-md3-guidelines-reduced-to-our-decisions\README.md = Docs\Management\DevCycleCraft\guidelines-live-sources\changes\2026-12-30-g3-md3-guidelines-reduced-to-our-decisions\README.md
+	EndProjectSection
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "2026-12-30-g4-sdd-guidelines-without-the-theory", "2026-12-30-g4-sdd-guidelines-without-the-theory", "{BBEADA95-C1B1-568E-BF90-49F2542614EB}"
+	ProjectSection(SolutionItems) = preProject
+		Docs\Management\DevCycleCraft\guidelines-live-sources\changes\2026-12-30-g4-sdd-guidelines-without-the-theory\README.md = Docs\Management\DevCycleCraft\guidelines-live-sources\changes\2026-12-30-g4-sdd-guidelines-without-the-theory\README.md
+	EndProjectSection
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "2026-12-30-g5-c-data-tests-and-crud-guides-point-to-living-examples", "2026-12-30-g5-c-data-tests-and-crud-guides-point-to-living-examples", "{1358BF0A-81BF-5159-B746-6C29C95AE57E}"
+	ProjectSection(SolutionItems) = preProject
+		Docs\Management\DevCycleCraft\guidelines-live-sources\changes\2026-12-30-g5-c-data-tests-and-crud-guides-point-to-living-examples\README.md = Docs\Management\DevCycleCraft\guidelines-live-sources\changes\2026-12-30-g5-c-data-tests-and-crud-guides-point-to-living-examples\README.md
+	EndProjectSection
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "2026-12-30-g6-hooks-that-enforce-the-source-order", "2026-12-30-g6-hooks-that-enforce-the-source-order", "{F893A111-0B50-5EAC-8F18-6A7B16157D67}"
+	ProjectSection(SolutionItems) = preProject
+		Docs\Management\DevCycleCraft\guidelines-live-sources\changes\2026-12-30-g6-hooks-that-enforce-the-source-order\README.md = Docs\Management\DevCycleCraft\guidelines-live-sources\changes\2026-12-30-g6-hooks-that-enforce-the-source-order\README.md
+	EndProjectSection
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "2026-12-30-g7-ui-and-ux-toolkit", "2026-12-30-g7-ui-and-ux-toolkit", "{D6D9E38A-7D48-593C-9F05-D07A1182D925}"
+	ProjectSection(SolutionItems) = preProject
+		Docs\Management\DevCycleCraft\guidelines-live-sources\changes\2026-12-30-g7-ui-and-ux-toolkit\README.md = Docs\Management\DevCycleCraft\guidelines-live-sources\changes\2026-12-30-g7-ui-and-ux-toolkit\README.md
+	EndProjectSection
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "2026-12-30-g8-close-out-of-the-guideline-cleanup", "2026-12-30-g8-close-out-of-the-guideline-cleanup", "{FE07943E-88A5-5BD7-A980-D27A1244A497}"
+	ProjectSection(SolutionItems) = preProject
+		Docs\Management\DevCycleCraft\guidelines-live-sources\changes\2026-12-30-g8-close-out-of-the-guideline-cleanup\README.md = Docs\Management\DevCycleCraft\guidelines-live-sources\changes\2026-12-30-g8-close-out-of-the-guideline-cleanup\README.md
+	EndProjectSection
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "2026-12-30-f1-spike-use-the-syncfusion-autocomplete-without-workarounds", "2026-12-30-f1-spike-use-the-syncfusion-autocomplete-without-workarounds", "{A854B7C4-1F8D-5317-A00E-B9772361F1EB}"
+	ProjectSection(SolutionItems) = preProject
+		Docs\Management\DevCycleCraft\autocomplete-component\changes\2026-12-30-f1-spike-use-the-syncfusion-autocomplete-without-workarounds\README.md = Docs\Management\DevCycleCraft\autocomplete-component\changes\2026-12-30-f1-spike-use-the-syncfusion-autocomplete-without-workarounds\README.md
+	EndProjectSection
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "2026-12-30-f2-remove-proven-unnecessary-workarounds-from-autocompletefield-and-taptoeditfield", "2026-12-30-f2-remove-proven-unnecessary-workarounds-from-autocompletefield-and-taptoeditfield", "{4EA39D54-E018-50F0-A5B8-56CB3C1C679B}"
+	ProjectSection(SolutionItems) = preProject
+		Docs\Management\DevCycleCraft\autocomplete-component\changes\2026-12-30-f2-remove-proven-unnecessary-workarounds-from-autocompletefield-and-taptoeditfield\README.md = Docs\Management\DevCycleCraft\autocomplete-component\changes\2026-12-30-f2-remove-proven-unnecessary-workarounds-from-autocompletefield-and-taptoeditfield\README.md
+	EndProjectSection
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "2026-12-30-f3-reduce-outlinedtextfield-to-a-plain-search-input", "2026-12-30-f3-reduce-outlinedtextfield-to-a-plain-search-input", "{182AFA74-EEA7-5BE8-80CF-7223C6661933}"
+	ProjectSection(SolutionItems) = preProject
+		Docs\Management\DevCycleCraft\autocomplete-component\changes\2026-12-30-f3-reduce-outlinedtextfield-to-a-plain-search-input\README.md = Docs\Management\DevCycleCraft\autocomplete-component\changes\2026-12-30-f3-reduce-outlinedtextfield-to-a-plain-search-input\README.md
+	EndProjectSection
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "2026-12-30-q1-compare-our-custom-components-with-syncfusion-built-ins", "2026-12-30-q1-compare-our-custom-components-with-syncfusion-built-ins", "{59D7CE3E-7194-5A34-9344-E4987DBB271D}"
+	ProjectSection(SolutionItems) = preProject
+		Docs\Management\BusinessFeatures\queue-management\changes\2026-12-30-q1-compare-our-custom-components-with-syncfusion-built-ins\README.md = Docs\Management\BusinessFeatures\queue-management\changes\2026-12-30-q1-compare-our-custom-components-with-syncfusion-built-ins\README.md
+	EndProjectSection
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "2026-12-30-q2-ux-critique-of-the-queue-screens", "2026-12-30-q2-ux-critique-of-the-queue-screens", "{320ED3E5-4785-5180-BFCA-96B4C4050E4D}"
+	ProjectSection(SolutionItems) = preProject
+		Docs\Management\BusinessFeatures\queue-management\changes\2026-12-30-q2-ux-critique-of-the-queue-screens\README.md = Docs\Management\BusinessFeatures\queue-management\changes\2026-12-30-q2-ux-critique-of-the-queue-screens\README.md
+	EndProjectSection
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "2026-12-30-q3-redesign-directions-for-the-queue-screens", "2026-12-30-q3-redesign-directions-for-the-queue-screens", "{467C0EEB-88A8-5028-B539-7B0438DC6DC6}"
+	ProjectSection(SolutionItems) = preProject
+		Docs\Management\BusinessFeatures\queue-management\changes\2026-12-30-q3-redesign-directions-for-the-queue-screens\README.md = Docs\Management\BusinessFeatures\queue-management\changes\2026-12-30-q3-redesign-directions-for-the-queue-screens\README.md
+	EndProjectSection
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -2997,6 +3074,22 @@ Global
 		{C45F1251-E0C6-57D2-A249-DE0E34FE483C} = {FA1234BC-0001-4000-8000-000000000025}
 		{670FCF9F-BBE0-5671-9A73-BA5D4C7C9A17} = {FA1234BC-0001-4000-8000-000000000025}
 		{64F36082-0336-5794-8047-A10ADCA34EA7} = {D544AE2B-DCB2-4C1D-9BEC-D913DF6585DD}
+		{C80FE957-3D7C-5053-A19D-5E966C70935A} = {0C4BA720-519E-4818-BD9B-34AC19E4FCD7}
+		{03F1DEB1-CB99-5C54-A321-C477698F0906} = {C80FE957-3D7C-5053-A19D-5E966C70935A}
+		{231C3CDF-8844-56C5-8B9C-5577C171BB38} = {03F1DEB1-CB99-5C54-A321-C477698F0906}
+		{DDF4FBD6-D799-5B35-94AF-3B75335D6136} = {03F1DEB1-CB99-5C54-A321-C477698F0906}
+		{A893C1E8-CD58-5622-A1C4-E184D5A3838A} = {03F1DEB1-CB99-5C54-A321-C477698F0906}
+		{BBEADA95-C1B1-568E-BF90-49F2542614EB} = {03F1DEB1-CB99-5C54-A321-C477698F0906}
+		{1358BF0A-81BF-5159-B746-6C29C95AE57E} = {03F1DEB1-CB99-5C54-A321-C477698F0906}
+		{F893A111-0B50-5EAC-8F18-6A7B16157D67} = {03F1DEB1-CB99-5C54-A321-C477698F0906}
+		{D6D9E38A-7D48-593C-9F05-D07A1182D925} = {03F1DEB1-CB99-5C54-A321-C477698F0906}
+		{FE07943E-88A5-5BD7-A980-D27A1244A497} = {03F1DEB1-CB99-5C54-A321-C477698F0906}
+		{A854B7C4-1F8D-5317-A00E-B9772361F1EB} = {D544AE2B-DCB2-4C1D-9BEC-D913DF6585DD}
+		{4EA39D54-E018-50F0-A5B8-56CB3C1C679B} = {D544AE2B-DCB2-4C1D-9BEC-D913DF6585DD}
+		{182AFA74-EEA7-5BE8-80CF-7223C6661933} = {D544AE2B-DCB2-4C1D-9BEC-D913DF6585DD}
+		{59D7CE3E-7194-5A34-9344-E4987DBB271D} = {FA1234BC-0001-4000-8000-0000000000A2}
+		{320ED3E5-4785-5180-BFCA-96B4C4050E4D} = {FA1234BC-0001-4000-8000-0000000000A2}
+		{467C0EEB-88A8-5028-B539-7B0438DC6DC6} = {FA1234BC-0001-4000-8000-0000000000A2}
 	EndGlobalSection
 	GlobalSection(ExtensibilityGlobals) = postSolution
 		SolutionGuid = {7EE1A88B-B001-4EC7-99CB-CEB69F38571C}

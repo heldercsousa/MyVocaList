@@ -35,6 +35,7 @@
 <!-- BACKLOG:GENERATED:BEGIN archive-craft -->
 | Target | Feature/Item | Status | Notes |
 |--------|--------------|--------|-------|
+| 2026-12-30 | G1 Source order rule (under: **Guidelines from live sources, enforced by hooks, plus a UI/UX toolkit**) | ✅ Done | Goal: Write the source order, the default source per subject and the Syncfusion gate into the always-loaded rules. Pointer: `DevCycleCraft/guidelines-live-sources/changes/2026-12-30-g1-source-order-rule/`. |
 | 2026-12-11 | Remove DevExpress leftovers and slim the guidelines (under: **UI library migration — DevExpress → Syncfusion, coexisting page by page**) | ✅ Done | Goal: no DevExpress left in code, config, hooks or guidelines; guidance points to official sources and real repo files. Pointer: `cross-cutting/ui-component-library-licensing/changes/2026-12-11-remove-devexpress-leftovers-and-slim-the-guidelines/`. |
 | 2026-12-12 | Guard the data source guideline: path-scoped rule and warning hook (under: **CLAUDE.md Deep Restructure**) | ✅ Done | Goal: Agents meet the data source guideline when a matching file is used, and are warned when a provider name is added to a live doc Pointer: `DevCycleCraft/docs-context-scope-control/changes/2026-12-12-guard-the-data-source-guideline-path-scoped-rule-and-warning-hook/`. |
 <!-- BACKLOG:GENERATED:END archive-craft -->

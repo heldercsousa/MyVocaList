@@ -1,0 +1,26 @@
+---
+id: q1-compare-our-custom-components-with-syncfusion-built-ins
+title: Q1 Compare our custom components with Syncfusion built-ins
+status: 💡 Pending
+target: 2026-12-30
+section: BusinessFeatures
+parent: queue-management
+goal: Report gain against effort for each custom component that Syncfusion may already offer.
+gate: waits for G7; run in a fresh chat
+kind: change
+---
+
+# Q1 Compare our custom components with Syncfusion built-ins
+
+Rule, source table and findings: `Docs/Management/DevCycleCraft/guidelines-live-sources/README.md`.
+
+**Owns:** a report in this folder
+**After:** G7
+
+## Scope
+
+Report only. Start with the floating toolbar (`SfToolbar`, `SfOverlayToolbar`), the queue main button (`SfButton` with icon) and the sheets.
+
+## Done when
+
+One row per component in `MyVocaList/UI/Components/`.
