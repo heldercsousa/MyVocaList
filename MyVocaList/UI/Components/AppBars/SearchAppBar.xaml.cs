@@ -63,8 +63,8 @@ public partial class SearchAppBar : AppBarBase
             InnerEntry?.Focus();
     }
 
-    // OutlinedTextField is a ContentView (Border > Entry) and does not forward Focus/Unfocus to its Entry.
-    private Entry? InnerEntry => (searchEdit.Content as Border)?.Content as Entry;
+    // SearchInputField is a ContentView around an Entry and does not forward Focus/Unfocus to it.
+    private Entry? InnerEntry => searchEdit.Content as Entry;
 
     // ── Leading button: always dismisses search ────────────────────────────
 

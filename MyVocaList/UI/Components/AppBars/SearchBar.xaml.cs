@@ -49,7 +49,7 @@ public partial class SearchBar : AppBarBase
     public void ClearSearchFocus()
     {
         searchEdit.Unfocus();
-        if (searchEdit.Content is Border { Content: VisualElement entry })
+        if (searchEdit.Content is VisualElement entry)
             entry.Unfocus();
     }
 
