@@ -64,3 +64,11 @@ No test references any of the four.
 ## Open
 
 Phone check of the search bars: not done.
+
+## Emulator check (2026-12-31, merged build 0.3.0-alpha.0.369, Venues list)
+
+Pass: pill shape without underline, placeholder, typing filters the list, X clears, Search key on the keyboard. Selecting a row takes the focus from the field.
+
+**Not caused by F3:** the keyboard stays open after selecting a row. The build of 2026-12-21 does the same. Minor; for Helder to decide.
+
+**Open:** the same check on Helder's phone.

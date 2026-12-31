@@ -63,3 +63,7 @@ Errors found in our files:
 | `m3-lists.md` | "Primary actions go LEFT" is shown as an MD3 quote; not in the list pages captured | m3.material.io/components/lists |
 | `m3-lists.md`, `m3-components.md` | Disagree on the overline weight | – |
 | `crud-checklists.md` | Still requires the retired `OpenSearchCommand` | `crud-appbar-list-toolbar.md` |
+
+## Status (2026-12-31)
+
+G1 to G6, G8 and F1 are done. F2 and F3 are merged and checked on the emulator; both wait for Helder's phone check, including TalkBack. G7 waits for the Stitch key and the first `/sln-ux-review`. Q1 to Q3 start in a fresh session.

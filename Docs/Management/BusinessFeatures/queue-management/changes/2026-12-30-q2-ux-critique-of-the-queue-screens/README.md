@@ -30,3 +30,10 @@ Run `/sln-ux-review` on each queue screen. Starting points from the XAML, not ch
 ## Done when
 
 Ranked findings with a screenshot each.
+
+## Seen on the emulator (2026-12-31, build of 2026-12-21; check again on the current build)
+
+- The status bar is the default .NET purple on every screen, not a colour of our palette.
+- In Up Next, the row numbers do not line up with the names.
+- The Add singer sheet opens without focus in the name field, with Cancel above the field and half of the sheet empty.
+- The keyboard is light although the app is dark.
