@@ -9,7 +9,7 @@ Post-task review of THIS solution's changes — distinct from the built-in `/rev
 
 A task is only `To Review` status when there are zero Blockers.
 
-Test quality criteria per `testing.md` must also pass (see Test Quality Audit Checklist in `testing.md`) before setting `To Review`.
+Test quality criteria per `testing.md` must also pass (checklist: `.claude/library/testing-quality-audit.md`) before setting `To Review`.
 
 ---
 
