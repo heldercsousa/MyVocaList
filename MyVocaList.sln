@@ -2533,6 +2533,7 @@ EndProject
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "2026-12-30-f1-spike-use-the-syncfusion-autocomplete-without-workarounds", "2026-12-30-f1-spike-use-the-syncfusion-autocomplete-without-workarounds", "{A854B7C4-1F8D-5317-A00E-B9772361F1EB}"
 	ProjectSection(SolutionItems) = preProject
 		Docs\Management\DevCycleCraft\autocomplete-component\changes\2026-12-30-f1-spike-use-the-syncfusion-autocomplete-without-workarounds\README.md = Docs\Management\DevCycleCraft\autocomplete-component\changes\2026-12-30-f1-spike-use-the-syncfusion-autocomplete-without-workarounds\README.md
+		Docs\Management\DevCycleCraft\autocomplete-component\changes\2026-12-30-f1-spike-use-the-syncfusion-autocomplete-without-workarounds\findings.md = Docs\Management\DevCycleCraft\autocomplete-component\changes\2026-12-30-f1-spike-use-the-syncfusion-autocomplete-without-workarounds\findings.md
 	EndProjectSection
 EndProject
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "2026-12-30-f2-remove-proven-unnecessary-workarounds-from-autocompletefield-and-taptoeditfield", "2026-12-30-f2-remove-proven-unnecessary-workarounds-from-autocompletefield-and-taptoeditfield", "{4EA39D54-E018-50F0-A5B8-56CB3C1C679B}"
