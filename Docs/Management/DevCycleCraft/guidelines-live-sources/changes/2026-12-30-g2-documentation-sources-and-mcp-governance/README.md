@@ -1,7 +1,7 @@
 ---
 id: g2-documentation-sources-and-mcp-governance
 title: G2 Documentation sources and MCP governance
-status: 💡 Pending
+status: 🟡 In Progress
 target: 2026-12-30
 section: DevCycleCraft
 parent: guidelines-live-sources

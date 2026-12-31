@@ -1,12 +1,13 @@
 ---
 id: g6-hooks-that-enforce-the-source-order
 title: G6 Hooks that enforce the source order
-status: 🟡 In Progress
+status: ✅ Done
 target: 2026-12-30
 section: DevCycleCraft
 parent: guidelines-live-sources
 goal: Block web searches made before the MCPs, new workaround code in the UI, and UI edits made without a source.
 gate: waits for G1
+closed: 2026-12
 kind: change
 ---
 

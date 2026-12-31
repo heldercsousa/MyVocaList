@@ -131,6 +131,15 @@
             "command": "python \"$CLAUDE_PROJECT_DIR/.claude/scripts/bash-guard.py\" 2>/dev/null || true"
           }
         ]
+      },
+      {
+        "matcher": "Write|Edit|MultiEdit|WebSearch|WebFetch|Agent|Bash|PowerShell",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python \"$CLAUDE_PROJECT_DIR/.claude/scripts/source-gate.py\" pre 2>/dev/null || true"
+          }
+        ]
       }
     ],
     "PostToolUse": [
@@ -213,6 +222,15 @@
         ]
       },
       {
+        "matcher": "^(Read|Grep|Bash|PowerShell|ToolSearch)$|mcp__.*(sf-maui-mcp|context7|microsoft-learn)__.*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python \"$CLAUDE_PROJECT_DIR/.claude/scripts/source-gate.py\" post 2>/dev/null || true"
+          }
+        ]
+      },
+      {
         "hooks": [
           {
             "type": "command",
@@ -284,6 +302,17 @@
           {
             "type": "command",
             "command": "python -c \"import json,sys,re; d=json.load(sys.stdin); p=d.get('prompt',''); matched=re.search(r'\\\\b(implement|dispatch|resume)\\\\b|\\\\bstart (the |a )?(next )?(task|feature|wave|coding)\\\\b', p, re.I); matched and print('{\\\"hookSpecificOutput\\\":{\\\"hookEventName\\\":\\\"UserPromptSubmit\\\",\\\"additionalContext\\\":\\\"WORKFLOW GATE: read the feature design.md + requirements.md before code; feature work is subagent-driven in a worktree (CLAUDE.md Roles, workflow.md Rule 2); /sln-commit after each task.\\\"}}')\" 2>/dev/null || true"
+          }
+        ]
+      }
+    ],
+    "PostToolUseFailure": [
+      {
+        "matcher": "mcp__.*(sf-maui-mcp|context7|microsoft-learn)__.*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python \"$CLAUDE_PROJECT_DIR/.claude/scripts/source-gate.py\" post 2>/dev/null || true"
           }
         ]
       }

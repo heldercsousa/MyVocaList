@@ -1,7 +1,7 @@
 ---
 id: g3-md3-guidelines-reduced-to-our-decisions
 title: G3 MD3 guidelines reduced to our decisions
-status: 💡 Pending
+status: 🟡 In Progress
 target: 2026-12-30
 section: DevCycleCraft
 parent: guidelines-live-sources

@@ -1,7 +1,7 @@
 ---
 id: g4-sdd-guidelines-without-the-theory
 title: G4 SDD guidelines without the theory
-status: 💡 Pending
+status: 🟡 In Progress
 target: 2026-12-30
 section: DevCycleCraft
 parent: guidelines-live-sources

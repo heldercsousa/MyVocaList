@@ -1,7 +1,7 @@
 ---
 id: g5-c-data-tests-and-crud-guides-point-to-living-examples
 title: G5 C#, data, tests and CRUD guides point to living examples
-status: 💡 Pending
+status: 🟡 In Progress
 target: 2026-12-30
 section: DevCycleCraft
 parent: guidelines-live-sources

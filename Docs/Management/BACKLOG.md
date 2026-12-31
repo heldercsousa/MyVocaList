@@ -57,11 +57,10 @@ Statuses: 💡 Pending → 📋 Spec → 🗺️ Plan → 🟢 Ready → 🟡 In
 | Target | Activity | Status |
 |--------|----------|--------|
 | 2026-12-30 | **Guidelines from live sources, enforced by hooks, plus a UI/UX toolkit** | 🟡 In Progress |
-| 2026-12-30 | ↳ G2 Documentation sources and MCP governance | 💡 Pending |
-| 2026-12-30 | ↳ G3 MD3 guidelines reduced to our decisions | 💡 Pending |
-| 2026-12-30 | ↳ G4 SDD guidelines without the theory | 💡 Pending |
-| 2026-12-30 | ↳ G5 C#, data, tests and CRUD guides point to living examples | 💡 Pending |
-| 2026-12-30 | ↳ G6 Hooks that enforce the source order | 🟡 In Progress |
+| 2026-12-30 | ↳ G2 Documentation sources and MCP governance | 🟡 In Progress |
+| 2026-12-30 | ↳ G3 MD3 guidelines reduced to our decisions | 🟡 In Progress |
+| 2026-12-30 | ↳ G4 SDD guidelines without the theory | 🟡 In Progress |
+| 2026-12-30 | ↳ G5 C#, data, tests and CRUD guides point to living examples | 🟡 In Progress |
 | 2026-12-30 | ↳ G7 UI and UX toolkit | 💡 Pending |
 | 2026-12-30 | ↳ G8 Close-out of the guideline cleanup | 💡 Pending |
 | — | Large-volume data stress test (1–2 year seed) | 💡 Pending |
