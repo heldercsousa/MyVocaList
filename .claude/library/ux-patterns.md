@@ -18,7 +18,7 @@ See `dialogs-validation.md § Form Validation Standard`.
 
 Implemented in `MyVocaList/UI/ViewModels/CrudListViewModelBase.cs`; do not re-implement it per page.
 
-- **Enter:** long press pre-selects the item, with haptic feedback.
+- **Enter:** long press pre-selects the item. No haptic code: MD3 gives haptic guidance only for watches and XR.
 - **Tap in multi-select:** `CrudListView` handles selection; do NOT toggle again in the tap handler.
 - **Tap in normal mode:** opens the detail/edit page.
 - **Select All when all are selected:** deselects all but **stays in multi-select mode**.

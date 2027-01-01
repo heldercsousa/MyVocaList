@@ -31,7 +31,7 @@ Files: `UI/Components/AppBars/` (`AppBarBase`, `SmallAppBar`, `SearchAppBar`, `S
 ### SearchBar (persistent, inside page content)
 
 - Sits in Row 0 of `CrudListView` and never replaces `Shell.TitleView`. No back arrow, `BackCommand` or auto-focus (REQ-SEARCHBAR-03). Governed component: `component-safety-gate.md`.
-- **Deviation, no recorded reason (Helder to decide):** MD3 search bar margin is 24dp unfocused and 12dp focused (m3.material.io/components/search/specs). `SearchBar.xaml` uses 16dp horizontal, 8dp vertical, in both states. Its color is `SurfaceContainerLow`; MD3 lists surface container high for the bar.
+- Follows MD3 (Helder, 2027-01-01): `SurfaceContainerHigh` at rest and when scrolled, 24dp side margin, 12dp while focused. No animation.
 
 ### Autocomplete
 
@@ -49,10 +49,7 @@ Files: `UI/Components/AppBars/` (`AppBarBase`, `SmallAppBar`, `SearchAppBar`, `S
 
 ### Selection checkbox placement (our rule)
 
-| Row | Checkbox slot |
-|---|---|
-| Text only, or with a leading element and no trailing action | `TrailingContent` |
-| With an independent trailing action button | `LeadingContent`; drop the leading icon to avoid crowding |
+Always in `TrailingContent`; beside an overflow button, the checkbox comes last (`VenuesPage.xaml`). MD3 allows "the leading or trailing end" (m3.material.io/components/lists/guidelines), so we keep one side everywhere.
 
 ### Traps
 
@@ -64,7 +61,7 @@ Files: `UI/Components/AppBars/` (`AppBarBase`, `SmallAppBar`, `SearchAppBar`, `S
 
 `UI/Components/Toolbars/FloatingToolbar.xaml` (+ `.xaml.cs`): sizes, colors and slot properties. It is an M3 Expressive component; "vibrant" is the official term for its color scheme.
 
-- **Deviation:** `SecondaryContainer` / `OnSecondaryContainer` instead of MD3 vibrant `PrimaryContainer` / `OnPrimaryContainer`, chosen for contrast in the former indigo theme. Not re-checked since the palette changed to "Karaoke Neon" (2026-06-10).
+- **Colors:** MD3 vibrant scheme, `PrimaryContainer` / `OnPrimaryContainer` (Helder, 2027-01-01). The pressed state is an `OnPrimaryContainer` layer at 10%, because a dark pressed background hides the icon.
 - **Selected (amended 2026-11-11):** MD3 toggle tonal (`SurfaceContainer` / `OnSurface`), not `Primary`. The paired FAB is the only `Primary` action ("Emphasize one action at a time").
 - No shadow: tint conveys elevation in dark mode.
 - No scroll animation: it adds jitter and race risk for little benefit.
