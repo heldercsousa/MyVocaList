@@ -2572,6 +2572,11 @@ Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "2026-12-31-BUG-116-add-sing
 		Docs\Management\BusinessFeatures\queue-management\bugs\2026-12-31-BUG-116-add-singer-field-locks-after-the-first-letter-when-the-sheet-is-reopened\README.md = Docs\Management\BusinessFeatures\queue-management\bugs\2026-12-31-BUG-116-add-singer-field-locks-after-the-first-letter-when-the-sheet-is-reopened\README.md
 	EndProjectSection
 EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "2027-01-01-split-crudlistviewmodelbase-into-smaller-focused-types", "2027-01-01-split-crudlistviewmodelbase-into-smaller-focused-types", "{ED69E42F-6BF6-59D8-B172-D216FDB51A29}"
+	ProjectSection(SolutionItems) = preProject
+		Docs\Management\DevCycleCraft\crud-list-deduplication\changes\2027-01-01-split-crudlistviewmodelbase-into-smaller-focused-types\README.md = Docs\Management\DevCycleCraft\crud-list-deduplication\changes\2027-01-01-split-crudlistviewmodelbase-into-smaller-focused-types\README.md
+	EndProjectSection
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -3104,6 +3109,7 @@ Global
 		{467C0EEB-88A8-5028-B539-7B0438DC6DC6} = {FA1234BC-0001-4000-8000-0000000000A2}
 		{FB90DD9E-BAC6-5C25-A7EC-02592038A9ED} = {1AAD9972-3FB1-449D-B8DD-145C107CBD67}
 		{04A360E7-4634-5DBF-A533-D66D96534FBE} = {FA1234BC-0001-4000-8000-000000000025}
+		{ED69E42F-6BF6-59D8-B172-D216FDB51A29} = {FA1234BC-0001-4000-8000-0000000000AC}
 	EndGlobalSection
 	GlobalSection(ExtensibilityGlobals) = postSolution
 		SolutionGuid = {7EE1A88B-B001-4EC7-99CB-CEB69F38571C}
