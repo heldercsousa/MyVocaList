@@ -69,7 +69,7 @@ Statuses: 💡 Pending → 📋 Spec → 🗺️ Plan → 🟢 Ready → 🟡 In
 | 2026-12-30 | ↳ F2 Remove proven-unnecessary workarounds from AutocompleteField and TapToEditField | 🟡 In Progress |
 | 2026-12-30 | ↳ F3 Reduce OutlinedTextField to a plain search input | 🟡 In Progress |
 | 2026-12-31 | ↳ Typing an option's exact text and pressing Enter skips the pick | 💡 Pending |
-| 2027-01-01 | ↳ Split the shared CRUD list code (CrudListViewModelBase and CrudListView) into smaller focused types | 📋 Spec |
+| 2027-01-01 | ↳ Split the shared CRUD list code (CrudListViewModelBase and CrudListView) into smaller focused types | 🟡 In Progress |
 | — | ↳ CRUD list app bar in selection mode: Songs shows title plus count, the other lists only the count | 💡 Pending |
 | — | ↳ ListItem: empty slots not rendered, content fills the freed width; spacing aligned to MD3 List - Common tokens | 💡 Pending |
 | 2026-12-02 | ↳ Version name never goes below an earlier build | 💡 Pending |

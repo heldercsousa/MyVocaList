@@ -1,6 +1,6 @@
 # Design: split the shared CRUD list code
 
-Requirements: [requirements.md](requirements.md). Approach A chosen by Helder on 2027-01-01. Design approval: pending.
+Requirements: [requirements.md](requirements.md). Approach A chosen by Helder on 2027-01-01. Design approved by Helder on 2027-01-01.
 
 ## Approaches
 
@@ -139,7 +139,7 @@ internal interface ICrudListItemActionsHost<TItem>
 
 internal sealed class CrudListItemActions<TItem>(ICrudListItemActionsHost<TItem> host)
 {
-    public TItem Target { get; }
+    public TItem Target { get; private set; }
     public void OpenSheet(TItem item);    // does not notify CanExecute, as today
     public void OpenMenu(TItem item);     // sets the target, notifies CanExecute, then opens
     public void Close();
@@ -165,6 +165,8 @@ internal sealed class ListSelectionMirror(IListSelectionMirrorHost host)
     public void ApplyUserChange(IList removed, IList added);    // then reports the count, also when there is no source
 }
 ```
+
+`CrudListLoader` calls every host member that changes bound state inside `host.RunOnUiThread`. The host does not marshal again.
 
 The base predicates for Edit and Delete keep calling `CanEditItem` and `CanDeleteItem` with `ItemActionsTarget`, which
 forwards to `CrudListItemActions.Target`.
@@ -235,6 +237,8 @@ Integration contracts do not apply: no external service is involved.
   behaviour; fixing it is a separate bug.
 - **`listView.Scrolling`** stays attached in the constructor through `IParallaxView`; a XAML attribute throws.
 - **`x:Reference self` bindings** (12) need their own `x:DataType`, or they inherit the ViewModel type.
+- **Two `RelativeSource` bindings** in the `SfBottomSheetMenuItem` style point at `SfButton`. They need `x:DataType` for
+  `SfButton`, and the binding check looks them up there.
 - **XC0045 is silenced** in `MyVocaList.csproj`, so the build does not report a binding to a missing member, even with
   `x:DataType`. See the binding check decision.
 
@@ -247,8 +251,8 @@ Integration contracts do not apply: no external service is involved.
 **Rationale:** tests can use a small fake, and each dependency is visible.
 
 ### Decision: a unit test checks the bindings
-**Chosen approach:** add `x:DataType` to the four XAML files, plus a test that reads their bindings and looks each path up on
-`ICrudListViewModel` or `CrudListView`. All 21 ViewModel bindings are already in the interface.
+**Chosen approach:** add `x:DataType` to the four XAML files, plus a test in `Tests/Architecture/` that reads their bindings and
+looks each path up on the type it binds to. All 21 ViewModel bindings are already in the interface.
 **Alternatives considered:** removing XC0045 from `NoWarn`, which affects every page and is a separate clean-up.
 **Reversibility:** Easily reversible
 **Rationale:** the check runs with the normal tests and needs no project-wide change.
@@ -291,12 +295,18 @@ REQ-CLSP-10.
 
 ## Test plan
 
-- Existing tests run unmodified after every task.
-- **Level A, test first:** `CrudListLoader` (stale loads, skeleton end, failure, load-more), `SearchDebouncer` (only the last
-  text runs; sources disposed), `CrudListSelection`, `CrudListDeleteConfirmation` (runs once; dismiss drops it),
-  `CrudListItemActions`, `ListSelectionMirror` (both directions; no write-back).
-- **Binding check:** the test of REQ-CLSP-11, seen to fail once with a wrong name before it is accepted.
-- **Level C, no unit test:** the two panels and the skeleton's drawing. Covered by the emulator comparison.
+Revised on 2027-01-01 for the new rule "Keep the suite small": add a test only for a bug that no other test catches.
+
+- Existing tests run unmodified after every task. They prove most of REQ-CLSP-06 to 09 through the public surface.
+- **Before the split,** six tests through the public surface cover the gaps. They pass on today's code and after every task:
+  confirm twice, load-more failure and retry, failed first load, select all after more rows, search text of only spaces, and a
+  keystroke while an older load is still fetching.
+- **With the loader,** two tests cover the second stale check on the UI thread, for the first page and for load-more.
+- **With the mirror,** four tests cover both directions, the guard and a replaced source. Nothing tests this today.
+- **Binding check:** one test (REQ-CLSP-11).
+- Each new test is seen to fail once, by breaking the line it protects, before it is accepted.
+- **No unit test:** the panels and the skeleton drawing (emulator comparison), and disposal of cancellation sources (read in the
+  review, because a test would only pin the implementation).
 - **Emulator:** the same steps on the five lists with the build before and the build after. The "before" build is taken from
   `develop` after the pending `SearchBar` and `FloatingToolbar` changes land, so only this change differs. Emulator attempts are bounded; on
   repeated failure, stop and tell Helder. Final check on Helder's phone.

@@ -1,7 +1,7 @@
 ---
 id: split-crudlistviewmodelbase-into-smaller-focused-types
 title: Split the shared CRUD list code (CrudListViewModelBase and CrudListView) into smaller focused types
-status: 📋 Spec
+status: 🟡 In Progress
 target: 2027-01-01
 section: DevCycleCraft
 parent: crud-list-deduplication

@@ -2587,6 +2587,8 @@ Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "2027-01-01-split-crudlistvi
 		Docs\Management\DevCycleCraft\crud-list-deduplication\changes\2027-01-01-split-crudlistviewmodelbase-into-smaller-focused-types\README.md = Docs\Management\DevCycleCraft\crud-list-deduplication\changes\2027-01-01-split-crudlistviewmodelbase-into-smaller-focused-types\README.md
 		Docs\Management\DevCycleCraft\crud-list-deduplication\changes\2027-01-01-split-crudlistviewmodelbase-into-smaller-focused-types\requirements.md = Docs\Management\DevCycleCraft\crud-list-deduplication\changes\2027-01-01-split-crudlistviewmodelbase-into-smaller-focused-types\requirements.md
 		Docs\Management\DevCycleCraft\crud-list-deduplication\changes\2027-01-01-split-crudlistviewmodelbase-into-smaller-focused-types\design.md = Docs\Management\DevCycleCraft\crud-list-deduplication\changes\2027-01-01-split-crudlistviewmodelbase-into-smaller-focused-types\design.md
+		Docs\Management\DevCycleCraft\crud-list-deduplication\changes\2027-01-01-split-crudlistviewmodelbase-into-smaller-focused-types\plan.md = Docs\Management\DevCycleCraft\crud-list-deduplication\changes\2027-01-01-split-crudlistviewmodelbase-into-smaller-focused-types\plan.md
+		Docs\Management\DevCycleCraft\crud-list-deduplication\changes\2027-01-01-split-crudlistviewmodelbase-into-smaller-focused-types\tasks.md = Docs\Management\DevCycleCraft\crud-list-deduplication\changes\2027-01-01-split-crudlistviewmodelbase-into-smaller-focused-types\tasks.md
 	EndProjectSection
 EndProject
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "test-suite-reduction", "test-suite-reduction", "{143ECC71-D351-5CBC-BD62-012D5D03EC7D}"
