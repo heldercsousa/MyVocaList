@@ -19,8 +19,7 @@
     ]
   },
   "disabledMcpjsonServers": [
-    "mudblazor",
-    "stitch"
+    "mudblazor"
   ],
   "skillOverrides": {
     "maui-unit-testing": "on",
