@@ -8,14 +8,14 @@
     x:Class="MyVocaList.UI.Components.AppBars.SearchBar"
     x:Name="self">
 
-    <!-- MD3 Search bar (standalone/docked): 56dp pill, SurfaceContainerLow;
-         IsElevated (liftOnScroll) -> SurfaceContainer via UpdateContainerColor. -->
+    <!-- MD3 Search bar (standalone/docked): 56dp pill, SurfaceContainerHigh at rest and scrolled.
+         Horizontal margin 24dp, 12dp while the input has focus (set in code-behind). -->
     <Border x:Name="container"
             HeightRequest="56"
-            Margin="16,8"
+            Margin="24,8"
             Padding="0"
             StrokeThickness="0"
-            BackgroundColor="{StaticResource SurfaceContainerLow}">
+            BackgroundColor="{StaticResource SurfaceContainerHigh}">
         <Border.StrokeShape>
             <RoundRectangle CornerRadius="28" />
         </Border.StrokeShape>
