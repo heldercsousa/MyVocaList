@@ -189,7 +189,7 @@ public class BackupService : IBackupService
             return latest is not null && latest.CreatedAt >= DateTime.UtcNow.AddHours(-24);
         }, ct);
 
-    private static async Task PruneOldSnapshotsAsync(IBackupRepository backupRepository, CancellationToken ct)
+    private async Task PruneOldSnapshotsAsync(IBackupRepository backupRepository, CancellationToken ct)
     {
         var all = await backupRepository.GetRecentAsync(MaxSnapshotsRetained + 10, ct);
         var toDelete = all.Where(h => h.BackupType == BackupType.FullSnapshot)
@@ -199,7 +199,14 @@ public class BackupService : IBackupService
 
         foreach (var old in toDelete)
         {
-            try { File.Delete(old.FilePath); } catch { /* file already gone */ }
+            try
+            {
+                File.Delete(old.FilePath);
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                _logger.LogWarning(ex, "Failed to delete old backup snapshot {Path}", old.FilePath);
+            }
         }
     }
 
