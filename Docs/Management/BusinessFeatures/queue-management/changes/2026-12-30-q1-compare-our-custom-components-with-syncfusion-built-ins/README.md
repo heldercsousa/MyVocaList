@@ -1,7 +1,7 @@
 ---
 id: q1-compare-our-custom-components-with-syncfusion-built-ins
 title: Q1 Compare our custom components with Syncfusion built-ins
-status: 💡 Pending
+status: 🟡 In Progress
 target: 2026-12-30
 section: BusinessFeatures
 parent: queue-management
@@ -24,3 +24,7 @@ Report only. Start with the floating toolbar (`SfToolbar`, `SfOverlayToolbar`), 
 ## Done when
 
 One row per component in `MyVocaList/UI/Components/`.
+
+## Result (2027-01-01)
+
+Report: `component-comparison.md`. One component to replace (queue main button), one to delete (`SearchAppBar`), one clean-up (shared sheet code), two to test on a device. The floating toolbar stays. Waits for Helder's review.

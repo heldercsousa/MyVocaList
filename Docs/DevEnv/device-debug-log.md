@@ -117,3 +117,12 @@ Galaxy S23 Ultra, debug build 0.3.0-alpha.0.352 (develop after T-061..T-063 and 
   - Done and Absent headers: 48 dp tall. The Syncfusion chevron inside each header is 40 dp wide.
   - Rows 1–3 keep their highlighted fill, as REQ-QUEUE-13 requires.
   - The "More options" toolbar button is still 40×48. It is the platform toolbar's own button.
+
+### 2027-01-01, about 20:09–20:18 — UX review of the queue screens (Q2)
+
+Galaxy S23 Ultra, debug build 0.3.0-alpha.0.357 installed over 0.3.0-alpha.0.354. The session ran over the USB cable; Claude drove the app over adb.
+
+- **Result:** `Docs/Management/BusinessFeatures/queue-management/changes/2026-12-30-q2-ux-critique-of-the-queue-screens/ux-review.md`.
+- **BUG-116:** reproduced with its exact steps. It did not occur after closing the sheet with Cancel.
+- **Data:** the app database was backed up, replaced by a copy with invented events, and restored afterwards (checksum verified; the app opened with it). The first copy attempt failed and left the app with an empty database for about a minute; the backup was not affected.
+- No crash of the app was found in the crash log.

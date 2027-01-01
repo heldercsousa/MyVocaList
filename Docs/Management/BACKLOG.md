@@ -29,8 +29,8 @@ Statuses: 💡 Pending → 📋 Spec → 🗺️ Plan → 🟢 Ready → 🟡 In
 | 2026-12-17 | ↳ Research and chat first: how list screens present songs (benchmark of Spotify-style layouts) and which options the user can set | 💡 Pending |
 | — | **Queue Entry Point Redesign — QueuePage as CRUD event list** | 🟡 In Progress |
 | 2026-11-19 | ↳ Catalog as an auto-filled grouped grid, filled from karaoke participations | 💡 Pending |
-| 2026-12-30 | ↳ Q1 Compare our custom components with Syncfusion built-ins | 💡 Pending |
-| 2026-12-30 | ↳ Q2 UX critique of the queue screens | 💡 Pending |
+| 2026-12-30 | ↳ Q1 Compare our custom components with Syncfusion built-ins | 🟡 In Progress |
+| 2026-12-30 | ↳ Q2 UX critique of the queue screens | 🟡 In Progress |
 | 2026-12-30 | ↳ Q3 Redesign directions for the queue screens | 💡 Pending |
 | 2026-12-31 | ↳ Add singer field locks after the first letter when the sheet is reopened | 💡 Pending |
 | — | | 🏁 **MVP release** |
