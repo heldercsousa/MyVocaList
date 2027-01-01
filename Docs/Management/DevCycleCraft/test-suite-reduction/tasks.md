@@ -3,13 +3,13 @@
 Markers: `[ ]` available, `[~]` claimed, `[x]` committed.
 
 - [x] **T0** Register the item, move the removal list here, register two follow-ups.
-- [ ] **T1** Change the rules (`amend:` commit). Helder reviews the text. Depends on T0.
-- [ ] **T2** Baseline: full suite, branch coverage, Stryker.NET trial on one service file. Fix the Stryker guide. Depends on T0.
-- [ ] **T3a** [P] Cut area A, except `CrudListViewModelBaseTests`. Depends on T1, T2.
+- [x] **T1** Change the rules (`amend:` commit). Helder reviews the text. Depends on T0.
+- [~] **T2** Baseline: full suite, branch coverage, Stryker.NET trial on one service file. Fix the Stryker guide. Depends on T0.
+- [ ] **T3a** [P] Cut area A, except the four files in T3e. Depends on T1, T2.
 - [ ] **T3b** [P] Cut area B. Depends on T1, T2.
 - [ ] **T3c** [P] Cut area C. Depends on T1, T2.
 - [ ] **T3d** [P] Cut area D. Depends on T1, T2.
-- [ ] **T3e** Cut `CrudListViewModelBaseTests`. Only when the CRUD list split is not in progress. Depends on T3a.
+- [ ] **T3e** Cut `CrudListViewModelBaseTests`, `CrudListStaleLoadTests`, `LoadingHoldShimmerTests` and `LoadingHoldTests`. They are the safety net of the CRUD list split (`task/crud-list-split`): do not change them until its part 1 is on `develop`. Depends on T3a.
 - [ ] **T4** Prove nothing important was lost: full suite, comparison with the baseline, five bug regressions broken on purpose. Depends on T3a to T3e.
 - [ ] **T5** Final report and merge to `develop` after Helder's review. Depends on T4.
 
