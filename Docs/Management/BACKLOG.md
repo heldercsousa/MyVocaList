@@ -59,6 +59,9 @@ Statuses: 💡 Pending → 📋 Spec → 🗺️ Plan → 🟢 Ready → 🟡 In
 |--------|----------|--------|
 | 2026-12-30 | **Guidelines from live sources, enforced by hooks, plus a UI/UX toolkit** | 🟡 In Progress |
 | 2026-12-30 | ↳ G7 UI and UX toolkit | 🟡 In Progress |
+| 2027-01-01 | **Test suite reduction** | 🟡 In Progress |
+| 2027-01-01 | ↳ Remove production code nobody calls | 💡 Pending |
+| 2027-01-01 | ↳ Tests for risky behaviour that has none | 💡 Pending |
 | — | Large-volume data stress test (1–2 year seed) | 💡 Pending |
 | — | Play Store + Samsung Galaxy Store pre-submission compliance | 💡 Pending |
 | 2026-11-22 | ↳ Early-version notice in the app inviting feedback and suggestions | 💡 Pending |

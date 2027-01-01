@@ -2589,6 +2589,26 @@ Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "2027-01-01-split-crudlistvi
 		Docs\Management\DevCycleCraft\crud-list-deduplication\changes\2027-01-01-split-crudlistviewmodelbase-into-smaller-focused-types\design.md = Docs\Management\DevCycleCraft\crud-list-deduplication\changes\2027-01-01-split-crudlistviewmodelbase-into-smaller-focused-types\design.md
 	EndProjectSection
 EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "test-suite-reduction", "test-suite-reduction", "{143ECC71-D351-5CBC-BD62-012D5D03EC7D}"
+	ProjectSection(SolutionItems) = preProject
+		Docs\Management\DevCycleCraft\test-suite-reduction\README.md = Docs\Management\DevCycleCraft\test-suite-reduction\README.md
+		Docs\Management\DevCycleCraft\test-suite-reduction\tasks.md = Docs\Management\DevCycleCraft\test-suite-reduction\tasks.md
+		Docs\Management\DevCycleCraft\test-suite-reduction\task-log.md = Docs\Management\DevCycleCraft\test-suite-reduction\task-log.md
+		Docs\Management\DevCycleCraft\test-suite-reduction\removal-list.md = Docs\Management\DevCycleCraft\test-suite-reduction\removal-list.md
+	EndProjectSection
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "changes", "changes", "{13DDE671-37B2-5F04-B78E-3022CD946088}"
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "2027-01-01-tests-for-risky-behaviour-that-has-none", "2027-01-01-tests-for-risky-behaviour-that-has-none", "{6A35BD5E-545B-517C-8E34-C3C76694F3A5}"
+	ProjectSection(SolutionItems) = preProject
+		Docs\Management\DevCycleCraft\test-suite-reduction\changes\2027-01-01-tests-for-risky-behaviour-that-has-none\README.md = Docs\Management\DevCycleCraft\test-suite-reduction\changes\2027-01-01-tests-for-risky-behaviour-that-has-none\README.md
+	EndProjectSection
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "2027-01-01-remove-production-code-nobody-calls", "2027-01-01-remove-production-code-nobody-calls", "{66F29A7B-FB4A-522C-941B-3F29039EC4EB}"
+	ProjectSection(SolutionItems) = preProject
+		Docs\Management\DevCycleCraft\test-suite-reduction\changes\2027-01-01-remove-production-code-nobody-calls\README.md = Docs\Management\DevCycleCraft\test-suite-reduction\changes\2027-01-01-remove-production-code-nobody-calls\README.md
+	EndProjectSection
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -3122,6 +3142,10 @@ Global
 		{FB90DD9E-BAC6-5C25-A7EC-02592038A9ED} = {1AAD9972-3FB1-449D-B8DD-145C107CBD67}
 		{04A360E7-4634-5DBF-A533-D66D96534FBE} = {FA1234BC-0001-4000-8000-000000000025}
 		{ED69E42F-6BF6-59D8-B172-D216FDB51A29} = {FA1234BC-0001-4000-8000-0000000000AC}
+		{143ECC71-D351-5CBC-BD62-012D5D03EC7D} = {0C4BA720-519E-4818-BD9B-34AC19E4FCD7}
+		{13DDE671-37B2-5F04-B78E-3022CD946088} = {143ECC71-D351-5CBC-BD62-012D5D03EC7D}
+		{6A35BD5E-545B-517C-8E34-C3C76694F3A5} = {13DDE671-37B2-5F04-B78E-3022CD946088}
+		{66F29A7B-FB4A-522C-941B-3F29039EC4EB} = {13DDE671-37B2-5F04-B78E-3022CD946088}
 	EndGlobalSection
 	GlobalSection(ExtensibilityGlobals) = postSolution
 		SolutionGuid = {7EE1A88B-B001-4EC7-99CB-CEB69F38571C}
