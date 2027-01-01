@@ -2577,6 +2577,25 @@ Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "2027-01-01-split-crudlistvi
 		Docs\Management\DevCycleCraft\crud-list-deduplication\changes\2027-01-01-split-crudlistviewmodelbase-into-smaller-focused-types\README.md = Docs\Management\DevCycleCraft\crud-list-deduplication\changes\2027-01-01-split-crudlistviewmodelbase-into-smaller-focused-types\README.md
 	EndProjectSection
 EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "changes", "changes", "{5EFA9F81-B30C-57ED-A997-BFA621A1A895}"
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "2027-01-01-search-bar-follows-md3-margin-and-colour", "2027-01-01-search-bar-follows-md3-margin-and-colour", "{55AFCC81-577B-5D2B-88A2-3492EB6794B4}"
+	ProjectSection(SolutionItems) = preProject
+		Docs\Management\DevCycleCraft\appbar-searchbar-redesign\changes\2027-01-01-search-bar-follows-md3-margin-and-colour\README.md = Docs\Management\DevCycleCraft\appbar-searchbar-redesign\changes\2027-01-01-search-bar-follows-md3-margin-and-colour\README.md
+	EndProjectSection
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "changes", "changes", "{338F9B1F-8EEF-56EC-AA44-8AF887DDAEE0}"
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "2027-01-01-floating-toolbar-uses-the-md3-vibrant-colour-roles", "2027-01-01-floating-toolbar-uses-the-md3-vibrant-colour-roles", "{7E124824-DC49-5FFC-A66F-76CC664F7140}"
+	ProjectSection(SolutionItems) = preProject
+		Docs\Management\DevCycleCraft\toolbar-fab-vibrant\changes\2027-01-01-floating-toolbar-uses-the-md3-vibrant-colour-roles\README.md = Docs\Management\DevCycleCraft\toolbar-fab-vibrant\changes\2027-01-01-floating-toolbar-uses-the-md3-vibrant-colour-roles\README.md
+	EndProjectSection
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "2027-01-01-all-full-screen-forms-save-from-the-top-app-bar", "2027-01-01-all-full-screen-forms-save-from-the-top-app-bar", "{12DABF97-1CCF-57D8-8297-94C433EF2B54}"
+	ProjectSection(SolutionItems) = preProject
+		Docs\Management\DevCycleCraft\crud-form-action-pattern\changes\2027-01-01-all-full-screen-forms-save-from-the-top-app-bar\README.md = Docs\Management\DevCycleCraft\crud-form-action-pattern\changes\2027-01-01-all-full-screen-forms-save-from-the-top-app-bar\README.md
+	EndProjectSection
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -3110,6 +3129,11 @@ Global
 		{FB90DD9E-BAC6-5C25-A7EC-02592038A9ED} = {1AAD9972-3FB1-449D-B8DD-145C107CBD67}
 		{04A360E7-4634-5DBF-A533-D66D96534FBE} = {FA1234BC-0001-4000-8000-000000000025}
 		{ED69E42F-6BF6-59D8-B172-D216FDB51A29} = {FA1234BC-0001-4000-8000-0000000000AC}
+		{5EFA9F81-B30C-57ED-A997-BFA621A1A895} = {FA1234BC-0001-4000-8000-000000000054}
+		{55AFCC81-577B-5D2B-88A2-3492EB6794B4} = {5EFA9F81-B30C-57ED-A997-BFA621A1A895}
+		{338F9B1F-8EEF-56EC-AA44-8AF887DDAEE0} = {A1B2C3D4-0001-4000-8000-000000000003}
+		{7E124824-DC49-5FFC-A66F-76CC664F7140} = {338F9B1F-8EEF-56EC-AA44-8AF887DDAEE0}
+		{12DABF97-1CCF-57D8-8297-94C433EF2B54} = {FA1234BC-0001-4000-8000-0000000000B8}
 	EndGlobalSection
 	GlobalSection(ExtensibilityGlobals) = postSolution
 		SolutionGuid = {7EE1A88B-B001-4EC7-99CB-CEB69F38571C}

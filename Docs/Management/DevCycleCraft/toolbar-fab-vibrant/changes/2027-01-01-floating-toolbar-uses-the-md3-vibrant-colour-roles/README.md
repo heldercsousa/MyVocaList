@@ -1,0 +1,38 @@
+---
+id: floating-toolbar-uses-the-md3-vibrant-colour-roles
+title: Floating toolbar uses the MD3 vibrant colour roles
+status: 🟡 In Progress
+target: 2027-01-01
+parent: toolbar-fab-vibrant
+goal: Vibrant toolbar uses primary container and on primary container, with a readable pressed state.
+kind: change
+---
+
+# Floating toolbar uses the MD3 vibrant colour roles
+
+Helder, 2027-01-01: "About the decisions, always follow MD3 recommended patterns." This is the approval for this governed-component change.
+
+## MD3 evidence
+
+Vibrant scheme, m3.material.io/components/toolbars/specs: container `Primary container`; standard button `On primary container`; toggle tonal button `Surface container` / `On surface`. Our toolbar used `SecondaryContainer` / `OnSecondaryContainer`, a choice made for the former indigo theme.
+
+Contrast with the current palette: icon on container 4.53:1 (3:1 needed for icons); selected button on container 5.16:1. The old pressed background would leave a dark icon at 1.17:1, so the pressed state changes too.
+
+## Acceptance criteria
+
+- **AC-1:** Container `PrimaryContainer`; unselected icons `OnPrimaryContainer`.
+- **AC-2:** Selected button stays `SurfaceContainer` with an `OnSurface` icon.
+- **AC-3:** A pressed unselected button shows an `OnPrimaryContainer` state layer at 10% opacity. A pressed selected button keeps today's `SurfaceContainerHighest`. The icon stays readable in both.
+- **AC-4:** Sizes, slots, commands and TalkBack labels do not change.
+- **AC-5:** The comments in both files describe the real colours and layout.
+
+## Consumers and risk
+
+Consumers: Venues, People, Artists, Songs and Queue (events) list pages, all through `CrudListView`.
+
+| Consumer | What could break | Verification |
+|---|---|---|
+| Venues, People, Artists, Songs, Queue | The toolbar competes with the FAB beside it, or an icon is hard to read | Screenshot in selection mode on each page |
+| Same | A button keeps the pressed colour after release | Press and release; select all, then clear |
+
+**Files owned:** `UI/Components/Toolbars/FloatingToolbar.xaml`, `FloatingToolbar.xaml.cs`
