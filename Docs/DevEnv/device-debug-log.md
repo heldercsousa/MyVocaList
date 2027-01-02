@@ -143,3 +143,7 @@ Galaxy S23 Ultra over the USB cable, debug build 0.3.0-alpha.0.371; Claude drove
 
 - **Result:** `queue-management/changes/2026-12-30-q2-ux-critique-of-the-queue-screens/README.md § Recheck`. Findings 2 and 20 are resolved; BUG-116, BUG-119 and BUG-120 were seen.
 - **Data:** the singer "QA Ben" was added to the test event "QA_Event". Nothing else was changed.
+
+### 2027-01-02, about 04:13 — install only (BUG-116, BUG-119, BUG-120)
+
+Galaxy S23 Ultra over the USB cable, debug build 0.3.0-alpha.0.379 installed over .371. The phone was locked, so nothing was checked on it. The checks ran on an emulator instead: `queue-management/task-log.md` section 9.

@@ -32,9 +32,6 @@ Statuses: 💡 Pending → 📋 Spec → 🗺️ Plan → 🟢 Ready → 🟡 In
 | 2026-12-30 | ↳ Q1 Compare our custom components with Syncfusion built-ins | 🟡 In Progress |
 | 2026-12-30 | ↳ Q2 UX critique of the queue screens | 🟡 In Progress |
 | 2026-12-30 | ↳ Q3 Redesign directions for the queue screens | 💡 Pending |
-| 2026-12-31 | ↳ Add singer field locks after the first letter when the sheet is reopened | 🟡 In Progress |
-| 2027-01-02 | ↳ Back leaves the live queue instead of closing the open sheet | 🟡 In Progress |
-| 2027-01-02 | ↳ Ready box on the next singer is nearly invisible and has no label | 🟡 In Progress |
 | — | | 🏁 **MVP release** |
 | — | **Music sourcing strategy — song data / lyrics / video / Bandokê / BYO audio** | 💡 Pending |
 | 2026-11-27 | ↳ Share-to-song form, YouTube video titles and thumbnails, artist photo adoption and song image fallback | 💡 Pending |
@@ -48,6 +45,7 @@ Statuses: 💡 Pending → 📋 Spec → 🗺️ Plan → 🟢 Ready → 🟡 In
 | — | **Cross-cutting** | — |
 | 2026-12-02 | ↳ Unsaved-changes guard on navigation | 🟡 In Progress |
 | 2026-12-19 | ↳ Person delete blocked by queue history | 💡 Pending |
+| 2027-01-02 | ↳ Form fixes found in the 2027-01-02 phone check | 💡 Pending |
 <!-- BACKLOG:GENERATED:END business-features -->
 
 ---
@@ -70,10 +68,13 @@ Statuses: 💡 Pending → 📋 Spec → 🗺️ Plan → 🟢 Ready → 🟡 In
 | 2027-01-01 | ↳ Split the shared CRUD list code (CrudListViewModelBase and CrudListView) into smaller focused types | 🟡 In Progress |
 | 2027-01-02 | ↳ Queue actions sheet can offer Edit and Delete for the wrong event state | 💡 Pending |
 | 2027-01-02 | ↳ Pull-to-refresh spinner stays on when the refresh fails | 💡 Pending |
+| 2027-01-02 | ↳ FloatingToolbar: remove the unused action slots | 💡 Pending |
 | — | ↳ CRUD list app bar in selection mode: Songs shows title plus count, the other lists only the count | 💡 Pending |
 | — | ↳ ListItem: empty slots not rendered, content fills the freed width; spacing aligned to MD3 List - Common tokens | 💡 Pending |
 | 2026-12-02 | ↳ Version name never goes below an earlier build | 💡 Pending |
 | 2026-12-12 | ↳ Evaluate AGENTS.md and where agent guidelines should live | 💡 Pending |
 | 2026-12-18 | ↳ Replace cascade delete across the infra layer with a less destructive behavior | 💡 Pending |
 | 2026-12-21 | ↳ AutocompleteField suggestion popup covers sibling actions in the Add singer sheet | 💡 Pending |
+| 2027-01-02 | ↳ List page fixes found in the 2027-01-02 phone check | 💡 Pending |
+| 2027-01-02 | ↳ Screen reader labels for input fields and row checkboxes | 💡 Pending |
 <!-- BACKLOG:GENERATED:END dev-cycle-craft -->

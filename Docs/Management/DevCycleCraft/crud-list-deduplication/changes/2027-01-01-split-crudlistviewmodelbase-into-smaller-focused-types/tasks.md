@@ -19,8 +19,8 @@ Waits for task 7 and for the `SearchBar` and `FloatingToolbar` changes of 2027-0
 
 - [x] **8. Binding check** [SEQUENTIAL] · Risk: Low · Demo: a wrong binding name fails a test
 - [x] **9. `ListSelectionMirror`** [SEQUENTIAL] · Risk: High, two-way sync · Demo: mirror tests pass
-- [~] **10. `CrudListSkeleton`** [SEQUENTIAL] · Risk: Medium, visible · Demo: same loading placeholder
-- [ ] **11. Sheet panels** [SEQUENTIAL] · Risk: Medium, visible · Demo: same sheets, still covering the search bar
-- [ ] **12. Close part 2** [SEQUENTIAL] · Risk: Medium · Demo: screens before and after match; merged to `develop`
+- [x] **10. `CrudListSkeleton`** [SEQUENTIAL] · Risk: Medium, visible · Demo: same loading placeholder
+- [x] **11. Sheet panels** [SEQUENTIAL] · Risk: Medium, visible · Demo: same sheets, still covering the search bar
+- [~] **12. Close part 2** [SEQUENTIAL] · Risk: Medium · Demo: screens before and after match; merged to `develop`
 
 **MD3 review, consumer map, risk per consumer and approval** for part 2: [design.md § Consumer map and risk](design.md).

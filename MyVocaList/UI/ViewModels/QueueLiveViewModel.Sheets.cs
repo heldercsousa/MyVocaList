@@ -21,6 +21,18 @@ public partial class QueueLiveViewModel
         if (row is not null) SongPicker.OpenFor(row.EntryId);
     });
 
+    /// <summary>Back press on the live page: closes the open sheet, if any, and reports the press as handled (REQ-QUEUE-17d).</summary>
+    public bool HandleBack()
+    {
+        if (AddSingerSheet.IsOpen) AddSingerSheet.CloseCommand.Execute(null);
+        else if (SongPicker.IsOpen) SongPicker.CloseCommand.Execute(null);
+        else if (IsReadyCheckSheetOpen) DismissReadyCheckCommand.Execute(null);
+        else if (IsEndEventSheetOpen) CancelEndEventCommand.Execute(null);
+        else return false;
+
+        return true;
+    }
+
     partial void OnAddSingerRequested() => AddSingerSheet.Open(EventId);
 
     partial void OnChangeSongRequested(int entryId) => SongPicker.OpenFor(entryId);

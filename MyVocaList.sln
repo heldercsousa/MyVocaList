@@ -2654,6 +2654,26 @@ Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "2027-01-02-BUG-120-ready-bo
 		Docs\Management\BusinessFeatures\queue-management\bugs\2027-01-02-BUG-120-ready-box-on-the-next-singer-is-nearly-invisible-and-has-no-label\README.md = Docs\Management\BusinessFeatures\queue-management\bugs\2027-01-02-BUG-120-ready-box-on-the-next-singer-is-nearly-invisible-and-has-no-label\README.md
 	EndProjectSection
 EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "2027-01-02-floatingtoolbar-remove-the-unused-action-slots", "2027-01-02-floatingtoolbar-remove-the-unused-action-slots", "{69B1B051-517C-5DBA-A27C-C27F579C1DF8}"
+	ProjectSection(SolutionItems) = preProject
+		Docs\Management\DevCycleCraft\toolbar-fab-vibrant\changes\2027-01-02-floatingtoolbar-remove-the-unused-action-slots\README.md = Docs\Management\DevCycleCraft\toolbar-fab-vibrant\changes\2027-01-02-floatingtoolbar-remove-the-unused-action-slots\README.md
+	EndProjectSection
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "2027-01-02-form-fixes-found-in-the-2027-01-02-phone-check", "2027-01-02-form-fixes-found-in-the-2027-01-02-phone-check", "{63F229A8-77C2-5B57-8D96-F68152D53307}"
+	ProjectSection(SolutionItems) = preProject
+		Docs\Management\DevCycleCraft\crud-form-action-pattern\changes\2027-01-02-form-fixes-found-in-the-2027-01-02-phone-check\README.md = Docs\Management\DevCycleCraft\crud-form-action-pattern\changes\2027-01-02-form-fixes-found-in-the-2027-01-02-phone-check\README.md
+	EndProjectSection
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "2027-01-02-list-page-fixes-found-in-the-2027-01-02-phone-check", "2027-01-02-list-page-fixes-found-in-the-2027-01-02-phone-check", "{38BCBCDC-E93F-5F96-B871-86F6CB78AD26}"
+	ProjectSection(SolutionItems) = preProject
+		Docs\Management\DevCycleCraft\appbar-searchbar-redesign\changes\2027-01-02-list-page-fixes-found-in-the-2027-01-02-phone-check\README.md = Docs\Management\DevCycleCraft\appbar-searchbar-redesign\changes\2027-01-02-list-page-fixes-found-in-the-2027-01-02-phone-check\README.md
+	EndProjectSection
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "2027-01-02-screen-reader-labels-for-input-fields-and-row-checkboxes", "2027-01-02-screen-reader-labels-for-input-fields-and-row-checkboxes", "{801EBC71-9F39-5A0F-B0FE-8C31C6CD1E92}"
+	ProjectSection(SolutionItems) = preProject
+		Docs\Management\DevCycleCraft\autocomplete-component\changes\2027-01-02-screen-reader-labels-for-input-fields-and-row-checkboxes\README.md = Docs\Management\DevCycleCraft\autocomplete-component\changes\2027-01-02-screen-reader-labels-for-input-fields-and-row-checkboxes\README.md
+	EndProjectSection
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -3201,6 +3221,10 @@ Global
 		{AB3933B5-95BD-5264-A013-BC283346175D} = {24F8E504-1296-57AA-BE62-7CA8E73AB1F4}
 		{475C3DB0-A692-5EFA-A10D-13FC86ED7C30} = {FA1234BC-0001-4000-8000-000000000025}
 		{A4118523-F28D-5E7C-A45B-14F872C5DD14} = {FA1234BC-0001-4000-8000-000000000025}
+		{69B1B051-517C-5DBA-A27C-C27F579C1DF8} = {338F9B1F-8EEF-56EC-AA44-8AF887DDAEE0}
+		{63F229A8-77C2-5B57-8D96-F68152D53307} = {FA1234BC-0001-4000-8000-0000000000B8}
+		{38BCBCDC-E93F-5F96-B871-86F6CB78AD26} = {5EFA9F81-B30C-57ED-A997-BFA621A1A895}
+		{801EBC71-9F39-5A0F-B0FE-8C31C6CD1E92} = {D544AE2B-DCB2-4C1D-9BEC-D913DF6585DD}
 	EndGlobalSection
 	GlobalSection(ExtensibilityGlobals) = postSolution
 		SolutionGuid = {7EE1A88B-B001-4EC7-99CB-CEB69F38571C}

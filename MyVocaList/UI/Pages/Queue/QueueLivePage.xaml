@@ -57,8 +57,8 @@
                         <Label Text="{Binding SongTitle, TargetNullValue='No song'}" StyleClass="Body.Medium" TextColor="{StaticResource OnSecondaryContainer}" VerticalOptions="Center" />
                     </Grid>
                 </VerticalStackLayout>
-                <!-- SfCheckBox has no Command: a 48x48 tap target hosts a non-interactive checkbox (REQ-QUEUE-29) -->
-                <Grid Grid.Column="2" WidthRequest="48" HeightRequest="48" VerticalOptions="Center"
+                <!-- SfCheckBox has no Command: a tap target of at least 48x48 hosts a non-interactive checkbox (REQ-QUEUE-29). SfCheckBox announces its own text and state. -->
+                <Grid Grid.Column="2" MinimumWidthRequest="48" HeightRequest="48" VerticalOptions="Center"
                       IsEnabled="{Binding Source={RelativeSource AncestorType={x:Type vm:QueueLiveViewModel}}, Path=IsRowInteractive}">
                     <Grid.IsVisible>
                         <MultiBinding Converter="{StaticResource IsFirstConv}">
@@ -70,7 +70,10 @@
                         <TapGestureRecognizer Command="{Binding Source={RelativeSource AncestorType={x:Type vm:QueueLiveViewModel}}, Path=ToggleReadyCommand}"
                                               CommandParameter="{Binding .}" />
                     </Grid.GestureRecognizers>
-                    <sfbuttons:SfCheckBox WidthRequest="48" HeightRequest="48" HorizontalOptions="Center" VerticalOptions="Center" InputTransparent="True"
+                    <sfbuttons:SfCheckBox MinimumWidthRequest="48" HeightRequest="48" HorizontalOptions="Center" VerticalOptions="Center" InputTransparent="True"
+                                          Text="Ready" TextColor="{StaticResource OnSecondaryContainer}"
+                                          CheckedColor="{StaticResource OnSecondaryContainer}" UncheckedColor="{StaticResource OnSecondaryContainer}"
+                                          TickColor="{StaticResource SecondaryContainer}"
                                           IsChecked="{Binding IsReady, Mode=OneWay}" />
                 </Grid>
             </Grid>
