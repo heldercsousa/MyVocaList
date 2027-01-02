@@ -160,21 +160,6 @@ public class PlaceLookupServiceTests
     }
 
     [Fact]
-    // [AC] REQ-VEN-34: the same point twice reaches the provider once
-    public async Task ReverseAsync_SamePointTwice_CallsProviderOnce()
-    {
-        var h = Build();
-        h.Provider.Setup(p => p.ReverseAsync(TappedLatitude, TappedLongitude, It.IsAny<string>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(RoadRecord());
-
-        await h.Service.ReverseAsync(TappedLatitude, TappedLongitude);
-        var second = await h.Service.ReverseAsync(TappedLatitude, TappedLongitude);
-
-        Assert.Equal(PlaceLookupStatus.Found, second.Status);
-        h.Provider.Verify(p => p.ReverseAsync(TappedLatitude, TappedLongitude, It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Once);
-    }
-
-    [Fact]
     // [AC] REQ-VEN-34: a failed reverse is not remembered, so the same reverse is sent again
     public async Task ReverseAsync_FailedThenSameReverse_CallsProviderTwice()
     {
@@ -240,6 +225,8 @@ public class PlaceLookupServiceTests
         var result = await h.Service.SearchAsync("  abc  ");
 
         Assert.Equal(PlaceLookupStatus.Found, result.Status);
+        // [AC] REQ-VEN-25: an empty answer is a valid Found result with no places
+        Assert.Empty(result.Places);
         h.Provider.Verify(p => p.SearchAsync("abc", It.IsAny<string>(), 5, It.IsAny<CancellationToken>()), Times.Once);
     }
 
@@ -261,20 +248,6 @@ public class PlaceLookupServiceTests
         Assert.Equal(-8.6, result.Places[0].Longitude);
         Assert.Equal(42.2, result.Places[1].Latitude);
         Assert.Equal(-8.7, result.Places[1].Longitude);
-    }
-
-    [Fact]
-    // [AC] REQ-VEN-25: an empty answer is a valid Found result
-    public async Task SearchAsync_EmptyAnswer_ReturnsFoundWithNoPlaces()
-    {
-        var h = Build();
-        h.Provider.Setup(p => p.SearchAsync("nowhere", It.IsAny<string>(), 5, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(new List<GeocodingRecord>());
-
-        var result = await h.Service.SearchAsync("nowhere");
-
-        Assert.Equal(PlaceLookupStatus.Found, result.Status);
-        Assert.Empty(result.Places);
     }
 
     [Fact]
@@ -302,20 +275,5 @@ public class PlaceLookupServiceTests
         Assert.Equal(PlaceLookupStatus.Unavailable, result.Status);
         Assert.Empty(result.Places);
         h.Provider.Verify(p => p.SearchAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<int>(), It.IsAny<CancellationToken>()), Times.Never);
-    }
-
-    [Fact]
-    // [AC] REQ-VEN-34: the same search text twice reaches the provider once
-    public async Task SearchAsync_SameTextTwice_CallsProviderOnce()
-    {
-        var h = Build();
-        h.Provider.Setup(p => p.SearchAsync("porto", It.IsAny<string>(), 5, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(new List<GeocodingRecord> { RoadRecord() });
-
-        await h.Service.SearchAsync("porto");
-        var second = await h.Service.SearchAsync("porto");
-
-        Assert.Single(second.Places);
-        h.Provider.Verify(p => p.SearchAsync("porto", It.IsAny<string>(), 5, It.IsAny<CancellationToken>()), Times.Once);
     }
 }

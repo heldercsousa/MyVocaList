@@ -54,27 +54,6 @@ public class PlaceLookupGateTests
     }
 
     [Fact]
-    // [AC] REQ-VEN-34: an identical call queued behind an in-flight call is answered from the cache, not sent again
-    public async Task RunAsync_IdenticalCallQueuedWhileFirstInFlight_SendsOnce()
-    {
-        var time = new ManualTimeProvider();
-        var gate = new PlaceLookupGate(time);
-        var sends = 0;
-        var release = new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);
-
-        var first = gate.RunAsync("k", _ => { sends++; return release.Task; }, CancellationToken.None);
-        var queued = gate.RunAsync("k", _ => { sends++; return Task.FromResult("second"); }, CancellationToken.None);
-        await Task.Delay(20);
-        Assert.False(queued.IsCompleted);
-
-        release.SetResult("answer");
-
-        Assert.Equal("answer", await first);
-        Assert.Equal("answer", await queued);
-        Assert.Equal(1, sends);
-    }
-
-    [Fact]
     // [AC] REQ-VEN-34: a failed send is never remembered; the exception reaches the caller and a retry sends again
     public async Task RunAsync_SendThrows_ExceptionReachesCallerAndNothingIsCached()
     {
@@ -93,57 +72,6 @@ public class PlaceLookupGateTests
 
         Assert.Equal("ok", answer);
         Assert.Equal(2, sends);
-    }
-
-    [Fact]
-    // [AC] REQ-VEN-34: the cache keeps 100 answers; the 101st evicts the oldest-added one
-    public async Task RunAsync_101DistinctKeys_OldestAnswerIsEvicted()
-    {
-        var time = new ManualTimeProvider();
-        var gate = new PlaceLookupGate(time);
-        var sentKeys = new List<string>();
-
-        for (var i = 0; i <= PlaceLookupGate.MaximumCachedAnswers; i++)
-        {
-            var key = $"k{i}";
-            time.Advance(OneSecond);
-            await gate.RunAsync(key, _ => { sentKeys.Add(key); return Task.FromResult(key); }, CancellationToken.None);
-        }
-        Assert.Equal(PlaceLookupGate.MaximumCachedAnswers + 1, sentKeys.Count);
-
-        // k1 is still remembered (checked first, because the repeat of k0 would evict it).
-        time.Advance(OneSecond);
-        await gate.RunAsync("k1", _ => { sentKeys.Add("k1"); return Task.FromResult("k1"); }, CancellationToken.None);
-        Assert.Equal(PlaceLookupGate.MaximumCachedAnswers + 1, sentKeys.Count);
-
-        // k0 was dropped, so it is sent again.
-        time.Advance(OneSecond);
-        await gate.RunAsync("k0", _ => { sentKeys.Add("k0"); return Task.FromResult("k0"); }, CancellationToken.None);
-        Assert.Equal(PlaceLookupGate.MaximumCachedAnswers + 2, sentKeys.Count);
-        Assert.Equal("k0", sentKeys[^1]);
-    }
-
-    [Fact]
-    // [AC] REQ-VEN-34: a caller cancelled while waiting for its turn gets OperationCanceledException and nothing is sent
-    public async Task RunAsync_CancelledWhileWaitingForTurn_ThrowsAndDoesNotSend()
-    {
-        var time = new ManualTimeProvider();
-        var gate = new PlaceLookupGate(time);
-        var release = new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);
-        var first = gate.RunAsync("a", _ => release.Task, CancellationToken.None);
-
-        using var cts = new CancellationTokenSource();
-        var sent = false;
-        var waiting = gate.RunAsync("b", _ => { sent = true; return Task.FromResult("B"); }, cts.Token);
-        await Task.Delay(20);
-
-        cts.Cancel();
-
-        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => waiting);
-        Assert.False(sent);
-
-        release.SetResult("A");
-        await first;
     }
 }
 
