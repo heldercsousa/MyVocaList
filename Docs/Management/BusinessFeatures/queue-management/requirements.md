@@ -77,6 +77,7 @@ As an admin running the night, I want one screen with everything so that I never
 - **REQ-QUEUE-17a** IF the Now Singing entry has no song, or the song has no video, THEN the performance view SHALL show the text "No video" (Mechanical Karaoke) or "No song selected" (Bandokê) and the buttons SHALL still work.
 - **REQ-QUEUE-17b** The live screen SHALL provide event controls in a top app bar menu: Pause (while Started), Resume (while Paused), End event (while Started or Paused). While Created the primary button is "Start event" (REQ-QUEUE-41).
 - **REQ-QUEUE-17c** WHEN Finish or Absent on the performance view returns NeedsReadyDecision, the system SHALL return to the live screen and open the Ready-check sheet there (REQ-QUEUE-30), exactly as if the action had been taken on the live screen; for any other outcome it SHALL return to the live screen (decision 2026-12-21, Rebuild Test).
+- **REQ-QUEUE-17d** WHEN the admin presses Back while a sheet is open on the live screen, the system SHALL close that sheet, change nothing else and stay on the live screen. With no sheet open, Back SHALL leave the live screen (BUG-119).
 
 ### Story 4 — Rounds and progression
 As an admin, I want finished singers to return to the end of the queue so that the night keeps flowing without re-registering.
