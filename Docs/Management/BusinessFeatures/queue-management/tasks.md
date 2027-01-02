@@ -85,3 +85,8 @@ Partial-class ownership: `EventService.cs` is created by T-030 (lifecycle member
   - Remove the solid purple fill on Up Next rows.
 
   No governed component is to be touched; stop and report if one would be. Files: `QueueLivePage.xaml` (plus its code-behind only if needed). UI-only, Level C; verify on the S23 over the USB cable. REQ-QUEUE-20, 44.
+## Phase 6 — Q1 and Q2 findings approved by Helder, 2027-01-02
+
+- [~] **T-065** `IQueueService.StartNotReadyAsync` with its undo behaviour. Files: `IQueueService.cs`, `QueueService.Promotion.cs`, `QueueUndoService.cs` only if needed, tests. Level A. REQ-QUEUE-30c, 38b.
+- [~] **T-066** Ready-check sheet names the singer and offers the three actions; the sheet remembers what opened it. Depends on T-065. Files: `ReadyCheckSheet.xaml(.cs)`, `QueueLivePage.xaml`, `QueueLiveViewModel.ReadyCheck.cs`, the performance-view hand-over, tests. Level A. REQ-QUEUE-30, 30c, 38b.
+- [~] **T-067** Main button: `SfButton`, "Resume" while Paused, icon per label. Files: `QueueLivePage.xaml`, `QueueLiveViewModel.Primary.cs`, tests. Level B. REQ-QUEUE-17b, 41.

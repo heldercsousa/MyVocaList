@@ -48,3 +48,7 @@ Report: `ux-review.md`, 27 ranked findings from the S23, 5 of them critical; ima
 - **Finding 20, resolved.** New Event has one Save, in the top app bar.
 - **Finding 1** is BUG-119, **finding 3** is BUG-120, **finding 5** is BUG-116 (reproduced again).
 - **Findings 4 and 16** wait for Helder's decision.
+## Decisions (Helder, 2027-01-02)
+
+- Findings 2 and 20 were already resolved. Findings 1, 3 and 5 are fixed (BUG-119, BUG-120, BUG-116).
+- Approved: finding 4 (T-065, T-066) and finding 16 (T-067, which also settles finding 17).
