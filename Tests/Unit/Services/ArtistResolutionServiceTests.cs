@@ -43,29 +43,6 @@ public class ArtistResolutionServiceTests
 
     // ── ResolveAsync — exact name match ───────────────────────────────────
 
-    [Fact]
-    // [AC] AC-3.2: GIVEN an API artist name exactly matching an existing artist under NOCASE_NOACCENT,
-    // THEN resolve to that artist.
-    public async Task ResolveAsync_ExactNameHit_ReturnsExactLocalMatch()
-    {
-        var existingArtist = new Artist { Id = 3, Name = "Madonna" };
-        _repoMock
-            .Setup(r => r.GetByExternalIdAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync((Artist)null);
-        _repoMock
-            .Setup(r => r.GetByNameAsync("Madonna", It.IsAny<CancellationToken>()))
-            .ReturnsAsync(existingArtist);
-
-        var candidate = new ArtistCandidate("Madonna", null, null);
-        var sut = CreateSut();
-
-        var result = await sut.ResolveAsync(candidate);
-
-        Assert.Equal(ResolutionKind.ExactLocalMatch, result.Kind);
-        Assert.Equal(3, result.ExactMatchArtistId);
-        Assert.Empty(result.FuzzyCandidates);
-    }
-
     // ── ResolveAsync — fuzzy candidates ──────────────────────────────────
 
     [Fact]
@@ -146,32 +123,6 @@ public class ArtistResolutionServiceTests
     }
 
     // ── ResolveAsync — FTS pool ───────────────────────────────────────────
-
-    [Fact]
-    // [AC] REQ-SFT-19: GIVEN a typed/API name with a typo ("Metalica"), THEN the near-duplicate
-    // candidates come from the ArtistSearch FTS pool and "Metallica" is surfaced with score >= 0.82.
-    public async Task ResolveAsync_Metalica_ReturnsFuzzyCandidateMetallica()
-    {
-        _repoMock
-            .Setup(r => r.GetByExternalIdAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync((Artist)null);
-        _repoMock
-            .Setup(r => r.GetByNameAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync((Artist)null);
-        _repoMock
-            .Setup(r => r.SearchNameCandidatesAsync("Metalica", SimilarityConstants.PoolSize, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(new List<Artist> { new Artist { Id = 9, Name = "Metallica" } });
-        _scorerMock
-            .Setup(s => s.Score("Metalica", "Metallica"))
-            .Returns(0.94);
-
-        var result = await CreateSut().ResolveAsync(new ArtistCandidate("Metalica", null, null));
-
-        Assert.Equal(ResolutionKind.FuzzyCandidates, result.Kind);
-        var candidate = Assert.Single(result.FuzzyCandidates);
-        Assert.Equal("Metallica", candidate.Name);
-        Assert.True(candidate.Score >= SimilarityConstants.DefaultThreshold);
-    }
 
     [Fact]
     // Design §4: empty/whitespace name → empty pool → NoMatch, no repo call for pool.

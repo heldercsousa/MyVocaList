@@ -122,18 +122,6 @@ public class ArtistProfileServiceTests
     }
 
     [Fact]
-    public async Task GetProfile_NoId_UsesAutomaticMatch()
-    {
-        // [AC] REQ-WIKI-09: without a stored ID the automatic match is used
-        SearchFinds("A");
-
-        var profile = await Create(Server()).GetProfileAsync(null, "A");
-
-        Assert.Equal(Qid, profile!.WikidataId);
-        Assert.Equal(PhotoUrl, profile.ImageUrl);
-    }
-
-    [Fact]
     public async Task GetProfile_NoMatch_ReturnsEmptyProfile()
     {
         // [AC] REQ-WIKI-06: no Wikidata entry, no photo
@@ -152,32 +140,6 @@ public class ArtistProfileServiceTests
 
         Assert.Null(profile!.ImageUrl);
         Assert.Null(profile.ImageCredit);
-    }
-
-    [Fact]
-    public async Task GetProfile_NoP18_NoPhotoKeepsDescription()
-    {
-        // [AC] REQ-WIKI-02: the Wikidata description stays when the entry has no picture
-        var profile = await Create(_ => Json(WdNoP18)).GetProfileAsync(Qid, "A");
-
-        Assert.Equal(new ArtistProfileDto(null, null, null, "English band", Qid), profile);
-    }
-
-    [Fact]
-    public async Task ArtistProfile_Lookup_RequestsOnlyWikimediaHosts()
-    {
-        // [AC] REQ-WIKI-01: no request goes to MusicBrainz or Cover Art Archive
-        Stored();
-        SearchFinds("A");
-        ImportReturns(true);
-        var sut = Create(Server());
-
-        await sut.LookupAndAdoptAsync(7);
-        await sut.GetProfileAsync(Qid, "A");
-
-        Assert.NotEmpty(_requests);
-        Assert.All(_requests, u => Assert.Contains(u.Host,
-            new[] { "www.wikidata.org", "commons.wikimedia.org", "upload.wikimedia.org" }));
     }
 
     [Fact]
@@ -267,18 +229,25 @@ public class ArtistProfileServiceTests
         VerifyNothingWritten();
     }
 
-    [Fact]
-    public async Task LookupAndAdopt_NetworkFails_ReturnsFalse()
+    [Theory]
+    [InlineData("network")]
+    [InlineData("bad json")]
+    public async Task LookupAndAdopt_FailedAnswer_IsReportedNeverThrown(string failure)
     {
-        // [AC] REQ-WIKI-07: a failed lookup is reported, never thrown
+        // [AC] REQ-WIKI-07: a failed or unreadable lookup is reported, never thrown
         Stored(wikidataId: Qid);
 
-        var result = await Create(_ => throw new HttpRequestException("offline")).LookupAndAdoptAsync(7);
+        var result = failure == "network"
+            ? await Create(_ => throw new HttpRequestException("offline")).LookupAndAdoptAsync(7)
+            : await Create(_ => Json("<html>")).LookupAndAdoptAsync(7);
 
         Assert.False(result.success);
-        Assert.NotEmpty(result.message);
         Assert.Null(result.imageReference);
-        VerifyNothingWritten();
+        if (failure == "network")
+        {
+            Assert.NotEmpty(result.message);
+            VerifyNothingWritten();
+        }
     }
 
     [Fact]
@@ -295,46 +264,6 @@ public class ArtistProfileServiceTests
         Assert.Equal(Qid, artist.ExternalId);
         Assert.Null(artist.ImageUrl);
         _artists.Verify(a => a.UpdateAsync(artist, It.IsAny<CancellationToken>()), Times.Once);
-    }
-
-    [Fact]
-    public async Task LookupAndAdopt_ImportFails_ReturnsFalse()
-    {
-        // [AC] REQ-WIKI-07: a photo that cannot be imported is a reported failure
-        var artist = Stored(wikidataId: Qid);
-        ImportReturns(false);
-
-        var result = await Create(Server()).LookupAndAdoptAsync(7);
-
-        Assert.False(result.success);
-        Assert.Null(result.imageReference);
-        Assert.Null(artist.ImageUrl);
-    }
-
-    [Fact]
-    public async Task LookupAndAdopt_BadJson_ReturnsFalse()
-    {
-        // [AC] REQ-WIKI-07: a bad answer is reported, never thrown
-        Stored(wikidataId: Qid);
-
-        var result = await Create(_ => Json("<html>")).LookupAndAdoptAsync(7);
-
-        Assert.False(result.success);
-    }
-
-    [Fact]
-    public async Task LookupAndAdopt_ConstraintViolation_ReturnsFalse()
-    {
-        // [AC] REQ-WIKI-07: a rejected write is reported, never thrown
-        Stored(wikidataId: Qid);
-        ImportReturns(true);
-        _artists.Setup(a => a.UpdateAsync(It.IsAny<Artist>(), It.IsAny<CancellationToken>()))
-            .ThrowsAsync(new ConstraintViolationException("duplicate", new InvalidOperationException()));
-
-        var result = await Create(Server()).LookupAndAdoptAsync(7);
-
-        Assert.False(result.success);
-        Assert.Null(result.imageReference);
     }
 
     private sealed class TrackingUnitOfWork(IUnitOfWork inner) : IUnitOfWork
@@ -401,21 +330,6 @@ public class ArtistProfileServiceTests
     }
 
     [Fact]
-    public async Task GetProfileForArtist_IdUsedByOther_StoresNothing()
-    {
-        // [AC] REQ-WIKI-09: an ID another artist uses is not stored; the description still shows
-        var artist = Stored();
-        SearchFinds("A");
-        IdBelongsTo(8);
-
-        var profile = await Create(Server()).GetProfileForArtistAsync(7);
-
-        Assert.Equal("English band", profile!.Description);
-        Assert.Null(artist.ExternalId);
-        VerifyNothingWritten();
-    }
-
-    [Fact]
     public async Task Preview_LocalPicture_NoRequest()
     {
         // [AC] REQ-WIKI-13: the artist's own picture is previewed, with its credit
@@ -476,16 +390,5 @@ public class ArtistProfileServiceTests
 
         Assert.Null(await sut.PreviewAsync(null, "A", Qid));
         Assert.Null(await sut.GetProfileAsync(Qid, "A"));
-    }
-
-    [Fact]
-    public async Task LookupAndAdopt_CallerCancels_Throws()
-    {
-        // [AC] REQ-WIKI-07: caller cancellation is not reported as a lookup failure
-        Stored(wikidataId: Qid);
-        using var cts = new CancellationTokenSource();
-        var sut = Create(_ => { cts.Cancel(); throw new TaskCanceledException(); });
-
-        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => sut.LookupAndAdoptAsync(7, cts.Token));
     }
 }

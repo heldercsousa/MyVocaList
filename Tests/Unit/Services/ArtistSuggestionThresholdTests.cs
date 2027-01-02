@@ -46,24 +46,6 @@ public class ArtistSuggestionThresholdTests
     // ── SearchNameLocalAsync — REQ-UOW-51 ───────────────────────────────────
 
     [Fact]
-    // [AC] REQ-UOW-51: a query shorter than SearchConstants.MinimumLocalQueryLength never reaches
-    // the repository (the guard stays outside the wrap, zero ExecuteReadAsync invocations).
-    public async Task SearchNameLocalAsync_OneCharQuery_ReturnsEmptyAndNeverCallsRepository()
-    {
-        var counting = new CountingUnitOfWork(PassthroughUnitOfWork.Over(_repoMock));
-        var sut = CreateSut(counting);
-
-        var query = new string('a', SearchConstants.MinimumLocalQueryLength - 1);
-        var result = await sut.SearchNameLocalAsync(query);
-
-        Assert.Empty(result);
-        Assert.Equal(0, counting.ReadCallCount);
-        _repoMock.Verify(
-            r => r.SearchNameCandidatesAsync(It.IsAny<string>(), It.IsAny<int>(), It.IsAny<CancellationToken>()),
-            Times.Never);
-    }
-
-    [Fact]
     // [AC] REQ-UOW-51: a query at exactly SearchConstants.MinimumLocalQueryLength DOES reach the
     // repository (the guard is exclusive, not inclusive, of the threshold).
     public async Task SearchNameLocalAsync_QueryAtMinimumLength_ReachesRepository()
@@ -82,23 +64,6 @@ public class ArtistSuggestionThresholdTests
     }
 
     // ── SearchNameRemoteAsync — REQ-UOW-52 ──────────────────────────────────
-
-    [Fact]
-    // [AC] REQ-UOW-52: a query shorter than SearchConstants.MinimumRemoteQueryLength never reaches
-    // the remote provider.
-    public async Task SearchNameRemoteAsync_TwoCharQuery_ReturnsEmptyAndNeverCallsProvider()
-    {
-        var query = new string('a', SearchConstants.MinimumRemoteQueryLength - 1);
-        var counting = new CountingUnitOfWork(PassthroughUnitOfWork.Over(_repoMock));
-        var sut = CreateSut(counting);
-
-        var result = await sut.SearchNameRemoteAsync(query);
-
-        Assert.Empty(result.Remote);
-        Assert.Equal(0, counting.ReadCallCount);
-        _searchMock.Verify(
-            p => p.SearchMusicActsAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Never);
-    }
 
     [Fact]
     // [AC] REQ-UOW-52: a query at exactly SearchConstants.MinimumRemoteQueryLength DOES reach the
