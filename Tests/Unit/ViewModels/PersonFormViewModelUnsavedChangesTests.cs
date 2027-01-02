@@ -165,18 +165,4 @@ public class PersonFormViewModelUnsavedChangesTests
 
         Assert.True(await answer);
     }
-
-    // [AC] REQ-GUARD-07: picking a suggested singer replaces the form without asking
-    [Fact]
-    public async Task SuggestionPick_ChangedForm_NavigatesWithoutAsking()
-    {
-        var sut = OpenNew();
-        sut.PersonName = "Joh";
-
-        await sut.SuggestionSelectedCommand.ExecuteAsync(
-            new MyVocaList.Contracts.Models.AutocompleteSuggestion("John Doe", string.Empty, new Person("John Doe") { Id = 7 }));
-
-        Assert.False(sut.IsLeaveSheetVisible);
-        _navigation.Verify(n => n.GoToAsync(It.IsAny<string>()), Times.Once);
-    }
 }

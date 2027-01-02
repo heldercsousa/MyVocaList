@@ -42,6 +42,7 @@ public class PersonFormViewModelBug044Tests
 
         await sut.SuggestionSelectedCommand.ExecuteAsync(SuggestionFor(person));
 
+        Assert.False(sut.IsLeaveSheetVisible); // a changed form is replaced without asking (REQ-GUARD-07)
         Assert.NotNull(navigatedRoute); // navigation must go through the mockable seam
         Assert.StartsWith($"../{Routes.PersonForm}?", navigatedRoute); // "../" pops the current form first
         Assert.Contains("personId=7", navigatedRoute);

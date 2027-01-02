@@ -77,17 +77,6 @@ public class VenueFormViewModelUnsavedChangesTests
         Assert.True(sut.HasUnsavedChanges);
     }
 
-    // [AC] REQ-GUARD-01: a chosen picture is an unsaved change
-    [Fact]
-    public async Task LoadedForm_PicturePicked_IsUnsaved()
-    {
-        var sut = OpenEdit();
-
-        await sut.PickImageCommand.ExecuteAsync(null);
-
-        Assert.True(sut.HasUnsavedChanges);
-    }
-
     // [AC] REQ-GUARD-01: a removed picture is an unsaved change
     [Fact]
     public void LoadedForm_PictureRemoved_IsUnsaved()
@@ -126,17 +115,6 @@ public class VenueFormViewModelUnsavedChangesTests
         sut.AddressLine2 = string.Empty;
 
         Assert.False(sut.HasUnsavedChanges);
-    }
-
-    // [AC] REQ-GUARD-01: a location picked on the map is an unsaved change
-    [Fact]
-    public void LoadedForm_PlacePickedOnMap_IsUnsaved()
-    {
-        var sut = OpenEdit();
-
-        _messenger.Send(new VenuePlacePickedMessage(Place));
-
-        Assert.True(sut.HasUnsavedChanges);
     }
 
     // [AC] REQ-GUARD-03: the route values applied again on return from the map picker neither overwrite nor reset

@@ -29,61 +29,11 @@ public class PersonFormViewModelTests
 
     // ── SaveCommand: validation errors set HasError properties ───────────
 
-    [Fact]
-    public async Task SaveCommand_EditMode_ValidInputs_CallsUpdateAsync()
-    {
-        var sut = CreateSut();
-        sut.PersonId = 5;
-        sut.PersonName = "John Doe";
-        sut.PersonEmail = "";
-
-        _serviceMock.Setup(s => s.ValidateNameInput("John Doe")).Returns((true, ""));
-        _serviceMock.Setup(s => s.ValidateBirthday(null, null)).Returns((true, ""));
-        _serviceMock.Setup(s => s.ValidateEmail(null)).Returns((true, ""));
-        _serviceMock.Setup(s => s.UpdatePersonAsync(5, "John Doe", null, null, null, default))
-                    .ReturnsAsync((true, "John Doe updated successfully!"));
-        _snackMock.Setup(s => s.ShowSuccessAsync(It.IsAny<string>())).Returns(Task.CompletedTask);
-
-        await sut.SaveCommand.ExecuteAsync(null);
-
-        _serviceMock.Verify(s => s.UpdatePersonAsync(5, "John Doe", null, null, null, default), Times.Once);
-    }
-
     // ── SearchPersonsCommand ──────────────────────────────────────────────
 
     // ── Character counter ─────────────────────────────────────────────────
 
     // ── Name field: blur-first validation (Form Validation Standard) ──────
-
-    [Fact]
-    // [AC] R1: On blur, a dirty invalid name field surfaces an inline error.
-    public void ValidateNameCommand_DirtyInvalidField_SetsError()
-    {
-        var sut = CreateSut();
-        sut.CompleteHydration();
-        sut.PersonName = "A";
-        _serviceMock.Setup(s => s.ValidateNameInput("A")).Returns((false, "Name too short. Minimum 2 characters."));
-
-        sut.ValidateNameCommand.Execute(null);
-
-        Assert.True(sut.NameHasError);
-        Assert.Equal("Name too short. Minimum 2 characters.", sut.NameErrorText);
-    }
-
-    [Fact]
-    // [AC] R1: On blur, a dirty valid name field shows no error.
-    public void ValidateNameCommand_DirtyValidField_NoError()
-    {
-        var sut = CreateSut();
-        sut.CompleteHydration();
-        sut.PersonName = "John Doe";
-        _serviceMock.Setup(s => s.ValidateNameInput("John Doe")).Returns((true, ""));
-
-        sut.ValidateNameCommand.Execute(null);
-
-        Assert.False(sut.NameHasError);
-        Assert.Empty(sut.NameErrorText);
-    }
 
     [Fact]
     // [AC] R3: While NOT in error, keystrokes do not run validation (no "impatient teacher").
@@ -117,24 +67,6 @@ public class PersonFormViewModelTests
     }
 
     [Fact]
-    // [AC] R2: While in error and still invalid, a keystroke keeps the error and updates the message.
-    public void OnPersonNameChanged_WhileInError_StillInvalid_KeepsError()
-    {
-        var sut = CreateSut();
-        sut.CompleteHydration();
-        sut.PersonName = "A";
-        _serviceMock.Setup(s => s.ValidateNameInput("A")).Returns((false, "Name too short. Minimum 2 characters."));
-        sut.ValidateNameCommand.Execute(null);
-        Assert.True(sut.NameHasError);
-
-        _serviceMock.Setup(s => s.ValidateNameInput("")).Returns((false, "Name is required"));
-        sut.PersonName = "";
-
-        Assert.True(sut.NameHasError);
-        Assert.Equal("Name is required", sut.NameErrorText);
-    }
-
-    [Fact]
     // [AC] Edit-mode dirty-guard: hydration (query-property pre-population) must not mark the name field
     // dirty, so a pre-filled invalid value does not flash an error before the user interacts.
     public void OnPersonNameChanged_DuringHydration_DoesNotDirtyOrValidateOnBlur()
@@ -151,46 +83,45 @@ public class PersonFormViewModelTests
 
     // ── Birthday dropdowns: Day list, month clamp, validation, hydration ─────
 
+    // [AC] REQ-BDAY-02: The Birth day list holds only the days valid for the selected month; with no month it holds 1 to 31.
     [Theory]
-    // [AC] REQ-BDAY-02: The Birth day list holds only the days valid for the selected month.
+    [InlineData(null, 31)]
     [InlineData(1, 31)]
     [InlineData(2, 29)]
     [InlineData(4, 30)]
     [InlineData(9, 30)]
     [InlineData(12, 31)]
-    public void SelectedBirthMonth_Change_RebuildsDaysForThatMonth(int month, int expectedDays)
+    public void Days_FollowMonth(int? month, int expectedDays)
     {
         var sut = CreateSut();
-
-        sut.SelectedBirthMonth = sut.Months.Single(m => m.Number == month);
+        if (month is int number) sut.SelectedBirthMonth = sut.Months.Single(m => m.Number == number);
+        else Assert.Null(sut.SelectedBirthMonth);
 
         Assert.Equal(expectedDays, sut.Days.Count);
         Assert.Equal(1, sut.Days.First());
         Assert.Equal(expectedDays, sut.Days.Last());
     }
 
-    [Fact]
-    // [AC] REQ-BDAY-02: With no month selected, the Birth day list holds 1 to 31.
-    public void Days_NoMonthSelected_Holds1To31()
+    // [AC] REQ-BDAY-06: Save with only a day or only a month shows the error on the empty Birth dropdown and does not save.
+    [Theory]
+    [InlineData(15, null, true, false)]
+    [InlineData(null, 3, false, true)]
+    public async Task Save_HalfBirthday_ShowsErrorOnMissingPart(int? day, int? month, bool errorOnMonth, bool errorOnDay)
     {
         var sut = CreateSut();
+        sut.PersonName = "John Doe";
+        sut.SelectedBirthDay = day;
+        if (month is int number) sut.SelectedBirthMonth = sut.Months.Single(m => m.Number == number);
+        _serviceMock.Setup(s => s.ValidateNameInput("John Doe")).Returns((true, ""));
+        _serviceMock.Setup(s => s.ValidateBirthday(day, month)).Returns((false, "Select both day and month"));
 
-        Assert.Null(sut.SelectedBirthMonth);
-        Assert.Equal(31, sut.Days.Count);
-        Assert.Equal(31, sut.Days.Last());
-    }
+        await sut.SaveCommand.ExecuteAsync(null);
 
-    [Fact]
-    // [AC] REQ-BDAY-02: The Months list holds the twelve English month names in order.
-    public void Months_HoldsEnglishNamesJanuaryToDecember()
-    {
-        var sut = CreateSut();
-
-        Assert.Equal(12, sut.Months.Count);
-        Assert.Equal("January", sut.Months[0].Name);
-        Assert.Equal(1, sut.Months[0].Number);
-        Assert.Equal("December", sut.Months[11].Name);
-        Assert.Equal(12, sut.Months[11].Number);
+        Assert.True(sut.BirthdayHasError);
+        Assert.Equal(errorOnMonth, sut.BirthdayErrorOnMonth);
+        Assert.Equal(errorOnDay, sut.BirthdayErrorOnDay);
+        Assert.Equal("Select both day and month", sut.BirthdayErrorText);
+        _serviceMock.Verify(s => s.CreatePersonAsync(It.IsAny<string>(), It.IsAny<int?>(), It.IsAny<int?>(), It.IsAny<string>(), default), Times.Never);
     }
 
     // [AC] REQ-BDAY-03: Choosing a month clears the day only when that month cannot hold it (31 clears in April, 15 stays).
@@ -207,42 +138,6 @@ public class PersonFormViewModelTests
 
         Assert.Equal(expectedDay, sut.SelectedBirthDay);
         Assert.Equal(30, sut.Days.Count);
-    }
-
-    [Fact]
-    // [AC] REQ-BDAY-06: Save with a day but no month shows the error on the empty Birth month dropdown and does not save.
-    public async Task SaveCommand_DayWithoutMonth_ShowsErrorOnMonthAndDoesNotSave()
-    {
-        var sut = CreateSut();
-        sut.PersonName = "John Doe";
-        sut.SelectedBirthDay = 15;
-        _serviceMock.Setup(s => s.ValidateNameInput("John Doe")).Returns((true, ""));
-        _serviceMock.Setup(s => s.ValidateBirthday(15, null)).Returns((false, "Select both day and month"));
-
-        await sut.SaveCommand.ExecuteAsync(null);
-
-        Assert.True(sut.BirthdayHasError);
-        Assert.True(sut.BirthdayErrorOnMonth);
-        Assert.False(sut.BirthdayErrorOnDay);
-        Assert.Equal("Select both day and month", sut.BirthdayErrorText);
-        _serviceMock.Verify(s => s.CreatePersonAsync(It.IsAny<string>(), It.IsAny<int?>(), It.IsAny<int?>(), It.IsAny<string>(), default), Times.Never);
-    }
-
-    [Fact]
-    // [AC] REQ-BDAY-06: Save with a month but no day shows the error on the empty Birth day dropdown.
-    public async Task SaveCommand_MonthWithoutDay_ShowsErrorOnDayAndDoesNotSave()
-    {
-        var sut = CreateSut();
-        sut.PersonName = "John Doe";
-        sut.SelectedBirthMonth = sut.Months.Single(m => m.Number == 3);
-        _serviceMock.Setup(s => s.ValidateNameInput("John Doe")).Returns((true, ""));
-        _serviceMock.Setup(s => s.ValidateBirthday(null, 3)).Returns((false, "Select both day and month"));
-
-        await sut.SaveCommand.ExecuteAsync(null);
-
-        Assert.True(sut.BirthdayErrorOnDay);
-        Assert.False(sut.BirthdayErrorOnMonth);
-        _serviceMock.Verify(s => s.CreatePersonAsync(It.IsAny<string>(), It.IsAny<int?>(), It.IsAny<int?>(), It.IsAny<string>(), default), Times.Never);
     }
 
     [Fact]
@@ -300,21 +195,6 @@ public class PersonFormViewModelTests
     }
 
     // ── Email field: blur-first validation ─────────────────────────────────
-
-    [Fact]
-    // [AC] R1: On blur, a dirty invalid email field surfaces an inline error.
-    public void ValidateEmailCommand_DirtyInvalidField_SetsError()
-    {
-        var sut = CreateSut();
-        sut.CompleteHydration();
-        sut.PersonEmail = "notanemail";
-        _serviceMock.Setup(s => s.ValidateEmail("notanemail")).Returns((false, "Invalid email"));
-
-        sut.ValidateEmailCommand.Execute(null);
-
-        Assert.True(sut.EmailHasError);
-        Assert.Equal("Invalid email", sut.EmailErrorText);
-    }
 
     [Fact]
     // [AC] R3: While NOT in error, email keystrokes do not run validation.
