@@ -15,41 +15,6 @@ namespace MyVocaList.Tests.Integration.UnitOfWork;
 /// </summary>
 public class UnitOfWorkLifetimeTests
 {
-    // [AC] REQ-UOW-02: three sequential ExecuteAsync calls capture three distinct AppDbContext
-    // references from inside their bodies, and each is disposed after its unit of work returns.
-    [Fact]
-    public async Task ExecuteAsync_ThreeSequentialCalls_CaptureThreeDistinctDisposedContexts()
-    {
-        await using var host = UnitOfWorkTestHost.Create();
-        var uow = host.Resolve<IUnitOfWork>();
-
-        AppDbContext? first = null, second = null, third = null;
-
-        await uow.ExecuteAsync(async sp =>
-        {
-            first = sp.GetRequiredService<AppDbContext>();
-            await Task.CompletedTask;
-        });
-        await uow.ExecuteAsync(async sp =>
-        {
-            second = sp.GetRequiredService<AppDbContext>();
-            await Task.CompletedTask;
-        });
-        await uow.ExecuteAsync(async sp =>
-        {
-            third = sp.GetRequiredService<AppDbContext>();
-            await Task.CompletedTask;
-        });
-
-        Assert.NotSame(first, second);
-        Assert.NotSame(second, third);
-        Assert.NotSame(first, third);
-
-        Assert.Throws<ObjectDisposedException>(() => first!.Artists.Local.Count);
-        Assert.Throws<ObjectDisposedException>(() => second!.Artists.Local.Count);
-        Assert.Throws<ObjectDisposedException>(() => third!.Artists.Local.Count);
-    }
-
     // [AC] REQ-UOW-05: two overlapping units of work see distinct contexts and no
     // InvalidOperationException. Interleaved via TaskCompletionSource, never Task.WhenAll.
     [Fact]
@@ -96,6 +61,11 @@ public class UnitOfWorkLifetimeTests
         Assert.NotNull(firstContext);
         Assert.NotNull(secondContext);
         Assert.NotSame(firstContext, secondContext);
+
+        // Each context is disposed once its own unit of work returns (moved from
+        // ExecuteAsync_ThreeSequentialCalls_CaptureThreeDistinctDisposedContexts).
+        Assert.Throws<ObjectDisposedException>(() => firstContext!.Artists.Local.Count);
+        Assert.Throws<ObjectDisposedException>(() => secondContext!.Artists.Local.Count);
     }
 
     // [AC] REQ-UOW-06: a body that throws leaves the NEXT unit of work able to write successfully.

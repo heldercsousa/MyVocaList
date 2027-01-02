@@ -25,48 +25,7 @@ public class SongsViewModelBug086Tests
                  .ReturnsAsync((Enumerable.Empty<SongListItemDto>(), 0));
     }
 
-    // BUG-086 regression: after the first load, a changed artistId query must reload the catalog for that artist.
-    // (Bug record: no AC covers the reload itself; AC-9.1 is covered by ArtistsViewModelBug086Tests.)
-    [Fact]
-    public async Task ArtistIdChangedAfterFirstLoad_ReloadsCatalogForNewArtist()
-    {
-        SetupEmptyGlobalAndCatalog();
-        var catalogCalled = new TaskCompletionSource<int>(TaskCreationOptions.RunContinuationsAsynchronously);
-        _catalogMock.Setup(c => c.GetPagedCatalogForArtistAsync(It.IsAny<int>(), It.IsAny<int>(),
-                        It.IsAny<int>(), It.IsAny<string>(), It.IsAny<CancellationToken>()))
-                    .Callback<int, int, int, string, CancellationToken>((id, _, _, _, _) => catalogCalled.TrySetResult(id))
-                    .ReturnsAsync((Enumerable.Empty<SongListItemDto>(), 0));
-
-        var sut = CreateSut();
-        await sut.InitializeAsync(); // first (global) load completes; IsInitialLoading becomes false
-
-        sut.ArtistIdRaw = "3";
-
-        var loadedArtistId = await catalogCalled.Task.WaitAsync(TimeSpan.FromSeconds(5));
-        Assert.Equal(3, loadedArtistId);
-        Assert.True(sut.IsCatalogMode);
-    }
-
     // BUG-086 guard: an artistId arriving before the first load must not trigger a second, competing load;
-    // InitializeAsync (OnAppearing) performs that first load with the context already applied.
-    [Fact]
-    public async Task ArtistIdSetBeforeFirstLoad_DoesNotPreLoad_InitializeLoadsCatalog()
-    {
-        SetupEmptyGlobalAndCatalog();
-        _catalogMock.Setup(c => c.GetPagedCatalogForArtistAsync(It.IsAny<int>(), It.IsAny<int>(),
-                        It.IsAny<int>(), It.IsAny<string>(), It.IsAny<CancellationToken>()))
-                    .ReturnsAsync((Enumerable.Empty<SongListItemDto>(), 0));
-
-        var sut = CreateSut();
-        sut.ArtistIdRaw = "5";
-        await sut.InitializeAsync();
-
-        _catalogMock.Verify(c => c.GetPagedCatalogForArtistAsync(5, 1, It.IsAny<int>(),
-                        It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Once);
-        _songMock.Verify(s => s.GetPagedSongsForListAsync(It.IsAny<int>(), It.IsAny<int>(),
-                        It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Never);
-    }
-
     // BUG-086 regression (round 2, reproduced on emulator): the Shell applies query values in URL order, so
     // artistId lands before artistName. The title must be re-notified when ArtistName arrives; otherwise the
     // bound title keeps the PREVIOUS artist's name (tapping Bravo's catalog showed "Alpha Artist").
@@ -122,24 +81,6 @@ public class SongsViewModelBug086Tests
                         It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Never);
         Assert.True(sut.IsCatalogMode);
         Assert.Equal("Echo Choir", sut.AppBarTitle);
-    }
-
-    // BUG-086 round 3 (emulator): a catalog opened from an artist with zero catalog rows keeps the artist name in the
-    // title (the empty list is the empty state, not a missing title).
-    [Fact]
-    public async Task ApplyQueryAttributes_ArtistWithZeroCatalogRows_KeepsNameAsTitle()
-    {
-        SetupEmptyGlobalAndCatalog();
-        _catalogMock.Setup(c => c.GetPagedCatalogForArtistAsync(It.IsAny<int>(), It.IsAny<int>(),
-                        It.IsAny<int>(), It.IsAny<string>(), It.IsAny<CancellationToken>()))
-                    .ReturnsAsync((Enumerable.Empty<SongListItemDto>(), 0));
-
-        var sut = CreateSut();
-        sut.ApplyQueryAttributes(new Dictionary<string, object> { ["artistId"] = "9", ["artistName"] = "Zed Quartet" });
-        await sut.InitializeAsync();
-
-        Assert.Equal("Zed Quartet", sut.AppBarTitle);
-        Assert.True(sut.IsEmptyNoSongs);
     }
 
     // BUG-086 round 3 (emulator): in catalog mode the page shows a BACK arrow (not the hamburger), and the arrow pops

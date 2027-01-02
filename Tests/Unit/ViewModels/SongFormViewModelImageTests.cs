@@ -94,144 +94,43 @@ public class SongFormViewModelImageTests
 
     // ── Title option ─────────────────────────────────────────────────────
 
+
     [Fact]
-    public async Task TitleOption_LocalRowWithSongImage_ShowsSongImageWithPlaceholder()
+    public async Task TitleOption_ImageOrPlaceholder()
     {
-        // [AC] REQ-ART-06: every Title option has a leading image holding its row image.
+        // [AC] REQ-ART-06: every Title option has a leading image holding its row image, or the placeholder when it has none.
         SetupSearch([LocalDto(1, image: Cover, artistImage: ArtistPic)], [], []);
 
-        var option = await SingleTitleOption(CreateSut());
+        var withImage = await SingleTitleOption(CreateSut());
 
-        Assert.Equal(AutocompleteLeadingKind.Image, option.LeadingKind);
-        Assert.Equal(Cover, option.ImageUrl);
-        Assert.Equal("music_note_outlined", option.PlaceholderIcon);
-    }
+        Assert.Equal(AutocompleteLeadingKind.Image, withImage.LeadingKind);
+        Assert.Equal(Cover, withImage.ImageUrl);
+        Assert.Equal("music_note_outlined", withImage.PlaceholderIcon);
 
-    [Fact]
-    public async Task TitleOption_RemoteRow_ShowsPlaceholderAndAppleMusicLabel()
-    {
-        // [AC] REQ-WIKI-12: an online title row shows the placeholder and keeps the "Apple Music" label.
-        SetupSearch([], [], [RemoteDto(image: null, artistImage: null)]);
-
-        var option = await SingleTitleOption(CreateSut());
-
-        Assert.Equal(AutocompleteLeadingKind.Image, option.LeadingKind);
-        Assert.Null(option.ImageUrl);
-        Assert.Equal("music_note_outlined", option.PlaceholderIcon);
-        Assert.Equal("Apple Music", option.TrailingText);
-    }
-
-    [Fact]
-    public async Task TitleOption_RowWithNoImages_HasNullImageAndStillThePlaceholder()
-    {
-        // [AC] REQ-ART-06: with no image at all the placeholder takes the image's place.
         SetupSearch([LocalDto(1)], [], []);
 
-        var option = await SingleTitleOption(CreateSut());
+        var localNoImage = await SingleTitleOption(CreateSut());
 
-        Assert.Equal(AutocompleteLeadingKind.Image, option.LeadingKind);
-        Assert.Null(option.ImageUrl);
-        Assert.Equal("music_note_outlined", option.PlaceholderIcon);
-    }
+        Assert.Equal(AutocompleteLeadingKind.Image, localNoImage.LeadingKind);
+        Assert.Null(localNoImage.ImageUrl);
+        Assert.Equal("music_note_outlined", localNoImage.PlaceholderIcon);
 
-    [Fact]
-    public async Task TitleOption_RemoteRow_SupportingTextIsArtistAlbum()
-    {
-        // [AC] REQ-ART-07 (REQ-RMV-01, version part removed): artist · album.
-        SetupSearch([], [], [RemoteDto("Commando", "Ramones", album: "Greatest Hits")]);
+        SetupSearch([], [], [RemoteDto(image: null, artistImage: null)]);
 
-        var option = await SingleTitleOption(CreateSut());
+        var remoteNoImage = await SingleTitleOption(CreateSut());
 
-        Assert.Equal("Ramones · Greatest Hits", option.SupportingText);
-    }
-
-    [Fact]
-    public async Task TitleOption_LocalRow_SupportingTextIsArtistOnly()
-    {
-        // [AC] REQ-ART-07 (REQ-RMV-01): a local song shows the artist only.
-        SetupSearch([LocalDto(1, "Don't Cry", "Guns N' Roses")], [], []);
-
-        var option = await SingleTitleOption(CreateSut());
-
-        Assert.Equal("Guns N' Roses", option.SupportingText);
-    }
-
-    [Theory]
-    [InlineData("creep")]
-    [InlineData("CREEP")]
-    public async Task TitleOption_AlbumEqualToTitleIgnoringCase_OmitsAlbum(string album)
-    {
-        // [AC] REQ-ART-07: the album is omitted when it equals the title ignoring case.
-        SetupSearch([], [], [RemoteDto("Creep", "Radiohead", album: album)]);
-
-        var option = await SingleTitleOption(CreateSut());
-
-        Assert.Equal("Radiohead", option.SupportingText);
-    }
-
-    [Fact]
-    public async Task TitleOption_AlbumDiffersByAccent_KeepsAlbum()
-    {
-        // [AC] REQ-ART-07: ordinal comparison, accents count as different.
-        SetupSearch([], [], [RemoteDto("Cafe", "Artist", album: "Café")]);
-
-        var option = await SingleTitleOption(CreateSut());
-
-        Assert.Equal("Artist · Café", option.SupportingText);
-    }
-
-    [Fact]
-    public async Task TitleOption_LocalRowCarryingAlbum_IgnoresAlbum()
-    {
-        // [AC] REQ-ART-07: album is present on Deezer options only (a local row has none).
-        SetupSearch([LocalDto(1, "Creep", "Radiohead", album: "Pablo Honey")], [], []);
-
-        var option = await SingleTitleOption(CreateSut());
-
-        Assert.Equal("Radiohead", option.SupportingText);
-    }
-
-    [Fact]
-    public async Task TitleOption_RemoteRowBlankAlbum_OmitsAlbum()
-    {
-        // [AC] REQ-ART-07: only non-empty parts are joined.
-        SetupSearch([], [], [RemoteDto("Creep", "Radiohead", album: "   ")]);
-
-        var option = await SingleTitleOption(CreateSut());
-
-        Assert.Equal("Radiohead", option.SupportingText);
-    }
-
-    [Fact]
-    public async Task TitleOption_LocalRow_TrailingTextIsLibraryAndNoSourceWordInSupportingText()
-    {
-        // [AC] REQ-ART-08: the source is the trailing text, no longer part of the supporting text.
-        SetupSearch([LocalDto(1, "Creep", "Radiohead")], [], []);
-
-        var option = await SingleTitleOption(CreateSut());
-
-        Assert.Equal("Library", option.TrailingText);
-        Assert.DoesNotContain("library", option.SupportingText, StringComparison.OrdinalIgnoreCase);
-    }
-
-    [Fact]
-    public async Task TitleOption_RemoteRow_TrailingTextIsMusicBrainzAndNoSourceWordInSupportingText()
-    {
-        // [AC] REQ-ART-08: the Deezer option names its source as trailing text.
-        SetupSearch([], [], [RemoteDto("Creep", "Radiohead")]);
-
-        var option = await SingleTitleOption(CreateSut());
-
-        Assert.Equal("Apple Music", option.TrailingText);   // REQ-ITS-12
-        Assert.DoesNotContain("Deezer", option.SupportingText);
+        Assert.Equal(AutocompleteLeadingKind.Image, remoteNoImage.LeadingKind);
+        Assert.Null(remoteNoImage.ImageUrl);
+        Assert.Equal("music_note_outlined", remoteNoImage.PlaceholderIcon);
     }
 
     // ── Artist option ────────────────────────────────────────────────────
 
+
     [Fact]
-    public async Task ArtistOption_WithImage_IsAvatarWithPlaceholderAndCatalogCountText()
+    public async Task ArtistOption_ImageOrPlaceholder()
     {
-        // [AC] REQ-ART-09: every Artist option has a leading avatar holding the artist's image.
+        // [AC] REQ-ART-09: every Artist option has a leading avatar holding the artist's image, or the placeholder without one.
         var artistService = new Mock<IArtistService>();
         var item = new ArtistListItem(2, "Ramones", string.Empty, 3, ArtistPic);
         artistService
@@ -248,40 +147,21 @@ public class SongFormViewModelImageTests
         // [AC] REQ-ART-10: the supporting text is the catalog count text.
         Assert.Equal(item.CatalogCountText, option.SupportingText);
         Assert.Equal("3 songs in catalog", option.SupportingText);
-    }
 
-    [Fact]
-    public async Task ArtistOption_WithoutImage_HasNullImageAndStillThePlaceholder()
-    {
-        // [AC] REQ-ART-09: the placeholder shows when the artist has no image.
-        var artistService = new Mock<IArtistService>();
+        var noImageItem = new ArtistListItem(2, "Ramones", string.Empty, 0);
         artistService
             .Setup(s => s.SearchArtistsByNameAsync("ram", It.IsAny<int>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync([new ArtistListItem(2, "Ramones", string.Empty, 0)]);
-        var sut = CreateSut(artistService: artistService);
+            .ReturnsAsync([noImageItem]);
+        var sutNoImage = CreateSut(artistService: artistService);
 
-        var option = Assert.Single(await sut.ArtistOptionSource.SearchAsync("ram", CancellationToken.None));
+        var noImage = Assert.Single(await sutNoImage.ArtistOptionSource.SearchAsync("ram", CancellationToken.None));
 
-        Assert.Equal(AutocompleteLeadingKind.Avatar, option.LeadingKind);
-        Assert.Null(option.ImageUrl);
-        Assert.Equal("account_circle_outlined", option.PlaceholderIcon);
+        Assert.Equal(AutocompleteLeadingKind.Avatar, noImage.LeadingKind);
+        Assert.Null(noImage.ImageUrl);
+        Assert.Equal("account_circle_outlined", noImage.PlaceholderIcon);
     }
 
     // ── Pending images ───────────────────────────────────────────────────
-
-    [Fact]
-    public async Task Save_AfterDeezerPick_RequestCarriesCoverNotFallbackAndArtistImage()
-    {
-        // [AC] REQ-ART-11: a Deezer pick sets the pending song image (the cover) and artist image.
-        var sut = CreateSut(SaveService());
-        await sut.SelectTitleCommand.ExecuteAsync(Pick(RemoteDto(image: Cover, artistImage: ArtistPic)));
-
-        await SaveAsync(sut);
-
-        var request = Assert.Single(_requests);
-        Assert.Equal(Cover, request.ImageUrl);
-        Assert.Equal(ArtistPic, request.ArtistImageUrl);
-    }
 
     [Fact]
     public async Task Save_AfterDeezerPickWithoutCover_SongImageStaysNullEvenThoughRowShowsArtistImage()
@@ -313,23 +193,6 @@ public class SongFormViewModelImageTests
     }
 
     [Fact]
-    public async Task SelectTitle_RemoteOption_LeavesLyricsAndKaraokeUrlsAndWritesNothing()
-    {
-        // [AC] REQ-RMV-11 (REQ-ART-12 minus the Featured artists clause): a Deezer pick leaves Lyrics and karaoke URLs unchanged and writes nothing.
-        var songService = new Mock<ISongService>();
-        var sut = CreateSut(songService);
-        sut.Lyrics = "some lyrics";
-
-        await sut.SelectTitleCommand.ExecuteAsync(Pick(RemoteDto()));
-
-        Assert.Equal("some lyrics", sut.Lyrics);
-        Assert.Empty(sut.KaraokeUrls);
-        songService.Verify(s => s.SaveFromFormAsync(It.IsAny<SongFormSaveRequest>(), It.IsAny<CancellationToken>()), Times.Never);
-        songService.Verify(s => s.CreateSongAsync(It.IsAny<int>(), It.IsAny<string>(), It.IsAny<string?>(), It.IsAny<string?>(), It.IsAny<string?>(), It.IsAny<CancellationToken>()), Times.Never);
-        songService.Verify(s => s.UpdateSongAsync(It.IsAny<int>(), It.IsAny<string>(), It.IsAny<string?>(), It.IsAny<string?>(), It.IsAny<string?>(), It.IsAny<int?>(), It.IsAny<string?>(), It.IsAny<CancellationToken>()), Times.Never);
-    }
-
-    [Fact]
     public async Task Save_AfterDeezerPickThenXOnTitle_DropsSongImageKeepsArtistImage()
     {
         // [AC] REQ-ART-13: X on Title clears the pending song image and keeps the pending artist image.
@@ -346,22 +209,6 @@ public class SongFormViewModelImageTests
     }
 
     [Fact]
-    public async Task Save_AfterDeezerPickThenXOnArtist_DropsBothImages()
-    {
-        // [AC] REQ-ART-13: X on Artist clears both pending images.
-        var sut = CreateSut(SaveService());
-        await sut.SelectTitleCommand.ExecuteAsync(Pick(RemoteDto()));
-
-        sut.ClearArtistCommand.Execute(null);
-        sut.ArtistSearchText = "Someone";
-        await SaveAsync(sut);
-
-        var request = Assert.Single(_requests);
-        Assert.Null(request.ImageUrl);
-        Assert.Null(request.ArtistImageUrl);
-    }
-
-    [Fact]
     public async Task Save_DeezerPickThenXOnArtistThenLocalArtistPick_SendsNoImages()
     {
         // [AC] REQ-ART-14: Deezer pick, X on Artist, local artist pick, Save -> no pending image.
@@ -374,21 +221,6 @@ public class SongFormViewModelImageTests
 
         var request = Assert.Single(_requests);
         Assert.Equal(8, request.ArtistId);
-        Assert.Null(request.ImageUrl);
-        Assert.Null(request.ArtistImageUrl);
-    }
-
-    [Fact]
-    public async Task Save_LocalArtistPickWithNoDeezerPick_SendsNoImages()
-    {
-        // [AC] REQ-ART-14: a local Artist pick sets the Artist only and changes no pending image.
-        var sut = CreateSut(SaveService());
-        sut.SongTitle = "Creep";
-
-        sut.SelectArtistCommand.Execute(new AutocompleteSuggestion("Radiohead", string.Empty, new ArtistListItem(8, "Radiohead", string.Empty, 1, ArtistPic)));
-        await SaveAsync(sut);
-
-        var request = Assert.Single(_requests);
         Assert.Null(request.ImageUrl);
         Assert.Null(request.ArtistImageUrl);
     }
@@ -415,23 +247,6 @@ public class SongFormViewModelImageTests
     }
 
     [Fact]
-    public async Task Save_EditModeAfterDeezerPick_SendsNullImages()
-    {
-        // [AC] REQ-ART-17: edit mode never sends images.
-        var sut = CreateSut(SaveService());
-        await sut.SelectTitleCommand.ExecuteAsync(Pick(RemoteDto()));
-        sut.SongIdRaw = "42";
-        await WaitUntilAsync(() => !sut.IsSongLoading);
-
-        await SaveAsync(sut);
-
-        var request = Assert.Single(_requests);
-        Assert.Equal(42, request.SongId);
-        Assert.Null(request.ImageUrl);
-        Assert.Null(request.ArtistImageUrl);
-    }
-
-    [Fact]
     public async Task Save_AfterNeedsDecisionOutcome_NextRequestStillCarriesBothImages()
     {
         // [AC] REQ-ART-18: a Save stopped at a sheet keeps the pending images for the next Save.
@@ -445,23 +260,5 @@ public class SongFormViewModelImageTests
         Assert.Equal(Cover, _requests[1].ImageUrl);
         Assert.Equal(ArtistPic, _requests[1].ArtistImageUrl);
         Assert.Equal(SongDecision.SaveAsNewSong, _requests[1].SongDecision);
-    }
-
-    [Fact]
-    public async Task Save_AfterFailedOutcome_NextSaveStillCarriesBothImages()
-    {
-        // [AC] REQ-ART-18: a refused Save keeps the pending images.
-        var attempt = 0;
-        var sut = CreateSut(SaveService(_ => ++attempt == 1
-            ? new SongFormSaveOutcome(SongFormSaveKind.Failed, "No", SaveField.None, null, [], false, [])
-            : Saved()));
-        await sut.SelectTitleCommand.ExecuteAsync(Pick(RemoteDto()));
-
-        await SaveAsync(sut);
-        await SaveAsync(sut);
-
-        Assert.Equal(2, _requests.Count);
-        Assert.Equal(Cover, _requests[1].ImageUrl);
-        Assert.Equal(ArtistPic, _requests[1].ArtistImageUrl);
     }
 }

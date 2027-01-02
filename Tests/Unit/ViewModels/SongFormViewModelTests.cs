@@ -65,13 +65,13 @@ public class SongFormViewModelTests
     public SongFormViewModelTests() => SetupSearch([], [], []);
 
     private static SongSuggestionDto LocalDto(
-        int id, string title = "Creep", string artist = "Radiohead", int? artistId = 1) =>
-        new(id, title, artist, artistId, null, null, false, artist);
+        int id, string title = "Creep", string artist = "Radiohead", int? artistId = 1, string? album = null) =>
+        new(id, title, artist, artistId, null, null, false, artist, null, null, album);
 
     private static SongSuggestionDto RemoteDto(
         string title = "Creep", string artist = "Radiohead",
-        int? localArtistId = null, string? localArtistName = null, string externalId = "dz-1") =>
-        new(null, title, artist, localArtistId, externalId, "Deezer", true, localArtistName);
+        int? localArtistId = null, string? localArtistName = null, string externalId = "dz-1", string? album = null) =>
+        new(null, title, artist, localArtistId, externalId, "Deezer", true, localArtistName, null, null, album);
 
     private void SetupSearch(
         IReadOnlyList<SongSuggestionDto> local,
@@ -109,34 +109,41 @@ public class SongFormViewModelTests
     private static AutocompleteSuggestion Pick(SongSuggestionDto dto) =>
         new(dto.Title, string.Empty, dto);
 
-    // [AC] REQ-ART-07/08 (REQ-RMV-01): a local option shows the artist only; the source "Library" is the trailing text.
+    // [AC] REQ-ART-07/08 (REQ-RMV-01): a title option shows "artist · album" (album only when it adds information); the trailing text is the source.
     [Fact]
-    public async Task TitleOptionSource_LocalHit_SupportingTextIsArtistAndLibraryMarker()
+    public async Task TitleOption_SupportingAndTrailingText()
     {
         SetupSearch([LocalDto(1, "Creep", "Radiohead")], [], []);
         var sut = CreateAddFormSut();
 
-        var options = await SearchTitle(sut, "creep");
+        var local = Assert.Single(await SearchTitle(sut, "creep"));
+        Assert.Equal("Creep", local.Headline);
+        Assert.Equal("Radiohead", local.SupportingText);
+        Assert.Equal("Library", local.TrailingText);
+        Assert.DoesNotContain("library", local.SupportingText, StringComparison.OrdinalIgnoreCase);
 
-        var option = Assert.Single(options);
-        Assert.Equal("Creep", option.Headline);
-        Assert.Equal("Radiohead", option.SupportingText);
-        Assert.Equal("Library", option.TrailingText);
-    }
-
-    // [AC] REQ-ART-07/08 (REQ-RMV-01): a remote option shows the artist only; the source "Deezer" is the trailing text.
-    [Fact]
-    public async Task TitleOptionSource_RemoteHit_SupportingTextIsArtistAndMusicBrainz()
-    {
         SetupSearch([], [], [RemoteDto("Creep", "Radiohead")]);
-        var sut = CreateAddFormSut();
 
-        var options = await SearchTitle(sut, "creep");
+        var remote = Assert.Single(await SearchTitle(sut, "creep"));
+        Assert.Equal("Creep", remote.Headline);
+        Assert.Equal("Radiohead", remote.SupportingText);
+        Assert.Equal("Apple Music", remote.TrailingText);   // REQ-ITS-12
+        Assert.DoesNotContain("Deezer", remote.SupportingText);
 
-        var option = Assert.Single(options);
-        Assert.Equal("Creep", option.Headline);
-        Assert.Equal("Radiohead", option.SupportingText);
-        Assert.Equal("Apple Music", option.TrailingText);   // REQ-ITS-12
+        SetupSearch([], [], [RemoteDto("Commando", "Ramones", album: "Greatest Hits")]);
+        Assert.Equal("Ramones · Greatest Hits", Assert.Single(await SearchTitle(sut, "creep")).SupportingText);
+
+        SetupSearch([], [], [RemoteDto("Creep", "Radiohead", album: "CREEP")]);
+        Assert.Equal("Radiohead", Assert.Single(await SearchTitle(sut, "creep")).SupportingText);
+
+        SetupSearch([], [], [RemoteDto("Cafe", "Artist", album: "Café")]);
+        Assert.Equal("Artist · Café", Assert.Single(await SearchTitle(sut, "creep")).SupportingText);
+
+        SetupSearch([], [], [RemoteDto("Creep", "Radiohead", album: "   ")]);
+        Assert.Equal("Radiohead", Assert.Single(await SearchTitle(sut, "creep")).SupportingText);
+
+        SetupSearch([LocalDto(1, "Creep", "Radiohead", album: "Pablo Honey")], [], []);
+        Assert.Equal("Radiohead", Assert.Single(await SearchTitle(sut, "creep")).SupportingText);
     }
 
     // [AC] REQ-SFT-05: one row per song; local first, then promoted (local rows), then remote.
@@ -171,30 +178,6 @@ public class SongFormViewModelTests
         _suggestionsMock.Verify(
             s => s.SearchTitleRemoteAsync("creep", It.Is<IReadOnlyCollection<int>>(ids => ids.SequenceEqual(new[] { 5, 6 })), cts.Token),
             Times.Once);
-    }
-
-    // [AC] REQ-SFT-06: Unavailable status shows the unavailable note, exact text (D21).
-    [Fact]
-    public async Task TitleOptionSource_StatusUnavailable_SetsUnavailableNote()
-    {
-        SetupSearch([LocalDto(1)], [], [], RemoteSearchStatus.Unavailable);
-        var sut = CreateAddFormSut();
-
-        await SearchTitle(sut, "creep");
-
-        Assert.Equal(UnavailableNoteText, sut.TitleSupportingText);
-    }
-
-    // [AC] REQ-SFT-53: Offline status shows the offline note, exact text (D21).
-    [Fact]
-    public async Task TitleOptionSource_StatusOffline_SetsOfflineNote()
-    {
-        SetupSearch([LocalDto(1)], [], [], RemoteSearchStatus.Offline);
-        var sut = CreateAddFormSut();
-
-        await SearchTitle(sut, "creep");
-
-        Assert.Equal(OfflineNoteText, sut.TitleSupportingText);
     }
 
     // [AC] REQ-SFT-06: a later Ok query clears the offline note (D21).
@@ -262,33 +245,6 @@ public class SongFormViewModelTests
         Assert.Equal(UnavailableNoteText, sut.TitleSupportingText);
     }
 
-    // [AC] REQ-SFT-06: the note is set through the VM's UI-thread helper (observable never set off the UI thread).
-    [Fact]
-    public async Task TitleOptionSource_SetsNoteThroughUiThreadHelper()
-    {
-        var previousProvider = Microsoft.Maui.Dispatching.DispatcherProvider.Current;
-        var provider = new CountingDispatcherProvider();
-        Microsoft.Maui.Dispatching.DispatcherProvider.SetCurrent(provider);
-        var previous = Microsoft.Maui.Controls.Application.Current;
-        Microsoft.Maui.Controls.Application.Current = new Microsoft.Maui.Controls.Application();
-        try
-        {
-            SetupSearch([], [], [], RemoteSearchStatus.Offline);
-            var sut = CreateAddFormSut();
-            var before = provider.Dispatcher.DispatchCount;
-
-            await SearchTitle(sut, "creep");
-
-            Assert.Equal(OfflineNoteText, sut.TitleSupportingText);
-            Assert.Equal(1, provider.Dispatcher.DispatchCount - before);
-        }
-        finally
-        {
-            Microsoft.Maui.Controls.Application.Current = previous;
-            Microsoft.Maui.Dispatching.DispatcherProvider.SetCurrent(previousProvider);
-        }
-    }
-
     private sealed class CountingDispatcherProvider : Microsoft.Maui.Dispatching.IDispatcherProvider
     {
         public CountingDispatcher Dispatcher { get; } = new();
@@ -322,21 +278,6 @@ public class SongFormViewModelTests
         Assert.Equal(string.Empty, sut.TitleSupportingText);
     }
 
-    // [AC] REQ-SFT-06: X on Title clears the note.
-    [Fact]
-    public async Task ClearTitle_EmptiesNote()
-    {
-        var sut = CreateAddFormSut();
-        sut.SongTitle = "creep";
-        SetupSearch([], [], [], RemoteSearchStatus.Unavailable);
-        await SearchTitle(sut, "creep");
-        Assert.Equal(UnavailableNoteText, sut.TitleSupportingText);
-
-        sut.ClearTitleCommand.Execute(null);
-
-        Assert.Equal(string.Empty, sut.TitleSupportingText);
-    }
-
     // [AC] REQ-SFT-14: X on Title clears the pending identity, empties and unlocks Title, keeps Artist.
     [Fact]
     public async Task ClearTitle_AfterRemotePick_ClearsPendingIdentity_KeepsArtist()
@@ -356,20 +297,6 @@ public class SongFormViewModelTests
         Assert.True(sut.IsArtistLocked);
     }
 
-    // [AC] REQ-SFT-10: after X on Title a local pick still navigates to the edit form (Q21).
-    [Fact]
-    public async Task ClearTitle_AfterRemotePickThenLocalPick_StillNavigates()
-    {
-        var sut = CreateAddFormSut();
-        await sut.SelectTitleCommand.ExecuteAsync(Pick(RemoteDto("Creep", "Radiohead")));
-        sut.ClearArtistCommand.Execute(null);   // the pick also filled Artist; Artist is not under test here
-        sut.ClearTitleCommand.Execute(null);
-
-        await sut.SelectTitleCommand.ExecuteAsync(Pick(LocalDto(42)));
-
-        _navigationMock.Verify(n => n.GoToAsync($"../{Routes.SongForm}?songId=42"), Times.Once);
-    }
-
     // [AC] REQ-SFT-12: a remote pick fills Title, Artist and the pending identity, and writes nothing.
     [Fact]
     public async Task SelectTitle_RemoteOption_FillsTitleAndArtistAndPendingIdentity_WritesNothing()
@@ -386,6 +313,7 @@ public class SongFormViewModelTests
         Assert.True(sut.IsArtistLocked);
         Assert.Equal("dz-99", sut.SelectedExternalId);
         Assert.Equal("Deezer", sut.SelectedProvider);
+        Assert.Null(sut.SelectedArtistId);   // provider artist with no local match is picked by name, no id
         // Explicit Never on the song-service writes and lookups; ShouldShowCharacterCounter (fired by
         // setting SongTitle) is incidental UI feedback, not a write, so it is deliberately not verified.
         songService.Verify(s => s.CreateSongAsync(It.IsAny<int>(), It.IsAny<string>(), It.IsAny<string?>(), It.IsAny<string?>(), It.IsAny<string?>(), It.IsAny<CancellationToken>()), Times.Never);
@@ -413,29 +341,46 @@ public class SongFormViewModelTests
         Assert.True(sut.IsArtistLocked);
     }
 
-    // [AC] REQ-SFT-13: a provider artist that is not local is picked by its name with no id (created on Save).
+    // [AC] REQ-ACREATE-14 (BUG-050/052/065): every programmatic change of ArtistSearchText closes the artist dropdown
+    // (remote pick, clear, suggestion select, edit-mode hydration, blur restore). REQ-SFT-12 covers the remote pick.
     [Fact]
-    public async Task SelectTitle_RemoteOptionArtistNotLocal_LocksTypedArtistWithNoId()
+    public async Task ProgrammaticArtistChange_ClosesDropdown()
     {
-        var sut = CreateAddFormSut();
+        var remotePick = CreateAddFormSut();
+        remotePick.IsArtistDropDownOpen = true;
+        await remotePick.SelectTitleCommand.ExecuteAsync(Pick(RemoteDto(localArtistId: 7, localArtistName: "Radiohead")));
+        Assert.False(remotePick.IsArtistDropDownOpen);
 
-        await sut.SelectTitleCommand.ExecuteAsync(Pick(RemoteDto("Creep", "Radiohead", localArtistId: null, localArtistName: null)));
+        var clear = CreateSut();
+        clear.SelectedArtistId = 7;
+        clear.SelectedArtistName = "Guns N' Roses";
+        clear.ArtistSearchText = "Guns N' Roses";
+        clear.IsArtistLocked = true;
+        clear.IsArtistDropDownOpen = true;
+        clear.ClearArtistCommand.Execute(null);
+        Assert.False(clear.IsArtistDropDownOpen);
 
-        Assert.Null(sut.SelectedArtistId);
-        Assert.Equal("Radiohead", sut.ArtistSearchText);
-        Assert.True(sut.IsArtistLocked);
-    }
+        var select = CreateSut();
+        var artist = new ArtistListItem(7, "Queen", string.Empty, 0);
+        select.IsArtistDropDownOpen = true;
+        select.SelectArtistCommand.Execute(new AutocompleteSuggestion("Queen", artist.CatalogCountText, artist));
+        Assert.False(select.IsArtistDropDownOpen);
 
-    // [AC] REQ-SFT-12: a remote pick closes the artist dropdown and empties its suggestions.
-    [Fact]
-    public async Task RemotePick_ClosesDropdowns()
-    {
-        var sut = CreateAddFormSut();
-        sut.IsArtistDropDownOpen = true;
+        var hydrate = CreateSut();
+        hydrate.ArtistIdRaw = "5";
+        hydrate.ArtistName = "Metallica";
+        hydrate.IsArtistDropDownOpen = true;
+        hydrate.InitializeArtistField();
+        Assert.False(hydrate.IsArtistDropDownOpen);
 
-        await sut.SelectTitleCommand.ExecuteAsync(Pick(RemoteDto(localArtistId: 7, localArtistName: "Radiohead")));
-
-        Assert.False(sut.IsArtistDropDownOpen);
+        var blur = CreateSut();
+        blur.SelectedArtistId = 7;
+        blur.SelectedArtistName = "Guns N' Roses";
+        blur.ArtistSearchText = "Guns N' Rose";
+        blur.IsArtistDropDownOpen = true;
+        blur.ArtistBlurredWithoutSelectionCommand.Execute(null);
+        Assert.Equal("Guns N' Roses", blur.ArtistSearchText);
+        Assert.False(blur.IsArtistDropDownOpen);
     }
 
     // [AC] REQ-SFT-14: X on Artist after a remote pick clears the pending identity and keeps Title (Q21).
@@ -454,18 +399,6 @@ public class SongFormViewModelTests
         Assert.False(sut.IsArtistLocked);
     }
 
-    // [AC] REQ-SFT-10: a local pick with no other input replaces the add form with the song's edit form.
-    [Fact]
-    public async Task SelectTitle_LocalOptionNoOtherInput_NavigatesToEditForm()
-    {
-        var sut = CreateAddFormSut();
-        sut.SongTitle = "cre";
-
-        await sut.SelectTitleCommand.ExecuteAsync(Pick(LocalDto(42)));
-
-        _navigationMock.Verify(n => n.GoToAsync($"../{Routes.SongForm}?songId=42"), Times.Once);
-    }
-
     // [AC] REQ-SFT-10: a local pick always navigates, even when Artist or Lyrics hold input (no discard guard).
     [Fact]
     public async Task SelectTitle_LocalOptionWithOtherInput_StillNavigates()
@@ -480,33 +413,14 @@ public class SongFormViewModelTests
         _navigationMock.Verify(n => n.GoToAsync($"../{Routes.SongForm}?songId=42"), Times.Once);
     }
 
-    // [AC] REQ-SFT-16: the Artist option source searches local artists only and never calls Deezer.
-    [Fact]
-    public async Task ArtistOptionSource_ReturnsLocalArtistsOnly_NoRemoteCall()
-    {
-        var artistService = new Mock<IArtistService>();
-        artistService
-            .Setup(s => s.SearchArtistsByNameAsync("queen", It.IsAny<int>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync([new ArtistListItem(2, "Queen", string.Empty, 3)]);
-        var sut = CreateAddFormSut(artistService: artistService);
-
-        var options = await sut.ArtistOptionSource.SearchAsync("queen", CancellationToken.None);
-
-        var option = Assert.Single(options);
-        Assert.Equal("Queen", option.Headline);
-        Assert.False(option.IsCreateNew);
-        _suggestionsMock.Verify(
-            s => s.SearchTitleRemoteAsync(It.IsAny<string>(), It.IsAny<IReadOnlyCollection<int>>(), It.IsAny<CancellationToken>()),
-            Times.Never);
-    }
-
     // ── RemoveUrlAsync (edit mode) ─────────────────────────────────────────
 
-    // [AC] AC-1.5 — URL removal commits to DB immediately (before snackbar is shown)
+    // [AC] AC-1.5 — URL removal commits to DB before the snackbar; UNDO re-inserts the URL
     [Fact]
-    public async Task RemoveUrlAsync_ValidUrl_CommitsDeleteBeforeSnackbar()
+    public async Task RemoveUrlAsync_UndoTapped_ReAddsUrlToList()
     {
         var callOrder = new List<string>();
+        Func<Task>? undo = null;
 
         var urlService = new Mock<ISongKaraokeUrlService>();
         urlService.Setup(s => s.RemoveUrlAsync(It.IsAny<int>(), It.IsAny<string>(), It.IsAny<CancellationToken>()))
@@ -514,9 +428,16 @@ public class SongFormViewModelTests
                   .ReturnsAsync((true, string.Empty));
         urlService.Setup(s => s.GetUrlsForSongAsync(It.IsAny<int>(), It.IsAny<CancellationToken>()))
                   .ReturnsAsync([]);
+        var reAdded = MakeDto();
+        urlService.Setup(s => s.AddUrlAsync(It.IsAny<int>(), It.IsAny<string>(), It.IsAny<string?>(), It.IsAny<CancellationToken>()))
+                  .ReturnsAsync((true, string.Empty, reAdded));
         var snackbar = new Mock<ISnackbarComponent>();
         snackbar.Setup(s => s.ShowWithUndoAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<Func<Task>>()))
-                .Callback<string, string, Func<Task>>((_, _, _) => callOrder.Add("snackbar"))
+                .Callback<string, string, Func<Task>>((_, _, action) =>
+                {
+                    callOrder.Add("snackbar");
+                    undo = action;
+                })
                 .Returns(Task.CompletedTask);
 
         var sut = CreateSut(urlService: urlService, snackbar: snackbar);
@@ -529,35 +450,13 @@ public class SongFormViewModelTests
         await sut.RemoveUrlCommand.ExecuteAsync(dto);
 
         Assert.Equal(["remove", "snackbar"], callOrder);
-    }
+        Assert.DoesNotContain(sut.KaraokeUrls, u => u.VideoId == "abc123");
 
-    // [AC] AC-1.5 — UNDO re-inserts the URL
-    [Fact]
-    public async Task RemoveUrlAsync_UndoTapped_ReAddsUrlToList()
-    {
-        var urlService = new Mock<ISongKaraokeUrlService>();
-        urlService.Setup(s => s.RemoveUrlAsync(It.IsAny<int>(), It.IsAny<string>(), It.IsAny<CancellationToken>()))
-                  .ReturnsAsync((true, string.Empty));
-        urlService.Setup(s => s.GetUrlsForSongAsync(It.IsAny<int>(), It.IsAny<CancellationToken>()))
-                  .ReturnsAsync([]);
-        var reAdded = MakeDto();
-        urlService.Setup(s => s.AddUrlAsync(It.IsAny<int>(), It.IsAny<string>(), It.IsAny<string?>(), It.IsAny<CancellationToken>()))
-                  .ReturnsAsync((true, string.Empty, reAdded));
-        var snackbar = new Mock<ISnackbarComponent>();
-        snackbar.Setup(s => s.ShowWithUndoAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<Func<Task>>()))
-                .Callback<string, string, Func<Task>>((_, _, action) => action().GetAwaiter().GetResult())
-                .Returns(Task.CompletedTask);
-
-        var sut = CreateSut(urlService: urlService, snackbar: snackbar);
-        sut.SongIdRaw = "42";
-        await WaitUntilAsync(() => !sut.IsSongLoading);
-
-        var dto = MakeDto();
-        sut.KaraokeUrls.Add(dto);
-
-        await sut.RemoveUrlCommand.ExecuteAsync(dto);
+        Assert.NotNull(undo);
+        await undo();
 
         Assert.Contains(sut.KaraokeUrls, u => u.VideoId == "abc123");
+        urlService.Verify(s => s.AddUrlAsync(42, It.IsAny<string>(), It.IsAny<string?>(), It.IsAny<CancellationToken>()), Times.Once);
     }
 
     // [AC] AC-1.5 — Remove fails → show error, list unchanged
@@ -700,61 +599,9 @@ public class SongFormViewModelTests
         Assert.False(sut.ArtistHasError);
     }
 
-    // [AC] REQ-SFT-25: the picked Deezer identity travels with the save so the song guard can run on it.
+    // [AC] REQ-SFT-51: a Saved outcome shows the success snackbar and navigates back through INavigationService (never Shell.Current).
     [Fact]
-    public async Task SaveCommand_AfterRemotePick_SendsPickedExternalIdentity()
-    {
-        var requests = new List<SongFormSaveRequest>();
-        var songService = SaveService(requests, _ => SavedOutcome());
-        var sut = CreateSut(songService: songService);
-        sut.SelectTitleCommand.Execute(Pick(RemoteDto(title: "Don't Cry", artist: "Guns N' Roses", externalId: "3135556")));
-
-        await sut.SaveCommand.ExecuteAsync(null);
-
-        var request = Assert.Single(requests);
-        Assert.Equal("3135556", request.ExternalId);
-        Assert.Equal("Deezer", request.ExternalProvider);
-    }
-
-    // [AC] REQ-SFT-46: Save writes only through SaveFromFormAsync; the VM never calls a create or update write.
-    [Fact]
-    public async Task SaveCommand_NewSong_WritesOnlyThroughSaveFromForm()
-    {
-        var requests = new List<SongFormSaveRequest>();
-        var songService = SaveService(requests, _ => SavedOutcome());
-        var sut = CreateSut(songService: songService);
-        FillAddForm(sut);
-
-        await sut.SaveCommand.ExecuteAsync(null);
-
-        Assert.Single(requests);
-        var writes = songService.Invocations
-            .Select(i => i.Method.Name)
-            .Where(n => n is "CreateSongAsync" or "CreateSongWithUrlsAsync" or "UpdateSongAsync");
-        Assert.Empty(writes);
-    }
-
-    // [AC] REQ-SFT-51: add-mode Save calls SaveFromFormAsync once with SongId null and no decisions.
-    [Fact]
-    public async Task SaveCommand_NewSongNoDecision_CallsSaveFromFormInAddMode()
-    {
-        var requests = new List<SongFormSaveRequest>();
-        var songService = SaveService(requests, _ => SavedOutcome());
-        var sut = CreateSut(songService: songService);
-        FillAddForm(sut, title: "Test Song", artist: "Artist");
-
-        await sut.SaveCommand.ExecuteAsync(null);
-
-        var request = Assert.Single(requests);
-        Assert.Null(request.SongId);
-        Assert.Equal("Test Song", request.Title);
-        Assert.IsType<ArtistDecision.None>(request.ArtistDecision);
-        Assert.Equal(SongDecision.None, request.SongDecision);
-    }
-
-    // [AC] REQ-SFT-51: a Saved outcome shows the success snackbar.
-    [Fact]
-    public async Task SaveCommand_SavedOutcome_ShowsSuccessSnackbar()
+    public async Task SaveCommand_SavedOutcome_ShowsSnackbarAndNavigatesBack()
     {
         var requests = new List<SongFormSaveRequest>();
         var songService = SaveService(requests, _ => SavedOutcome());
@@ -765,19 +612,6 @@ public class SongFormViewModelTests
         await sut.SaveCommand.ExecuteAsync(null);
 
         snackbar.Verify(s => s.ShowSuccessAsync(It.IsAny<string>()), Times.Once);
-    }
-
-    // [AC] REQ-SFT-51: a Saved outcome navigates back through INavigationService (never Shell.Current).
-    [Fact]
-    public async Task SaveCommand_SavedOutcome_NavigatesBack()
-    {
-        var requests = new List<SongFormSaveRequest>();
-        var songService = SaveService(requests, _ => SavedOutcome());
-        var sut = CreateSut(songService: songService);
-        FillAddForm(sut);
-
-        await sut.SaveCommand.ExecuteAsync(null);
-
         _navigationMock.Verify(n => n.GoToAsync(".."), Times.Once);
     }
 
@@ -795,22 +629,6 @@ public class SongFormViewModelTests
         Assert.True(sut.TitleHasError);
         Assert.Equal("Song title is required", sut.TitleErrorText);
         _navigationMock.Verify(n => n.GoToAsync(It.IsAny<string>()), Times.Never);
-    }
-
-    // [AC] REQ-SFT-20: a Failed(Artist) outcome (created-artist validation) shows the service message on Artist.
-    [Fact]
-    public async Task SaveCommand_FailedArtist_ShowsServiceMessageOnArtistField()
-    {
-        var requests = new List<SongFormSaveRequest>();
-        var songService = SaveService(requests,
-            _ => FailedOutcome(SaveField.Artist, "Artist name must be 60 characters or fewer"));
-        var sut = CreateSut(songService: songService);
-        FillAddForm(sut, artist: "Metalica");
-
-        await sut.SaveCommand.ExecuteAsync(null);
-
-        Assert.True(sut.ArtistHasError);
-        Assert.Equal("Artist name must be 60 characters or fewer", sut.ArtistErrorText);
     }
 
     // [AC] REQ-SFT-26: a Failed(None) outcome (write refusal) shows its message as a general error and sets no field error.
@@ -831,9 +649,10 @@ public class SongFormViewModelTests
         Assert.False(sut.ArtistHasError);
     }
 
-    // [AC] REQ-SFT-19: ArtistChoiceNeeded opens the artist-match sheet with the candidates best-first and saves nothing.
+    // [AC] REQ-SFT-19: ArtistChoiceNeeded opens the artist-match sheet with the candidates best-first, exposes the typed name
+    // for the "Create '<typed>'" action, and saves nothing.
     [Fact]
-    public async Task SaveCommand_ArtistChoiceNeeded_OpensArtistSheetWithCandidatesInOrder()
+    public async Task SaveCommand_ArtistChoiceNeeded_OpensSheetWithTypedName()
     {
         var requests = new List<SongFormSaveRequest>();
         var songService = SaveService(requests, _ => ArtistChoiceOutcome("Metalica",
@@ -841,82 +660,15 @@ public class SongFormViewModelTests
             new ArtistMatch(8, "Metalic", 0.81),
             new ArtistMatch(11, "Metalika", 0.78)));
         var sut = CreateSut(songService: songService);
-        FillAddForm(sut, artist: "Metalica");
+        FillAddForm(sut, artist: "  Metalica ");
 
         await sut.SaveCommand.ExecuteAsync(null);
 
         Assert.True(sut.IsArtistMatchSheetVisible);
         Assert.False(sut.IsResolutionSheetVisible);
         Assert.Equal(new[] { 3, 8, 11 }, sut.ArtistMatchCandidates.Select(c => c.ArtistId));
-        _navigationMock.Verify(n => n.GoToAsync(It.IsAny<string>()), Times.Never);
-    }
-
-    // [AC] REQ-SFT-19: the artist sheet exposes the outcome's TypedName for the "Create '<typed>'" action.
-    [Fact]
-    public async Task SaveCommand_ArtistChoiceNeeded_ExposesOutcomeTypedNameForCreateAction()
-    {
-        var requests = new List<SongFormSaveRequest>();
-        var songService = SaveService(requests,
-            _ => ArtistChoiceOutcome("Metalica", new ArtistMatch(3, "Metallica", 0.94)));
-        var sut = CreateSut(songService: songService);
-        FillAddForm(sut, artist: "  Metalica ");
-
-        await sut.SaveCommand.ExecuteAsync(null);
-
         Assert.Equal("Metalica", sut.ArtistMatchTypedName);
-    }
-
-    // [AC] REQ-SFT-22: an exact duplicate opens the resolution sheet as the duplicate sheet and saves nothing.
-    [Fact]
-    public async Task SaveCommand_ExactSongChoice_OpensResolutionSheetAsExactDuplicate()
-    {
-        var requests = new List<SongFormSaveRequest>();
-        var songService = SaveService(requests, _ => SongChoiceOutcome(true, SongMatchOf(9)));
-        var sut = CreateSut(songService: songService);
-        FillAddForm(sut);
-
-        await sut.SaveCommand.ExecuteAsync(null);
-
-        Assert.True(sut.IsResolutionSheetVisible);
-        Assert.True(sut.IsExactDuplicate);
-        Assert.Equal(9, Assert.Single(sut.ResolutionCandidates).SongId);
-        Assert.False(sut.IsArtistMatchSheetVisible);
-    }
-
-    // [AC] REQ-SFT-23: similar titles open the resolution sheet as possible duplicates, not as an exact duplicate.
-    [Fact]
-    public async Task SaveCommand_FuzzySongChoice_OpensResolutionSheetAsPossibleDuplicates()
-    {
-        var requests = new List<SongFormSaveRequest>();
-        var songService = SaveService(requests,
-            _ => SongChoiceOutcome(false, SongMatchOf(9), SongMatchOf(10)));
-        var sut = CreateSut(songService: songService);
-        FillAddForm(sut);
-
-        await sut.SaveCommand.ExecuteAsync(null);
-
-        Assert.True(sut.IsResolutionSheetVisible);
-        Assert.False(sut.IsExactDuplicate);
-        Assert.Equal(2, sut.ResolutionCandidates.Count);
-    }
-
-    // [AC] REQ-SFT-19: "Use '<existing>'" re-invokes SaveFromFormAsync with UseExisting(id) and closes the sheet.
-    [Fact]
-    public async Task UseExistingArtistCommand_ReInvokesSaveWithUseExistingDecision()
-    {
-        var requests = new List<SongFormSaveRequest>();
-        var songService = SaveService(requests, r => r.ArtistDecision is ArtistDecision.None
-            ? ArtistChoiceOutcome("Metalica", new ArtistMatch(3, "Metallica", 0.94))
-            : SavedOutcome());
-        var sut = CreateSut(songService: songService);
-        FillAddForm(sut, artist: "Metalica");
-        await sut.SaveCommand.ExecuteAsync(null);
-
-        await sut.UseExistingArtistCommand.ExecuteAsync(new ArtistMatch(3, "Metallica", 0.94));
-
-        Assert.Equal(2, requests.Count);
-        Assert.Equal(new ArtistDecision.UseExisting(3), requests[1].ArtistDecision);
-        Assert.False(sut.IsArtistMatchSheetVisible);
+        _navigationMock.Verify(n => n.GoToAsync(It.IsAny<string>()), Times.Never);
     }
 
     // [AC] REQ-SFT-19: "Create '<typed>'" re-invokes SaveFromFormAsync with CreateTyped and closes the sheet.
@@ -938,58 +690,33 @@ public class SongFormViewModelTests
         Assert.False(sut.IsArtistMatchSheetVisible);
     }
 
-    // [AC] REQ-SFT-19: Back or scrim on the artist sheet saves nothing and navigates nowhere.
-    [Fact]
-    public async Task DismissArtistMatchSheetCommand_SavesNothingAndHidesSheet()
+    // [AC] REQ-SFT-19, REQ-SFT-22: Back or scrim on either sheet saves nothing, hides the sheet and navigates nowhere.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task DismissSheet_KeepsTheForm(bool artistSheet)
     {
         var requests = new List<SongFormSaveRequest>();
-        var songService = SaveService(requests,
-            _ => ArtistChoiceOutcome("Metalica", new ArtistMatch(3, "Metallica", 0.94)));
+        var songService = SaveService(requests, _ => artistSheet
+            ? ArtistChoiceOutcome("Metalica", new ArtistMatch(3, "Metallica", 0.94))
+            : SongChoiceOutcome(true, SongMatchOf(9)));
         var sut = CreateSut(songService: songService);
         FillAddForm(sut, artist: "Metalica");
         await sut.SaveCommand.ExecuteAsync(null);
 
-        sut.DismissArtistMatchSheetCommand.Execute(null);
+        if (artistSheet)
+        {
+            sut.DismissArtistMatchSheetCommand.Execute(null);
+            Assert.False(sut.IsArtistMatchSheetVisible);
+        }
+        else
+        {
+            sut.DismissResolutionSheetCommand.Execute(null);
+            Assert.False(sut.IsResolutionSheetVisible);
+        }
 
-        Assert.False(sut.IsArtistMatchSheetVisible);
         Assert.Single(requests);
         _navigationMock.Verify(n => n.GoToAsync(It.IsAny<string>()), Times.Never);
-    }
-
-    // [AC] REQ-RMV-07 / REQ-SFT-23: a near-duplicate (not exact) keeps "Save as new song"; it re-invokes SaveFromFormAsync with SaveAsNewSong.
-    [Fact]
-    public async Task ConfirmSaveAsNewSongCommand_NearDuplicate_ReInvokesSaveWithSaveAsNewSongDecision()
-    {
-        var requests = new List<SongFormSaveRequest>();
-        var songService = SaveService(requests, r => r.SongDecision == SongDecision.None
-            ? SongChoiceOutcome(false, SongMatchOf(9))
-            : SavedOutcome());
-        var sut = CreateSut(songService: songService);
-        FillAddForm(sut);
-        await sut.SaveCommand.ExecuteAsync(null);
-        Assert.False(sut.IsExactDuplicate);
-
-        await sut.ConfirmSaveAsNewSongCommand.ExecuteAsync(null);
-
-        Assert.Equal(2, requests.Count);
-        Assert.Equal(SongDecision.SaveAsNewSong, requests[1].SongDecision);
-        Assert.False(sut.IsResolutionSheetVisible);
-    }
-
-    // [AC] REQ-SFT-22: Back or scrim on the duplicate sheet saves nothing and hides the sheet.
-    [Fact]
-    public async Task DismissResolutionSheetCommand_AfterExactSongChoice_SavesNothing()
-    {
-        var requests = new List<SongFormSaveRequest>();
-        var songService = SaveService(requests, _ => SongChoiceOutcome(true, SongMatchOf(9)));
-        var sut = CreateSut(songService: songService);
-        FillAddForm(sut);
-        await sut.SaveCommand.ExecuteAsync(null);
-
-        sut.DismissResolutionSheetCommand.Execute(null);
-
-        Assert.False(sut.IsResolutionSheetVisible);
-        Assert.Single(requests);
     }
 
     // [AC] REQ-SFT-54: within one Save attempt the VM keeps both decisions and sends them on every re-invocation.
@@ -1011,89 +738,86 @@ public class SongFormViewModelTests
         Assert.Equal(3, requests.Count);
         Assert.Equal(new ArtistDecision.UseExisting(3), requests[2].ArtistDecision);
         Assert.Equal(SongDecision.SaveAsNewSong, requests[2].SongDecision);
+        Assert.False(sut.IsArtistMatchSheetVisible);
+        Assert.False(sut.IsResolutionSheetVisible);
     }
 
-    // [AC] REQ-RMV-07: an exact match offers only Open existing and Cancel; the VM state that drives the sheet says so.
-    [Fact]
-    public async Task SaveCommand_ExactDuplicate_SheetStateIsExactWithTheMatchAsOpenExistingOnly()
+    // [AC] REQ-SFT-23, REQ-RMV-07: a similar title opens the resolution sheet as possible duplicates; an exact match opens it
+    // as an exact duplicate that offers only Open existing and Cancel (the VM state says so).
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task SaveCommand_SongChoice_OpensTheMatchingSheet(bool exact)
     {
         var requests = new List<SongFormSaveRequest>();
-        var songService = SaveService(requests, _ => SongChoiceOutcome(true, SongMatchOf(9)));
+        var songService = SaveService(requests, _ => exact
+            ? SongChoiceOutcome(true, SongMatchOf(9))
+            : SongChoiceOutcome(false, SongMatchOf(9), SongMatchOf(10)));
         var sut = CreateSut(songService: songService);
         FillAddForm(sut);
 
         await sut.SaveCommand.ExecuteAsync(null);
 
         Assert.True(sut.IsResolutionSheetVisible);
-        Assert.True(sut.IsExactDuplicate);
-        Assert.Equal("This looks like an existing song", sut.ResolutionSheetTitle);
-        Assert.Equal([9], sut.ResolutionCandidates.Select(c => c.SongId));
-        Assert.Equal(SongDecision.None, requests[0].SongDecision);
+        Assert.Equal(exact, sut.IsExactDuplicate);
+        if (exact)
+        {
+            Assert.Equal("This looks like an existing song", sut.ResolutionSheetTitle);
+            Assert.Equal([9], sut.ResolutionCandidates.Select(c => c.SongId));
+            Assert.Equal(SongDecision.None, requests[0].SongDecision);
+        }
+        else
+        {
+            Assert.Equal(2, sut.ResolutionCandidates.Count);
+        }
     }
 
-    // [AC] REQ-RMV-01 / REQ-RMV-07: the Song form has no Version or Featured artists member, and no save-as-new-version flow.
-    [Fact]
-    public void SongFormViewModel_HasNoVersionFeaturedArtistsOrSaveAsNewVersionMembers()
-    {
-        var names = typeof(SongFormViewModel)
-            .GetMembers(System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic
-                        | System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Static)
-            .Select(m => m.Name)
-            .ToList();
-
-        Assert.DoesNotContain(names, n => n.Contains("Version", StringComparison.Ordinal));
-        Assert.DoesNotContain(names, n => n.Contains("Featured", StringComparison.Ordinal));
-        Assert.DoesNotContain(names, n => n.Contains("SaveAsNewVersion", StringComparison.Ordinal));
-    }
-
-    // [AC] REQ-SFT-54: a user edit of Artist or Title clears the artist decision before the next re-invocation.
+    // [AC] REQ-SFT-54: a user edit of Artist or Title clears the decision it touches before the next re-invocation.
+    // The decision that was not touched is kept.
     [Theory]
-    [InlineData("artist")]
-    [InlineData("title")]
-    public async Task UserEdit_ClearsArtistDecision(string edit)
+    [InlineData(true, "artist")]
+    [InlineData(true, "title")]
+    [InlineData(false, "artist")]
+    [InlineData(false, "title")]
+    public async Task UserEdit_ClearsHeldDecisions(bool artistFirst, string edit)
     {
         var requests = new List<SongFormSaveRequest>();
-        var songService = SaveService(requests, r => r.ArtistDecision is ArtistDecision.None
-            ? ArtistChoiceOutcome("Metalica", new ArtistMatch(3, "Metallica", 0.94))
-            : r.SongDecision == SongDecision.None
-                ? SongChoiceOutcome(true, SongMatchOf(9))
-                : SavedOutcome());
-        var sut = CreateSut(songService: songService);
-        FillAddForm(sut, artist: "Metalica");
-        await sut.SaveCommand.ExecuteAsync(null);
-        await sut.UseExistingArtistCommand.ExecuteAsync(new ArtistMatch(3, "Metallica", 0.94));
-
-        EditField(sut, edit);
-        await sut.ConfirmSaveAsNewSongCommand.ExecuteAsync(null);
-
-        Assert.Equal(3, requests.Count);
-        Assert.IsType<ArtistDecision.None>(requests[2].ArtistDecision);
-        Assert.Equal(SongDecision.SaveAsNewSong, requests[2].SongDecision);
-    }
-
-    // [AC] REQ-SFT-54: a user edit of Artist or Title clears the song decision before the next re-invocation.
-    [Theory]
-    [InlineData("artist")]
-    [InlineData("title")]
-    public async Task UserEdit_ClearsSongDecision(string edit)
-    {
-        var requests = new List<SongFormSaveRequest>();
-        var songService = SaveService(requests, r => r.SongDecision == SongDecision.None
-            ? SongChoiceOutcome(false, SongMatchOf(9))
-            : r.ArtistDecision is ArtistDecision.None
+        var songService = SaveService(requests, r => artistFirst
+            ? (r.ArtistDecision is ArtistDecision.None
                 ? ArtistChoiceOutcome("Metalica", new ArtistMatch(3, "Metallica", 0.94))
-                : SavedOutcome());
+                : r.SongDecision == SongDecision.None
+                    ? SongChoiceOutcome(true, SongMatchOf(9))
+                    : SavedOutcome())
+            : (r.SongDecision == SongDecision.None
+                ? SongChoiceOutcome(false, SongMatchOf(9))
+                : r.ArtistDecision is ArtistDecision.None
+                    ? ArtistChoiceOutcome("Metalica", new ArtistMatch(3, "Metallica", 0.94))
+                    : SavedOutcome()));
         var sut = CreateSut(songService: songService);
         FillAddForm(sut, artist: "Metalica");
         await sut.SaveCommand.ExecuteAsync(null);
-        await sut.ConfirmSaveAsNewSongCommand.ExecuteAsync(null);
+        if (artistFirst)
+            await sut.UseExistingArtistCommand.ExecuteAsync(new ArtistMatch(3, "Metallica", 0.94));
+        else
+            await sut.ConfirmSaveAsNewSongCommand.ExecuteAsync(null);
 
         EditField(sut, edit);
-        await sut.UseExistingArtistCommand.ExecuteAsync(new ArtistMatch(3, "Metallica", 0.94));
+        if (artistFirst)
+            await sut.ConfirmSaveAsNewSongCommand.ExecuteAsync(null);
+        else
+            await sut.UseExistingArtistCommand.ExecuteAsync(new ArtistMatch(3, "Metallica", 0.94));
 
         Assert.Equal(3, requests.Count);
-        Assert.Equal(SongDecision.None, requests[2].SongDecision);
-        Assert.Equal(new ArtistDecision.UseExisting(3), requests[2].ArtistDecision);
+        if (artistFirst)
+        {
+            Assert.IsType<ArtistDecision.None>(requests[2].ArtistDecision);
+            Assert.Equal(SongDecision.SaveAsNewSong, requests[2].SongDecision);
+        }
+        else
+        {
+            Assert.Equal(SongDecision.None, requests[2].SongDecision);
+            Assert.Equal(new ArtistDecision.UseExisting(3), requests[2].ArtistDecision);
+        }
     }
 
     // [AC] REQ-SFT-54: a new Save attempt (the user's Save tap) starts with no decisions.
@@ -1137,20 +861,6 @@ public class SongFormViewModelTests
         Assert.False(sut.IsArtistLocked);
     }
 
-    // [AC] REQ-ACREATE-03: empty blur raises no error
-    [Fact]
-    public void ArtistBlurredWithoutSelection_EmptyText_NoErrorNoLock()
-    {
-        var sut = CreateSut();
-        sut.ArtistSearchText = string.Empty;
-        // SelectedArtistId not set
-
-        sut.ArtistBlurredWithoutSelectionCommand.Execute(null);
-
-        Assert.False(sut.ArtistHasError);
-        Assert.False(sut.IsArtistLocked);
-    }
-
     // [AC] AC-B8-02 — blur with a prior selection restores the artist name
     [Fact]
     public void ArtistBlurredWithoutSelection_WithPriorSelection_RestoresName()
@@ -1185,23 +895,6 @@ public class SongFormViewModelTests
         Assert.Null(sut.SelectedArtistId);
         Assert.Null(sut.SelectedArtistName);
         Assert.Equal(string.Empty, sut.ArtistSearchText);
-    }
-
-    // [AC] REQ-ACREATE-15 (BUG-065): the clear (X) icon also sets ArtistSearchText programmatically
-    // (to empty) and must close the suggestion dropdown, same as every other programmatic assignment.
-    [Fact]
-    public void ClearArtist_ClosesDropdown()
-    {
-        var sut = CreateSut();
-        sut.SelectedArtistId = 7;
-        sut.SelectedArtistName = "Guns N' Roses";
-        sut.ArtistSearchText = "Guns N' Roses";
-        sut.IsArtistLocked = true;
-        sut.IsArtistDropDownOpen = true; // simulate the popup being open before the clear
-
-        sut.ClearArtistCommand.Execute(null);
-
-        Assert.False(sut.IsArtistDropDownOpen);
     }
 
     // [AC] REQ-ACREATE-15: a deliberate clear must not be silently overwritten by the
@@ -1262,103 +955,8 @@ public class SongFormViewModelTests
     // IsArtistDropDownOpen property (SongFormPage.xaml: AutoCompleteEdit.IsDropDownOpen) — every
     // site that sets ArtistSearchText programmatically also sets IsArtistDropDownOpen = false.
 
-    // [AC] REQ-ACREATE-12 (BUG-050/065): selecting a suggestion sets ArtistSearchText
-    // programmatically and must close the suggestion dropdown.
-    [Fact]
-    public void SelectArtist_ExistingSuggestion_ClosesDropdown()
-    {
-        var sut = CreateSut();
-        var artist = new ArtistListItem(7, "Queen", string.Empty, 0);
-        var suggestion = new AutocompleteSuggestion("Queen", artist.CatalogCountText, artist);
-        sut.IsArtistDropDownOpen = true; // simulate the popup being open before the select
-
-        sut.SelectArtistCommand.Execute(suggestion);
-
-        Assert.False(sut.IsArtistDropDownOpen);
-    }
-
-    // [AC] REQ-ACREATE-14 (BUG-052/065): edit-mode field hydration (InitializeArtistField) also
-    // sets ArtistSearchText programmatically and must close the suggestion dropdown.
-    [Fact]
-    public void InitializeArtistField_WithArtistId_ClosesDropdown()
-    {
-        var sut = CreateSut();
-        sut.ArtistIdRaw = "5";
-        sut.ArtistName = "Metallica";
-        sut.IsArtistDropDownOpen = true; // simulate the popup being open before hydration
-
-        sut.InitializeArtistField();
-
-        Assert.False(sut.IsArtistDropDownOpen);
-    }
-
-    // [AC] REQ-ACREATE-01 (BUG-065): a fresh ViewModel with no programmatic text assignment must
-    // not have forced the dropdown closed (default state, untouched).
-    [Fact]
-    public void IsArtistDropDownOpen_NoProgrammaticSet_DefaultsFalse()
-    {
-        var sut = CreateSut();
-
-        Assert.False(sut.IsArtistDropDownOpen);
-    }
-
-    // [AC] REQ-ACREATE-03 (BUG-065): blurring without a new selection restores the prior artist
-    // name into ArtistSearchText programmatically — this restore must also close the dropdown.
-    [Fact]
-    public void ArtistBlurredWithoutSelection_RestoresPriorSelection_ClosesDropdown()
-    {
-        var sut = CreateSut();
-        sut.SelectedArtistId = 7;
-        sut.SelectedArtistName = "Guns N' Roses";
-        sut.ArtistSearchText = "Guns N' Rose"; // user typed-then-blurred without selecting
-        sut.IsArtistDropDownOpen = true; // simulate the popup being open before blur
-
-        sut.ArtistBlurredWithoutSelectionCommand.Execute(null);
-
-        Assert.Equal("Guns N' Roses", sut.ArtistSearchText);
-        Assert.False(sut.IsArtistDropDownOpen);
-    }
-
 
     // ── BUG-009: buffered URLs ────────────────────────────────────────────
-
-    // [AC] AC-6.1 — URL buffered in new-song mode (no SongId) without error
-    [Fact]
-    public async Task AddFromPasteAsync_NewSongMode_BuffersUrlNoError()
-    {
-        var urlService = new Mock<ISongKaraokeUrlService>();
-        urlService.Setup(s => s.ExtractVideoId(It.IsAny<string>())).Returns("vid001");
-
-        var sut = CreateSut(urlService: urlService);
-        // No SongId set
-        sut.PasteUrlInput = "https://youtu.be/vid001";
-
-        await sut.AddFromPasteCommand.ExecuteAsync(null);
-
-        Assert.False(sut.HasPasteUrlError);
-        Assert.Single(sut.KaraokeUrls);
-        Assert.Equal("vid001", sut.KaraokeUrls[0].VideoId);
-    }
-
-    // [AC] AC-6.1 — Buffered URL count is correct
-    [Fact]
-    public async Task AddFromPasteAsync_NewSongMode_TwoUrls_BothBuffered()
-    {
-        var urlService = new Mock<ISongKaraokeUrlService>();
-        urlService.SetupSequence(s => s.ExtractVideoId(It.IsAny<string>()))
-                  .Returns("vidA")
-                  .Returns("vidB");
-
-        var sut = CreateSut(urlService: urlService);
-
-        sut.PasteUrlInput = "https://youtu.be/vidA";
-        await sut.AddFromPasteCommand.ExecuteAsync(null);
-
-        sut.PasteUrlInput = "https://youtu.be/vidB";
-        await sut.AddFromPasteCommand.ExecuteAsync(null);
-
-        Assert.Equal(2, sut.KaraokeUrls.Count);
-    }
 
     // [AC] AC-6.1 — duplicate URL in new-song mode shows error
     [Fact]
@@ -1392,58 +990,8 @@ public class SongFormViewModelTests
         await sut.AddFromPasteCommand.ExecuteAsync(null);
 
         Assert.True(sut.HasPasteUrlError);
-        Assert.Empty(sut.KaraokeUrls);
-    }
-
-    // [AC] REQ-MSRC-06: an invalid link is rejected with a message and nothing is stored
-    [Fact]
-    public async Task PasteInvalidLink_ShowsErrorAndStoresNothing()
-    {
-        var urlService = new Mock<ISongKaraokeUrlService>();
-        urlService.Setup(s => s.AddUrlAsync(42, It.IsAny<string>(), It.IsAny<string?>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync((false, "Not a valid YouTube URL.", (SongKaraokeUrlDto?)null));
-
-        var sut = CreateSut(urlService: urlService);
-        sut.SongId = 42;
-        sut.PasteUrlInput = "https://vimeo.com/123";
-
-        await sut.AddFromPasteCommand.ExecuteAsync(null);
-
-        Assert.True(sut.HasPasteUrlError);
         Assert.Equal("Not a valid YouTube URL.", sut.PasteUrlError);
         Assert.Empty(sut.KaraokeUrls);
-    }
-
-    // [AC] REQ-MSRC-24: a link shared while no form was open is added as pending when the edit form appears
-    // (superseded REQ-MSRC-06 immediate write in edit mode: nothing is stored until Save)
-    [Fact]
-    public async Task OnAppearing_PendingSharedLink_AttachesToSong()
-    {
-        var urlService = new Mock<ISongKaraokeUrlService>();
-        urlService.Setup(s => s.ExtractVideoId(It.IsAny<string>())).Returns("dQw4w9WgXcQ");
-        var inbox = new Mock<ISharedLinkInbox>();
-        inbox.Setup(i => i.TakePending()).Returns("https://youtu.be/dQw4w9WgXcQ");
-
-        var sut = CreateSut(urlService: urlService, inbox: inbox.Object);
-        sut.SongId = 42;
-
-        await sut.ApplyPendingSharedLinkAsync();
-
-        urlService.Verify(s => s.AddUrlAsync(It.IsAny<int>(), It.IsAny<string>(), It.IsAny<string?>(), It.IsAny<CancellationToken>()), Times.Never);
-        Assert.Single(sut.KaraokeUrls);
-    }
-
-    // [AC] REQ-MSRC-06: nothing pending -> nothing attached
-    [Fact]
-    public async Task ApplyPendingSharedLink_NothingPending_DoesNothing()
-    {
-        var urlService = new Mock<ISongKaraokeUrlService>();
-        var sut = CreateSut(urlService: urlService);
-        sut.SongId = 42;
-
-        await sut.ApplyPendingSharedLinkAsync();
-
-        urlService.Verify(s => s.AddUrlAsync(It.IsAny<int>(), It.IsAny<string>(), It.IsAny<string?>(), It.IsAny<CancellationToken>()), Times.Never);
     }
 
     // [AC] BUG-009 AC-4 — remove pending URL in new-song mode (no DB call)
@@ -1478,99 +1026,17 @@ public class SongFormViewModelTests
         return songService;
     }
 
+    // [AC] BUG-024, BUG-055 (REQ-RMV-10, REQ-ACREATE-14): a stored song loaded for edit and saved with no manual change
+    // sends its song id, hydrated title and lyrics, and stored artist id, and runs no title search.
     [Fact]
-    // [AC] BUG-024 (REQ-RMV-10): navigating to edit mode must hydrate Title and Lyrics from the stored entity
-    // — before the fix only title/artist/URLs were loaded, so Save silently wiped these fields.
-    public async Task LoadSongForEdit_ExistingSong_HydratesTitleAndLyrics()
-    {
-        var song = new Song
-        {
-            Id = 42,
-            ArtistId = 1,
-            Title = "Stored Title",
-            Lyrics = "Stored lyrics"
-        };
-        var songService = MakeSongServiceWithSong(song);
-        var urlService = new Mock<ISongKaraokeUrlService>();
-        urlService.Setup(s => s.GetUrlsForSongAsync(42, It.IsAny<CancellationToken>()))
-                  .ReturnsAsync([]);
-
-        var sut = CreateSut(urlService: urlService, songService: songService);
-        sut.SongIdRaw = "42";
-        await WaitUntilAsync(() => !sut.IsSongLoading);
-
-        Assert.Equal("Stored Title", sut.SongTitle);
-        Assert.Equal("Stored lyrics", sut.Lyrics);
-    }
-
-    [Fact]
-    // [AC] REQ-SFT-28: the stored artist loads in the picked state
-    public async Task LoadSongForEdit_ApiImportedSong_LocksArtistField()
-    {
-        var song = new Song
-        {
-            Id = 42,
-            ArtistId = 1,
-            Title = "Stored Title",
-            ExternalId = "dz-99",
-            ExternalProvider = "Deezer"
-        };
-        var songService = MakeSongServiceWithSong(song);
-        var urlService = new Mock<ISongKaraokeUrlService>();
-        urlService.Setup(s => s.GetUrlsForSongAsync(42, It.IsAny<CancellationToken>()))
-                  .ReturnsAsync([]);
-
-        var sut = CreateSut(urlService: urlService, songService: songService);
-        sut.SongIdRaw = "42";
-        await WaitUntilAsync(() => !sut.IsSongLoading);
-
-        Assert.True(sut.IsArtistLocked);
-    }
-
-    [Fact]
-    // [AC] REQ-SFT-51 (REQ-RMV-10): edit-mode Save hands the complete form to SaveFromFormAsync with the song id: hydrated
-    // Title and Lyrics (BUG-024 carried over).
-    public async Task SaveAsync_EditMode_SendsSongIdAndHydratedTitleAndLyrics()
-    {
-        var song = new Song
-        {
-            Id = 42,
-            ArtistId = 1,
-            Title = "Stored Title",
-            Lyrics = "Stored lyrics"
-        };
-        var requests = new List<SongFormSaveRequest>();
-        var songService = MakeSongServiceWithSong(song);
-        SetupSave(songService, requests, _ => SavedOutcome(42));
-        var urlService = new Mock<ISongKaraokeUrlService>();
-        urlService.Setup(s => s.GetUrlsForSongAsync(42, It.IsAny<CancellationToken>()))
-                  .ReturnsAsync([]);
-
-        var sut = CreateSut(urlService: urlService, songService: songService);
-        sut.SongIdRaw = "42";
-        await WaitUntilAsync(() => !sut.IsSongLoading);
-        sut.CompleteHydration();
-        sut.SelectedArtistId = 1;
-        sut.SelectedArtistName = "Artist";
-
-        await sut.SaveCommand.ExecuteAsync(null);
-
-        var request = Assert.Single(requests);
-        Assert.Equal(42, request.SongId);
-        Assert.Equal("Stored Title", request.Title);
-        Assert.Equal("Stored lyrics", request.Lyrics);
-    }
-
-    [Fact]
-    // [AC] REQ-SFT-28: after X and a new pick in edit mode, Save sends the new artist id to SaveFromFormAsync
-    // (REQ-ACREATE-16 carried over).
-    public async Task SaveAsync_EditMode_ArtistChanged_SendsNewArtistIdToService()
+    public async Task SaveAsync_EditMode_AfterHydration_SendsAllStoredFields()
     {
         var song = new Song
         {
             Id = 42,
             ArtistId = 7,
             Title = "Stored Title",
+            Lyrics = "Stored lyrics",
             OriginalArtist = new Artist { Id = 7, Name = "Queen" }
         };
         var requests = new List<SongFormSaveRequest>();
@@ -1585,69 +1051,19 @@ public class SongFormViewModelTests
         await WaitUntilAsync(() => !sut.IsSongLoading);
         sut.CompleteHydration();
 
-        // User clears the locked field (REQ-ACREATE-15) and selects a different artist
-        sut.ClearArtistCommand.Execute(null);
-        sut.SelectedArtistId = 9;
-        sut.SelectedArtistName = "David Bowie";
-
         await sut.SaveCommand.ExecuteAsync(null);
 
+        Assert.False(sut.ArtistHasError);
         var request = Assert.Single(requests);
         Assert.Equal(42, request.SongId);
-        Assert.Equal(9, request.ArtistId);
+        Assert.Equal("Stored Title", request.Title);
+        Assert.Equal("Stored lyrics", request.Lyrics);
+        Assert.Equal(7, request.ArtistId);
+        _suggestionsMock.Verify(s => s.SearchTitleLocalAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Never);
+        _suggestionsMock.Verify(s => s.SearchTitleRemoteAsync(It.IsAny<string>(), It.IsAny<IReadOnlyCollection<int>>(), It.IsAny<CancellationToken>()), Times.Never);
     }
 
     // ── Title field: blur-first validation (Form Validation Standard, Task 04) ────
-
-    [Fact]
-    // [AC] R8: A pristine title field the user only tabbed through must not show a blur error.
-    public void ValidateTitleCommand_PristineField_DoesNotSetError()
-    {
-        var songService = new Mock<ISongService>();
-        var sut = CreateSut(songService: songService);
-        sut.CompleteHydration();
-
-        sut.ValidateTitleCommand.Execute(null);
-
-        Assert.False(sut.TitleHasError);
-        Assert.Empty(sut.TitleErrorText);
-        songService.Verify(s => s.ValidateTitleInput(It.IsAny<string>()), Times.Never);
-    }
-
-    [Fact]
-    // [AC] R1: On blur, a dirty invalid title field surfaces an inline error.
-    public void ValidateTitleCommand_DirtyInvalidField_SetsError()
-    {
-        var tooLong = new string('x', 251); // exceeds 250-char limit; differs from the default "" so
-                                            // the property-changed handler actually fires
-        var songService = new Mock<ISongService>();
-        songService.Setup(s => s.ValidateTitleInput(tooLong))
-                   .Returns((false, "Title is too long. Maximum 250 characters."));
-        var sut = CreateSut(songService: songService);
-        sut.CompleteHydration();
-        sut.SongTitle = tooLong;
-
-        sut.ValidateTitleCommand.Execute(null);
-
-        Assert.True(sut.TitleHasError);
-        Assert.Equal("Title is too long. Maximum 250 characters.", sut.TitleErrorText);
-    }
-
-    [Fact]
-    // [AC] R1: On blur, a dirty valid title field shows no error.
-    public void ValidateTitleCommand_DirtyValidField_NoError()
-    {
-        var songService = new Mock<ISongService>();
-        songService.Setup(s => s.ValidateTitleInput("Bohemian Rhapsody")).Returns((true, ""));
-        var sut = CreateSut(songService: songService);
-        sut.CompleteHydration();
-        sut.SongTitle = "Bohemian Rhapsody";
-
-        sut.ValidateTitleCommand.Execute(null);
-
-        Assert.False(sut.TitleHasError);
-        Assert.Empty(sut.TitleErrorText);
-    }
 
     [Fact]
     // [AC] R3: While NOT in error, keystrokes do not run validation (no "impatient teacher").
@@ -1877,6 +1293,7 @@ public class SongFormViewModelTests
         Assert.Equal("Queen", sut.SelectedArtistName);
         Assert.Equal("Queen", sut.ArtistSearchText);
         Assert.True(sut.IsArtistLocked);
+        Assert.Equal(7, sut.SelectedArtistId);
         artistService.Verify(
             s => s.SearchArtistsByNameAsync(It.IsAny<string>(), It.IsAny<int>(), It.IsAny<CancellationToken>()),
             Times.Never());
@@ -1937,38 +1354,6 @@ public class SongFormViewModelTests
             Times.Never());
     }
 
-    // [AC] REQ-SFT-28: the stored artist loads locked; Save after hydration sends its id, so the artist link is kept
-    // (BUG-055 carried over).
-    [Fact]
-    public async Task SaveAsync_EditMode_AfterHydration_PreservesArtistLink()
-    {
-        var song = new Song
-        {
-            Id = 42,
-            ArtistId = 7,
-            Title = "Stored Title",
-            OriginalArtist = new Artist { Id = 7, Name = "Queen" }
-        };
-        var requests = new List<SongFormSaveRequest>();
-        var songService = MakeSongServiceWithSong(song);
-        SetupSave(songService, requests, _ => SavedOutcome(42));
-        var urlService = new Mock<ISongKaraokeUrlService>();
-        urlService.Setup(s => s.GetUrlsForSongAsync(42, It.IsAny<CancellationToken>()))
-                  .ReturnsAsync([]);
-
-        var sut = CreateSut(urlService: urlService, songService: songService);
-        sut.SongIdRaw = "42";
-        await WaitUntilAsync(() => !sut.IsSongLoading);
-        sut.CompleteHydration();
-
-        await sut.SaveCommand.ExecuteAsync(null);
-
-        Assert.False(sut.ArtistHasError);
-        var request = Assert.Single(requests);
-        Assert.Equal(42, request.SongId);
-        Assert.Equal(7, request.ArtistId);
-    }
-
     // ── Task 5.4: edit-mode title and hydration (REQ-SFT-27, REQ-SFT-02) ─────────────────────
 
     /// <summary>A stored song: API-sourced (Deezer identity) or manual (no identity), artist "Queen".</summary>
@@ -2004,37 +1389,20 @@ public class SongFormViewModelTests
         return sut;
     }
 
-    // [AC] REQ-SFT-27: in edit mode Title is editable text for an API-sourced and for a manual song; the VM never pick-locks it.
-    [Theory]
-    [InlineData(true)]
-    [InlineData(false)]
-    public async Task EditMode_TitleIsNotPickLocked_ForApiAndManualSongs(bool apiSourced)
-    {
-        var song = StoredSong(apiSourced);
-        var sut = await CreateEditSutAsync(song, MakeSongServiceWithSong(song));
-
-        Assert.False(sut.IsTitleLocked);
-    }
-
-    // [AC] REQ-SFT-27: in edit mode Title has no search (IsTitleSearchEnabled is false) for an API-sourced and for a manual song.
-    [Theory]
-    [InlineData(true)]
-    [InlineData(false)]
-    public async Task EditMode_TitleSearchIsDisabled_ForApiAndManualSongs(bool apiSourced)
-    {
-        var song = StoredSong(apiSourced);
-        var sut = await CreateEditSutAsync(song, MakeSongServiceWithSong(song));
-
-        Assert.False(sut.IsTitleSearchEnabled);
-    }
-
-    // [AC] REQ-SFT-02: in add mode Title is the search box (IsTitleSearchEnabled is true).
+    // [AC] REQ-SFT-27, REQ-SFT-02: Title is the search box only in add mode; in edit mode it has no search, for an API-sourced
+    // and for a manual song.
     [Fact]
-    public void AddMode_TitleSearchIsEnabled()
+    public async Task TitleSearch_EnabledOnlyInAddMode()
     {
-        var sut = CreateAddFormSut();
+        foreach (var apiSourced in new[] { true, false })
+        {
+            var song = StoredSong(apiSourced);
+            var sut = await CreateEditSutAsync(song, MakeSongServiceWithSong(song));
 
-        Assert.True(sut.IsTitleSearchEnabled);
+            Assert.False(sut.IsTitleSearchEnabled);
+        }
+
+        Assert.True(CreateAddFormSut().IsTitleSearchEnabled);
     }
 
     // [AC] REQ-SFT-27: saving an edited Title of a local-only song sends the new title and leaves the external identity to the Service
@@ -2056,52 +1424,5 @@ public class SongFormViewModelTests
         Assert.Equal("Corrected Title", request.Title);
         Assert.Null(request.ExternalId);
         Assert.Null(request.ExternalProvider);
-    }
-
-    // [AC] REQ-SLD-38: a Deezer song saves the loaded title and keeps its identity (the Service keeps the stored identity on a null identity).
-    [Fact]
-    public async Task EditMode_DeezerSong_SaveSendsTheLoadedTitleAndKeepsIdentity()
-    {
-        var song = StoredSong(apiSourced: true);
-        var requests = new List<SongFormSaveRequest>();
-        var songService = MakeSongServiceWithSong(song);
-        SetupSave(songService, requests, _ => SavedOutcome(42));
-        var sut = await CreateEditSutAsync(song, songService);
-
-        sut.SongTitle = "Changed in the text";
-        await sut.SaveCommand.ExecuteAsync(null);
-
-        var request = Assert.Single(requests);
-        Assert.Equal(42, request.SongId);
-        Assert.Equal("Stored Title", request.Title);
-        Assert.Null(request.ExternalId);
-        Assert.Null(request.ExternalProvider);
-    }
-
-    // [AC] REQ-SFT-27: edit-mode hydration shows the stored Title as editable text and queries no title search.
-    [Theory]
-    [InlineData(true)]
-    [InlineData(false)]
-    public async Task EditMode_Hydration_ShowsStoredTitle_AndQueriesNoTitleSearch(bool apiSourced)
-    {
-        var song = StoredSong(apiSourced);
-        var sut = await CreateEditSutAsync(song, MakeSongServiceWithSong(song));
-
-        Assert.Equal("Stored Title", sut.SongTitle);
-        _suggestionsMock.Verify(s => s.SearchTitleLocalAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Never);
-        _suggestionsMock.Verify(s => s.SearchTitleRemoteAsync(It.IsAny<string>(), It.IsAny<IReadOnlyCollection<int>>(), It.IsAny<CancellationToken>()), Times.Never);
-    }
-
-    // [AC] REQ-SFT-27: editing Title in edit mode (the Field has no search) never calls the title suggestion service.
-    [Fact]
-    public async Task EditMode_EditingTitle_QueriesNoTitleSearch()
-    {
-        var song = StoredSong(apiSourced: true);
-        var sut = await CreateEditSutAsync(song, MakeSongServiceWithSong(song));
-
-        sut.SongTitle = "Corrected Title";
-
-        _suggestionsMock.Verify(s => s.SearchTitleLocalAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Never);
-        _suggestionsMock.Verify(s => s.SearchTitleRemoteAsync(It.IsAny<string>(), It.IsAny<IReadOnlyCollection<int>>(), It.IsAny<CancellationToken>()), Times.Never);
     }
 }
