@@ -211,17 +211,16 @@
             <ImageButton Grid.Column="1" Style="{StaticResource SfIconButton}" Source="person_add_outlined" VerticalOptions="Center"
                          SemanticProperties.Description="Add singer" ToolTipProperties.Text="Add singer"
                          Command="{Binding AddSingerCommand}" IsVisible="{Binding IsAddSingerVisible}" />
-            <!-- Extended FAB (MD3): icon + label, Primary container, CornerLarge. Icon and label are in Content because SfButton cannot tint an ImageSource. -->
+            <!-- Extended FAB (MD3): icon + label, Primary container, CornerLarge. Icon and label are in Content because SfButton cannot tint an ImageSource. SfButton announces its own Text. -->
             <buttons:SfButton Grid.Column="3" Style="{StaticResource ExtendedFab}" Text="{Binding PrimaryText}" ImageSource="{Binding PrimaryIcon}"
-                              Command="{Binding PrimaryCommand}" IsEnabled="{Binding IsPrimaryEnabled}"
-                              SemanticProperties.Description="{Binding PrimaryText}" SemanticProperties.Hint="Main action">
+                              Command="{Binding PrimaryCommand}" IsEnabled="{Binding IsPrimaryEnabled}">
                 <buttons:SfButton.Content>
                     <DataTemplate>
                         <HorizontalStackLayout Padding="16,0" Spacing="8" VerticalOptions="Center" HorizontalOptions="Center">
-                            <Image WidthRequest="24" HeightRequest="24" VerticalOptions="Center"
+                            <Image WidthRequest="24" HeightRequest="24" VerticalOptions="Center" AutomationProperties.IsInAccessibleTree="False"
                                    Source="{Binding Source={RelativeSource AncestorType={x:Type buttons:SfButton}}, Path=ImageSource}"
                                    behaviors:IconTint.Color="{StaticResource OnPrimary}" />
-                            <Label StyleClass="Label.Large" TextColor="{StaticResource OnPrimary}" VerticalOptions="Center"
+                            <Label StyleClass="Label.Large" TextColor="{StaticResource OnPrimary}" VerticalOptions="Center" AutomationProperties.IsInAccessibleTree="False"
                                    Text="{Binding Source={RelativeSource AncestorType={x:Type buttons:SfButton}}, Path=Text}" />
                         </HorizontalStackLayout>
                     </DataTemplate>

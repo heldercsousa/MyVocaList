@@ -34,6 +34,8 @@
                                   Grid.Column="1"
                                   Style="{StaticResource SfOutlinedButton}"
                                   IsVisible="False"
+                                  LineBreakMode="TailTruncation"
+                                  Padding="16,0"
                                   Clicked="OnAddTypedClicked" />
             </Grid>
             <!-- Error text sits above the field so a docked keyboard cannot hide it. -->
