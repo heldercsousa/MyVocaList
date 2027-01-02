@@ -96,18 +96,4 @@ public class SongKaraokeUrlRepositoryTests : IAsyncLifetime
         Assert.Equal(3, reloaded[0].PlayCount);
         Assert.Equal("dQw4w9WgXcQ", reloaded[0].VideoId);
     }
-
-    [Fact]
-    public async Task CascadeDelete_WhenSongDeleted_UrlsAreRemoved()
-    {
-        _db.SongKaraokeUrls.Add(new SongKaraokeUrl { SongId = SongId, VideoId = "dQw4w9WgXcQ", AddedAt = DateTime.UtcNow });
-        await _db.SaveChangesAsync();
-
-        var song = await _db.Songs.FindAsync(SongId);
-        _db.Songs.Remove(song!);
-        await _db.SaveChangesAsync();
-
-        var list = await _repo.GetBySongIdAsync(SongId);
-        Assert.Empty(list);
-    }
 }

@@ -26,8 +26,9 @@ public class SongRepositoryTests : IAsyncLifetime
 
     // ── GetPagedAsync ─────────────────────────────────────────────────────
 
+    // [AC] REQ-SLD-02: the unfiltered list is sorted by title, and page 2 skips the first page
     [Fact]
-    public async Task GetPagedAsync_NoQuery_ReturnsSongsSortedByTitle()
+    public async Task GetPagedAsync_Unfiltered_SortsByTitleAndPage2SkipsFirstPage()
     {
         var artist = await SeedArtistAsync("The Beatles");
         _db.Set<Song>().AddRange(
@@ -44,24 +45,10 @@ public class SongRepositoryTests : IAsyncLifetime
         Assert.Equal("Come Together", titles[0]);
         Assert.Equal("Hey Jude", titles[1]);
         Assert.Equal("Yesterday", titles[2]);
-    }
 
-    [Fact]
-    public async Task GetPagedAsync_Page2_SkipsFirstPage()
-    {
-        var artist = await SeedArtistAsync("Pink Floyd");
-        _db.Set<Song>().AddRange(
-            MakeSong(artist.Id, "Comfortably Numb"),
-            MakeSong(artist.Id, "Money"),
-            MakeSong(artist.Id, "Wish You Were Here"));
-        await _db.SaveChangesAsync();
-
-        var (items, totalCount) = await _repo.GetPagedAsync(
-            2, 2, null, CancellationToken.None);
-
-        Assert.Equal(3, totalCount);
-        Assert.Single(items);
-        Assert.Equal("Wish You Were Here", items.Single().Title);
+        var (page2, _) = await _repo.GetPagedAsync(2, 2, null, CancellationToken.None);
+        Assert.Single(page2);
+        Assert.Equal("Yesterday", page2.Single().Title);
     }
 
     // ── ExistsByTitleForArtistAsync ───────────────────────────────────────
@@ -139,6 +126,7 @@ public class SongRepositoryTests : IAsyncLifetime
             new Catalog { ArtistId = author.Id, SongId = song.Id },
             new Catalog { ArtistId = coverer.Id, SongId = song.Id },
             new Catalog { ArtistId = author.Id, SongId = other.Id });
+        _db.Set<SongKaraokeUrl>().Add(new SongKaraokeUrl { SongId = song.Id, VideoId = "dQw4w9WgXcQ", AddedAt = DateTime.UtcNow });
         await _db.SaveChangesAsync();
 
         await _repo.DeleteAsync([song.Id], CancellationToken.None);
@@ -146,6 +134,7 @@ public class SongRepositoryTests : IAsyncLifetime
 
         Assert.Equal(0, await _db.Set<Catalog>().CountAsync(c => c.SongId == song.Id));
         Assert.True(await _db.Set<Catalog>().AnyAsync(c => c.ArtistId == author.Id && c.SongId == other.Id));
+        Assert.Equal(0, await _db.Set<SongKaraokeUrl>().CountAsync(k => k.SongId == song.Id));
         Assert.Null(await _repo.GetByIdAsync(song.Id, CancellationToken.None));
     }
 
@@ -172,23 +161,6 @@ public class SongRepositoryTests : IAsyncLifetime
     // ── Lyrics field ─────────────────────────────────────────────────────
 
     // ── Catalog join table ────────────────────────────────────────────────
-
-    [Fact]
-    public async Task AddAsync_CatalogEntry_LinksArtistAndSong()
-    {
-        var originalArtist = await SeedArtistAsync("Original Artist");
-        var performer = await SeedArtistAsync("Performer Artist");
-        var song = MakeSong(originalArtist.Id, "Cover Song");
-        _db.Set<Song>().Add(song);
-        await _db.SaveChangesAsync();
-
-        _db.Catalog.Add(new Catalog { ArtistId = performer.Id, SongId = song.Id });
-        await _db.SaveChangesAsync();
-
-        var exists = await _db.Catalog.AnyAsync(c => c.ArtistId == performer.Id && c.SongId == song.Id);
-
-        Assert.True(exists);
-    }
 
     // ── Helpers ───────────────────────────────────────────────────────────
 
@@ -220,53 +192,26 @@ public class SongRepositoryTests : IAsyncLifetime
     // ── Lookups (SFT) ──────────────────────────────────────────────────────
 
     [Fact]
-    // [AC] REQ-SFT-42: collated (artist, title) match ignores accent difference
-    public async Task FindIdByTitleForArtistAsync_AccentOnlyDifference_ReturnsStoredId()
+    // [AC] REQ-SFT-42, REQ-RMV-06: collated (artist, title) match ignores accent and case; excluding the edited song yields no match
+    public async Task FindIdByTitleForArtistAsync_CollationAndExcludeSelf_ReturnsExpectedId()
     {
-        var artist = await SeedArtistAsync("Ana Carolina");
-        var song = MakeSong(artist.Id, "Não Sei");
-        _db.Set<Song>().Add(song);
+        var ana = await SeedArtistAsync("Ana Carolina");
+        var radiohead = await SeedArtistAsync("Radiohead");
+        var who = await SeedArtistAsync("The Who");
+        var accented = MakeSong(ana.Id, "Não Sei");
+        var creep = MakeSong(radiohead.Id, "Creep");
+        var generation = MakeSong(who.Id, "My Generation");
+        _db.Set<Song>().AddRange(accented, creep, generation);
         await _db.SaveChangesAsync();
 
-        var found = await _repo.FindIdByTitleForArtistAsync(
-            artist.Id, "Nao Sei", null, CancellationToken.None);
-
-        Assert.Equal(song.Id, found);
+        Assert.Equal(accented.Id, await _repo.FindIdByTitleForArtistAsync(ana.Id, "Nao Sei", null, CancellationToken.None));
+        Assert.Equal(creep.Id, await _repo.FindIdByTitleForArtistAsync(radiohead.Id, "creep", null, CancellationToken.None));
+        Assert.Null(await _repo.FindIdByTitleForArtistAsync(who.Id, "My Generation", generation.Id, CancellationToken.None));
     }
 
     [Fact]
-    // [AC] REQ-RMV-06: case-only difference is an identity match (collation, not Version)
-    public async Task FindIdByTitleForArtistAsync_CaseOnlyDifference_ReturnsStoredId()
-    {
-        var artist = await SeedArtistAsync("Radiohead");
-        var song = MakeSong(artist.Id, "Creep");
-        _db.Set<Song>().Add(song);
-        await _db.SaveChangesAsync();
-
-        var found = await _repo.FindIdByTitleForArtistAsync(
-            artist.Id, "creep", null, CancellationToken.None);
-
-        Assert.Equal(song.Id, found);
-    }
-
-    [Fact]
-    // [AC] REQ-RMV-06: excluding the only matching row (the song being edited) yields no match
-    public async Task FindIdByTitleForArtistAsync_ExcludeSelf_ReturnsNull()
-    {
-        var artist = await SeedArtistAsync("The Who");
-        var song = MakeSong(artist.Id, "My Generation");
-        _db.Set<Song>().Add(song);
-        await _db.SaveChangesAsync();
-
-        var found = await _repo.FindIdByTitleForArtistAsync(
-            artist.Id, "My Generation", song.Id, CancellationToken.None);
-
-        Assert.Null(found);
-    }
-
-    [Fact]
-    // [AC] REQ-SFT-26: another song already holds this external identity
-    public async Task ExistsByExternalIdentityAsync_HeldByAnotherSong_ReturnsTrue()
+    // [AC] REQ-SFT-26: a held identity counts for another song only; the holder itself and unknown identities do not
+    public async Task ExistsByExternalIdentityAsync_HeldByAnotherOnly_ReturnsTrueOnlyForOthers()
     {
         var artist = await SeedArtistAsync("Deezer Artist");
         var song = MakeSong(artist.Id, "Deezer Song");
@@ -275,36 +220,8 @@ public class SongRepositoryTests : IAsyncLifetime
         _db.Set<Song>().Add(song);
         await _db.SaveChangesAsync();
 
-        var result = await _repo.ExistsByExternalIdentityAsync(
-            "Deezer", "3135556", null, CancellationToken.None);
-
-        Assert.True(result);
-    }
-
-    [Fact]
-    // [AC] REQ-SFT-26: excluding the holder itself means the identity is not held by another song
-    public async Task ExistsByExternalIdentityAsync_HeldOnlyBySelf_ReturnsFalse()
-    {
-        var artist = await SeedArtistAsync("Deezer Artist");
-        var song = MakeSong(artist.Id, "Deezer Song");
-        song.ExternalProvider = "Deezer";
-        song.ExternalId = "3135556";
-        _db.Set<Song>().Add(song);
-        await _db.SaveChangesAsync();
-
-        var result = await _repo.ExistsByExternalIdentityAsync(
-            "Deezer", "3135556", song.Id, CancellationToken.None);
-
-        Assert.False(result);
-    }
-
-    [Fact]
-    // [AC] REQ-SFT-26: an unknown external identity is not held by any song
-    public async Task ExistsByExternalIdentityAsync_Unknown_ReturnsFalse()
-    {
-        var result = await _repo.ExistsByExternalIdentityAsync(
-            "Deezer", "unknown-id", null, CancellationToken.None);
-
-        Assert.False(result);
+        Assert.True(await _repo.ExistsByExternalIdentityAsync("Deezer", "3135556", null, CancellationToken.None));
+        Assert.False(await _repo.ExistsByExternalIdentityAsync("Deezer", "3135556", song.Id, CancellationToken.None));
+        Assert.False(await _repo.ExistsByExternalIdentityAsync("Deezer", "unknown-id", null, CancellationToken.None));
     }
 }

@@ -42,61 +42,40 @@ public class SongSearchHitImageTests : IAsyncLifetime
         await _db.DisposeAsync();
     }
 
-    // [AC] REQ-ART-06: FTS (raw SQL) hit carries the song image and the artist image
+    // [AC] REQ-ART-06: every search and lookup hit carries the song image and the original artist image
+    // (global and artist-scoped FTS, EF prefix fallback, external-id lookup, title and artist lookup)
     [Fact]
-    public async Task SearchTitleCandidatesAsync_FtsPath_CarriesBothImageUrls()
+    public async Task SearchAndLookupHits_CarryImageUrlsFromEveryBuilder()
     {
-        var hits = await _repo.SearchTitleCandidatesAsync("dont cry", 50, CancellationToken.None);
+        // FTS (raw SQL), global.
+        var ftsHits = await _repo.SearchTitleCandidatesAsync("dont cry", 50, CancellationToken.None);
+        var ftsHit = ftsHits.Single(h => h.Title == "Don't Cry");
+        Assert.Equal(CoverUrl, ftsHit.ImageUrl);
+        Assert.Equal(ArtistPictureUrl, ftsHit.ArtistImageUrl);
 
-        var hit = hits.Single(h => h.Title == "Don't Cry");
-        Assert.Equal(CoverUrl, hit.ImageUrl);
-        Assert.Equal(ArtistPictureUrl, hit.ArtistImageUrl);
-    }
-
-    // [AC] REQ-ART-06: artist-scoped FTS (raw SQL) hit carries both image URLs
-    [Fact]
-    public async Task SearchTitleCandidatesForArtistAsync_FtsPath_CarriesBothImageUrls()
-    {
-        var hits = await _repo.SearchTitleCandidatesForArtistAsync(
+        // FTS (raw SQL), artist-scoped.
+        var scopedHits = await _repo.SearchTitleCandidatesForArtistAsync(
             _gunsArtist.Id, "dont cry", 50, CancellationToken.None);
+        var scopedHit = Assert.Single(scopedHits);
+        Assert.Equal(CoverUrl, scopedHit.ImageUrl);
+        Assert.Equal(ArtistPictureUrl, scopedHit.ArtistImageUrl);
 
-        var hit = Assert.Single(hits);
-        Assert.Equal(CoverUrl, hit.ImageUrl);
-        Assert.Equal(ArtistPictureUrl, hit.ArtistImageUrl);
-    }
+        // EF prefix fallback: the stored song image is kept, and there is no artist image to add.
+        var prefixHits = await _repo.SearchTitleCandidatesAsync("ab", 50, CancellationToken.None);
+        var prefixHit = prefixHits.Single(h => h.Title == "Abba Cover");
+        Assert.Equal(CoverUrl, prefixHit.ImageUrl);
+        Assert.Null(prefixHit.ArtistImageUrl);
 
-    // [AC] REQ-ART-06: EF prefix fallback hit carries the stored song image when the song has one
-    [Fact]
-    public async Task SearchTitleCandidatesAsync_PrefixPath_SongWithImage_CarriesSongImage()
-    {
-        var hits = await _repo.SearchTitleCandidatesAsync("ab", 50, CancellationToken.None);
+        // External-id lookup (feeds promoted suggestion rows).
+        var externalHit = Assert.Single(await _repo.FindByExternalIdsAsync("Deezer", ["3135556"], CancellationToken.None));
+        Assert.Equal(CoverUrl, externalHit.ImageUrl);
+        Assert.Equal(ArtistPictureUrl, externalHit.ArtistImageUrl);
 
-        var hit = hits.Single(h => h.Title == "Abba Cover");
-        Assert.Equal(CoverUrl, hit.ImageUrl);
-        Assert.Null(hit.ArtistImageUrl);
-    }
-
-    // [AC] REQ-ART-06: external-id lookup (feeds promoted suggestion rows) carries both image URLs
-    [Fact]
-    public async Task FindByExternalIdsAsync_CarriesBothImageUrls()
-    {
-        var hits = await _repo.FindByExternalIdsAsync("Deezer", ["3135556"], CancellationToken.None);
-
-        var hit = Assert.Single(hits);
-        Assert.Equal(CoverUrl, hit.ImageUrl);
-        Assert.Equal(ArtistPictureUrl, hit.ArtistImageUrl);
-    }
-
-    // [AC] REQ-ART-06: collated title and artist lookup (feeds promoted suggestion rows) carries both image URLs
-    [Fact]
-    public async Task FindByTitleAndArtistNamesAsync_CarriesBothImageUrls()
-    {
-        var hits = await _repo.FindByTitleAndArtistNamesAsync(
-            [("DON'T CRY", "guns n' roses")], CancellationToken.None);
-
-        var hit = Assert.Single(hits);
-        Assert.Equal(CoverUrl, hit.ImageUrl);
-        Assert.Equal(ArtistPictureUrl, hit.ArtistImageUrl);
+        // Collated title and artist lookup (feeds promoted suggestion rows).
+        var nameHit = Assert.Single(await _repo.FindByTitleAndArtistNamesAsync(
+            [("DON'T CRY", "guns n' roses")], CancellationToken.None));
+        Assert.Equal(CoverUrl, nameHit.ImageUrl);
+        Assert.Equal(ArtistPictureUrl, nameHit.ArtistImageUrl);
     }
 
     private async Task<Artist> SeedArtistAsync(string name, string? imageUrl)

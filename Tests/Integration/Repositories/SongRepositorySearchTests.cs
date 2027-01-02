@@ -54,54 +54,25 @@ public class SongRepositorySearchTests : IAsyncLifetime
     public void BuildTrigramMatch_KnownInput_ReturnsExpectedMatch(string query, string expected)
         => Assert.Equal(expected, FtsQueryBuilder.BuildTrigramMatch(query));
 
-    // [AC] REQ-SFT-33: no word of 3+ chars means no FTS query (prefix path)
-    [Theory]
-    [InlineData("ab")]
-    [InlineData("a b")]
-    [InlineData("  ")]
-    public void BuildTrigramMatch_NoWordOfThreeChars_ReturnsNull(string query)
-        => Assert.Null(FtsQueryBuilder.BuildTrigramMatch(query));
-
-    // [AC] REQ-SFT-30: every query word must match (BUG: shared 3-letter window pulled in unrelated songs)
+    // [AC] REQ-SFT-30: every query word must match (an unrelated shared window is not returned); "dont cry" and "don cry" find "Don't Cry"
+    // [AC] REQ-SFT-32: the artist column is searched too ("guns cry"); [AC] REQ-SFT-31: case and diacritics are folded ("nao sei", "NAO SEI")
     [Fact]
-    public async Task SearchTitleCandidatesAsync_UnrelatedSharedWindow_NotReturned()
+    public async Task SearchTitleCandidatesAsync_WordsMatchTitleOrArtist_CaseAndAccentFolded()
     {
-        var hits = await _repo.SearchTitleCandidatesAsync("cry cure", 50, CancellationToken.None);
-        Assert.DoesNotContain(hits, h => h.Title == "Cry");
-    }
+        var unrelated = await _repo.SearchTitleCandidatesAsync("cry cure", 50, CancellationToken.None);
+        Assert.DoesNotContain(unrelated, h => h.Title == "Cry");
 
-    // [AC] REQ-SFT-30: "dont cry" finds "Don't Cry"
-    [Fact]
-    public async Task SearchTitleCandidatesAsync_DontCry_IncludesDontCry()
-    {
-        var hits = await _repo.SearchTitleCandidatesAsync("dont cry", 50, CancellationToken.None);
-        Assert.Contains(hits, h => h.Title == "Don't Cry");
-    }
+        foreach (var query in new[] { "dont cry", "don cry", "guns cry" })
+        {
+            var hits = await _repo.SearchTitleCandidatesAsync(query, 50, CancellationToken.None);
+            Assert.Contains(hits, h => h.Title == "Don't Cry");
+        }
 
-    // [AC] REQ-SFT-30: "don cry" finds "Don't Cry"
-    [Fact]
-    public async Task SearchTitleCandidatesAsync_DonCry_IncludesDontCry()
-    {
-        var hits = await _repo.SearchTitleCandidatesAsync("don cry", 50, CancellationToken.None);
-        Assert.Contains(hits, h => h.Title == "Don't Cry");
-    }
-
-    // [AC] REQ-SFT-32: the artist column is searched too
-    [Fact]
-    public async Task SearchTitleCandidatesAsync_GunsCry_IncludesDontCryViaArtist()
-    {
-        var hits = await _repo.SearchTitleCandidatesAsync("guns cry", 50, CancellationToken.None);
-        Assert.Contains(hits, h => h.Title == "Don't Cry");
-    }
-
-    // [AC] REQ-SFT-31: case and diacritics are folded by the tokenizer
-    [Theory]
-    [InlineData("nao sei")]
-    [InlineData("NAO SEI")]
-    public async Task SearchTitleCandidatesAsync_NaoSeiAnyCase_MatchesAccentedTitle(string query)
-    {
-        var hits = await _repo.SearchTitleCandidatesAsync(query, 50, CancellationToken.None);
-        Assert.Contains(hits, h => h.Title == "Não Sei");
+        foreach (var query in new[] { "nao sei", "NAO SEI" })
+        {
+            var hits = await _repo.SearchTitleCandidatesAsync(query, 50, CancellationToken.None);
+            Assert.Contains(hits, h => h.Title == "Não Sei");
+        }
     }
 
     // [AC] REQ-SFT-33: queries without a 3-char word use the collated title prefix

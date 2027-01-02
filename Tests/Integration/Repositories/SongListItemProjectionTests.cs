@@ -33,84 +33,49 @@ public class SongListItemProjectionTests : IAsyncLifetime
         await _db.DisposeAsync();
     }
 
-    // [AC] REQ-ART-19: a song with its own image shows that image
+    // [AC] REQ-ART-19: a row shows the song image when the song has one, else the artist image, on the list, search and prefix paths
     [Fact]
-    public async Task GetPagedAsync_SongWithImage_RowImageIsSongImage()
+    public async Task GetPagedAsync_RowImage_SongImageElseArtistImage_OnEveryListPath()
     {
         var artist = await SeedArtistAsync("Artist With Picture", ArtistPictureUrl);
         await SeedSongAsync(artist.Id, "Song With Cover", CoverUrl);
-
-        var (items, _) = await _songs.GetPagedAsync(1, 20, null, CancellationToken.None);
-
-        Assert.Equal(CoverUrl, items.Single().ImageUrl);
-    }
-
-    // [AC] REQ-ART-19: a song without an image falls back to its artist's image
-    [Fact]
-    public async Task GetPagedAsync_SongWithoutImageArtistWithImage_RowImageIsArtistImage()
-    {
-        var artist = await SeedArtistAsync("Artist With Picture", ArtistPictureUrl);
         await SeedSongAsync(artist.Id, "Song Without Cover", null);
+        await SeedSongAsync(artist.Id, "Wonderwall", null);
+        await SeedSongAsync(artist.Id, "Zz Song", null);
 
-        var (items, _) = await _songs.GetPagedAsync(1, 20, null, CancellationToken.None);
+        // Unfiltered list: each row shows its own image or the artist image.
+        var (all, _) = await _songs.GetPagedAsync(1, 20, null, CancellationToken.None);
+        var imageByTitle = all.ToDictionary(i => i.Title, i => i.ImageUrl);
+        Assert.Equal(CoverUrl, imageByTitle["Song With Cover"]);
+        Assert.Equal(ArtistPictureUrl, imageByTitle["Song Without Cover"]);
 
-        Assert.Equal(ArtistPictureUrl, items.Single().ImageUrl);
+        // Full-text search path.
+        var (search, _) = await _songs.GetPagedAsync(1, 20, "Wonderwall", CancellationToken.None);
+        Assert.Equal(ArtistPictureUrl, search.Single().ImageUrl);
+
+        // Short-query prefix path.
+        var (prefix, _) = await _songs.GetPagedAsync(1, 20, "Zz", CancellationToken.None);
+        Assert.Equal(ArtistPictureUrl, prefix.Single().ImageUrl);
     }
 
-    // [AC] REQ-ART-19: catalog query, song with its own image shows that image
+    // [AC] REQ-ART-19: catalog rows show the song image, else the artist image of the song's original artist
     [Fact]
-    public async Task GetPagedByArtistAsync_SongWithImage_CarriesImage()
-    {
-        var original = await SeedArtistAsync("Original Artist", null);
-        var performer = await SeedArtistAsync("Performer", ArtistPictureUrl);
-        var song = await SeedSongAsync(original.Id, "Catalog Song", CoverUrl);
-        _db.Catalog.Add(new Catalog { ArtistId = performer.Id, SongId = song.Id });
-        await _db.SaveChangesAsync();
-
-        var (items, _) = await _catalog.GetPagedByArtistAsync(
-            performer.Id, 1, 20, null, CancellationToken.None);
-
-        Assert.Equal(CoverUrl, items.Single().ImageUrl);
-    }
-
-    // [AC] REQ-ART-19: catalog query, song without image falls back to the artist image of the song's original artist
-    [Fact]
-    public async Task GetPagedByArtistAsync_SongWithoutImage_FallsBackToOriginalArtistImage()
+    public async Task GetPagedByArtistAsync_RowImage_SongImageElseOriginalArtistImage()
     {
         var original = await SeedArtistAsync("Original Artist", ArtistPictureUrl);
         var performer = await SeedArtistAsync("Performer", null);
-        var song = await SeedSongAsync(original.Id, "Catalog Song", null);
-        _db.Catalog.Add(new Catalog { ArtistId = performer.Id, SongId = song.Id });
+        var withCover = await SeedSongAsync(original.Id, "Catalog Song", CoverUrl);
+        var withoutCover = await SeedSongAsync(original.Id, "Catalog Song B", null);
+        _db.Catalog.Add(new Catalog { ArtistId = performer.Id, SongId = withCover.Id });
+        _db.Catalog.Add(new Catalog { ArtistId = performer.Id, SongId = withoutCover.Id });
         await _db.SaveChangesAsync();
 
         var (items, _) = await _catalog.GetPagedByArtistAsync(
             performer.Id, 1, 20, null, CancellationToken.None);
 
-        Assert.Equal(ArtistPictureUrl, items.Single().ImageUrl);
-    }
-
-    // [AC] REQ-WIKI-11: the artist picture fallback applies on the search (full-text) list path too
-    [Fact]
-    public async Task GetPagedAsync_SearchPath_NoSongPicture_UsesArtistPicture()
-    {
-        var artist = await SeedArtistAsync("Artist With Picture", ArtistPictureUrl);
-        await SeedSongAsync(artist.Id, "Wonderwall", null);
-
-        var (items, _) = await _songs.GetPagedAsync(1, 20, "Wonderwall", CancellationToken.None);
-
-        Assert.Equal(ArtistPictureUrl, items.Single().ImageUrl);
-    }
-
-    // [AC] REQ-WIKI-11: the artist picture fallback applies on the short-query (prefix) list path too
-    [Fact]
-    public async Task GetPagedAsync_PrefixPath_NoSongPicture_UsesArtistPicture()
-    {
-        var artist = await SeedArtistAsync("Artist With Picture", ArtistPictureUrl);
-        await SeedSongAsync(artist.Id, "Zz Song", null);
-
-        var (items, _) = await _songs.GetPagedAsync(1, 20, "Zz", CancellationToken.None);
-
-        Assert.Equal(ArtistPictureUrl, items.Single().ImageUrl);
+        var imageByTitle = items.ToDictionary(i => i.Title, i => i.ImageUrl);
+        Assert.Equal(CoverUrl, imageByTitle["Catalog Song"]);
+        Assert.Equal(ArtistPictureUrl, imageByTitle["Catalog Song B"]);
     }
 
     private async Task<Artist> SeedArtistAsync(string name, string? imageUrl)
