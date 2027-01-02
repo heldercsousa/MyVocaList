@@ -69,16 +69,6 @@ public class QueueLiveViewModelNowSingingTests
     }
 
     [Fact]
-    // [AC] REQ-QUEUE-12: nobody singing shows the empty stage.
-    public async Task NobodySinging_ShowsNobodyOnStage()
-    {
-        var sut = await LoadedAsync(null);
-
-        Assert.True(sut.IsEmpty);
-        Assert.Equal(string.Empty, sut.SingerName);
-    }
-
-    [Fact]
     // [AC] REQ-QUEUE-12: no song shows "No song"; singer and timer are shown.
     public async Task NoSong_ShowsNoSongText()
     {

@@ -19,7 +19,6 @@ public class SongFormViewModelPictureTests
     private const string Cover = "https://img.test/cover.jpg";
     private const string ArtistPic = "https://img.test/artist.jpg";
     private const string Uploaded = "local:songs/0123456789abcdef0123456789abcdef";
-    private const string Uploaded2 = "local:songs/fedcba9876543210fedcba9876543210";
     private const string Stored = "local:songs/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
     private const string ImportFailure = "Could not use this picture.";
 

@@ -78,10 +78,6 @@ public class SongFormViewModelLyricsTests
 
     private static AutocompleteSuggestion Pick(SongSuggestionDto dto) => new(dto.Title, string.Empty, dto);
 
-    private static void AssertNoSave(Mock<ISongService> songService) =>
-        Assert.DoesNotContain(songService.Invocations, i => i.Method.Name is
-            "SaveFromFormAsync" or "CreateSongAsync" or "CreateSongWithUrlsAsync" or "UpdateSongAsync");
-
     // ── Start (REQ-LYR-01) ────────────────────────────────────────────────
 
     [Theory]

@@ -1,5 +1,3 @@
-using MyVocaList.Contracts.DTOs.List;
-using MyVocaList.Domain.RepositoryInterface;
 using MyVocaList.UI.ViewModels;
 
 namespace MyVocaList.Tests.Unit.ViewModels;

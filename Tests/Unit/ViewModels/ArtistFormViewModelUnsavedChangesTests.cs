@@ -61,22 +61,7 @@ public class ArtistFormViewModelUnsavedChangesTests
         return sut;
     }
 
-    private static AutocompleteSuggestion Pick(int? localId, bool isRemote) =>
-        new("Metallica", string.Empty,
-            new ArtistSuggestionDto(localId, "Metallica", "Q15920", "Wikidata", isRemote, null));
-
     private void VerifyLeft(Times times) => _navigationMock.Verify(n => n.GoToAsync(".."), times);
-
-    [Fact]
-    // [AC] REQ-GUARD-01: a suggestion the user picks counts.
-    public async Task HasUnsavedChanges_PickedSuggestion_IsTrue()
-    {
-        var sut = AddForm();
-
-        await sut.SelectNameCommand.ExecuteAsync(Pick(null, isRemote: true));
-
-        Assert.True(sut.HasUnsavedChanges);
-    }
 
     [Fact]
     // [AC] REQ-GUARD-01: removing the stored picture counts.

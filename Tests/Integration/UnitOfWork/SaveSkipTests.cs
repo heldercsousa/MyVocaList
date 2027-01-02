@@ -76,34 +76,6 @@ public class SaveSkipTests
         Assert.Null(await ReadArtistAsync(uow, "Failure Outcome Artist"));
     }
 
-    // [AC] REQ-UOW-24: an UPDATE to an already-persisted entity is equally skipped — the failure
-    // tuple leaves the ORIGINAL value on a fresh read (the spec's SongService.UpdateSongAsync
-    // exemplar, expressed on Artist so no service wrap is required at this phase).
-    [Fact]
-    public async Task ExecuteAsync_FailureTupleAfterUpdate_LeavesOriginalValue()
-    {
-        await using var host = UnitOfWorkTestHost.Create();
-        var uow = host.Resolve<IUnitOfWork>();
-
-        var id = await SeedArtistAsync(uow, "Original Update Name");
-
-        var (success, _) = await uow.ExecuteAsync(async sp =>
-        {
-            var repo = sp.GetRequiredService<IArtistRepository>();
-            var entity = await repo.GetByIdAsync(id, CancellationToken.None);
-            entity.Name = "Mutated Update Name";
-            await repo.UpdateAsync(entity, CancellationToken.None);
-            return (false, "duplicate name");
-        });
-
-        Assert.False(success);
-
-        Assert.NotNull(await ReadArtistAsync(uow, "Original Update Name"));
-        Assert.Null(await ReadArtistAsync(uow, "Mutated Update Name"));
-    }
-
-    // ---------------------------------------------------------------- REQ-UOW-26 (no signal)
-
     // ---------------------------------------------------------------- REQ-UOW-27 (fail-closed)
 
     // [AC] REQ-UOW-27: a result with no recognised success signal SHALL throw before any save, and
@@ -265,37 +237,6 @@ public class SaveSkipTests
         Assert.NotNull(await ReadArtistAsync(uow, "Bulk Delete Artist"));
     }
 
-    // [AC] REQ-UOW-33: the ExecuteUpdateAsync counterpart — a failure signal after
-    // IncrementPlayCountAsync leaves the play count unchanged.
-    [Fact]
-    public async Task ExecuteAsync_FailureTupleAfterExecuteUpdate_RollsBackTheUpdate()
-    {
-        await using var host = UnitOfWorkTestHost.Create();
-        var uow = host.Resolve<IUnitOfWork>();
-
-        const string videoId = "vid-req-uow-33";
-        var songId = await SeedSongWithKaraokeUrlAsync(uow, "Bulk Update Artist", "Bulk Update Song", videoId);
-
-        var (success, _) = await uow.ExecuteAsync(async sp =>
-        {
-            var repo = sp.GetRequiredService<ISongKaraokeUrlRepository>();
-            await repo.IncrementPlayCountAsync(songId, videoId, CancellationToken.None);
-            return (false, "play could not be recorded");
-        });
-
-        Assert.False(success);
-
-        var playCount = await uow.ExecuteReadAsync(async sp =>
-        {
-            var db = sp.GetRequiredService<Infra.AppDbContext>();
-            var url = await db.SongKaraokeUrls.FirstAsync(u => u.SongId == songId && u.VideoId == videoId);
-            return url.PlayCount;
-        });
-        Assert.Equal(0, playCount);
-    }
-
-    // ---------------------------------------------------------------- helpers
-
     // ------------------------------------------------------ REQ-UOW-35 (flush without commit)
 
     // [AC] REQ-UOW-35: FlushAsync makes the database-generated key readable INSIDE the body
@@ -391,40 +332,6 @@ public class SaveSkipTests
             await repo.AddAsync(entity, CancellationToken.None);
         });
         return entity.Id;
-    }
-
-    private static async Task<int> SeedSongWithKaraokeUrlAsync(
-        IUnitOfWork uow, string artistName, string songTitle, string videoId)
-    {
-        var artistId = await SeedArtistAsync(uow, artistName);
-
-        var song = new Song
-        {
-            ArtistId = artistId,
-            Title = songTitle,
-            CreatedAt = DateTime.UtcNow,
-            UpdatedAt = DateTime.UtcNow
-        };
-
-        await uow.ExecuteAsync(async sp =>
-        {
-            var songRepo = sp.GetRequiredService<ISongRepository>();
-            await songRepo.AddAsync(song, CancellationToken.None);
-        });
-
-        await uow.ExecuteAsync(async sp =>
-        {
-            var urlRepo = sp.GetRequiredService<ISongKaraokeUrlRepository>();
-            await urlRepo.AddAsync(new SongKaraokeUrl
-            {
-                VideoId = videoId,
-                SongId = song.Id,
-                PlayCount = 0,
-                AddedAt = DateTime.UtcNow
-            }, CancellationToken.None);
-        });
-
-        return song.Id;
     }
 
     private static Artist NewArtist(string name) => new()

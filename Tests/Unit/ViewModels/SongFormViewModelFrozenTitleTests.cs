@@ -66,15 +66,6 @@ public class SongFormViewModelFrozenTitleTests
     private SongFormViewModel CreateAddFormSut() => CreateSut();
 
     /// <summary>An edit-form VM with the given stored song loaded.</summary>
-    private async Task<SongFormViewModel> CreateEditSutAsync(Song song)
-    {
-        var songService = SaveService();
-        songService.Setup(s => s.GetSongByIdAsync(song.Id, It.IsAny<CancellationToken>())).ReturnsAsync(song);
-        var sut = CreateSut(songService);
-        sut.SongIdRaw = song.Id.ToString();
-        await WaitUntilAsync(() => !sut.IsSongLoading);
-        return sut;
-    }
 
     private static async Task WaitUntilAsync(Func<bool> condition)
     {
@@ -90,14 +81,6 @@ public class SongFormViewModelFrozenTitleTests
         Title = "Bohemian Rhapsody",
         ExternalProvider = DeezerProvider,
         ExternalId = "3135556"
-    };
-
-    private static Song LocalOnlySong() => new()
-    {
-        Id = 43,
-        ArtistId = 8,
-        OriginalArtist = new Artist { Id = 8, Name = "Ramones" },
-        Title = "Blitzkrieg Bop",
     };
 
     private Mock<ISongService> SaveService()

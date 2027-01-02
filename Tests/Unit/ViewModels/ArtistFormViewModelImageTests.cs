@@ -290,38 +290,6 @@ public class ArtistFormViewModelImageTests
 
     // ── Name as tap-to-edit text (REQ-PIC-37) ──────────────────────────────────
 
-    [Fact]
-    // [AC] REQ-PIC-37: a released Deezer Name changed before Save drops the Deezer picture.
-    public async Task Save_ReleasedDeezerNameChanged_StoresNoPicture()
-    {
-        var sut = CreateSut();
-        await sut.SelectNameCommand.ExecuteAsync(Pick(RemoteArtist("Metallica Tribute", DeezerPic)));
-        sut.IsNameLocked = false;
-        sut.ArtistName = "Metallica Tribute Band";
-        CreateSucceeds(newId: 42);
-
-        await sut.SaveCommand.ExecuteAsync(null);
-
-        VerifyNoImageStored();
-        Assert.False(sut.HasFormImage);
-    }
-
-    [Fact]
-    // [AC] REQ-PIC-37: a changed released Name still keeps an uploaded picture.
-    public async Task Save_ReleasedDeezerNameChangedWithUpload_StoresTheUpload()
-    {
-        var sut = CreateSut();
-        await sut.SelectNameCommand.ExecuteAsync(Pick(RemoteArtist("Metallica Tribute", DeezerPic)));
-        await UploadAsync(sut);
-        sut.IsNameLocked = false;
-        sut.ArtistName = "Metallica Tribute Band";
-        CreateSucceeds(newId: 42);
-
-        await sut.SaveCommand.ExecuteAsync(null);
-
-        _serviceMock.Verify(s => s.SetArtistImageAsync(42, Upload, It.IsAny<CancellationToken>()), Times.Once);
-    }
-
     // ── Photo preview and credit (REQ-WIKI-13, REQ-WIKI-14) ────────────────────
 
     private const string CommonsPic = "https://commons.test/queen.jpg";

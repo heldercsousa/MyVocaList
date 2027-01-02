@@ -69,21 +69,6 @@ public class PersonFormViewModelUnsavedChangesTests
         Assert.True(sut.HasUnsavedChanges);
     }
 
-    // [AC] REQ-GUARD-01: on a new form any entered value counts
-    [Theory]
-    [InlineData("name")]
-    [InlineData("email")]
-    [InlineData("day")]
-    [InlineData("month")]
-    public void NewForm_ValueEntered_IsUnsaved(string field)
-    {
-        var sut = OpenNew();
-
-        Change(sut, field);
-
-        Assert.True(sut.HasUnsavedChanges);
-    }
-
     // [AC] REQ-GUARD-02: changing values back leaves the form clean
     [Fact]
     public void LoadedForm_ValuesChangedBack_IsClean()

@@ -240,12 +240,6 @@ public class SongFormViewModelImageTests
         Assert.Equal(ArtistPic, request.ArtistImageUrl);
     }
 
-    private static async Task WaitUntilAsync(Func<bool> condition)
-    {
-        for (var i = 0; i < 500 && !condition(); i++)
-            await Task.Delay(10);
-    }
-
     [Fact]
     public async Task Save_AfterNeedsDecisionOutcome_NextRequestStillCarriesBothImages()
     {

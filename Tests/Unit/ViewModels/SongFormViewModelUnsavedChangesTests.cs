@@ -10,7 +10,6 @@ namespace MyVocaList.Tests.Unit.ViewModels;
 public class SongFormViewModelUnsavedChangesTests
 {
     private const string VideoId = "dQw4w9WgXcQ";
-    private const string Link = "https://youtu.be/" + VideoId;
     private const string Stored = "local:songs/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
     private const string Uploaded = "local:songs/0123456789abcdef0123456789abcdef";
 
