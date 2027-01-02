@@ -47,41 +47,20 @@ public class QueueServiceSongTests
         return e;
     }
 
-    // [AC] REQ-QUEUE-34: a Waiting entry can be linked to a song
-    [Fact]
-    public async Task SetSongAsync_Waiting_LinksSong()
+    // [AC] REQ-QUEUE-34: a Waiting or Singing entry links to a song, a null song clears the link
+    [Theory]
+    [InlineData(QueueEntryStatus.Waiting, 5)]
+    [InlineData(QueueEntryStatus.Singing, 5)]
+    [InlineData(QueueEntryStatus.Waiting, null)]
+    public async Task SetSongAsync_LinksOrClearsSong_OnOpenEntry(QueueEntryStatus status, int? songId)
     {
-        var entry = Add(1, 0, QueueEntryStatus.Waiting);
+        var entry = Add(1, 0, status);
+        if (songId is null) entry.SongId = 5;
 
-        var (success, _) = await _sut.SetSongAsync(1, 5);
+        var (success, _) = await _sut.SetSongAsync(1, songId);
 
         Assert.True(success);
-        Assert.Equal(5, entry.SongId);
-    }
-
-    // [AC] REQ-QUEUE-34: the Singing entry can be linked to a song
-    [Fact]
-    public async Task SetSongAsync_Singing_LinksSong()
-    {
-        var entry = Add(1, 0, QueueEntryStatus.Singing);
-
-        var (success, _) = await _sut.SetSongAsync(1, 5);
-
-        Assert.True(success);
-        Assert.Equal(5, entry.SongId);
-    }
-
-    // [AC] REQ-QUEUE-34: a null song clears the link
-    [Fact]
-    public async Task SetSongAsync_Null_ClearsLink()
-    {
-        var entry = Add(1, 0, QueueEntryStatus.Waiting);
-        entry.SongId = 5;
-
-        var (success, _) = await _sut.SetSongAsync(1, null);
-
-        Assert.True(success);
-        Assert.Null(entry.SongId);
+        Assert.Equal(songId, entry.SongId);
     }
 
     // [AC] REQ-QUEUE-34: an unknown song is refused and nothing changes

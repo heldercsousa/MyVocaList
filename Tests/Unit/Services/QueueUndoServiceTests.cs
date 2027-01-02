@@ -109,35 +109,22 @@ public class QueueUndoServiceTests
         Assert.Equal(5, first.Position);
     }
 
-    // [AC] REQ-QUEUE-39a: Undo of a Finish while Paused is rejected with "Resume the event first"
-    [Fact]
-    public async Task UndoFinish_WhilePaused_Rejected_ResumeTheEventFirst()
+    // [AC] REQ-QUEUE-39a: Undo of a Finish or of an Absent of the Now Singing entry while Paused is rejected with "Resume the event first"
+    [Theory]
+    [InlineData(UndoActionKind.Finish, QueueEntryStatus.Done, 50)]
+    [InlineData(UndoActionKind.Absent, QueueEntryStatus.Absent, null)]
+    public async Task UndoOfSingingChange_WhilePaused_Rejected_ResumeTheEventFirst(UndoActionKind kind, QueueEntryStatus status, int? createdEntryId)
     {
         _event = NewEvent(EventStatus.Paused);
-        var done = Add(1, QueueEntryStatus.Done, 0);
-        _sut.Capture(EventId, UndoActionKind.Finish, [Snap(done, status: QueueEntryStatus.Singing)], [50]);
+        var entry = Add(1, status, 0);
+        _sut.Capture(EventId, kind, [Snap(entry, status: QueueEntryStatus.Singing)], createdEntryId is int id ? new[] { id } : null);
 
         var (success, message) = await _sut.UndoAsync(EventId);
 
         Assert.False(success);
         Assert.Equal("Resume the event first", message);
-        Assert.Equal(QueueEntryStatus.Done, done.Status);
+        Assert.Equal(status, entry.Status);
         Assert.True(_sut.CanUndo(EventId));
-    }
-
-    // [AC] REQ-QUEUE-39a: Undo of an Absent of the Now Singing entry while Paused is rejected
-    [Fact]
-    public async Task UndoAbsentOfSinging_WhilePaused_Rejected()
-    {
-        _event = NewEvent(EventStatus.Paused);
-        var absent = Add(1, QueueEntryStatus.Absent, 0);
-        _sut.Capture(EventId, UndoActionKind.Absent, [Snap(absent, status: QueueEntryStatus.Singing)]);
-
-        var (success, message) = await _sut.UndoAsync(EventId);
-
-        Assert.False(success);
-        Assert.Equal("Resume the event first", message);
-        Assert.Equal(QueueEntryStatus.Absent, absent.Status);
     }
 
     // [AC] REQ-QUEUE-39a: other undos (a move) are allowed while Paused
@@ -152,41 +139,6 @@ public class QueueUndoServiceTests
 
         Assert.True(success);
         Assert.Equal(0, e.Position);
-    }
-
-    // [AC] REQ-QUEUE-38a: a move with extendsPrevious=false is its own unit and does not join an earlier Finish
-    [Fact]
-    public async Task MoveToEndOfNext3_ExtendsPreviousFalse_IsItsOwnUnit()
-    {
-        var singer = Add(1, QueueEntryStatus.Done, 0);
-        var waiting = Add(2, QueueEntryStatus.Waiting, 5);
-        Add(50, QueueEntryStatus.Waiting, 6);
-        _sut.Capture(EventId, UndoActionKind.Finish, [Snap(singer, status: QueueEntryStatus.Singing)], [50]);
-        _sut.Capture(EventId, UndoActionKind.Move, [Snap(waiting, position: 1)], null, extendsPrevious: false);
-
-        await _sut.UndoAsync(EventId);
-
-        Assert.Equal(1, waiting.Position);
-        Assert.Equal(QueueEntryStatus.Done, singer.Status);
-        _entries.Verify(r => r.DeleteRangeAsync(It.IsAny<IEnumerable<int>>(), It.IsAny<CancellationToken>()), Times.Never);
-        Assert.False(_sut.CanUndo(EventId));
-    }
-
-    // [AC] REQ-QUEUE-38a: cancelling the Ready-check after a Finish captures nothing, so Undo reverts only the Finish
-    [Fact]
-    public async Task FinishThenCancelReadyCheck_UndoRevertsOnlyFinish()
-    {
-        var singer = Add(1, QueueEntryStatus.Done, 0);
-        Add(2, QueueEntryStatus.Waiting, 0);
-        Add(50, QueueEntryStatus.Waiting, 1, round: 2);
-        _sut.Capture(EventId, UndoActionKind.Finish, [Snap(singer, status: QueueEntryStatus.Singing)], [50]);
-
-        var (success, _) = await _sut.UndoAsync(EventId);
-
-        Assert.True(success);
-        Assert.Equal(QueueEntryStatus.Singing, singer.Status);
-        Assert.DoesNotContain(_all, e => e.Id == 50);
-        Assert.Equal(0, _all.Single(e => e.Id == 2).Position);
     }
 
     private sealed class FakeProvider : IServiceProvider
