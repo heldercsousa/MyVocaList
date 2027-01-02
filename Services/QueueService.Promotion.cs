@@ -71,6 +71,42 @@ public partial class QueueService
         }, ct);
 
     /// <inheritdoc />
+    public Task<(bool success, string message, PromotionResult? result)> StartNotReadyAsync(
+        int entryId, bool extendsPrevious = false, CancellationToken ct = default)
+        => uow.ExecuteAsync<(bool success, string message, PromotionResult? result)>(async sp =>
+        {
+            var entries = sp.GetRequiredService<IQueueEntryRepository>();
+            var entry = await entries.GetByIdAsync(entryId, ct);
+            if (entry is null)
+                return (false, EntryNotFoundMessage, null);
+            if (entry.Status != QueueEntryStatus.Waiting)
+                return (false, NotWaitingMessage, null);
+
+            var ev = await sp.GetRequiredService<IEventRepository>().GetByIdAsync(entry.EventId, ct);
+            if (ev is null)
+                return (false, EventNotFoundMessage, null);
+
+            var all = await entries.GetByEventAsync(entry.EventId, ct);
+            var blocked = CheckPromotable(ev, all);
+            if (blocked is not null)
+                return blocked.Value;
+
+            var waiting = all.Where(e => e.Status == QueueEntryStatus.Waiting).OrderBy(e => e.Position).ToList();
+            if (waiting.FirstOrDefault()?.Id != entry.Id)
+                return (false, NotNextSingerMessage, null);
+
+            var before = waiting.Select(CloneForUndo).ToList(); // not Ready, original positions
+            waiting[0].IsReady = true;
+            var promoted = await PromoteFirstWaitingAsync(sp, ev, ct, waiting);
+
+            if (extendsPrevious)
+                undoService.Capture(ev.Id, UndoActionKind.Move, before, null, extendsPrevious: true);
+            else
+                undoService.Clear(ev.Id); // REQ-QUEUE-38b: a manual promotion is not undoable
+            return promoted;
+        }, ct);
+
+    /// <inheritdoc />
     public Task<(bool success, string message)> SetReadyAsync(int entryId, bool isReady, CancellationToken ct = default)
         => uow.ExecuteAsync<(bool success, string message)>(async sp =>
         {
