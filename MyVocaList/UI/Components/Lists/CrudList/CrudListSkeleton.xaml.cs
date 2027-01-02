@@ -34,9 +34,6 @@ public partial class CrudListSkeleton : ContentView
     /// <summary>Starts the skeleton opacity pulse while active; stops it otherwise.</summary>
     private void ApplySkeletonPulse()
     {
-        if (skeletonBones == null)
-            return;
-
         this.AbortAnimation(SkeletonAnimationName);
         skeletonBones.Opacity = SkeletonOpacityHigh;
 
