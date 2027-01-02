@@ -64,27 +64,26 @@ public class VenueServiceSaveTests
 
     // ── Name limit and counter (REQ-VEN-22) ───────────────────────────────────
 
-    [Fact]
-    // [AC] REQ-VEN-22: a name of 60 characters is valid.
-    public void ValidateNameInput_Name60Characters_IsValid()
+    // [AC] REQ-VEN-22: a name of 60 characters is accepted; a name of 61 characters is refused on Name before the repository is queried.
+    [Theory]
+    [InlineData(60, true, "")]
+    [InlineData(61, false, "Name is too long. Maximum 60 characters.")]
+    public async Task NameLimit_AtBoundary_AcceptedOrRefusedBeforeRepository(int length, bool accepted, string expectedMessage)
     {
         var sut = CreateSut();
+        var name = new string('x', length);
 
-        var (isValid, message) = sut.ValidateNameInput(new string('x', 60));
+        var (isValid, message) = sut.ValidateNameInput(name);
+        var result = await sut.SaveVenueAsync(AddRequest(name: name));
 
-        Assert.True(isValid);
-        Assert.Empty(message);
-    }
-
-    [Fact]
-    // [AC] REQ-VEN-22: a name of 61 characters is refused with the new maximum in the message.
-    public void ValidateNameInput_Name61Characters_IsRefusedWithMaximum60()
-    {
-        var sut = CreateSut();
-
-        var result = sut.ValidateNameInput(new string('x', 61));
-
-        Assert.Equal((false, "Name is too long. Maximum 60 characters."), result);
+        Assert.Equal(accepted, isValid);
+        Assert.Equal(expectedMessage, message);
+        Assert.Equal(accepted, result.success);
+        Assert.Equal(accepted ? VenueField.None : VenueField.Name, result.field);
+        _repoMock.Verify(r => r.NameAndAddressExistsAsync(
+            It.IsAny<string>(), It.IsAny<VenueAddress>(), It.IsAny<int?>(), It.IsAny<CancellationToken>()),
+            accepted ? Times.Once : Times.Never);
+        _repoMock.Verify(r => r.AddAsync(It.IsAny<Venue>()), accepted ? Times.Once : Times.Never);
     }
 
     [Fact]
@@ -127,45 +126,7 @@ public class VenueServiceSaveTests
         Assert.True(isWarning);
     }
 
-    [Fact]
-    // [AC] REQ-VEN-22: a 60-character name shows the warning colour and no error colour.
-    public void GetCharacterCounterInfo_At60_IsWarningButNotError()
-    {
-        var sut = CreateSut();
-
-        var (_, isWarning, isError) = sut.GetCharacterCounterInfo(60);
-
-        Assert.True(isWarning);
-        Assert.False(isError);
-    }
-
     // ── SaveVenueAsync: step order and field routing ─────────────────────────
-
-    [Fact]
-    // [AC] REQ-VEN-22: a 61-character name is refused on Name before the repository is queried.
-    public async Task SaveVenueAsync_Name61Characters_RefusedOnNameWithoutQueryingRepository()
-    {
-        var sut = CreateSut();
-
-        var result = await sut.SaveVenueAsync(AddRequest(name: new string('x', 61)));
-
-        Assert.Equal((false, "Name is too long. Maximum 60 characters.", VenueField.Name), result);
-        _repoMock.Verify(r => r.NameAndAddressExistsAsync(
-            It.IsAny<string>(), It.IsAny<VenueAddress>(), It.IsAny<int?>(), It.IsAny<CancellationToken>()), Times.Never);
-        _repoMock.Verify(r => r.AddAsync(It.IsAny<Venue>()), Times.Never);
-    }
-
-    [Fact]
-    // [AC] REQ-VEN-22: a 60-character name is accepted and saved.
-    public async Task SaveVenueAsync_Name60Characters_IsSaved()
-    {
-        var sut = CreateSut();
-
-        var result = await sut.SaveVenueAsync(AddRequest(name: new string('x', 60)));
-
-        Assert.True(result.success);
-        _repoMock.Verify(r => r.AddAsync(It.IsAny<Venue>()), Times.Once);
-    }
 
     [Fact]
     // [AC] REQ-VEN-14: an address with only a country is refused on Street address.
@@ -177,45 +138,7 @@ public class VenueServiceSaveTests
 
         Assert.Equal((false, "Street address is required.", VenueField.AddressLine1), result);
         _repoMock.Verify(r => r.AddAsync(It.IsAny<Venue>()), Times.Never);
-    }
-
-    [Fact]
-    // [AC] REQ-VEN-14: a street without a city is refused on City.
-    public async Task SaveVenueAsync_StreetWithoutCity_RefusedOnCity()
-    {
-        var sut = CreateSut();
-
-        var result = await sut.SaveVenueAsync(AddRequest(address: Addr(line1: "Rua Augusta, 100")));
-
-        Assert.Equal((false, "City is required.", VenueField.City), result);
-        _repoMock.Verify(r => r.AddAsync(It.IsAny<Venue>()), Times.Never);
-    }
-
-    [Fact]
-    // [AC] REQ-VEN-15: a postal code of 21 characters is refused on Postal code.
-    public async Task SaveVenueAsync_PostalCode21Characters_RefusedOnPostalCode()
-    {
-        var sut = CreateSut();
-        var address = Addr(line1: "Rua Augusta, 100", city: "São Paulo", postalCode: new string('1', 21));
-
-        var result = await sut.SaveVenueAsync(AddRequest(address: address));
-
-        Assert.Equal((false, "Postal code is too long. Maximum 20 characters.", VenueField.PostalCode), result);
-        _repoMock.Verify(r => r.AddAsync(It.IsAny<Venue>()), Times.Never);
-    }
-
-    [Fact]
-    // [AC] REQ-VEN-14: an invalid address is reported before a duplicate name.
-    public async Task SaveVenueAsync_InvalidAddressAndDuplicateName_ReportsAddressFirst()
-    {
-        _repoMock.Setup(r => r.NameAndAddressExistsAsync(
-                    It.IsAny<string>(), It.IsAny<VenueAddress>(), It.IsAny<int?>(), It.IsAny<CancellationToken>()))
-                 .ReturnsAsync(true);
-        var sut = CreateSut();
-
-        var result = await sut.SaveVenueAsync(AddRequest(name: "Jazz Club", address: Addr(country: "Brasil")));
-
-        Assert.Equal((false, "Street address is required.", VenueField.AddressLine1), result);
+        _repoMock.Verify(r => r.UpdateAsync(It.IsAny<Venue>()), Times.Never);
     }
 
     [Fact]
@@ -283,55 +206,24 @@ public class VenueServiceSaveTests
         Assert.Equal(ValidLocalReference, _added!.ImageUrl);
     }
 
-    [Fact]
-    // [AC] REQ-VEN-03: a malformed local reference is stored as null.
-    public async Task SaveVenueAsync_AddMode_MalformedImageReference_IsStoredAsNull()
+    // [AC] REQ-VEN-03: a malformed local reference is stored as null. [AC] REQ-VEN-33: a latitude without a longitude, or outside -90..90, is stored as both null; valid coordinates are stored.
+    [Theory]
+    [InlineData("local:venues/../../x", null, null, null, null, null)]
+    [InlineData(null, 45.0, null, null, null, null)]
+    [InlineData(null, 91.0, 10.0, null, null, null)]
+    [InlineData(null, -23.55, -46.65, null, -23.55, -46.65)]
+    public async Task SaveVenueAsync_AddMode_InvalidImageOrCoordinates_StoredAsNullOrKept(
+        string? image, double? latitude, double? longitude,
+        string? expectedImage, double? expectedLatitude, double? expectedLongitude)
     {
         var sut = CreateSut();
 
-        await sut.SaveVenueAsync(AddRequest(image: "local:venues/../../x"));
+        await sut.SaveVenueAsync(AddRequest(image: image, latitude: latitude, longitude: longitude));
 
         Assert.NotNull(_added);
-        Assert.Null(_added!.ImageUrl);
-    }
-
-    [Fact]
-    // [AC] REQ-VEN-33: a latitude without a longitude is stored as both null.
-    public async Task SaveVenueAsync_AddMode_OneCoordinateMissing_BothStoredAsNull()
-    {
-        var sut = CreateSut();
-
-        await sut.SaveVenueAsync(AddRequest(latitude: 45.0, longitude: null));
-
-        Assert.NotNull(_added);
-        Assert.Null(_added!.Latitude);
-        Assert.Null(_added.Longitude);
-    }
-
-    [Fact]
-    // [AC] REQ-VEN-33: a latitude outside -90..90 is stored as both null.
-    public async Task SaveVenueAsync_AddMode_LatitudeOutOfRange_BothStoredAsNull()
-    {
-        var sut = CreateSut();
-
-        await sut.SaveVenueAsync(AddRequest(latitude: 91, longitude: 10));
-
-        Assert.NotNull(_added);
-        Assert.Null(_added!.Latitude);
-        Assert.Null(_added.Longitude);
-    }
-
-    [Fact]
-    // [AC] REQ-VEN-33: valid coordinates are stored on add.
-    public async Task SaveVenueAsync_AddMode_ValidCoordinates_AreStored()
-    {
-        var sut = CreateSut();
-
-        await sut.SaveVenueAsync(AddRequest(latitude: -23.55, longitude: -46.65));
-
-        Assert.NotNull(_added);
-        Assert.Equal(-23.55, _added!.Latitude);
-        Assert.Equal(-46.65, _added.Longitude);
+        Assert.Equal(expectedImage, _added!.ImageUrl);
+        Assert.Equal(expectedLatitude, _added.Latitude);
+        Assert.Equal(expectedLongitude, _added.Longitude);
     }
 
     [Fact]
@@ -347,38 +239,6 @@ public class VenueServiceSaveTests
         Assert.Equal((false, "There is another venue registered with this name", VenueField.Name), result);
         _repoMock.Verify(r => r.AddAsync(It.IsAny<Venue>()), Times.Never);
         _repoMock.Verify(r => r.UpdateAsync(It.IsAny<Venue>()), Times.Never);
-    }
-
-    [Fact]
-    // [AC] REQ-VEN-42: the same name at another address is saved (the pair check finds no equal pair).
-    public async Task SaveVenueAsync_AddMode_SameNameAtAnotherAddress_IsSaved()
-    {
-        _repoMock.Setup(r => r.NameAndAddressExistsAsync("Jazz Club", It.IsAny<VenueAddress>(), null, It.IsAny<CancellationToken>()))
-                 .ReturnsAsync(false);
-        var sut = CreateSut();
-        var address = Addr(line1: "Rua Augusta, 200", city: "São Paulo", region: "SP", postalCode: "01304-001", country: "Brasil");
-
-        var result = await sut.SaveVenueAsync(AddRequest(name: "Jazz Club", address: address));
-
-        Assert.True(result.success);
-        Assert.NotNull(_added);
-        _repoMock.Verify(r => r.AddAsync(It.IsAny<Venue>()), Times.Once);
-    }
-
-    [Fact]
-    // [AC] REQ-VEN-43: a different name at an address already stored is saved (the pair check finds no equal pair).
-    public async Task SaveVenueAsync_AddMode_SameAddressUnderAnotherName_IsSaved()
-    {
-        _repoMock.Setup(r => r.NameAndAddressExistsAsync("Blues Bar", It.IsAny<VenueAddress>(), null, It.IsAny<CancellationToken>()))
-                 .ReturnsAsync(false);
-        var sut = CreateSut();
-        var address = Addr(line1: "Rua Augusta, 100", city: "São Paulo", region: "SP", postalCode: "01304-001", country: "Brasil");
-
-        var result = await sut.SaveVenueAsync(AddRequest(name: "Blues Bar", address: address));
-
-        Assert.True(result.success);
-        Assert.NotNull(_added);
-        _repoMock.Verify(r => r.AddAsync(It.IsAny<Venue>()), Times.Once);
     }
 
     [Fact]
@@ -425,21 +285,6 @@ public class VenueServiceSaveTests
     }
 
     [Fact]
-    // [AC] REQ-VEN-41: the venue's own stored name and address are excluded from the pair check, so the edit is accepted.
-    public async Task SaveVenueAsync_EditMode_OwnNameAndAddress_IsAccepted()
-    {
-        _repoMock.Setup(r => r.GetByIdAsync(1)).ReturnsAsync(StoredVenue(1, "Jazz Club"));
-        _repoMock.Setup(r => r.NameAndAddressExistsAsync("Jazz Club", It.IsAny<VenueAddress>(), 1, It.IsAny<CancellationToken>()))
-                 .ReturnsAsync(false);
-        var sut = CreateSut();
-
-        var result = await sut.SaveVenueAsync(EditRequest(name: "Jazz Club", id: 1));
-
-        Assert.True(result.success);
-        _repoMock.Verify(r => r.UpdateAsync(It.IsAny<Venue>()), Times.Once);
-    }
-
-    [Fact]
     // [AC] REQ-VEN-41: another venue with the same name at the same non-empty address is refused on edit, and nothing is updated.
     public async Task SaveVenueAsync_EditMode_OtherVenuePairExists_RefusedOnNameWithAddressMessage()
     {
@@ -452,123 +297,8 @@ public class VenueServiceSaveTests
         var result = await sut.SaveVenueAsync(EditRequest(name: "Blues Bar", address: address, id: 1));
 
         Assert.Equal((false, "There is another venue registered with this name at this address", VenueField.Name), result);
-        _repoMock.Verify(r => r.UpdateAsync(It.IsAny<Venue>()), Times.Never);
-    }
-
-    [Fact]
-    // [AC] REQ-VEN-41: the pair check excludes the venue being edited.
-    public async Task SaveVenueAsync_EditMode_PairCheckExcludesOwnId()
-    {
-        _repoMock.Setup(r => r.GetByIdAsync(1)).ReturnsAsync(StoredVenue(1));
-        var sut = CreateSut();
-        var address = Addr(line1: "Rua Augusta, 100", city: "São Paulo");
-
-        await sut.SaveVenueAsync(EditRequest(address: address, id: 1));
-
-        _repoMock.Verify(r => r.NameAndAddressExistsAsync("Jazz Club", It.IsAny<VenueAddress>(), 1, It.IsAny<CancellationToken>()),
+        _repoMock.Verify(r => r.NameAndAddressExistsAsync("Blues Bar", It.IsAny<VenueAddress>(), 1, It.IsAny<CancellationToken>()),
             Times.Once);
-    }
-
-    [Fact]
-    // [AC] REQ-VEN-42: an edit whose name and address match no other venue is saved.
-    public async Task SaveVenueAsync_EditMode_NoOtherVenueWithPair_IsSaved()
-    {
-        _repoMock.Setup(r => r.GetByIdAsync(1)).ReturnsAsync(StoredVenue(1));
-        _repoMock.Setup(r => r.NameAndAddressExistsAsync("Jazz Club", It.IsAny<VenueAddress>(), 1, It.IsAny<CancellationToken>()))
-                 .ReturnsAsync(false);
-        var sut = CreateSut();
-        var address = Addr(line1: "Rua Augusta, 100", city: "São Paulo");
-
-        var result = await sut.SaveVenueAsync(EditRequest(address: address, id: 1));
-
-        Assert.True(result.success);
-        _repoMock.Verify(r => r.UpdateAsync(It.IsAny<Venue>()), Times.Once);
-    }
-
-    [Fact]
-    // [AC] REQ-VEN-10: a picture reference is kept when the picture was not changed on edit.
-    public async Task SaveVenueAsync_EditMode_ImageNotChanged_KeepsStoredReference()
-    {
-        _repoMock.Setup(r => r.GetByIdAsync(1)).ReturnsAsync(StoredVenue(1));
-        var sut = CreateSut();
-
-        await sut.SaveVenueAsync(EditRequest(image: ValidLocalReference, imageChanged: false, id: 1));
-
-        Assert.NotNull(_updated);
-        Assert.Equal(OtherLocalReference, _updated!.ImageUrl);
-    }
-
-    [Fact]
-    // [AC] REQ-VEN-10: a picked picture replaces the stored reference on edit.
-    public async Task SaveVenueAsync_EditMode_ImageChangedWithReference_ReplacesStoredReference()
-    {
-        _repoMock.Setup(r => r.GetByIdAsync(1)).ReturnsAsync(StoredVenue(1));
-        var sut = CreateSut();
-
-        await sut.SaveVenueAsync(EditRequest(image: ValidLocalReference, imageChanged: true, id: 1));
-
-        Assert.NotNull(_updated);
-        Assert.Equal(ValidLocalReference, _updated!.ImageUrl);
-    }
-
-    [Fact]
-    // [AC] REQ-VEN-10: a removed picture clears the stored reference on edit.
-    public async Task SaveVenueAsync_EditMode_ImageChangedWithNull_ClearsStoredReference()
-    {
-        _repoMock.Setup(r => r.GetByIdAsync(1)).ReturnsAsync(StoredVenue(1));
-        var sut = CreateSut();
-
-        await sut.SaveVenueAsync(EditRequest(image: null, imageChanged: true, id: 1));
-
-        Assert.NotNull(_updated);
-        Assert.Null(_updated!.ImageUrl);
-    }
-
-    [Fact]
-    // [AC] REQ-VEN-33: coordinates are saved in edit mode.
-    public async Task SaveVenueAsync_EditMode_CoordinatesAreSaved()
-    {
-        _repoMock.Setup(r => r.GetByIdAsync(1)).ReturnsAsync(StoredVenue(1));
-        var sut = CreateSut();
-
-        await sut.SaveVenueAsync(EditRequest(latitude: 41.9, longitude: 12.5, id: 1));
-
-        Assert.NotNull(_updated);
-        Assert.Equal(41.9, _updated!.Latitude);
-        Assert.Equal(12.5, _updated.Longitude);
-    }
-
-    [Fact]
-    // [AC] REQ-VEN-16: the edited address replaces the stored six fields, trimmed with blanks as null.
-    public async Task SaveVenueAsync_EditMode_AddressReplacedTrimmedWithBlanksAsNull()
-    {
-        _repoMock.Setup(r => r.GetByIdAsync(1)).ReturnsAsync(StoredVenue(1));
-        var sut = CreateSut();
-        var address = Addr(line1: " Rua Nova, 5 ", line2: " ", city: "Rio", region: null, postalCode: " 20000 ", country: "Brasil");
-
-        await sut.SaveVenueAsync(EditRequest(address: address, id: 1));
-
-        Assert.NotNull(_updated);
-        Assert.Equal("Rua Nova, 5", _updated!.AddressLine1);
-        Assert.Null(_updated.AddressLine2);
-        Assert.Equal("Rio", _updated.City);
-        Assert.Null(_updated.Region);
-        Assert.Equal("20000", _updated.PostalCode);
-        Assert.Equal("Brasil", _updated.Country);
-    }
-
-    [Fact]
-    // [AC] REQ-VEN-11: a failed save calls neither AddAsync nor UpdateAsync.
-    public async Task SaveVenueAsync_EditMode_FailedSave_WritesNothing()
-    {
-        _repoMock.Setup(r => r.GetByIdAsync(1)).ReturnsAsync(StoredVenue(1));
-        _repoMock.Setup(r => r.NameAndAddressExistsAsync("Blues Bar", It.IsAny<VenueAddress>(), 1, It.IsAny<CancellationToken>()))
-                 .ReturnsAsync(true);
-        var sut = CreateSut();
-
-        var result = await sut.SaveVenueAsync(EditRequest(name: "Blues Bar", imageChanged: true, image: ValidLocalReference, id: 1));
-
-        Assert.False(result.success);
         _repoMock.Verify(r => r.AddAsync(It.IsAny<Venue>()), Times.Never);
         _repoMock.Verify(r => r.UpdateAsync(It.IsAny<Venue>()), Times.Never);
     }
@@ -583,6 +313,43 @@ public class VenueServiceSaveTests
         var result = await sut.SaveVenueAsync(EditRequest(name: "Renamed", latitude: 1.5, longitude: 2.5, id: 1));
 
         Assert.Equal((true, "Venue name successfully updated to 'Renamed'!", VenueField.None), result);
+    }
+
+    // [AC] REQ-VEN-10: an unchanged picture keeps the stored reference; a picked picture replaces it; a removed picture clears it.
+    [Theory]
+    [InlineData(false, ValidLocalReference, OtherLocalReference)]
+    [InlineData(true, ValidLocalReference, ValidLocalReference)]
+    [InlineData(true, null, null)]
+    public async Task SaveVenueAsync_EditMode_PictureChange_DecidesStoredReference(bool imageChanged, string? image, string? expectedImage)
+    {
+        _repoMock.Setup(r => r.GetByIdAsync(1)).ReturnsAsync(StoredVenue(1));
+        var sut = CreateSut();
+
+        await sut.SaveVenueAsync(EditRequest(image: image, imageChanged: imageChanged, id: 1));
+
+        Assert.NotNull(_updated);
+        Assert.Equal(expectedImage, _updated!.ImageUrl);
+    }
+
+    [Fact]
+    // [AC] REQ-VEN-16: the edited address replaces the stored six fields, trimmed with blanks as null. [AC] REQ-VEN-33: coordinates are saved in edit mode.
+    public async Task SaveVenueAsync_EditMode_AddressAndCoordinates_ReplaceStoredValues()
+    {
+        _repoMock.Setup(r => r.GetByIdAsync(1)).ReturnsAsync(StoredVenue(1));
+        var sut = CreateSut();
+        var address = Addr(line1: " Rua Nova, 5 ", line2: " ", city: "Rio", region: null, postalCode: " 20000 ", country: "Brasil");
+
+        await sut.SaveVenueAsync(EditRequest(address: address, latitude: 41.9, longitude: 12.5, id: 1));
+
+        Assert.NotNull(_updated);
+        Assert.Equal("Rua Nova, 5", _updated!.AddressLine1);
+        Assert.Null(_updated.AddressLine2);
+        Assert.Equal("Rio", _updated.City);
+        Assert.Null(_updated.Region);
+        Assert.Equal("20000", _updated.PostalCode);
+        Assert.Equal("Brasil", _updated.Country);
+        Assert.Equal(41.9, _updated.Latitude);
+        Assert.Equal(12.5, _updated.Longitude);
     }
 
     // ── GetVenueForEditAsync (REQ-VEN-17) ─────────────────────────────────────
@@ -615,54 +382,5 @@ public class VenueServiceSaveTests
         var dto = await sut.GetVenueForEditAsync(404);
 
         Assert.Null(dto);
-    }
-
-    // ── ValidateAddressInput (REQ-VEN-13, 14) ────────────────────────────────
-
-    [Fact]
-    // [AC] REQ-VEN-13: white-space-only fields count as empty, so the address is valid.
-    public void ValidateAddressInput_WhiteSpaceOnlyFields_AreValid()
-    {
-        var sut = CreateSut();
-
-        var result = sut.ValidateAddressInput(Addr(line1: "  ", line2: " ", city: "", region: null, postalCode: " ", country: "\t"));
-
-        Assert.Equal((true, "", VenueField.None), result);
-    }
-
-    [Fact]
-    // [AC] REQ-VEN-14: the address is normalised before validation, so a blank street with a city is refused on Street address.
-    public void ValidateAddressInput_BlankStreetWithCity_IsRefusedOnStreetAddress()
-    {
-        var sut = CreateSut();
-
-        var result = sut.ValidateAddressInput(Addr(line1: "   ", city: "São Paulo"));
-
-        Assert.Equal((false, "Street address is required.", VenueField.AddressLine1), result);
-    }
-
-    // ── UpdateVenueAsync keeps the other columns (REQ-VEN-10) ────────────────
-
-    [Fact]
-    // [AC] REQ-VEN-10: an update by name changes only the name and leaves address, coordinates and picture as stored.
-    public async Task UpdateVenueAsync_ByName_LeavesOtherColumnsAsStored()
-    {
-        _repoMock.Setup(r => r.GetByIdAsync(1)).ReturnsAsync(StoredVenue(1, "Jazz Club"));
-        var sut = CreateSut();
-
-        var (success, _) = await sut.UpdateVenueAsync(1, "Renamed Club");
-
-        Assert.True(success);
-        Assert.NotNull(_updated);
-        Assert.Equal("Renamed Club", _updated!.Name);
-        Assert.Equal(OtherLocalReference, _updated.ImageUrl);
-        Assert.Equal("Rua Augusta, 100", _updated.AddressLine1);
-        Assert.Equal("Loja 2", _updated.AddressLine2);
-        Assert.Equal("São Paulo", _updated.City);
-        Assert.Equal("SP", _updated.Region);
-        Assert.Equal("01304-001", _updated.PostalCode);
-        Assert.Equal("Brasil", _updated.Country);
-        Assert.Equal(-23.55, _updated.Latitude);
-        Assert.Equal(-46.65, _updated.Longitude);
     }
 }

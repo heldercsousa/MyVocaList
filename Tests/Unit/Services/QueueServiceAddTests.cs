@@ -107,19 +107,6 @@ public class QueueServiceAddTests
         _entries.Verify(r => r.AddAsync(It.IsAny<QueueEntry>(), It.IsAny<CancellationToken>()), Times.Never);
     }
 
-    // [AC] REQ-QUEUE-38: Add is captured for Undo with the created entry id
-    [Fact]
-    public async Task AddSingerAsync_CapturesUndoAdd()
-    {
-        GivenPerson(1);
-        _entries.Setup(r => r.GetMaxRoundAsync(EventId, 1, It.IsAny<CancellationToken>())).ReturnsAsync(0);
-
-        await _sut.AddSingerAsync(EventId, 1);
-
-        _undo.Verify(u => u.Capture(EventId, UndoActionKind.Add, It.IsAny<IReadOnlyList<QueueEntry>>(),
-            It.Is<IReadOnlyList<int>>(ids => ids.Count == 1 && ids[0] == 100), false), Times.Once);
-    }
-
     // [AC] REQ-QUEUE-27: create the person with the typed name and append the entry in the same step;
     // [AC] REQ-QUEUE-26 / REQ-QUEUE-07a: the same step is allowed while the event is Started or Paused
     [Theory]

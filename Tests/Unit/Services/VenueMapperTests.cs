@@ -21,22 +21,15 @@ public class VenueMapperTests
         Country = country
     };
 
-    [Fact]
-    public void ToListDto_PassesImageReferenceThrough()
+    // [AC] REQ-VEN-06: the list row carries the picture reference; a venue without a picture carries none (row shows the default image)
+    [Theory]
+    [InlineData(LocalImage)]
+    [InlineData(null)]
+    public void ToListDto_PassesImageReferenceThrough(string? imageUrl)
     {
-        // [AC] REQ-VEN-06: list row carries the venue picture reference
-        var dto = VenueMapper.ToListDto(NewVenue(imageUrl: LocalImage), 0);
+        var dto = VenueMapper.ToListDto(NewVenue(imageUrl: imageUrl), 0);
 
-        Assert.Equal(LocalImage, dto.ImageUrl);
-    }
-
-    [Fact]
-    public void ToListDto_NullImage_LeavesImageUrlNull()
-    {
-        // [AC] REQ-VEN-06: a venue without a picture carries no reference (row shows the default image)
-        var dto = VenueMapper.ToListDto(NewVenue(imageUrl: null), 0);
-
-        Assert.Null(dto.ImageUrl);
+        Assert.Equal(imageUrl, dto.ImageUrl);
     }
 
     [Fact]
@@ -49,21 +42,14 @@ public class VenueMapperTests
         Assert.Equal("Main Street 1, Springfield", dto.AddressSummary);
     }
 
-    [Fact]
-    public void ToListDto_PartialAddress_SkipsBlankPart()
+    // [AC] REQ-VEN-18: a blank part is skipped, the other part is shown alone; a venue with no usable part shows no supporting text
+    [Theory]
+    [InlineData(null, "Springfield", "Springfield")]
+    [InlineData("", "   ", null)]
+    public void ToListDto_AddressSummary_SkipsBlankParts_NullWhenAllBlank(string? line1, string? city, string? expected)
     {
-        // [AC] REQ-VEN-18: a blank part is skipped, the other part is shown alone
-        var dto = VenueMapper.ToListDto(NewVenue(line1: null, city: "Springfield", country: "USA"), 0);
+        var dto = VenueMapper.ToListDto(NewVenue(line1: line1, city: city, country: "USA"), 0);
 
-        Assert.Equal("Springfield", dto.AddressSummary);
-    }
-
-    [Fact]
-    public void ToListDto_EmptyAddress_SummaryIsNull()
-    {
-        // [AC] REQ-VEN-18: a venue with an empty address shows no supporting text
-        var dto = VenueMapper.ToListDto(NewVenue(line1: "", line2: "   ", city: " ", region: null), 0);
-
-        Assert.Null(dto.AddressSummary);
+        Assert.Equal(expected, dto.AddressSummary);
     }
 }

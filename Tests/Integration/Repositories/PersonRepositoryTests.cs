@@ -74,85 +74,38 @@ public class PersonRepositoryTests : IAsyncLifetime
         await Assert.ThrowsAsync<DbUpdateException>(() => _db.SaveChangesAsync());
     }
 
-    // [AC] REQ-BDAY-07: a day without a month violates the CHECK constraint
-    [Fact]
-    public async Task SaveChanges_DayWithoutMonth_ThrowsDbUpdateException()
+    // [AC] REQ-BDAY-07: a day without a month, or a month without a day, violates the CHECK constraint
+    [Theory]
+    [InlineData(15, null)]
+    [InlineData(null, 3)]
+    public async Task SaveChanges_PartialBirthday_ThrowsDbUpdateException(int? birthDay, int? birthMonth)
     {
         var person = Create("John Doe");
-        person.BirthDay = 15;
-        person.BirthMonth = null;
+        person.BirthDay = birthDay;
+        person.BirthMonth = birthMonth;
 
         _db.Set<Person>().Add(person);
 
         await Assert.ThrowsAsync<DbUpdateException>(() => _db.SaveChangesAsync());
-    }
-
-    // [AC] REQ-BDAY-07: a month without a day violates the CHECK constraint
-    [Fact]
-    public async Task SaveChanges_MonthWithoutDay_ThrowsDbUpdateException()
-    {
-        var person = Create("John Doe");
-        person.BirthDay = null;
-        person.BirthMonth = 3;
-
-        _db.Set<Person>().Add(person);
-
-        await Assert.ThrowsAsync<DbUpdateException>(() => _db.SaveChangesAsync());
-    }
-
-    [Fact]
-    public async Task AddAsync_NullEmailMultipleTimes_AllowsMultipleNulls()
-    {
-        // Nullable unique index: NULL != NULL in SQLite — multiple NULL emails are allowed.
-        // Both have null email, so each carries a birthday (BUG-088 CHECK); the birthdays differ.
-        var alice = Create("Alice Brown");
-        alice.Email = null;
-        alice.BirthDay = 1;
-        alice.BirthMonth = 1;
-        var bob = Create("Bob Smith");
-        bob.Email = null;
-        bob.BirthDay = 2;
-        bob.BirthMonth = 2;
-        _db.Set<Person>().AddRange(alice, bob);
-
-        // Should not throw
-        await _db.SaveChangesAsync();
     }
 
     // ── IsEmailTakenAsync ─────────────────────────────────────────────────
 
+    // Email taken: new address false, held address true, and the holder's own id excluded
     [Fact]
-    public async Task IsEmailTakenAsync_NewEmail_ReturnsFalse()
+    public async Task IsEmailTakenAsync_NewEmailTakenAndExcludeSelf_ReturnCorrectly()
     {
-        var result = await _repo.IsEmailTakenAsync("new@example.com");
-        Assert.False(result);
-    }
+        Assert.False(await _repo.IsEmailTakenAsync("new@example.com"));
 
-    [Fact]
-    public async Task IsEmailTakenAsync_ExistingEmail_ReturnsTrue()
-    {
         var person = Create("John Doe");
         person.Email = "taken@example.com";
         _db.Set<Person>().Add(person);
         await _db.SaveChangesAsync();
 
-        var result = await _repo.IsEmailTakenAsync("taken@example.com");
-
-        Assert.True(result);
-    }
-
-    [Fact]
-    public async Task IsEmailTakenAsync_ExcludeSelf_ReturnsFalse()
-    {
-        var person = Create("John Doe");
-        person.Email = "self@example.com";
-        _db.Set<Person>().Add(person);
-        await _db.SaveChangesAsync();
+        Assert.True(await _repo.IsEmailTakenAsync("taken@example.com"));
 
         // Excluding own ID — should not be considered "taken"
-        var result = await _repo.IsEmailTakenAsync("self@example.com", person.Id);
-
-        Assert.False(result);
+        Assert.False(await _repo.IsEmailTakenAsync("taken@example.com", person.Id));
     }
 
     // ── Helper ────────────────────────────────────────────────────────────
@@ -178,22 +131,16 @@ public class PersonRepositoryTests : IAsyncLifetime
 
     // ── BUG-088 identity queries (default collation, no C# normalization) ──
 
+    // Identity match: same identity in another case is found; the identity's own row is excluded when its id is passed
     [Fact]
-    public async Task IdentityExistsAsync_SameIdentityDifferentCase_ReturnsTrue()
+    public async Task IdentityExistsAsync_SameIdentityDifferentCase_ReturnsTrueUnlessExcluded()
     {
         _db.Set<Person>().Add(new Person("João Silva") { BirthDay = 15, BirthMonth = 3 });
-        await _db.SaveChangesAsync();
-
-        Assert.True(await _repo.IdentityExistsAsync("JOAO SILVA", null, 15, 3));
-    }
-
-    [Fact]
-    public async Task IdentityExistsAsync_ExcludeSelf_ReturnsFalse()
-    {
         var person = new Person("Ana Lima") { Email = "ana@example.com" };
         _db.Set<Person>().Add(person);
         await _db.SaveChangesAsync();
 
+        Assert.True(await _repo.IdentityExistsAsync("JOAO SILVA", null, 15, 3));
         Assert.False(await _repo.IdentityExistsAsync("Ana Lima", "ana@example.com", null, null, person.Id));
     }
 

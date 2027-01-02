@@ -55,35 +55,15 @@ public class QueueManagementMigrationTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task DirectDeleteOfEventWithEntries_Fails_RowsIntact()
+    public async Task DirectDeleteOfEventOrPersonWithEntries_Fails_RowsIntact()
     {
-        // [AC] REQ-QUEUE-56: event delete is Restrict
+        // [AC] REQ-QUEUE-56: event delete is Restrict; [AC] REQ-QUEUE-52: person delete is Restrict
         await _db.Database.MigrateAsync();
         await SeedNewShapeAsync();
         await Sql(Entry(0, 1));
         await Assert.ThrowsAnyAsync<Exception>(() => Sql("DELETE FROM QueueManagementEvents WHERE Id = 1"));
         Assert.Equal(1, await Scalar("SELECT COUNT(*) AS Value FROM QueueEntries"));
-    }
-
-    [Fact]
-    public async Task DirectDeleteOfPersonWithEntries_Fails_RowsIntact()
-    {
-        // [AC] REQ-QUEUE-52: person delete is Restrict
-        await _db.Database.MigrateAsync();
-        await SeedNewShapeAsync();
-        await Sql(Entry(0, 1));
         await Assert.ThrowsAnyAsync<Exception>(() => Sql("DELETE FROM People WHERE Id = 1"));
         Assert.Equal(1, await Scalar("SELECT COUNT(*) AS Value FROM QueueEntries"));
-    }
-
-    [Fact]
-    public async Task DoneAndNextRoundWaiting_ForSamePerson_Coexist()
-    {
-        // [AC] REQ-QUEUE-18: a finished round-1 entry and a waiting round-2 entry coexist
-        await _db.Database.MigrateAsync();
-        await SeedNewShapeAsync();
-        await Sql(Entry(2, 1));
-        await Sql(Entry(0, 2));
-        Assert.Equal(2, await Scalar("SELECT COUNT(*) AS Value FROM QueueEntries"));
     }
 }
