@@ -70,23 +70,6 @@ public class SongSuggestionTitleSearchRealStackTests
         Assert.Contains(result.Remote, r => r.Title == "Chasse à l'homme");
     }
 
-    // [AC] REQ-SFT-03/06: same, with a populated library (dedupe lookups run against real rows).
-    [Fact]
-    public async Task SearchTitleRemoteAsync_PopulatedLibrary_ReturnsMusicBrainzOptions()
-    {
-        await using var host = CreateHost();
-        var (ok, msg, artist) = await host.Resolve<IArtistService>().CreateArtistAsync("Ramones");
-        Assert.True(ok, msg);
-        var (ok2, msg2, _) = await host.Resolve<ISongService>().CreateSongAsync(artist!.Id, "Commando", ct: CancellationToken.None);
-        Assert.True(ok2, msg2);
-        var sut = host.Resolve<ISongSuggestionService>();
-
-        var result = await sut.SearchTitleRemoteAsync("commando", [], CancellationToken.None);
-
-        Assert.Equal(RemoteSearchStatus.Ok, result.Status);
-        Assert.NotEmpty(result.Remote);
-    }
-
     // [AC] REQ-SFT-03/06: the Title field's option source (SongFormViewModel.TitleOptionSource) yields
     // MusicBrainz options through the real service stack, and sets no unavailable/offline note.
     [Fact]

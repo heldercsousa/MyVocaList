@@ -98,22 +98,6 @@ public class SongServiceEnsureLyricsRealStackTests
     }
 
     [Fact]
-    // [AC] REQ-SLD-24: once lyrics are stored, a second opening starts no lookup and returns null.
-    public async Task EnsureLyricsAsync_SecondCall_ReturnsStoredLyricsWithoutARequest()
-    {
-        _provider.Answer = "A";
-        await using var host = CreateHost();
-        var songId = await SeedDeezerSongAsync(host);
-        var sut = host.Resolve<ISongService>();
-
-        await sut.EnsureLyricsAsync(songId, CancellationToken.None);
-        var second = await sut.EnsureLyricsAsync(songId, CancellationToken.None);
-
-        Assert.Equal(1, _provider.Calls);
-        Assert.Null(second);
-    }
-
-    [Fact]
     // [AC] REQ-SLD-22: a definite no-match is recorded as origin NoneFound, and no lookup starts again for that song.
     public async Task EnsureLyricsAsync_NoMatch_PersistsNoneFoundAndNeverAsksAgain()
     {

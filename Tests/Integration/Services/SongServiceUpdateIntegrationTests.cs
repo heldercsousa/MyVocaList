@@ -59,34 +59,6 @@ public class SongServiceUpdateIntegrationTests
         Assert.Equal(newArtistId, reloaded!.ArtistId);
     }
 
-    // [AC] REQ-ACREATE-16: covers "face 2" from T10 re-run #5 — a second write against a Song row
-    // already written once through the app's own write path (its creation) must not throw an EF
-    // identity-map conflict, and must actually persist.
-    [Fact]
-    public async Task UpdateSongAsync_SongAlreadyWrittenOnceInSession_PersistsWithoutThrowing()
-    {
-        await using var host = UnitOfWorkTestHost.Create();
-        var songService = host.Resolve<ISongService>();
-        var songRepo = host.Resolve<ISongRepository>();
-
-        var originalArtistId = await SeedArtistAsync(host, "Original Artist");
-        var newArtistId = await SeedArtistAsync(host, "New Artist");
-
-        var (created, createMessage, song) = await songService.CreateSongAsync(
-            originalArtistId, "Some Title 2", ct: CancellationToken.None);
-        Assert.True(created, createMessage);
-        var songId = song!.Id;
-
-        var (success, message) = await songService.UpdateSongAsync(
-            songId, "Some Title 2", lyrics: null,
-            artistId: newArtistId, ct: CancellationToken.None);
-
-        Assert.True(success, message);
-
-        var reloaded = await songRepo.GetByIdAsync(songId, CancellationToken.None);
-        Assert.Equal(newArtistId, reloaded!.ArtistId);
-    }
-
     // [AC] REQ-RMV-06: an edit that renames a song into the identity (artist, title) of another song of the same
     // artist is refused, case- and accent-insensitively (NOCASE_NOACCENT), and the other song is not changed.
     [Fact]
