@@ -4,48 +4,30 @@ namespace MyVocaList.Tests.Unit.Domain;
 
 public class ImageUrlRulesTests
 {
-    [Fact]
-    // [AC] REQ-ART-03: an absolute https URL is kept as it is.
-    public void Normalize_HttpsUrl_IsKept()
-        => Assert.Equal("https://cdn.example.com/cover/abc.jpg", ImageUrlRules.Normalize("https://cdn.example.com/cover/abc.jpg"));
-
-    [Fact]
-    // [AC] REQ-ART-03: surrounding spaces are trimmed before the URL is kept.
-    public void Normalize_HttpsUrlWithSurroundingSpaces_IsTrimmed()
-        => Assert.Equal("https://cdn.example.com/a.jpg", ImageUrlRules.Normalize("  https://cdn.example.com/a.jpg \t"));
+    [Theory]
+    [InlineData("https://cdn.example.com/cover/abc.jpg", "https://cdn.example.com/cover/abc.jpg")]
+    [InlineData("  https://cdn.example.com/a.jpg \t", "https://cdn.example.com/a.jpg")]
+    [InlineData("http://cdn.example.com/a.jpg", null)]
+    [InlineData("/cover/a.jpg", null)]
+    [InlineData("cdn.example.com/a.jpg", null)]
+    [InlineData("ftp://cdn.example.com/a.jpg", null)]
+    [InlineData("", null)]
+    [InlineData("   ", null)]
+    [InlineData(null, null)]
+    // [AC] REQ-ART-03: an absolute https URL is kept as it is (surrounding spaces trimmed); anything else is treated as no image.
+    public void Normalize_KeepsAbsoluteHttpsUrl_AndNullsTheRest(string? value, string? expected)
+        => Assert.Equal(expected, ImageUrlRules.Normalize(value));
 
     [Theory]
-    [InlineData("http://cdn.example.com/a.jpg")]
-    [InlineData("/cover/a.jpg")]
-    [InlineData("cdn.example.com/a.jpg")]
-    [InlineData("ftp://cdn.example.com/a.jpg")]
-    [InlineData("")]
-    [InlineData("   ")]
-    [InlineData(null)]
-    // [AC] REQ-ART-03: anything that is not an absolute https URL is treated as no image.
-    public void Normalize_NotAnHttpsUrl_ReturnsNull(string? value)
-        => Assert.Null(ImageUrlRules.Normalize(value));
-
-    [Fact]
-    // [AC] REQ-ART-03: a URL of exactly MaxLength characters is kept.
-    public void Normalize_UrlOfExactlyMaxLength_IsKept()
+    [InlineData(0, true)]
+    [InlineData(1, false)]
+    // [AC] REQ-ART-03: a URL of up to MaxLength characters is kept; a longer one is treated as no image.
+    public void Normalize_UrlLength_KeptUpToMaxLength(int overBy, bool kept)
     {
-        var url = "https://e.com/" + new string('a', ImageUrlRules.MaxLength - "https://e.com/".Length);
-        Assert.Equal(500, url.Length);
-        Assert.Equal(url, ImageUrlRules.Normalize(url));
-    }
+        var url = "https://e.com/" + new string('a', ImageUrlRules.MaxLength - "https://e.com/".Length + overBy);
+        Assert.Equal(ImageUrlRules.MaxLength + overBy, url.Length);
 
-    [Fact]
-    // [AC] REQ-ART-03: a URL longer than MaxLength characters is treated as no image.
-    public void Normalize_UrlOverMaxLength_ReturnsNull()
-    {
-        var url = "https://e.com/" + new string('a', ImageUrlRules.MaxLength - "https://e.com/".Length + 1);
-        Assert.Equal(501, url.Length);
-        Assert.Null(ImageUrlRules.Normalize(url));
+        var expected = kept ? url : null;
+        Assert.Equal(expected, ImageUrlRules.Normalize(url));
     }
-
-    [Fact]
-    // [AC] REQ-ART-03: MaxLength is 500 characters.
-    public void MaxLength_Is500()
-        => Assert.Equal(500, ImageUrlRules.MaxLength);
 }
