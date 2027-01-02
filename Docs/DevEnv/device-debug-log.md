@@ -126,3 +126,13 @@ Galaxy S23 Ultra, debug build 0.3.0-alpha.0.357 installed over 0.3.0-alpha.0.354
 - **BUG-116:** reproduced with its exact steps. It did not occur after closing the sheet with Cancel.
 - **Data:** the app database was backed up, replaced by a copy with invented events, and restored afterwards (checksum verified; the app opened with it). The first copy attempt failed and left the app with an empty database for about a minute; the backup was not affected.
 - No crash of the app was found in the crash log.
+
+### 2027-01-01 20:22 to 2027-01-02 02:30 — input fields, MD3 changes and keyboard (F2, F3, BUG-105)
+
+Galaxy S23 Ultra over the USB cable; Claude drove the app over adb. Builds 0.3.0-alpha.0.357 (stopped early: the phone was in use), .364 and .371.
+
+- **Result:** in the items `f2-…`, `f3-…`, `search-bar-follows-md3-margin-and-colour`, `floating-toolbar-uses-the-md3-vibrant-colour-roles` and `all-full-screen-forms-save-from-the-top-app-bar`.
+- **BUG-105:** fixed. **BUG-115:** confirmed with "Bohemian Rhapsody".
+- **Found and fixed during the session:** the suggestion menu covered the field after the keyboard fix; the keyboard covered the selection toolbar; a pressed colour stayed on the toolbar buttons.
+- **Data:** the app database was restored to its state of 2027-01-01 21:45. The phone had been used in between, so entries made in the app after that time were lost; the app's automatic backup of 01:18 may still hold them.
+- **Driving hint:** `keyevent 66` is a hardware Enter: it moves the focus and greys the list. Tap the on-screen key instead. Swipes that start in the top 100 px open the notification shade.

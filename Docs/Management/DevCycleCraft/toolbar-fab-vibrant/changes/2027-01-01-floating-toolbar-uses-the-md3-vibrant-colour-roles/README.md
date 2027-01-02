@@ -1,10 +1,11 @@
 ---
 id: floating-toolbar-uses-the-md3-vibrant-colour-roles
 title: Floating toolbar uses the MD3 vibrant colour roles
-status: 🟡 In Progress
+status: ✅ Done
 target: 2027-01-01
 parent: toolbar-fab-vibrant
 goal: Vibrant toolbar uses primary container and on primary container, with a readable pressed state.
+closed: 2027-01
 kind: change
 ---
 
@@ -36,3 +37,9 @@ Consumers: Venues, People, Artists, Songs and Queue (events) list pages, all thr
 | Same | A button keeps the pressed colour after release | Press and release; select all, then clear |
 
 **Files owned:** `UI/Components/Toolbars/FloatingToolbar.xaml`, `FloatingToolbar.xaml.cs`
+
+## Result
+
+Pass on the phone (S23 over the USB cable, builds 0.3.0-alpha.0.364 and .371, 2027-01-02): MD3 colours on all five lists, readable icons, ripple while pressed, no circle left afterwards.
+
+**Note:** the hot-pink toolbar now draws more attention than the pale-pink FAB beside it. MD3 offers the standard (neutral) scheme as the calmer option.

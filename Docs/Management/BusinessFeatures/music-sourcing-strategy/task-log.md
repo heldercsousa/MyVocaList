@@ -12,7 +12,7 @@ Minor bugs get no folder (REQ-SEV-03); they are tracked here until fixed. BUG-09
 | BUG-100 | When a shared URL is already saved on the song, the "already saved" message appears far from the URL field. | 3.8 (second) | Fixed (`ebf46bd4`) - phone E2E passed 2026-12-08 |
 | BUG-103 | Artist search looks offline after typing and deleting characters. The log shows HTTP 429 (Too Many Requests) from the artist source, 11 times on 2026-12-12 and never on 12-10, 12-11 or 12-13. The photo preview failed too. | Phone test A1, 2026-12-13 | 💡 Pending |
 | BUG-104 | A share of a video already saved on a song, made with no song form open, opens that song's form with no message. With the form already open, the same share shows "This URL is already added." Cause not investigated. | Phone test E, 2026-12-13 | 💡 Pending |
-| BUG-105 | Edit Song: with the keyboard open, the page pans up and the top bar (back, Save) goes off screen; scrolling does not bring it back. | Phone test F, 2026-12-13 | 💡 Pending |
+| BUG-105 | Edit Song: with the keyboard open, the page pans up and the top bar (back, Save) goes off screen; scrolling does not bring it back. | Phone test F, 2026-12-13 | Fixed (`8634540f`) - phone check passed 2027-01-02 |
 
 BUG-101 (stale form after Leave) is **Major**, so it has its own folder: `bugs/2026-12-02-BUG-101-song-form-keeps-stale-data-after-leave-on-the-unsaved-changes-sheet/`.
 

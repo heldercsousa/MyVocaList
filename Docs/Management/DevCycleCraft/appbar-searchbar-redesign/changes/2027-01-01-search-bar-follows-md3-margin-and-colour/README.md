@@ -1,10 +1,11 @@
 ---
 id: search-bar-follows-md3-margin-and-colour
 title: Search bar follows MD3 margin and colour
-status: 🟡 In Progress
+status: ✅ Done
 target: 2027-01-01
 parent: appbar-searchbar-redesign
 goal: Search bar uses MD3 surface container high and 24dp margin, 12dp when focused.
+closed: 2027-01
 kind: change
 ---
 
@@ -37,3 +38,9 @@ Consumers: Venues, People, Artists, Songs and Queue (events) list pages, all thr
 | All five | The width change on focus closes the keyboard or loses the text | Type, clear, and press Search on the phone |
 
 **Files owned:** `UI/Components/AppBars/SearchBar.xaml`, `SearchBar.xaml.cs`
+
+## Result
+
+Pass on the phone (S23 over the USB cable, builds 0.3.0-alpha.0.364 and .371, 2027-01-02): colour and margins on all five lists; selection start and the Search key close the keyboard, and the text and filter stay. Android build 0 errors, 2,798 tests passed (none covers this component).
+
+**Open, minor:** on Artists the filter chips start at 18dp, the bar at 24dp.

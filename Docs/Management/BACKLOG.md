@@ -46,7 +46,6 @@ Statuses: 💡 Pending → 📋 Spec → 🗺️ Plan → 🟢 Ready → 🟡 In
 | — | **Cross-cutting** | — |
 | 2026-12-02 | ↳ Unsaved-changes guard on navigation | 🟡 In Progress |
 | 2026-12-19 | ↳ Person delete blocked by queue history | 💡 Pending |
-| 2027-01-01 | ↳ All full-screen forms save from the top app bar | 🟡 In Progress |
 <!-- BACKLOG:GENERATED:END business-features -->
 
 ---
@@ -58,8 +57,6 @@ Statuses: 💡 Pending → 📋 Spec → 🗺️ Plan → 🟢 Ready → 🟡 In
 <!-- BACKLOG:GENERATED:BEGIN dev-cycle-craft -->
 | Target | Activity | Status |
 |--------|----------|--------|
-| 2026-12-30 | **Guidelines from live sources, enforced by hooks, plus a UI/UX toolkit** | 🟡 In Progress |
-| 2026-12-30 | ↳ G7 UI and UX toolkit | 🟡 In Progress |
 | 2027-01-01 | **Test suite reduction** | 🟡 In Progress |
 | 2027-01-01 | ↳ Remove production code nobody calls | 💡 Pending |
 | 2027-01-01 | ↳ Tests for risky behaviour that has none | 💡 Pending |
@@ -67,8 +64,6 @@ Statuses: 💡 Pending → 📋 Spec → 🗺️ Plan → 🟢 Ready → 🟡 In
 | — | Play Store + Samsung Galaxy Store pre-submission compliance | 💡 Pending |
 | 2026-11-22 | ↳ Early-version notice in the app inviting feedback and suggestions | 💡 Pending |
 | — | Full pre-release mobile testing checklist (all categories) | 💡 Pending |
-| 2026-12-30 | ↳ F2 Remove proven-unnecessary workarounds from AutocompleteField and TapToEditField | 🟡 In Progress |
-| 2026-12-30 | ↳ F3 Reduce OutlinedTextField to a plain search input | 🟡 In Progress |
 | 2026-12-31 | ↳ Typing an option's exact text and pressing Enter skips the pick | 💡 Pending |
 | 2027-01-01 | ↳ Split the shared CRUD list code (CrudListViewModelBase and CrudListView) into smaller focused types | 🟡 In Progress |
 | 2027-01-02 | ↳ Queue actions sheet can offer Edit and Delete for the wrong event state | 💡 Pending |
@@ -79,6 +74,4 @@ Statuses: 💡 Pending → 📋 Spec → 🗺️ Plan → 🟢 Ready → 🟡 In
 | 2026-12-12 | ↳ Evaluate AGENTS.md and where agent guidelines should live | 💡 Pending |
 | 2026-12-18 | ↳ Replace cascade delete across the infra layer with a less destructive behavior | 💡 Pending |
 | 2026-12-21 | ↳ AutocompleteField suggestion popup covers sibling actions in the Add singer sheet | 💡 Pending |
-| 2027-01-01 | ↳ Search bar follows MD3 margin and colour | 🟡 In Progress |
-| 2027-01-01 | ↳ Floating toolbar uses the MD3 vibrant colour roles | 🟡 In Progress |
 <!-- BACKLOG:GENERATED:END dev-cycle-craft -->

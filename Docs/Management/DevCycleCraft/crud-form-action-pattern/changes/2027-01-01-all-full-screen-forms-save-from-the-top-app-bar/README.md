@@ -1,10 +1,11 @@
 ---
 id: all-full-screen-forms-save-from-the-top-app-bar
 title: All full-screen forms save from the top app bar
-status: 🟡 In Progress
+status: ✅ Done
 target: 2027-01-01
 parent: crud-form-action-pattern
 goal: Artist, Person, Venue and Event forms have Save in the top app bar and no Save or Cancel in the body.
+closed: 2027-01
 kind: change
 ---
 
@@ -28,3 +29,12 @@ Level C (XAML only): no mandatory automated test; checked on the phone.
 
 **Example:** `UI/Pages/Songs/SongFormPage.xaml`.
 **Files owned:** `ArtistFormPage.xaml`, `PersonFormPage.xaml`, `VenueFormPage.xaml`, `EventFormPage.xaml`
+
+## Result
+
+Pass on the phone (S23 over the USB cable, builds 0.3.0-alpha.0.364 and .371, 2027-01-02): one Save in the top bar on each form, no buttons in the body, saving and the unsaved-changes question work. Needed BUG-105 (`WindowSoftInputModeAdjust="Resize"` in `App.xaml`), so that Back and Save stay visible with the keyboard open.
+
+**Open, minor:**
+- The keyboard can hide the lower half of the focused field (Country on Venue, URL on Song, email on Feedback). The text line stays visible.
+- Venue: Save from the bottom of the page shows the name error off screen; nothing scrolls to it.
+- Character counters are almost black on the dark background.

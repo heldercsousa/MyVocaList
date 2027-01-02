@@ -1,12 +1,13 @@
 ---
 id: f3-reduce-outlinedtextfield-to-a-plain-search-input
 title: F3 Reduce OutlinedTextField to a plain search input
-status: 🟡 In Progress
+status: ✅ Done
 target: 2026-12-30
 section: DevCycleCraft
 parent: autocomplete-component
 goal: Remove the unused outlined mode, or replace the component if Syncfusion covers the borderless search field.
 gate: waits for G6
+closed: 2027-01
 kind: change
 ---
 
@@ -61,14 +62,10 @@ No test references any of the four.
 
 `SearchAppBar` is used by no page. It was not deleted.
 
-## Open
-
-Phone check of the search bars: not done.
-
 ## Emulator check (2026-12-31, merged build 0.3.0-alpha.0.369, Venues list)
 
 Pass: pill shape without underline, placeholder, typing filters the list, X clears, Search key on the keyboard. Selecting a row takes the focus from the field.
 
-**Not caused by F3:** the keyboard stays open after selecting a row. The build of 2026-12-21 does the same. Minor; for Helder to decide.
+**Not caused by F3:** the keyboard stayed open after selecting a row. Fixed in `search-bar-follows-md3-margin-and-colour`.
 
-**Open:** the same check on Helder's phone.
+**Phone check** (S23 over the USB cable, builds 0.3.0-alpha.0.364 and .371, 2027-01-02): pass on all five lists. The X inside the search field is not exposed to screen readers.

@@ -1,12 +1,13 @@
 ---
 id: f2-remove-proven-unnecessary-workarounds-from-autocompletefield-and-taptoeditfield
 title: F2 Remove proven-unnecessary workarounds from AutocompleteField and TapToEditField
-status: 🟡 In Progress
+status: ✅ Done
 target: 2026-12-30
 section: DevCycleCraft
 parent: autocomplete-component
 goal: Simplify both shared fields with what the spike proves, without changing their behaviour.
 gate: waits for F1
+closed: 2027-01
 kind: change
 ---
 
@@ -54,3 +55,13 @@ Found with `git grep` and a Python scan of `MyVocaList/**/*.xaml|cs`.
 > **Spec updated [2026-12-31]:** (1) `TapToEditField` no longer searches the visual tree, so it finds an `InputView`, an `AutocompleteField`, or an `InputView` set as the content of an `SfTextInputLayout`; deeper nesting is not found (no consumer uses it). (2) Outside Android the row height uses font scale 1; the removed measurement followed the platform text size, and iOS is not verified. (3) The read-only `Entry` uses the editor font size without system font scaling, so both states look the same.
 
 > **Spec updated [2027-01-02]:** the menu is at most 180dp high, two and a half rows, through Syncfusion's `MaxDropDownHeight` (default 400dp). Since BUG-105 was fixed, the window shrinks for the keyboard and a 400dp menu covered the Song title and Event venue fields on the phone. The half row shows that the menu scrolls.
+
+## Phone check
+
+S23 over the USB cable, builds 0.3.0-alpha.0.364 and .371, 2027-01-02.
+
+- **Pass:** suggestions, pick, lock and X on Song, Artist, Person, Event and Add singer; typed text survives leaving the field; the title and artist editors on Edit Song return to plain text when another field is tapped; rows are not clipped at font size 1.3; the menu (180dp) leaves the field visible.
+- **Android behaviour, not a fault:** a tap on empty space does not end editing.
+- **Not checked:** TalkBack speech, iOS. From the screen data, a locked field exposes its value, but the visible X has no label of its own.
+- **Separate bugs:** BUG-115 and BUG-116, both confirmed on the phone.
+- **Add singer:** the menu opens above the field and covers the sheet's title and Cancel while open.
