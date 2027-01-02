@@ -48,6 +48,7 @@
                             ShowTrailingView="False"
                             TrailingViewPosition="Inside">
 
+        <!-- MaxDropDownHeight: two and a half rows, so the menu fits between the field and the keyboard. -->
         <inputs:SfAutocomplete x:Name="editor"
                                Placeholder="{Binding PlaceholderText, Source={x:Reference self}}"
                                Text="{Binding Text, Source={x:Reference self}, Mode=TwoWay}"
@@ -64,6 +65,7 @@
                                DropDownStroke="{StaticResource TransparentBrush}"
                                DropDownCornerRadius="4"
                                DropDownPlacement="Bottom"
+                               MaxDropDownHeight="180"
                                DropDownItemTextColor="{StaticResource OnSurface}"
                                SelectedDropDownItemBackground="{StaticResource SurfaceContainerHighestBrush}">
             <!-- MD3 outlined-text-field error-trailing-icon-color = error (REQ-ACF-08) -->
