@@ -1,7 +1,7 @@
 ---
 id: BUG-116
 title: Add singer field locks after the first letter when the sheet is reopened
-status: 💡 Pending
+status: 🟡 In Progress
 severity: Major
 target: 2026-12-31
 section: BusinessFeatures

@@ -41,3 +41,10 @@ Ranked findings with a screenshot each.
 ## Result (2027-01-01)
 
 Report: `ux-review.md`, 27 ranked findings from the S23, 5 of them critical; images in `captures/`. Waits for Helder's review.
+
+## Recheck (2027-01-02, S23, debug 0.3.0-alpha.0.371)
+
+- **Finding 2, resolved** by the keyboard change (BUG-105). In both sheets the field and the typed text stay visible; Add singer also shows the X and the results. Left over: in Choose a song only about one and a half results fit above the keyboard.
+- **Finding 20, resolved.** New Event has one Save, in the top app bar.
+- **Finding 1** is BUG-119, **finding 3** is BUG-120, **finding 5** is BUG-116 (reproduced again).
+- **Findings 4 and 16** wait for Helder's decision.
