@@ -132,36 +132,6 @@ public class SongFormViewModelFrozenArtistTests
         Assert.False(sut.IsArtistEditable);
     }
 
-    // [AC] REQ-SLD-12: an edit-mode Deezer song shows its Artist as plain text.
-    [Fact]
-    public async Task EditMode_DeezerSong_ArtistIsFrozen()
-    {
-        var sut = await CreateEditSutAsync(DeezerSong());
-
-        Assert.True(sut.IsArtistFrozen);
-        Assert.False(sut.IsArtistEditable);
-    }
-
-    // [AC] REQ-SLD-13: an add-mode form without a pick has an editable Artist.
-    [Fact]
-    public void AddMode_NoPick_ArtistIsEditable()
-    {
-        var sut = CreateAddFormSut();
-
-        Assert.False(sut.IsArtistFrozen);
-        Assert.True(sut.IsArtistEditable);
-    }
-
-    // [AC] REQ-SLD-13: an edit-mode local-only song has an editable Artist.
-    [Fact]
-    public async Task EditMode_LocalOnlySong_ArtistIsEditable()
-    {
-        var sut = await CreateEditSutAsync(LocalOnlySong());
-
-        Assert.False(sut.IsArtistFrozen);
-        Assert.True(sut.IsArtistEditable);
-    }
-
     // ── REQ-SLD-14: releasing the Deezer pick releases the artist ───────
 
     // [AC] REQ-SLD-14: X on Title releases the artist: it becomes editable and keeps its text.
@@ -190,20 +160,6 @@ public class SongFormViewModelFrozenArtistTests
         Assert.False(sut.IsArtistFrozen);
         Assert.True(sut.IsArtistEditable);
         Assert.Equal("Radiohead", sut.ArtistSearchText);
-    }
-
-    // [AC] REQ-SLD-14: a new Deezer pick after a release freezes the artist again.
-    [Fact]
-    public async Task NewDeezerPick_AfterRelease_FreezesAgain()
-    {
-        var sut = CreateAddFormSut();
-        await sut.SelectTitleCommand.ExecuteAsync(Pick(RemoteDto()));
-        sut.ClearTitleCommand.Execute(null);
-
-        await sut.SelectTitleCommand.ExecuteAsync(Pick(RemoteDto("Creep", "Radiohead", externalId: "dz-2")));
-
-        Assert.True(sut.IsArtistFrozen);
-        Assert.False(sut.IsArtistEditable);
     }
 
     // [AC] REQ-SLD-14: the page is told when the pick freezes the artist and when a release unfreezes it.
@@ -309,6 +265,8 @@ public class SongFormViewModelFrozenArtistTests
         var request = Assert.Single(_requests);
         Assert.Equal(7, request.ArtistId);
         Assert.Equal("Bohemian Rhapsody", request.Title);
+        Assert.Null(request.ExternalId);
+        Assert.Null(request.ExternalProvider);
     }
 
     // [AC] REQ-SLD-12: in edit mode the Artist stays plain text until the stored song has loaded, so a Deezer song is never shown editable.

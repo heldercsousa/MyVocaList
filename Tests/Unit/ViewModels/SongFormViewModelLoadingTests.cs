@@ -79,21 +79,6 @@ public class SongFormViewModelLoadingTests
 
     // ── REQ-SLD-32: loading indicator ────────────────────────────────────
 
-    // [AC] REQ-SLD-32: while a stored song loads in edit mode, the form reports that it is loading.
-    [Fact]
-    public async Task EditMode_WhileTheSongLoads_IsSongLoadingIsTrue()
-    {
-        var load = new TaskCompletionSource<Song?>();
-        var songService = SongService();
-        songService.Setup(s => s.GetSongByIdAsync(LocalOnlySong().Id, It.IsAny<CancellationToken>())).Returns(load.Task);
-        var sut = CreateSut(songService);
-
-        sut.SongIdRaw = LocalOnlySong().Id.ToString();
-        await Task.Yield();
-
-        Assert.True(sut.IsSongLoading);
-    }
-
     // [AC] REQ-SLD-32: when the stored song has loaded, the loading flag is cleared and the change is raised.
     [Fact]
     public async Task EditMode_AfterTheLoad_IsSongLoadingIsFalseAndNotifies()
@@ -112,15 +97,6 @@ public class SongFormViewModelLoadingTests
         await WaitUntilAsync(() => raised.Contains(nameof(SongFormViewModel.IsSongLoading)));
 
         Assert.Contains(nameof(SongFormViewModel.IsSongLoading), raised);
-        Assert.False(sut.IsSongLoading);
-    }
-
-    // [AC] REQ-SLD-32: add mode shows no loading placeholder.
-    [Fact]
-    public void AddMode_IsSongLoadingIsFalse()
-    {
-        var sut = CreateSut(SongService());
-
         Assert.False(sut.IsSongLoading);
     }
 

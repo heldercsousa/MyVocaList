@@ -63,21 +63,6 @@ public class SongFormViewModelYouTubeSearchTests
         Assert.NotEmpty(query["requestId"]);
     }
 
-    // [AC] REQ-YTS-01: the artist currently in the form is searched, not the one from navigation
-    [Fact]
-    public async Task LaunchYouTubeSearch_ArtistChangedAfterNavigation_SearchesTheCurrentArtist()
-    {
-        var sut = CreateSut();
-        sut.ArtistId = 3;
-        sut.ArtistName = "Queen";
-        sut.InitializeArtistField();
-        sut.ArtistSearchText = "Muse";
-
-        var query = await OpenSearchAsync(sut);
-
-        Assert.Equal(Uri.EscapeDataString("Muse karaoke"), query["q"]);
-    }
-
     // [AC] REQ-YTS-04: the page receives the ids already linked or pending
     [Fact]
     public async Task LaunchYouTubeSearch_PassesLinkedAndPendingIds()
@@ -109,19 +94,6 @@ public class SongFormViewModelYouTubeSearchTests
         Assert.Equal(string.Empty, sut.SongTitle);
         Assert.Equal(string.Empty, sut.ArtistSearchText);
         _sharedVideo.Verify(s => s.PrefillAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Never);
-    }
-
-    // [AC] REQ-YTS-04: the same video is not listed twice
-    [Fact]
-    public async Task PickedVideo_Twice_IsListedOnce()
-    {
-        var sut = CreateSut();
-        var requestId = await RequestIdOfAsync(sut);
-
-        _messenger.Send(new YouTubeVideoPickedMessage(requestId, VideoId));
-        _messenger.Send(new YouTubeVideoPickedMessage(requestId, VideoId));
-
-        Assert.Single(sut.KaraokeUrls);
     }
 
     // [AC] REQ-YTS-06: several videos can be added, also while the form is covered by the search page

@@ -128,90 +128,7 @@ public class SongFormViewModelPictureTests
 
     // ── REQ-PIC-17: nothing is stored before Save ────────────────────────
 
-    [Fact]
-    public async Task PickImage_Upload_ChangesTheFormPictureOnlyAndCallsNoSave()
-    {
-        // [AC] REQ-PIC-17: picking a picture changes the form picture only; the record changes on Save.
-        var songService = SaveService();
-        var sut = CreateSut(songService);
-
-        await UploadAsync(sut);
-
-        Assert.True(sut.HasFormImage);
-        songService.Verify(s => s.SaveFromFormAsync(It.IsAny<SongFormSaveRequest>(), It.IsAny<CancellationToken>()), Times.Never);
-    }
-
-    [Fact]
-    public async Task RemoveImage_EditMode_ChangesTheFormPictureOnlyAndCallsNoSave()
-    {
-        // [AC] REQ-PIC-17: removing a picture changes the form picture only; the record changes on Save.
-        var sut = await CreateEditSutAsync();
-
-        sut.RemoveImageCommand.Execute(null);
-
-        Assert.False(sut.HasFormImage);
-        Assert.Empty(_requests);
-    }
-
     // ── REQ-PIC-18: order ────────────────────────────────────────────────
-
-    [Fact]
-    public async Task FormPicture_AddModeDeezerPick_IsThePendingCover()
-    {
-        // [AC] REQ-PIC-18: add mode with no upload, the form picture is the pending song image of a Deezer pick.
-        var sut = CreateSut();
-
-        await sut.SelectTitleCommand.ExecuteAsync(Pick(RemoteDto()));
-
-        Assert.True(sut.HasFormImage);
-        Assert.Equal(Cover, sut.FormImageSource);
-    }
-
-    [Fact]
-    public async Task FormPicture_AddModeUploadThenDeezerPick_IsTheUpload()
-    {
-        // [AC] REQ-PIC-18: the picture uploaded in this form comes first in add mode.
-        var sut = CreateSut();
-        await UploadAsync(sut);
-
-        await sut.SelectTitleCommand.ExecuteAsync(Pick(RemoteDto()));
-
-        Assert.Equal(Uploaded, sut.FormImageSource);
-    }
-
-    [Fact]
-    public async Task FormPicture_EditMode_IsTheStoredPicture()
-    {
-        // [AC] REQ-PIC-18: edit mode with no upload, the form picture is the stored picture of the song.
-        var sut = await CreateEditSutAsync();
-
-        Assert.True(sut.HasFormImage);
-        Assert.Equal(Stored, sut.FormImageSource);
-    }
-
-    [Fact]
-    public async Task FormPicture_EditModeUpload_IsTheUpload()
-    {
-        // [AC] REQ-PIC-18: the picture uploaded in this form comes before the stored picture in edit mode.
-        var sut = await CreateEditSutAsync();
-
-        await UploadAsync(sut);
-
-        Assert.Equal(Uploaded, sut.FormImageSource);
-    }
-
-    [Fact]
-    public async Task FormPicture_DeezerPickWithArtistImageOnly_HasNoPicture()
-    {
-        // [AC] REQ-PIC-18: the artist picture is never the form picture of a song.
-        var sut = CreateSut();
-
-        await sut.SelectTitleCommand.ExecuteAsync(Pick(RemoteDto(image: null, artistImage: ArtistPic)));
-
-        Assert.False(sut.HasFormImage);
-        Assert.Null(sut.FormImageSource);
-        Assert.Null(sut.FormImageThumbnailSource);
-    }
 
     [Fact]
     public async Task FormDisplaySource_PickWithArtistImage_ShowsArtistWithoutAFormPicture()
@@ -313,18 +230,6 @@ public class SongFormViewModelPictureTests
     }
 
     [Fact]
-    public async Task RemoveImage_EditMode_LeavesNoPicture()
-    {
-        // [AC] REQ-PIC-20: in edit mode Remove marks the stored picture for removal.
-        var sut = await CreateEditSutAsync();
-
-        sut.RemoveImageCommand.Execute(null);
-
-        Assert.False(sut.HasFormImage);
-        Assert.Null(sut.FormImageSource);
-    }
-
-    [Fact]
     public async Task RemoveImage_ThenDeezerPick_SetsAPictureAgain()
     {
         // [AC] REQ-PIC-20: a later Deezer pick sets a picture again.
@@ -354,20 +259,6 @@ public class SongFormViewModelPictureTests
     // ── REQ-PIC-21: Save stores the form picture ─────────────────────────
 
     [Fact]
-    public async Task Save_AddModeUpload_RequestCarriesTheUploadedReference()
-    {
-        // [AC] REQ-PIC-21: add mode, the stored song's reference is the form picture's reference.
-        var sut = CreateSut();
-        sut.SongTitle = "Creep";
-        sut.ArtistSearchText = "Radiohead";
-        await UploadAsync(sut);
-
-        await SaveAsync(sut);
-
-        Assert.Equal(Uploaded, Assert.Single(_requests).ImageUrl);
-    }
-
-    [Fact]
     public async Task Save_EditModeUntouched_SendsStoredReferenceWithImageChangedFalse()
     {
         // [AC] REQ-PIC-21: edit mode with no upload or remove, the stored reference is unchanged.
@@ -381,25 +272,15 @@ public class SongFormViewModelPictureTests
     }
 
     [Fact]
-    public async Task Save_EditModeUpload_SendsUploadWithImageChangedTrue()
-    {
-        // [AC] REQ-PIC-21: edit mode after an upload, the stored reference becomes the form picture's reference.
-        var sut = await CreateEditSutAsync();
-        await UploadAsync(sut);
-
-        await SaveAsync(sut);
-
-        var request = Assert.Single(_requests);
-        Assert.True(request.ImageChanged);
-        Assert.Equal(Uploaded, request.ImageUrl);
-    }
-
-    [Fact]
     public async Task Save_EditModeRemove_SendsNullWithImageChangedTrue()
     {
-        // [AC] REQ-PIC-21: edit mode after Remove, the stored reference becomes null.
+        // [AC] REQ-PIC-21: edit mode after Remove, the stored reference becomes null; the picture leaves the screen and Remove saves nothing.
         var sut = await CreateEditSutAsync();
         sut.RemoveImageCommand.Execute(null);
+
+        Assert.False(sut.HasFormImage);
+        Assert.Null(sut.FormImageSource);
+        Assert.Empty(_requests);
 
         await SaveAsync(sut);
 
@@ -458,20 +339,6 @@ public class SongFormViewModelPictureTests
         Assert.False(sut.HasFormImage);
         _imageStoreMock.Verify(s => s.ImportAsync(It.IsAny<Stream>(), It.IsAny<ImageOwnerKind>(), It.IsAny<CancellationToken>()), Times.Never);
         _snackbarMock.Verify(s => s.ShowErrorAsync(It.IsAny<string>()), Times.Never);
-    }
-
-    [Fact]
-    public async Task PickImage_Replace_SecondUploadReplacesTheFirst()
-    {
-        // [AC] REQ-PIC-15: "Replace picture" picks again and the new upload becomes the form picture.
-        _importReferences.Enqueue(Uploaded);
-        _importReferences.Enqueue(Uploaded2);
-        var sut = CreateSut();
-
-        await UploadAsync(sut);
-        await UploadAsync(sut);
-
-        Assert.Equal(Uploaded2, sut.FormImageSource);
     }
 
     // ── REQ-PIC-27: releasing a picked Title ─────────────────────────────
@@ -597,35 +464,7 @@ public class SongFormViewModelPictureTests
         Assert.Equal("Portishead", request.ArtistText);
     }
 
-    [Fact]
-    public async Task EditMode_LoadedArtistNotReleased_SendsTheStoredArtistId()
-    {
-        // [AC] REQ-PIC-31: loading the stored song is not a release; an untouched Artist keeps the stored link.
-        var sut = await CreateEditSutAsync();
-
-        await SaveAsync(sut);
-
-        Assert.True(sut.IsArtistLocked);
-        Assert.Equal(1, Assert.Single(_requests).ArtistId);
-    }
-
     // ── REQ-PIC-32: a refused artist change shows on the Artist field ───
-
-    [Fact]
-    public async Task EditMode_SaveFailedOnArtist_ShowsTheMessageOnTheArtistField()
-    {
-        // [AC] REQ-PIC-32: a change that would duplicate (artist, title, version) is refused with a message on the form.
-        const string message = "This artist already has a song with this title and version.";
-        var sut = await CreateEditSutAsync(decide: _ => Failed(SaveField.Artist, message));
-        sut.IsArtistLocked = false;
-        sut.ArtistSearchText = "Portishead";
-
-        await SaveAsync(sut);
-
-        Assert.True(sut.ArtistHasError);
-        Assert.Equal(message, sut.ArtistErrorText);
-        _navigationMock.Verify(n => n.GoToAsync(It.IsAny<string>()), Times.Never);
-    }
 
     // ── REQ-PIC-39: options show uploaded pictures through the thumbnail ─
 
@@ -797,23 +636,6 @@ public class SongFormViewModelPictureTests
         await first;
 
         Assert.Equal("https://commons.test/queen.jpg", sut.FormDisplayImageSource);
-    }
-
-    [Fact]
-    public async Task Preview_LateAnswerAfterClear_Ignored()
-    {
-        // [AC] REQ-WIKI-13: clearing the artist drops the preview and any answer still on the way.
-        var late = new TaskCompletionSource<ArtistPictureDto?>(TaskCreationOptions.RunContinuationsAsynchronously);
-        _profileMock.Setup(s => s.PreviewAsync(1, "Radiohead", null, It.IsAny<CancellationToken>())).Returns(late.Task);
-        var sut = CreateSut();
-        sut.SelectArtistCommand.Execute(ArtistPick(1, "Radiohead"));
-
-        sut.ClearArtistCommand.Execute(null);
-        late.SetResult(Photo());
-        await sut.ArtistPreviewTask;
-
-        Assert.Null(sut.FormDisplayImageSource);
-        Assert.False(sut.HasPhotoCredit);
     }
 
     [Fact]

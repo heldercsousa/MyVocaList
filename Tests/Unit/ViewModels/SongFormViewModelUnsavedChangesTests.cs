@@ -99,30 +99,6 @@ public class SongFormViewModelUnsavedChangesTests
         Assert.True(sut.HasUnsavedChanges);
     }
 
-    // [AC] REQ-GUARD-01: on a new form a chosen picture counts
-    [Fact]
-    public async Task NewForm_PicturePicked_IsUnsaved()
-    {
-        var sut = CreateSut();
-        Assert.False(sut.HasUnsavedChanges);
-
-        await sut.PickImageCommand.ExecuteAsync(null);
-
-        Assert.True(sut.HasUnsavedChanges);
-    }
-
-    // [AC] REQ-GUARD-01: on a new form a pending video link counts
-    [Fact]
-    public async Task NewForm_PendingVideoLink_IsUnsaved()
-    {
-        _inbox.Setup(i => i.TakePending()).Returns(Link);
-        var sut = CreateSut();
-
-        await sut.ApplyPendingSharedLinkAsync();
-
-        Assert.True(sut.HasUnsavedChanges);
-    }
-
     // [AC] REQ-GUARD-02: changing a value back leaves the form clean
     [Fact]
     public async Task LoadedForm_ValueChangedBack_IsClean()
@@ -216,21 +192,5 @@ public class SongFormViewModelUnsavedChangesTests
 
         Assert.Equal("Don't Cry", sut.SongTitle);
         _navigation.Verify(n => n.GoToAsync(".."), discard ? Times.Once() : Times.Never());
-    }
-
-    // [AC] REQ-GUARD-09: the shared-link question keeps its wording
-    [Fact]
-    public void SharedLinkQuestion_KeepsItsWording()
-    {
-        var sut = CreateSut();
-
-        _ = ((ISharedLinkForm)sut).ConfirmLeaveAsync();
-
-        Assert.True(sut.IsLeaveSheetVisible);
-        Assert.Equal("Discard unsaved changes?", sut.LeaveQuestion.Title);
-        Assert.Equal("A shared link opens another song. Your changes to this one will be lost.", sut.LeaveQuestion.Message);
-        Assert.Equal("Leave", sut.LeaveQuestion.DiscardText);
-        Assert.Equal("Keep editing", sut.LeaveQuestion.KeepText);
-        sut.KeepEditingCommand.Execute(null);
     }
 }

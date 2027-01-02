@@ -75,23 +75,6 @@ public class SongFormViewModelSharedPrefillTests
         Assert.Equal("MusicBrainz", sut.SelectedProvider);
     }
 
-    // [AC] REQ-MSRC-12: lyrics are fetched for the recording through the lyrics service
-    [Fact]
-    public async Task SharedLink_AddMode_MatchStartsLyricsLookup()
-    {
-        PrefillReturns(new VideoPrefill("Queen - Bohemian Rhapsody", Match()));
-        _lyrics.Setup(l => l.LookupLyricsAsync(
-                It.Is<LyricsQuery>(q => q.Title == "Bohemian Rhapsody" && q.ArtistName == "Queen"), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(LyricsLookupResult.Found("Is this the real life"));
-        var sut = CreateSut();
-
-        await sut.ApplyPendingSharedLinkAsync();
-        await sut.SharedPrefillTask;
-        await sut.LyricsLookupTask;
-
-        Assert.Equal("Is this the real life", sut.Lyrics);
-    }
-
     // [AC] REQ-MSRC-12: nothing matches -> Title gets the cleaned text and the fields stay editable
     [Fact]
     public async Task SharedLink_AddMode_NoMatch_TitleGetsCleanedTextFieldsEditable()

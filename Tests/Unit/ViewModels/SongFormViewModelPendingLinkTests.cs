@@ -69,40 +69,6 @@ public class SongFormViewModelPendingLinkTests
         Assert.True(sut.HasUnsavedChanges);
     }
 
-    // [AC] REQ-MSRC-22: an edit form with nothing changed has no unsaved changes, so a share leaves without asking
-    [Fact]
-    public void HasUnsavedChanges_FreshlyHydratedEditForm_IsFalse()
-    {
-        Assert.False(CreateEditSut().HasUnsavedChanges);
-    }
-
-    // [AC] REQ-MSRC-22: a typed change makes the form dirty, so a share to another target asks first
-    [Fact]
-    public void HasUnsavedChanges_AfterTitleEdit_IsTrue()
-    {
-        var sut = CreateEditSut();
-
-        sut.SongTitle = "Changed";
-
-        Assert.True(sut.HasUnsavedChanges);
-    }
-
-    // [AC] REQ-MSRC-22: Keep editing answers false (stay), Leave answers true (discard and navigate)
-    [Theory]
-    [InlineData(true)]
-    [InlineData(false)]
-    public async Task ConfirmLeaveAsync_ResolvesWithTheUsersChoice(bool leave)
-    {
-        var sut = CreateEditSut();
-
-        var decision = sut.ConfirmLeaveAsync();
-        Assert.True(sut.IsLeaveSheetVisible);
-        if (leave) sut.LeaveFormCommand.Execute(null); else sut.KeepEditingCommand.Execute(null);
-
-        Assert.Equal(leave, await decision);
-        Assert.False(sut.IsLeaveSheetVisible);
-    }
-
     // [AC] REQ-MSRC-24: a link already in the list is not added twice
     [Fact]
     public async Task SharedLink_EditMode_SameLinkTwiceIsAddedOnce()

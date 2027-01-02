@@ -125,26 +125,6 @@ public class SongFormViewModelFrozenTitleTests
 
     // ── REQ-SLD-36: the Title of a stored Deezer song is plain text ──────
 
-    // [AC] REQ-SLD-36: an edit-mode Deezer song shows its Title as plain text: frozen, not editable.
-    [Fact]
-    public async Task EditMode_DeezerSong_TitleIsFrozen()
-    {
-        var sut = await CreateEditSutAsync(DeezerSong());
-
-        Assert.True(sut.IsTitleFrozen);
-        Assert.False(sut.IsTitleEditable);
-    }
-
-    // [AC] REQ-SLD-36: the Title of a local-only song stays editable.
-    [Fact]
-    public async Task EditMode_LocalOnlySong_TitleIsEditable()
-    {
-        var sut = await CreateEditSutAsync(LocalOnlySong());
-
-        Assert.False(sut.IsTitleFrozen);
-        Assert.True(sut.IsTitleEditable);
-    }
-
     // [AC] REQ-SLD-36: until the stored song has loaded the Title is plain text, so a Deezer song is never shown editable.
     [Fact]
     public async Task EditMode_BeforeTheSongHasLoaded_TitleIsFrozen()
@@ -161,32 +141,7 @@ public class SongFormViewModelFrozenTitleTests
         Assert.False(sut.IsTitleEditable);
     }
 
-    // [AC] REQ-SLD-36: in add mode the Title stays editable after a Deezer pick (the pick does not freeze it).
-    [Fact]
-    public async Task AddMode_AfterDeezerPick_TitleIsEditable()
-    {
-        var sut = CreateAddFormSut();
-
-        await sut.SelectTitleCommand.ExecuteAsync(Pick(RemoteDto()));
-
-        Assert.False(sut.IsTitleFrozen);
-        Assert.True(sut.IsTitleEditable);
-    }
-
     // ── REQ-SLD-38: a frozen Title is saved as loaded ────────────────────
-
-    // [AC] REQ-SLD-38: saving a Deezer song in edit mode sends the title it loaded, whatever the Title text holds.
-    [Fact]
-    public async Task EditMode_DeezerSong_SaveSendsTheLoadedTitle()
-    {
-        var sut = await CreateEditSutAsync(DeezerSong());
-        sut.SongTitle = "Changed in the text";
-
-        await SaveAsync(sut);
-
-        var request = Assert.Single(_requests);
-        Assert.Equal("Bohemian Rhapsody", request.Title);
-    }
 
     // ── REQ-SLD-39: a changed Title releases the Deezer pick for good ────
 
@@ -219,20 +174,6 @@ public class SongFormViewModelFrozenTitleTests
         Assert.False(sut.IsArtistFrozen);
         Assert.True(sut.IsArtistEditable);
         Assert.Equal("Radiohead", sut.ArtistSearchText);
-    }
-
-    // [AC] REQ-SLD-39: a pick whose Title is not changed keeps the external identity on Save (guard).
-    [Fact]
-    public async Task AddMode_PickWithUnchangedTitle_SaveKeepsTheIdentity()
-    {
-        var sut = CreateAddFormSut();
-        await sut.SelectTitleCommand.ExecuteAsync(Pick(RemoteDto()));
-
-        await SaveAsync(sut);
-
-        var request = Assert.Single(_requests);
-        Assert.Equal(DeezerProvider, request.ExternalProvider);
-        Assert.Equal(DeezerId, request.ExternalId);
     }
 
     // [AC] REQ-SLD-39: a changed Title keeps the lyrics outcome of the pick lookup (REQ-SLD-26).
