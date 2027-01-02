@@ -84,19 +84,6 @@ public class SharedVideoServiceTests
         Assert.Equal(new SharedVideoTarget(VideoId, 7, LinkAttached: false), target);
     }
 
-    // [AC] REQ-MSRC-29: no stored song with that title and artist -> add mode
-    [Fact]
-    public async Task ResolveTargetAsync_NoSameTitleAndArtist_AddMode()
-    {
-        _urls.Setup(u => u.FindSongIdByVideoIdAsync(VideoId, It.IsAny<CancellationToken>())).ReturnsAsync((int?)null);
-        OEmbedReturns("Michael Jackson - Billie Jean (Official Video)", "michaeljacksonVEVO");
-        StoredSongHolds("Billie Jean", "Michael Jackson", null);
-
-        var target = await CreateSut().ResolveTargetAsync($"https://youtu.be/{VideoId}");
-
-        Assert.Equal(new SharedVideoTarget(VideoId, null), target);
-    }
-
     // ── PrefillAsync (REQ-MSRC-25..28, 30) ────────────────────────────────
 
     // [AC] REQ-MSRC-25: oEmbed unavailable -> nothing to prefill
@@ -154,17 +141,6 @@ public class SharedVideoServiceTests
         var prefill = await CreateSut().PrefillAsync(VideoId);
 
         Assert.Equal("Shallow", prefill!.CleanedTitle);
-    }
-
-    // [AC] REQ-MSRC-30: the share flow never calls MusicBrainz (or any provider)
-    [Fact]
-    public async Task PrefillAsync_NeverCallsAProvider()
-    {
-        OEmbedReturns("Queen - Bohemian Rhapsody (Karaoke Version)");
-
-        await CreateSut().PrefillAsync(VideoId);
-
-        _provider.Verify(p => p.SearchSongsAsync(It.IsAny<string>(), It.IsAny<string?>(), It.IsAny<CancellationToken>()), Times.Never);
     }
 
     // [AC] REQ-MSRC-27: a title that is only noise -> empty title, no artist

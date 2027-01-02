@@ -18,12 +18,13 @@ public class YouTubeOEmbedClientTests
     }
 
     // [AC] REQ-MSRC-14: the title and thumbnail come from the keyless oEmbed endpoint
+    // [AC] REQ-MSRC-12: the channel name travels with the title so the cleaning can remove it
     [Fact]
-    public async Task GetVideoInfoAsync_Success_ReturnsTitleAndThumbnail_FromOEmbedUrl()
+    public async Task GetVideoInfoAsync_Success_ReturnsTitleThumbnailAndChannelName_FromOEmbedUrl()
     {
         var (sut, captured) = CreateSut(() => new HttpResponseMessage(HttpStatusCode.OK)
         {
-            Content = new StringContent("{\"title\":\"  Song (Karaoke)  \",\"thumbnail_url\":\"https://i.ytimg.com/vi/abc/hqdefault.jpg\"}")
+            Content = new StringContent("{\"title\":\"  Song (Karaoke)  \",\"thumbnail_url\":\"https://i.ytimg.com/vi/abc/hqdefault.jpg\",\"author_name\":\" Sing King \"}")
         });
 
         var info = await sut.GetVideoInfoAsync("dQw4w9WgXcQ");
@@ -31,24 +32,11 @@ public class YouTubeOEmbedClientTests
         Assert.NotNull(info);
         Assert.Equal("Song (Karaoke)", info!.Title);
         Assert.Equal("https://i.ytimg.com/vi/abc/hqdefault.jpg", info.ThumbnailUrl);
+        Assert.Equal("Sing King", info.AuthorName);
         var uri = captured()!.RequestUri!.ToString();
         Assert.StartsWith("https://www.youtube.com/oembed?url=", uri);
         Assert.Contains("format=json", uri);
         Assert.Contains(Uri.EscapeDataString("https://www.youtube.com/watch?v=dQw4w9WgXcQ"), uri);
-    }
-
-    // [AC] REQ-MSRC-12: the channel name travels with the title so the cleaning can remove it
-    [Fact]
-    public async Task GetVideoInfoAsync_Success_ReturnsChannelName()
-    {
-        var (sut, _) = CreateSut(() => new HttpResponseMessage(HttpStatusCode.OK)
-        {
-            Content = new StringContent("{\"title\":\"Song\",\"author_name\":\" Sing King \"}")
-        });
-
-        var info = await sut.GetVideoInfoAsync("dQw4w9WgXcQ");
-
-        Assert.Equal("Sing King", info!.AuthorName);
     }
 
     // [AC] REQ-MSRC-14: offline or on failure the caller gets null (the row falls back to the video id)
@@ -86,20 +74,15 @@ public class YouTubeOEmbedClientTests
         Assert.False(await sut.IsRefusedAsync("dQw4w9WgXcQ"));
     }
 
-    // [AC] REQ-MSRC-14: a network failure never throws
-    [Fact]
-    public async Task GetVideoInfoAsync_NetworkFailure_ReturnsNull()
+    // [AC] REQ-MSRC-14: a network failure or malformed answer is a failure, never a crash
+    [Theory]
+    [InlineData(true, null)]
+    [InlineData(false, "<html>")]
+    public async Task GetVideoInfoAsync_NetworkFailureOrMalformedJson_ReturnsNull(bool networkFails, string? body)
     {
-        var (sut, _) = CreateSut(() => throw new HttpRequestException("offline"));
-
-        Assert.Null(await sut.GetVideoInfoAsync("dQw4w9WgXcQ"));
-    }
-
-    // [AC] REQ-MSRC-14: a malformed answer is a failure, not a crash
-    [Fact]
-    public async Task GetVideoInfoAsync_MalformedJson_ReturnsNull()
-    {
-        var (sut, _) = CreateSut(() => new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent("<html>") });
+        var (sut, _) = CreateSut(() => networkFails
+            ? throw new HttpRequestException("offline")
+            : new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(body!) });
 
         Assert.Null(await sut.GetVideoInfoAsync("dQw4w9WgXcQ"));
     }
