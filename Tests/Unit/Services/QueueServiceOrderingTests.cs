@@ -104,24 +104,15 @@ public class QueueServiceOrderingTests
     }
 
     // [AC] REQ-QUEUE-32a: Move up on the first row changes nothing
-    [Fact]
-    public async Task MoveAsync_UpOneAtFirst_NoChange()
-    {
-        Five();
-
-        var (success, _) = await _sut.MoveAsync(1, -1);
-
-        Assert.True(success);
-        Assert.Equal([1, 2, 3, 4, 5], Order());
-    }
-
     // [AC] REQ-QUEUE-32b: Move down on the last row changes nothing
-    [Fact]
-    public async Task MoveAsync_DownOneAtLast_NoChange()
+    [Theory]
+    [InlineData(1, -1)]
+    [InlineData(5, 5)]
+    public async Task MoveAsync_EdgeRowOutOfRange_NoChange(int entryId, int newIndex)
     {
         Five();
 
-        var (success, _) = await _sut.MoveAsync(5, 5);
+        var (success, _) = await _sut.MoveAsync(entryId, newIndex);
 
         Assert.True(success);
         Assert.Equal([1, 2, 3, 4, 5], Order());
