@@ -52,15 +52,9 @@ public class SongServiceTitleFreezeTests
 
         _songRepoMock
             .Setup(r => r.AddAsync(It.IsAny<Song>(), It.IsAny<CancellationToken>()))
-            .Callback<Song, CancellationToken>((song, _) =>
-            {
-                song.Id = SavedSongIdValue;
-                AddedSong = song;
-            })
+            .Callback<Song, CancellationToken>((song, _) => song.Id = SavedSongIdValue)
             .Returns(Task.CompletedTask);
     }
-
-    private Song? AddedSong { get; set; }
 
     private SongService CreateSut() => new(
         _songRepoMock.Object,
@@ -113,33 +107,20 @@ public class SongServiceTitleFreezeTests
         Assert.Null(outcome.SavedSongId);
     }
 
-    // [AC] REQ-SLD-37: a Deezer song saved with another title is refused on the title field, nothing stored.
-    [Fact]
-    public async Task SaveFromForm_DeezerSongTitleChanged_RefusedOnTitle()
+    // [AC] REQ-SLD-37: a Deezer song saved with another title, or the same letters in other case, is refused on the title field, nothing stored.
+    [Theory]
+    [InlineData("Renamed title")]
+    [InlineData("old title")]
+    public async Task SaveFromForm_RemoteSongTitleChange_Refused(string title)
     {
         var stored = SetupStoredDeezerSong();
 
         var outcome = await CreateSut().SaveFromFormAsync(NewRequest(
-            songId: 50, title: "Renamed title", artistId: StoredArtistId));
+            songId: 50, title: title, artistId: StoredArtistId));
 
         AssertFrozenOnTitle(outcome);
         VerifySongNeverUpdated();
         Assert.Equal(StoredTitle, stored.Title);
-    }
-
-    // [AC] REQ-SLD-37: the stored title sent back is accepted.
-    [Fact]
-    public async Task SaveFromForm_DeezerSongSameTitle_Saved()
-    {
-        SetupStoredDeezerSong();
-
-        var outcome = await CreateSut().SaveFromFormAsync(NewRequest(
-            songId: 50, title: StoredTitle, artistId: StoredArtistId));
-
-        Assert.Equal(SongFormSaveKind.Saved, outcome.Kind);
-        _songRepoMock.Verify(r => r.UpdateAsync(
-            It.Is<Song>(s => s.Id == 50 && s.Title == StoredTitle && s.ExternalId == DeezerTrackId),
-            It.IsAny<CancellationToken>()), Times.Once);
     }
 
     // [AC] REQ-SLD-37: a title that differs from the stored one only by surrounding whitespace is the same title after trimming.
@@ -155,66 +136,5 @@ public class SongServiceTitleFreezeTests
         _songRepoMock.Verify(r => r.UpdateAsync(
             It.Is<Song>(s => s.Id == 50 && s.Title.Trim() == StoredTitle),
             It.IsAny<CancellationToken>()), Times.Once);
-    }
-
-    // [AC] REQ-SLD-37: a title that differs by letter case is a different title and is refused.
-    [Fact]
-    public async Task SaveFromForm_DeezerSongTitleDifferingByCase_RefusedOnTitle()
-    {
-        var stored = SetupStoredDeezerSong();
-
-        var outcome = await CreateSut().SaveFromFormAsync(NewRequest(
-            songId: 50, title: "old title", artistId: StoredArtistId));
-
-        AssertFrozenOnTitle(outcome);
-        VerifySongNeverUpdated();
-        Assert.Equal(StoredTitle, stored.Title);
-    }
-
-    // [AC] REQ-SLD-37: UpdateSongAsync refuses a changed title on a Deezer song and changes nothing.
-    [Fact]
-    public async Task UpdateSongAsync_DeezerSongTitleChanged_Refused()
-    {
-        var stored = SetupStoredDeezerSong();
-
-        var (success, message) = await CreateSut().UpdateSongAsync(
-            50, "Renamed title", null, artistId: StoredArtistId, newArtistName: null);
-
-        Assert.False(success);
-        Assert.Equal(FrozenTitleMessage, message);
-        Assert.Equal(StoredTitle, stored.Title);
-        VerifySongNeverUpdated();
-    }
-
-    // [AC] REQ-SLD-37: a local-only song is renamed as today; the title freeze does not apply to it.
-    [Fact]
-    public async Task SaveFromForm_LocalOnlySongTitleChanged_Saved()
-    {
-        _songRepoMock
-            .Setup(r => r.GetByIdAsync(60, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(new Song { Id = 60, ArtistId = StoredArtistId, Title = "Local" });
-
-        var outcome = await CreateSut().SaveFromFormAsync(NewRequest(
-            songId: 60, title: "Local renamed", artistId: StoredArtistId));
-
-        Assert.Equal(SongFormSaveKind.Saved, outcome.Kind);
-        _songRepoMock.Verify(r => r.UpdateAsync(
-            It.Is<Song>(s => s.Id == 60 && s.Title == "Local renamed"),
-            It.IsAny<CancellationToken>()), Times.Once);
-    }
-
-    // [AC] REQ-SLD-37: "Save as new song" from a Deezer pick creates a song with the typed title; it is not an update.
-    [Fact]
-    public async Task SaveFromForm_SaveAsNewSongWithOtherTitle_CreatesSongWithTypedTitle()
-    {
-        var outcome = await CreateSut().SaveFromFormAsync(NewRequest(
-            songId: null, title: "Creep", artistId: StoredArtistId, artistText: "Radiohead",
-            provider: DeezerProvider, externalId: DeezerTrackId, songDecision: SongDecision.SaveAsNewSong));
-
-        Assert.Equal(SongFormSaveKind.Saved, outcome.Kind);
-        Assert.NotNull(AddedSong);
-        Assert.Equal("Creep", AddedSong!.Title);
-        Assert.Null(AddedSong.ExternalProvider);
-        VerifySongNeverUpdated();
     }
 }

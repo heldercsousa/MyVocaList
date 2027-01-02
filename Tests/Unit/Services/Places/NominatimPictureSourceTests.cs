@@ -54,30 +54,6 @@ public class NominatimPictureSourceTests
         pairs.ToDictionary(pair => pair.Key, pair => pair.Value, StringComparer.Ordinal);
 
     [Fact]
-    public async Task ReverseAsync_SendsExtratagsParameter()
-    {
-        // [AC] REQ-VEN-37: every place lookup asks the provider for the extra tags (reverse)
-        var (provider, handler) = CreateProvider("{\"error\":\"Unable to geocode\"}");
-
-        await provider.ReverseAsync(-23.5614, -46.6559, "pt-BR");
-
-        var uri = Assert.Single(handler.Requests);
-        Assert.Contains("&extratags=1", uri.PathAndQuery, StringComparison.Ordinal);
-    }
-
-    [Fact]
-    public async Task SearchAsync_SendsExtratagsParameter()
-    {
-        // [AC] REQ-VEN-37: every place lookup asks the provider for the extra tags (search)
-        var (provider, handler) = CreateProvider("[]");
-
-        await provider.SearchAsync("Bar Brahma", "en-US", 5);
-
-        var uri = Assert.Single(handler.Requests);
-        Assert.Contains("&extratags=1", uri.PathAndQuery, StringComparison.Ordinal);
-    }
-
-    [Fact]
     public async Task ReverseAsync_ExtratagsObject_ParsesStringValuesOnly()
     {
         // [AC] REQ-VEN-37: the extratags object is parsed; non-string values are ignored
@@ -93,36 +69,22 @@ public class NominatimPictureSourceTests
         Assert.False(record.ExtraTags.ContainsKey("capacity"));
     }
 
-    [Fact]
-    public async Task ReverseAsync_NoExtratagsMember_GivesEmptyExtraTags()
+    public static TheoryData<(string Key, string Value)[], string> WikidataCases => new()
     {
-        // [AC] REQ-VEN-37: an answer without an extratags member maps to empty extra tags, never a parse failure
-        const string body = "{\"lat\":\"1.5\",\"lon\":\"2.5\",\"name\":\"Bar\"}";
-        var (provider, _) = CreateProvider(body);
+        // given brand:wikidata = Q918151 and wikidata = Q1, the Wikidata id is Q918151
+        { [("brand:wikidata", "Q918151"), ("wikidata", "Q1")], "Q918151" },
+        // the wikidata tag is used when brand:wikidata is absent
+        { [("wikidata", "Q1")], "Q1" },
+    };
 
-        var record = await provider.ReverseAsync(1.5, 2.5, "en-US");
-
-        Assert.NotNull(record);
-        Assert.NotNull(record.ExtraTags);
-        Assert.Empty(record.ExtraTags);
-    }
-
-    [Fact]
-    public void ToPlace_BrandWikidataAndWikidata_UsesBrandWikidata()
+    // [AC] REQ-VEN-37: brand:wikidata wins over wikidata; the wikidata tag is used when brand:wikidata is absent
+    [Theory]
+    [MemberData(nameof(WikidataCases))]
+    public void ToPlace_WikidataTags_BrandFirstThenWikidata((string Key, string Value)[] tags, string expected)
     {
-        // [AC] REQ-VEN-37: given brand:wikidata = Q918151 and wikidata = Q1, the Wikidata id is Q918151
-        var source = MapTags(Tags(("brand:wikidata", "Q918151"), ("wikidata", "Q1")));
+        var source = MapTags(Tags(tags));
 
-        Assert.Equal("Q918151", source.WikidataId);
-    }
-
-    [Fact]
-    public void ToPlace_OnlyWikidataTag_UsesWikidata()
-    {
-        // [AC] REQ-VEN-37: the wikidata tag is used when brand:wikidata is absent
-        var source = MapTags(Tags(("wikidata", "Q1")));
-
-        Assert.Equal("Q1", source.WikidataId);
+        Assert.Equal(expected, source.WikidataId);
     }
 
     [Theory]
@@ -140,57 +102,30 @@ public class NominatimPictureSourceTests
         Assert.Null(source.WikidataId);
     }
 
-    [Fact]
-    public void ToPlace_CommonsFileWithFilePrefix_KeepsNameWithoutPrefix()
+    [Theory]
+    [InlineData("File:Bar Logo.png", "Bar Logo.png")]
+    [InlineData("Category:Bars", null)]
+    [InlineData("Bar Logo.png", null)]
+    [InlineData("File:   ", null)]
+    public void ToPlace_CommonsValue_OnlyFilePrefixedValueIsKept(string value, string? expected)
     {
-        // [AC] REQ-VEN-37: a wikimedia_commons tag starting with File: gives the Commons file name
-        var source = MapTags(Tags(("wikimedia_commons", "File:Bar Logo.png")));
+        // [AC] REQ-VEN-37: a wikimedia_commons value is accepted only when it starts with File:, and the prefix is dropped
+        var source = MapTags(Tags(("wikimedia_commons", value)));
 
-        Assert.Equal("Bar Logo.png", source.CommonsFile);
+        Assert.Equal(expected, source.CommonsFile);
     }
 
     [Theory]
-    [InlineData("Category:Bars")]
-    [InlineData("Bar Logo.png")]
-    [InlineData("File:   ")]
-    public void ToPlace_CommonsValueWithoutFilePrefix_IsRejected(string invalid)
-    {
-        // [AC] REQ-VEN-37: a wikimedia_commons value is accepted only when it starts with File:
-        var source = MapTags(Tags(("wikimedia_commons", invalid)));
-
-        Assert.Null(source.CommonsFile);
-    }
-
-    [Fact]
-    public void ToPlace_HttpsImageTag_IsKept()
-    {
-        // [AC] REQ-VEN-37: an image tag that is an absolute https address is kept
-        var source = MapTags(Tags(("image", "https://example.org/bar.jpg")));
-
-        Assert.Equal("https://example.org/bar.jpg", source.ImageUrl);
-    }
-
-    [Theory]
-    [InlineData("http://example.org/bar.jpg")]
-    [InlineData("ftp://example.org/bar.jpg")]
-    [InlineData("/bar.jpg")]
-    [InlineData("not a url")]
-    public void ToPlace_ImageTagNotHttpsAbsolute_IsRejected(string invalid)
+    [InlineData("https://example.org/bar.jpg", "https://example.org/bar.jpg")]
+    [InlineData("http://example.org/bar.jpg", null)]
+    [InlineData("ftp://example.org/bar.jpg", null)]
+    [InlineData("/bar.jpg", null)]
+    [InlineData("not a url", null)]
+    public void ToPlace_ImageTag_OnlyAbsoluteHttpsAddressIsKept(string value, string? expected)
     {
         // [AC] REQ-VEN-37: an image tag is accepted only when it is an absolute https address
-        var source = MapTags(Tags(("image", invalid)));
+        var source = MapTags(Tags(("image", value)));
 
-        Assert.Null(source.ImageUrl);
-    }
-
-    [Fact]
-    public void ToPlace_NoPictureTags_GivesEmptyPictureSource()
-    {
-        // [AC] REQ-VEN-37: given a place with no such tags, the picture source is empty
-        var source = MapTags(Tags(("amenity", "bar")));
-
-        Assert.Null(source.WikidataId);
-        Assert.Null(source.CommonsFile);
-        Assert.Null(source.ImageUrl);
+        Assert.Equal(expected, source.ImageUrl);
     }
 }

@@ -42,65 +42,21 @@ public class CatalogBackfillMigrationTests : IAsyncDisposable
     private static Task MigrateToBackfillAsync(AppDbContext db) => db.GetService<IMigrator>().MigrateAsync(BackfillMigration);
 
     [Fact]
-    public async Task Backfill_SongWithoutDerivedRow_GetsOne()
+    public async Task Backfill_AddsMissingDerivedRows_KeepsManualAndCoverRows()
     {
-        // [AC] REQ-CATPROP-09: every song has its derived row after migration
+        // [AC] REQ-CATPROP-09: every song gets its derived row once; an existing manual author row is not duplicated; cover rows are untouched
         var db = await MigratedToPreviousAsync();
         await SeedArtistAsync(db, 1, "Queen");
         await SeedArtistAsync(db, 2, "Muse");
-        await SeedSongAsync(db, 1, 1, "One");
-        await SeedSongAsync(db, 2, 2, "Two");
+        await SeedSongAsync(db, 1, 1, "One");    // no catalog row: gets (1,1)
+        await SeedSongAsync(db, 2, 2, "Two");    // manual author row already present: stays single
+        await SeedSongAsync(db, 3, 1, "Three");  // no catalog row: gets (1,3); Muse covers it, (2,3) survives
+        await ExecAsync(db, "INSERT INTO Catalog (ArtistId, SongId) VALUES (2, 2)");
+        await ExecAsync(db, "INSERT INTO Catalog (ArtistId, SongId) VALUES (2, 3)");
 
         await MigrateToBackfillAsync(db);
 
-        Assert.Equal(["1|1", "2|2"], await CatalogRowsAsync(db));
-    }
-
-    [Fact]
-    public async Task Backfill_ExistingManualAuthorRow_NotDuplicated()
-    {
-        // [AC] REQ-CATPROP-09: a song whose author already had a manual row still has exactly one row for the pair
-        var db = await MigratedToPreviousAsync();
-        await SeedArtistAsync(db, 1, "Queen");
-        await SeedSongAsync(db, 1, 1, "One");
-        await ExecAsync(db, "INSERT INTO Catalog (ArtistId, SongId) VALUES (1, 1)");
-
-        await MigrateToBackfillAsync(db);
-
-        var count = await db.Database.SqlQueryRaw<int>("SELECT COUNT(*) AS Value FROM Catalog WHERE ArtistId = 1 AND SongId = 1").SingleAsync();
-        Assert.Equal(1, count);
-    }
-
-    [Fact]
-    public async Task Backfill_CoverRowsUntouched()
-    {
-        // [AC] REQ-CATPROP-09: no other row is added, changed or removed; cover rows survive as they were
-        var db = await MigratedToPreviousAsync();
-        await SeedArtistAsync(db, 1, "Queen");
-        await SeedArtistAsync(db, 2, "Muse");
-        await SeedSongAsync(db, 1, 1, "One");
-        await ExecAsync(db, "INSERT INTO Catalog (ArtistId, SongId) VALUES (2, 1)");
-
-        await MigrateToBackfillAsync(db);
-
-        Assert.Equal(["1|1", "2|1"], await CatalogRowsAsync(db));
-    }
-
-    [Fact]
-    public async Task Backfill_SecondApply_InsertsNothing()
-    {
-        // [AC] REQ-CATPROP-09: applying the backfill to a database that already satisfies the invariant inserts nothing
-        var db = await MigratedToPreviousAsync();
-        await SeedArtistAsync(db, 1, "Queen");
-        await SeedSongAsync(db, 1, 1, "One");
-        await SeedSongAsync(db, 2, 1, "Two");
-        await MigrateToBackfillAsync(db);
-        var before = await CatalogRowsAsync(db);
-        Assert.Equal(["1|1", "1|2"], before); // guards against a vacuous pass
-
-        await db.Database.ExecuteSqlRawAsync(BackfillDerivedCatalogRows.BackfillSql);
-
-        Assert.Equal(before, await CatalogRowsAsync(db));
+        Assert.Equal(["1|1", "1|3", "2|2", "2|3"], await CatalogRowsAsync(db));
     }
 
     public async ValueTask DisposeAsync()

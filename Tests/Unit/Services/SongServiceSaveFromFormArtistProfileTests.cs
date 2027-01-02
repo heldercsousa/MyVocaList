@@ -86,81 +86,34 @@ public class SongServiceSaveFromFormArtistProfileTests
         Assert.Null(CreatedExternalProvider);
     }
 
-    // [AC] REQ-WIKI-07: a Save that creates the artist enqueues its photo lookup
-    [Fact]
-    public async Task SaveFromForm_NewArtist_Enqueues()
-    {
-        var outcome = await CreateSut().SaveFromFormAsync(PickRequest());
-
-        Assert.Equal(SongFormSaveKind.Saved, outcome.Kind);
-        Assert.Equal([NewArtistId], _queue.ArtistIds);
-    }
-
-    // [AC] REQ-WIKI-07: a Save that gives a new song an existing artist enqueues that artist
-    [Fact]
-    public async Task SaveFromForm_ExistingArtistOnNewSong_Enqueues()
-    {
-        var outcome = await CreateSut().SaveFromFormAsync(PickRequest() with { ArtistId = StoredArtistId });
-
-        Assert.Equal(SongFormSaveKind.Saved, outcome.Kind);
-        Assert.Equal([StoredArtistId], _queue.ArtistIds);
-    }
-
-    // [AC] REQ-WIKI-07: an edit that gives the song another artist enqueues that artist
-    [Fact]
-    public async Task SaveFromForm_EditChangesArtist_Enqueues()
-    {
-        SetupStoredSong();
-
-        var outcome = await CreateSut().SaveFromFormAsync(EditRequest(OtherArtistId));
-
-        Assert.Equal(SongFormSaveKind.Saved, outcome.Kind);
-        Assert.Equal([OtherArtistId], _queue.ArtistIds);
-    }
-
-    // [AC] REQ-WIKI-07: an edit that creates the artist enqueues the created artist
-    [Fact]
-    public async Task SaveFromForm_EditCreatesArtist_Enqueues()
-    {
-        SetupStoredSong();
-
-        var outcome = await CreateSut().SaveFromFormAsync(EditRequest(artistId: null));
-
-        Assert.Equal(SongFormSaveKind.Saved, outcome.Kind);
-        Assert.Equal([NewArtistId], _queue.ArtistIds);
-    }
-
-    // [AC] REQ-WIKI-07: an edit that keeps the artist enqueues nothing
-    [Fact]
-    public async Task SaveFromForm_EditSameArtist_DoesNotEnqueue()
-    {
-        SetupStoredSong();
-
-        var outcome = await CreateSut().SaveFromFormAsync(EditRequest(StoredArtistId));
-
-        Assert.Equal(SongFormSaveKind.Saved, outcome.Kind);
-        Assert.Empty(_queue.ArtistIds);
-    }
-
-    // [AC] REQ-WIKI-07: a refused Save (add or edit) enqueues nothing
+    // [AC] REQ-WIKI-07: a Save enqueues the photo lookup of the artist it creates or gives the song, and nothing when the artist is kept
     [Theory]
-    [InlineData(null)]
-    [InlineData(StoredSongId)]
-    public async Task SaveFromForm_Failed_DoesNotEnqueue(int? songId)
+    [InlineData("new artist", NewArtistId)]
+    [InlineData("existing artist on new song", StoredArtistId)]
+    [InlineData("edit changes artist", OtherArtistId)]
+    [InlineData("edit creates artist", NewArtistId)]
+    [InlineData("edit same artist", null)]
+    public async Task SaveFromForm_EnqueuesPhotoLookupOnlyForNewLink(string scenario, int? expectedArtistId)
     {
-        SetupStoredSong();
-        _songRepoMock
-            .Setup(r => r.FindIdByTitleForArtistAsync(OtherArtistId, It.IsAny<string>(), It.IsAny<int?>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(1);
-        _songRepoMock
-            .Setup(r => r.ExistsByTitleForArtistAsync(OtherArtistId, It.IsAny<string>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(true);
+        var request = scenario switch
+        {
+            "new artist" => PickRequest(),
+            "existing artist on new song" => PickRequest() with { ArtistId = StoredArtistId },
+            "edit changes artist" => EditRequest(OtherArtistId),
+            "edit creates artist" => EditRequest(artistId: null),
+            "edit same artist" => EditRequest(StoredArtistId),
+            _ => throw new ArgumentOutOfRangeException(nameof(scenario), scenario, null),
+        };
+        if (scenario.StartsWith("edit", StringComparison.Ordinal))
+        {
+            SetupStoredSong();
+        }
 
-        var outcome = await CreateSut().SaveFromFormAsync(
-            EditRequest(OtherArtistId) with { SongId = songId, SongDecision = SongDecision.SaveAsNewSong });
+        var outcome = await CreateSut().SaveFromFormAsync(request);
 
-        Assert.Equal(SongFormSaveKind.Failed, outcome.Kind);
-        Assert.Empty(_queue.ArtistIds);
+        Assert.Equal(SongFormSaveKind.Saved, outcome.Kind);
+        var expected = expectedArtistId is int id ? new[] { id } : Array.Empty<int>();
+        Assert.Equal(expected, _queue.ArtistIds);
     }
 
     // [AC] REQ-WIKI-07: a failure to enqueue never blocks the Save

@@ -83,18 +83,13 @@ public class QueueEntryRepositoryTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task AnyForPersonAsync_PersonWithEntryInAnyStatus_ReturnsTrue()
+    public async Task AnyForPersonAsync_EntryInAnyStatusBlocksDelete_NoEntriesAllowsDelete()
     {
-        // [AC] REQ-QUEUE-52: a person with an entry in any status cannot be deleted
+        // [AC] REQ-QUEUE-52: a person with an entry in any status cannot be deleted; a person without entries may be deleted
+        Assert.False(await _repo.AnyForPersonAsync(_personId));
+
         await SeedEntryAsync(status: QueueEntryStatus.Done);
         Assert.True(await _repo.AnyForPersonAsync(_personId));
-    }
-
-    [Fact]
-    public async Task AnyForPersonAsync_PersonWithoutEntries_ReturnsFalse()
-    {
-        // [AC] REQ-QUEUE-52: a person without entries may be deleted
-        Assert.False(await _repo.AnyForPersonAsync(_personId));
     }
 
     [Fact]
@@ -121,23 +116,6 @@ public class QueueEntryRepositoryTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task UpdateRangeAsync_SetsModifiedAt()
-    {
-        // [AC] REQ-QUEUE-33: repositories set ModifiedAt on every write
-        var seeded = await SeedEntryAsync();
-        var before = (await _repo.GetByIdAsync(seeded.Id))!;
-        var oldModified = before.ModifiedAt;
-        await Task.Delay(20);
-        before.Status = QueueEntryStatus.Singing;
-        await _repo.UpdateRangeAsync([before]);
-        await _db.SaveChangesAsync();
-        _db.ChangeTracker.Clear();
-        var after = (await _repo.GetByIdAsync(seeded.Id))!;
-        Assert.True(after.ModifiedAt > oldModified);
-        Assert.Equal(QueueEntryStatus.Singing, after.Status);
-    }
-
-    [Fact]
     public async Task PickVideoIdAsync_LatestLastUsedWins_NeverUsedLast_ThenPlayCount_ThenAddedAt()
     {
         // [AC] REQ-QUEUE-54: latest LastUsedAt, never-used last, then PlayCount, then AddedAt
@@ -156,20 +134,5 @@ public class QueueEntryRepositoryTests : IAsyncLifetime
         await _db.SaveChangesAsync();
         _db.ChangeTracker.Clear();
         Assert.Equal("tieNewer", await _repo.PickVideoIdAsync(songId));
-    }
-
-    [Fact]
-    public async Task PickVideoIdAsync_DoesNotWrite_PlayCountOrLastUsedAt()
-    {
-        // [AC] REQ-QUEUE-54: the queue only reads SongKaraokeUrls
-        var songId = await SeedSongAsync();
-        _db.Add(new SongKaraokeUrl { VideoId = "v1", SongId = songId, PlayCount = 2, AddedAt = DateTime.UtcNow });
-        await _db.SaveChangesAsync();
-        _db.ChangeTracker.Clear();
-        await _repo.PickVideoIdAsync(songId);
-        await _db.SaveChangesAsync();
-        var row = await _db.SongKaraokeUrls.AsNoTracking().SingleAsync();
-        Assert.Equal(2, row.PlayCount);
-        Assert.Null(row.LastUsedAt);
     }
 }

@@ -134,16 +134,4 @@ public class WhatsNewServiceTests
         Assert.NotNull(result);
         Assert.Equal("1.2.0", result.Version);
     }
-
-    // [AC] AC-WN-05: Dismiss persists version
-    [Fact]
-    public void MarkCurrentVersionSeen_StoresCurrentVersion()
-    {
-        SetupVersion("1.2.0");
-        var sut = CreateSut();
-
-        sut.MarkCurrentVersionSeen();
-
-        _prefsMock.Verify(p => p.Set("last_seen_version", "1.2.0", null), Times.Once);
-    }
 }

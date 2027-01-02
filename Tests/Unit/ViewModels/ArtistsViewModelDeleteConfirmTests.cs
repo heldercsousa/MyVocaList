@@ -13,28 +13,19 @@ public class ArtistsViewModelDeleteConfirmTests
     private ArtistsViewModel CreateSut() =>
         new(_artistServiceMock.Object, _snackMock.Object, _navigationMock.Object, _loggerMock.Object);
 
-    [Fact]
-    // [AC] REQ-CATPROP-10: the confirmation for one artist reads "Delete '<Name>'? Their catalog entries will also be removed."
-    public void OneArtist_ConfirmTextMentionsCatalogEntries()
+    [Theory]
+    // [AC] REQ-CATPROP-10: the confirmation names one artist, or counts several, and says their catalog entries will also be removed.
+    [InlineData(false, "Delete 'Ramones'? Their catalog entries will also be removed.")]
+    [InlineData(true, "Delete 2 artists? Their catalog entries will also be removed.")]
+    public void ConfirmText_MentionsCatalogEntries(bool several, string expected)
     {
         var sut = CreateSut();
         sut.ItemLongPressCommand.Execute(new ArtistListItem(1, "Ramones", "Local", 0));
+        if (several)
+            sut.ToggleItemSelectionCommand.Execute(new ArtistListItem(2, "Blondie", "Local", 0));
 
         sut.DeleteSelectedCommand.Execute(null);
 
-        Assert.Equal("Delete 'Ramones'? Their catalog entries will also be removed.", sut.ConfirmMessage);
-    }
-
-    [Fact]
-    // [AC] REQ-CATPROP-10: the confirmation for several artists reads "Delete <n> artists? Their catalog entries will also be removed."
-    public void TwoArtists_ConfirmTextMentionsCatalogEntries()
-    {
-        var sut = CreateSut();
-        sut.ItemLongPressCommand.Execute(new ArtistListItem(1, "Ramones", "Local", 0));
-        sut.ToggleItemSelectionCommand.Execute(new ArtistListItem(2, "Blondie", "Local", 0));
-
-        sut.DeleteSelectedCommand.Execute(null);
-
-        Assert.Equal("Delete 2 artists? Their catalog entries will also be removed.", sut.ConfirmMessage);
+        Assert.Equal(expected, sut.ConfirmMessage);
     }
 }

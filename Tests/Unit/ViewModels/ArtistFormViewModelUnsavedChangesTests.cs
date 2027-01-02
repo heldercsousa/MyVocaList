@@ -61,48 +61,7 @@ public class ArtistFormViewModelUnsavedChangesTests
         return sut;
     }
 
-    private static AutocompleteSuggestion Pick(int? localId, bool isRemote) =>
-        new("Metallica", string.Empty,
-            new ArtistSuggestionDto(localId, "Metallica", "Q15920", "Wikidata", isRemote, null));
-
     private void VerifyLeft(Times times) => _navigationMock.Verify(n => n.GoToAsync(".."), times);
-
-    [Fact]
-    // [AC] REQ-GUARD-01: an untouched new form has no unsaved changes.
-    public void HasUnsavedChanges_NewForm_IsFalse() => Assert.False(AddForm().HasUnsavedChanges);
-
-    [Fact]
-    // [AC] REQ-GUARD-01: a typed name counts.
-    public void HasUnsavedChanges_TypedName_IsTrue()
-    {
-        var sut = AddForm();
-
-        sut.ArtistName = "Queen";
-
-        Assert.True(sut.HasUnsavedChanges);
-    }
-
-    [Fact]
-    // [AC] REQ-GUARD-01: a suggestion the user picks counts.
-    public async Task HasUnsavedChanges_PickedSuggestion_IsTrue()
-    {
-        var sut = AddForm();
-
-        await sut.SelectNameCommand.ExecuteAsync(Pick(null, isRemote: true));
-
-        Assert.True(sut.HasUnsavedChanges);
-    }
-
-    [Fact]
-    // [AC] REQ-GUARD-01: a picture chosen on a new form counts.
-    public async Task HasUnsavedChanges_NewFormUpload_IsTrue()
-    {
-        var sut = AddForm();
-
-        await sut.PickImageCommand.ExecuteAsync(null);
-
-        Assert.True(sut.HasUnsavedChanges);
-    }
 
     [Fact]
     // [AC] REQ-GUARD-01: removing the stored picture counts.
@@ -132,10 +91,15 @@ public class ArtistFormViewModelUnsavedChangesTests
     public async Task HasUnsavedChanges_UploadThenRemove_IsFalse()
     {
         var sut = AddForm();
+        Assert.False(sut.HasUnsavedChanges);
 
         await sut.PickImageCommand.ExecuteAsync(null);
+        Assert.True(sut.HasUnsavedChanges);
+
         sut.RemoveImageCommand.Execute(null);
 
+        Assert.False(sut.HasFormImage);
+        Assert.Null(sut.FormImageSource);
         Assert.False(sut.HasUnsavedChanges);
     }
 
@@ -170,30 +134,17 @@ public class ArtistFormViewModelUnsavedChangesTests
     }
 
     [Fact]
-    // [AC] REQ-GUARD-04: Cancel on a changed form asks before leaving.
-    public async Task Cancel_ChangedForm_ShowsSheetAndStays()
-    {
-        var sut = AddForm();
-        sut.ArtistName = "Queen";
-
-        var leaving = sut.CancelCommand.ExecuteAsync(null);
-
-        Assert.True(sut.IsLeaveSheetVisible);
-        VerifyLeft(Times.Never());
-
-        // Answer the question: xUnit waits for the pending command otherwise.
-        sut.KeepEditingCommand.Execute(null);
-        await leaving;
-    }
-
-    [Fact]
-    // [AC] REQ-GUARD-05: "Keep editing" stays on the form with the values intact.
+    // [AC] REQ-GUARD-04: Cancel on a changed form asks before leaving; REQ-GUARD-05: "Keep editing" stays on the form with the values intact.
     public async Task Cancel_KeepEditing_StaysWithValues()
     {
         var sut = AddForm();
         sut.ArtistName = "Queen";
         var leaving = sut.CancelCommand.ExecuteAsync(null);
 
+        Assert.True(sut.IsLeaveSheetVisible);
+        VerifyLeft(Times.Never());
+
+        // Answer the question: xUnit waits for the pending command otherwise.
         sut.KeepEditingCommand.Execute(null);
         await leaving;
 
@@ -227,33 +178,6 @@ public class ArtistFormViewModelUnsavedChangesTests
 
         Assert.False(sut.IsLeaveSheetVisible);
         VerifyLeft(Times.Once());
-    }
-
-    [Fact]
-    // [AC] REQ-GUARD-07: Save never asks.
-    public async Task Save_ChangedForm_NeverAsks()
-    {
-        _serviceMock.Setup(s => s.UpdateArtistAsync(7, It.IsAny<string>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync((true, "Artist updated"));
-        var sut = EditForm(null);
-        sut.ArtistName = "Megadeth";
-
-        await sut.SaveCommand.ExecuteAsync(null);
-
-        Assert.False(sut.IsLeaveSheetVisible);
-    }
-
-    [Fact]
-    // [AC] REQ-GUARD-07: replacing the form after a duplicate pick never asks.
-    public async Task SelectName_LocalPickOnChangedForm_NeverAsks()
-    {
-        var sut = AddForm();
-        sut.ArtistName = "Metal";
-
-        await sut.SelectNameCommand.ExecuteAsync(Pick(5, isRemote: false));
-
-        Assert.False(sut.IsLeaveSheetVisible);
-        _navigationMock.Verify(n => n.GoToAsync(It.Is<string>(r => r.Contains("artistId=5"))), Times.Once);
     }
 
     [Fact]

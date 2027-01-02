@@ -261,19 +261,4 @@ public class SongServiceSaveFromFormPictureRealStackTests
         Assert.False(success);
         Assert.Equal(OtherArtistImage, await ReadArtistImageAsync(host, artist.Id));
     }
-
-    [Fact]
-    public async Task GetArtistByIdAsync_ReadsTheStoredPictureOrNull()
-    {
-        // [AC] REQ-PIC-36: edit mode reads the stored artist picture through the service; an unknown id is null
-        await using var host = UnitOfWorkTestHost.Create();
-        var artist = await SeedArtistAsync(host, "Read Picture Artist", LocalArtistImage);
-        var service = host.Resolve<IArtistService>();
-
-        var read = await service.GetArtistByIdAsync(artist.Id);
-
-        Assert.NotNull(read);
-        Assert.Equal(LocalArtistImage, read.ImageUrl);
-        Assert.Null(await service.GetArtistByIdAsync(artist.Id + 100));
-    }
 }

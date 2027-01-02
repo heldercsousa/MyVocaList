@@ -45,6 +45,7 @@ Statuses: 💡 Pending → 📋 Spec → 🗺️ Plan → 🟢 Ready → 🟡 In
 | — | **Cross-cutting** | — |
 | 2026-12-02 | ↳ Unsaved-changes guard on navigation | 🟡 In Progress |
 | 2026-12-19 | ↳ Person delete blocked by queue history | 💡 Pending |
+| 2027-01-02 | ↳ Form fixes found in the 2027-01-02 phone check | 💡 Pending |
 <!-- BACKLOG:GENERATED:END business-features -->
 
 ---
@@ -56,21 +57,30 @@ Statuses: 💡 Pending → 📋 Spec → 🗺️ Plan → 🟢 Ready → 🟡 In
 <!-- BACKLOG:GENERATED:BEGIN dev-cycle-craft -->
 | Target | Activity | Status |
 |--------|----------|--------|
-| 2027-01-01 | **Test suite reduction** | 🟡 In Progress |
-| 2027-01-01 | ↳ Remove production code nobody calls | 💡 Pending |
-| 2027-01-01 | ↳ Tests for risky behaviour that has none | 💡 Pending |
 | — | Large-volume data stress test (1–2 year seed) | 💡 Pending |
 | — | Play Store + Samsung Galaxy Store pre-submission compliance | 💡 Pending |
 | 2026-11-22 | ↳ Early-version notice in the app inviting feedback and suggestions | 💡 Pending |
 | — | Full pre-release mobile testing checklist (all categories) | 💡 Pending |
 | 2026-12-31 | ↳ Typing an option's exact text and pressing Enter skips the pick | 💡 Pending |
 | 2027-01-01 | ↳ Split the shared CRUD list code (CrudListViewModelBase and CrudListView) into smaller focused types | 🟡 In Progress |
+| 2027-01-01 | ↳ Remove production code nobody calls | 💡 Pending |
+| 2027-01-01 | ↳ Tests for risky behaviour that has none | 💡 Pending |
+| 2027-01-02 | **UX and UI review of the whole app** | 💡 Pending |
+| 2027-01-02 | ↳ R1 Review navigation and consistency across the app | 💡 Pending |
+| 2027-01-02 | ↳ R2 Review the list screens | 💡 Pending |
+| 2027-01-02 | ↳ R3 Review the form screens | 💡 Pending |
+| 2027-01-02 | ↳ R4 Review the secondary screens | 💡 Pending |
+| 2027-01-02 | ↳ R5 Review accessibility across the app | 💡 Pending |
+| 2027-01-02 | ↳ R6 Rank all findings and propose the next steps | 💡 Pending |
 | 2027-01-02 | ↳ Queue actions sheet can offer Edit and Delete for the wrong event state | 💡 Pending |
 | 2027-01-02 | ↳ Pull-to-refresh spinner stays on when the refresh fails | 💡 Pending |
+| 2027-01-02 | ↳ FloatingToolbar: remove the unused action slots | 💡 Pending |
 | — | ↳ CRUD list app bar in selection mode: Songs shows title plus count, the other lists only the count | 💡 Pending |
 | — | ↳ ListItem: empty slots not rendered, content fills the freed width; spacing aligned to MD3 List - Common tokens | 💡 Pending |
 | 2026-12-02 | ↳ Version name never goes below an earlier build | 💡 Pending |
 | 2026-12-12 | ↳ Evaluate AGENTS.md and where agent guidelines should live | 💡 Pending |
 | 2026-12-18 | ↳ Replace cascade delete across the infra layer with a less destructive behavior | 💡 Pending |
 | 2026-12-21 | ↳ AutocompleteField suggestion popup covers sibling actions in the Add singer sheet | 💡 Pending |
+| 2027-01-02 | ↳ List page fixes found in the 2027-01-02 phone check | 💡 Pending |
+| 2027-01-02 | ↳ Screen reader labels for input fields and row checkboxes | 💡 Pending |
 <!-- BACKLOG:GENERATED:END dev-cycle-craft -->

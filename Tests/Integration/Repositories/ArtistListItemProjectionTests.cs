@@ -30,7 +30,7 @@ public class ArtistListItemProjectionTests : IAsyncLifetime
         await _db.DisposeAsync();
     }
 
-    // [AC] REQ-ART-10: artist with 3 catalog entries returns CatalogCount 3 and its image
+    // [AC] REQ-ART-10: artist with 3 catalog entries returns CatalogCount 3 and its image, in search and in the list page
     [Fact]
     public async Task SearchByNameAsync_ArtistWithThreeCatalogEntries_ReturnsRealCountAndImage()
     {
@@ -48,30 +48,10 @@ public class ArtistListItemProjectionTests : IAsyncLifetime
         var item = results.Single();
         Assert.Equal(3, item.CatalogCount);
         Assert.Equal(ArtistPictureUrl, item.ImageUrl);
-    }
 
-    // [AC] REQ-ART-10: artist without catalog entries and without image returns count 0 and null image
-    [Fact]
-    public async Task SearchByNameAsync_NoCatalogNoImage_ReturnsZeroAndNull()
-    {
-        await SeedArtistAsync("Ramones", null);
-
-        var results = await _repo.SearchByNameAsync("Ramo", 10, CancellationToken.None);
-
-        var item = results.Single();
-        Assert.Equal(0, item.CatalogCount);
-        Assert.Null(item.ImageUrl);
-    }
-
-    // [AC] REQ-ART-10: the artist list page carries the artist image (same read model)
-    [Fact]
-    public async Task GetPagedAsync_CarriesArtistImage()
-    {
-        await SeedArtistAsync("Ramones", ArtistPictureUrl);
-
+        // The artist list page carries the artist image (same read model)
         var (items, _) = await _repo.GetPagedAsync(1, 20, "", ArtistRoleFilter.All, CancellationToken.None);
-
-        Assert.Equal(ArtistPictureUrl, items.Single().ImageUrl);
+        Assert.Equal(ArtistPictureUrl, items.Single(i => i.Name == "Ramones").ImageUrl);
     }
 
     private async Task<Artist> SeedArtistAsync(string name, string? imageUrl)

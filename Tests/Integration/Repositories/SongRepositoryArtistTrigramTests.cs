@@ -33,40 +33,26 @@ public class SongRepositoryArtistTrigramTests : IAsyncLifetime
         await _db.DisposeAsync();
     }
 
-    // [AC] REQ-SFT-23: a typed title LONGER than the stored one ("Patiencee" vs stored "Patience")
-    // finds the stored title for the same artist. This is the regression: the old forward prefix
-    // pool could never return it.
+    // [AC] REQ-SFT-23: for the same artist, a typed title longer than the stored one ("Patiencee"), or a typo
+    // in the middle ("Pateince", "Paitence"), still finds the stored title; an identical title under another artist is excluded.
+    // The longer-typed case is the regression: the old forward prefix pool could never return it.
     // [BUG] BUG-085
     [Fact]
-    public async Task SearchTitleCandidatesForArtistAsync_TypedTitleLongerThanStored_FindsStoredTitle()
-    {
-        _db.Songs.Add(MakeSong(_queen.Id, "Patience"));
-        await _db.SaveChangesAsync();
-
-        var hits = await _repo.SearchTitleCandidatesForArtistAsync(
-            _queen.Id, "Patiencee", 50, CancellationToken.None);
-
-        var hit = Assert.Single(hits);
-        Assert.Equal("Patience", hit.Title);
-        Assert.Equal(_queen.Id, hit.ArtistId);
-    }
-
-    // [AC] REQ-SFT-23: candidates are scoped to the same artist; an identical title stored under
-    // another artist is never returned.
-    // [BUG] BUG-085
-    [Fact]
-    public async Task SearchTitleCandidatesForArtistAsync_OtherArtistSameTitle_IsExcluded()
+    public async Task SearchTitleCandidatesForArtistAsync_SameArtistTypos_FindStoredTitleAndExcludeOtherArtist()
     {
         var queenPatience = MakeSong(_queen.Id, "Patience");
         _db.Songs.AddRange(queenPatience, MakeSong(_metallica.Id, "Patience"));
         await _db.SaveChangesAsync();
 
-        var hits = await _repo.SearchTitleCandidatesForArtistAsync(
-            _queen.Id, "Patiencee", 50, CancellationToken.None);
+        foreach (var typed in new[] { "Patiencee", "Pateince", "Paitence" })
+        {
+            var hits = await _repo.SearchTitleCandidatesForArtistAsync(
+                _queen.Id, typed, 50, CancellationToken.None);
 
-        var hit = Assert.Single(hits);
-        Assert.Equal(queenPatience.Id, hit.SongId);
-        Assert.Equal(_queen.Id, hit.ArtistId);
+            var hit = Assert.Single(hits);
+            Assert.Equal(queenPatience.Id, hit.SongId);
+            Assert.Equal(_queen.Id, hit.ArtistId);
+        }
     }
 
     // [AC] REQ-SFT-23: the result is bounded by take (the candidate pool size) and stays scoped to the
@@ -110,6 +96,9 @@ public class SongRepositoryArtistTrigramTests : IAsyncLifetime
 
         Assert.Contains(hits, h => h.Title == "Stairway to Heaven");
         Assert.DoesNotContain(hits, h => h.Title == "Black Dog");
+
+        // a title that shares no 3-character window with any stored title returns nothing
+        Assert.Empty(await _repo.SearchTitleCandidatesForArtistAsync(led.Id, "Xyzzy", 50, CancellationToken.None));
     }
 
     // [AC] REQ-SFT-33: a typed title with no word of 3+ characters has no trigram window; the query
@@ -129,38 +118,6 @@ public class SongRepositoryArtistTrigramTests : IAsyncLifetime
 
         // "Cab Driver" contains "ab" but does not start with it; "Abba Other" belongs to another artist.
         Assert.Equal("Abba Song", Assert.Single(hits).Title);
-    }
-
-    // [AC] REQ-SFT-23: a typo in the middle of the typed title still retrieves the stored title
-    // (shared trigram windows), for the same artist.
-    // [BUG] BUG-085
-    [Theory]
-    [InlineData("Pateince")]
-    [InlineData("Paitence")]
-    public async Task SearchTitleCandidatesForArtistAsync_TypoInMiddle_StillRetrieves(string typed)
-    {
-        _db.Songs.Add(MakeSong(_queen.Id, "Patience"));
-        await _db.SaveChangesAsync();
-
-        var hits = await _repo.SearchTitleCandidatesForArtistAsync(
-            _queen.Id, typed, 50, CancellationToken.None);
-
-        Assert.Contains(hits, h => h.Title == "Patience");
-    }
-
-    // [AC] REQ-SFT-23: a title that shares no 3-character window with any stored title of the artist
-    // returns no candidates.
-    // [BUG] BUG-085
-    [Fact]
-    public async Task SearchTitleCandidatesForArtistAsync_UnrelatedTitle_ReturnsEmpty()
-    {
-        _db.Songs.Add(MakeSong(_queen.Id, "Patience"));
-        await _db.SaveChangesAsync();
-
-        var hits = await _repo.SearchTitleCandidatesForArtistAsync(
-            _queen.Id, "Xyzzy", 50, CancellationToken.None);
-
-        Assert.Empty(hits);
     }
 
     private async Task<Artist> SeedArtistAsync(string name)

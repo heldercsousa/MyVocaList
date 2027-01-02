@@ -69,25 +69,16 @@ public class EventRepositoryTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task NameExistsAtVenueOnDateAsync_DifferentCaseAndAccent_ReturnsTrue()
+    public async Task NameExistsAtVenueOnDateAsync_CaseAndAccentOnSameDate_ReturnsTrue_OtherDate_ReturnsFalse()
     {
-        // [AC] REQ-QUEUE-02: event name unique per venue and date, case and accent insensitive
+        // [AC] REQ-QUEUE-02: event name unique per venue and date, case and accent insensitive; same name on another date is allowed
         await AddEventAsync("Noite Esp\u00e9cial", new DateTime(2026, 5, 10, 21, 0, 0));
 
-        var exists = await _repo.NameExistsAtVenueOnDateAsync("NOITE ESPECIAL", _venueId, new DateTime(2026, 5, 10, 8, 0, 0), null);
+        var sameDateVariant = await _repo.NameExistsAtVenueOnDateAsync("NOITE ESPECIAL", _venueId, new DateTime(2026, 5, 10, 8, 0, 0), null);
+        Assert.True(sameDateVariant);
 
-        Assert.True(exists);
-    }
-
-    [Fact]
-    public async Task NameExistsAtVenueOnDateAsync_SameNameOtherDate_ReturnsFalse()
-    {
-        // [AC] REQ-QUEUE-02: same name on another date is allowed
-        await AddEventAsync("Noite", new DateTime(2026, 5, 10, 21, 0, 0));
-
-        var exists = await _repo.NameExistsAtVenueOnDateAsync("Noite", _venueId, new DateTime(2026, 5, 11, 21, 0, 0), null);
-
-        Assert.False(exists);
+        var otherDate = await _repo.NameExistsAtVenueOnDateAsync("Noite Esp\u00e9cial", _venueId, new DateTime(2026, 5, 11, 21, 0, 0), null);
+        Assert.False(otherDate);
     }
 
     [Fact]

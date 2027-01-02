@@ -20,27 +20,16 @@ public class BuildInfoTests
 
         Assert.Equal("0.2.0-alpha.0.5", id.Version);
         Assert.Equal(Sha7, id.ShortSha);
-    }
 
-    [Fact]
-    public void ParseIdentity_NoPlus_EmptySha()
-    {
         // [AC] REQ-BID-02: no SHA in the version -> empty short SHA
-        var id = BuildInfo.ParseIdentity("0.2.0", null, TimeZoneInfo.Utc);
+        var noSha = BuildInfo.ParseIdentity("0.2.0", null, TimeZoneInfo.Utc);
+        Assert.Equal("0.2.0", noSha.Version);
+        Assert.Equal("", noSha.ShortSha);
 
-        Assert.Equal("0.2.0", id.Version);
-        Assert.Equal("", id.ShortSha);
-    }
-
-    [Fact]
-    public void ParseIdentity_UtcToLocal_Formats()
-    {
         // [AC] REQ-BID-03: UTC build timestamp shown as local yyyy-MM-dd HH:mm
         var zone = TimeZoneInfo.CreateCustomTimeZone("t", TimeSpan.FromHours(-3), "t", "t");
-
-        var id = BuildInfo.ParseIdentity("0.2.0+abc", "2026-11-09T21:16:00.0000000Z", zone);
-
-        Assert.Equal("2026-11-09 18:16", id.BuiltAtLocal);
+        var local = BuildInfo.ParseIdentity("0.2.0+abc", "2026-11-09T21:16:00.0000000Z", zone);
+        Assert.Equal("2026-11-09 18:16", local.BuiltAtLocal);
     }
 
     [Fact]
@@ -55,12 +44,17 @@ public class BuildInfoTests
     }
 
     [Fact]
-    public void ReadDetails_Branch()
+    public void ReadDetails_ParsesEverySection()
     {
-        // [AC] REQ-BID-07: branch name is shown
+        // [AC] REQ-BID-07: branch name is shown; [AC] REQ-BID-08: commit subjects in file order,
+        // fewer than 10 tolerated, ';' and '%' verbatim
         var d = BuildInfo.ReadDetails(Utf8(DetailsText), Sha7);
 
         Assert.Equal("develop", d!.Branch);
+        Assert.Equal("merge: BUG-085 — x", d.RecentCommits[0]);
+        Assert.Equal("feat: 50% done; ok", d.RecentCommits[1]);
+        Assert.Equal(2, d.RecentCommits.Count);
+        Assert.Contains("feat: 50% done; ok", d.RecentCommits);
     }
 
     [Fact]
@@ -83,44 +77,6 @@ public class BuildInfoTests
     }
 
     [Fact]
-    public void ReadDetails_EmptyUncommitted_NotDirty()
-    {
-        // [AC] REQ-BID-09: empty #uncommitted section -> no warning
-        var d = BuildInfo.ReadDetails(Utf8("#branch\ndevelop\n#uncommitted\n#commits\nfeat: a\n"), Sha7);
-
-        Assert.False(d!.IsDirty);
-        Assert.Empty(d.UncommittedPaths);
-    }
-
-    [Fact]
-    public void ReadDetails_CommitsInOrder()
-    {
-        // [AC] REQ-BID-08: recent commit subjects in file order
-        var d = BuildInfo.ReadDetails(Utf8(DetailsText), Sha7);
-
-        Assert.Equal("merge: BUG-085 — x", d!.RecentCommits[0]);
-        Assert.Equal("feat: 50% done; ok", d.RecentCommits[1]);
-    }
-
-    [Fact]
-    public void ReadDetails_FewerThanTenCommits()
-    {
-        // [AC] REQ-BID-08: fewer than 10 subjects is tolerated
-        var d = BuildInfo.ReadDetails(Utf8(DetailsText), Sha7);
-
-        Assert.Equal(2, d!.RecentCommits.Count);
-    }
-
-    [Fact]
-    public void ReadDetails_SubjectWithSemicolonAndPercent_Verbatim()
-    {
-        // [AC] REQ-BID-08: ';' and '%' in subjects shown verbatim
-        var d = BuildInfo.ReadDetails(Utf8(DetailsText), Sha7);
-
-        Assert.Contains("feat: 50% done; ok", d!.RecentCommits);
-    }
-
-    [Fact]
     public void ReadDetails_Crlf_SameResult()
     {
         // [AC] REQ-BID-08: CRLF input parses identically to LF
@@ -133,17 +89,12 @@ public class BuildInfoTests
     }
 
     [Fact]
-    public void ReadDetails_NullStream_ReturnsNull()
+    public void ReadDetailsAndStatus_MissingResource_ReturnsNull()
     {
-        // [AC] REQ-BID-10: no embedded resource -> no details
+        // [AC] REQ-BID-10: no or empty embedded resource -> no details, no status
         Assert.Null(BuildInfo.ReadDetails(null, Sha7));
-    }
-
-    [Fact]
-    public void ReadDetails_EmptyStream_ReturnsNull()
-    {
-        // [AC] REQ-BID-10: empty resource -> no details
         Assert.Null(BuildInfo.ReadDetails(Utf8(""), Sha7));
+        Assert.Null(BuildInfo.ReadStatus(null));
     }
 
     [Fact]
@@ -151,6 +102,8 @@ public class BuildInfoTests
     {
         // [AC] REQ-BID-08: clean build shows only the Changes group with its count
         var clean = BuildInfo.ReadDetails(Utf8(DetailsText.Replace(" M MyVocaList/a.cs\nR  old.cs -> new name.cs\n", "")), Sha7);
+        Assert.False(clean!.IsDirty);
+        Assert.Empty(clean.UncommittedPaths);
         var cleanGroups = BuildInfo.ToGroups(clean, null);
 
         Assert.Single(cleanGroups);
@@ -180,43 +133,9 @@ public class BuildInfoTests
         Assert.Equal(2, BuildInfo.DefaultGroupIndex(groups));
         Assert.Equal(1, BuildInfo.DefaultGroupIndex(groups.Take(2).ToList()));
         Assert.Equal(0, BuildInfo.DefaultGroupIndex(groups.Take(1).ToList()));
-    }
 
-    [Fact]
-    public void DefaultGroupIndex_EmptyList_ReturnsMinusOne()
-    {
         // [AC] REQ-BID-10: no groups -> no selection
         Assert.Equal(-1, BuildInfo.DefaultGroupIndex(new List<BuildGroup>()));
-    }
-
-    [Fact]
-    public void ReadStatus_InProgressWithGate()
-    {
-        // [AC] REQ-BID-11: in-progress item shows its title and gate
-        var s = BuildInfo.ReadStatus(Utf8("P\tAlpha\tVerify on device\nD\tDone one\n"));
-
-        Assert.Single(s!.InProgress);
-        Assert.Equal("Alpha", s.InProgress[0].Title);
-        Assert.Equal("Verify on device", s.InProgress[0].Gate);
-    }
-
-    [Fact]
-    public void ReadStatus_EmptyGate()
-    {
-        // [AC] REQ-BID-11: in-progress item with an empty gate field keeps an empty gate
-        var s = BuildInfo.ReadStatus(Utf8("P\tAlpha\t\n"));
-
-        Assert.Single(s!.InProgress);
-        Assert.Equal("", s.InProgress[0].Gate);
-    }
-
-    [Fact]
-    public void ReadStatus_Done()
-    {
-        // [AC] REQ-BID-12: done-this-month titles are kept in file order
-        var s = BuildInfo.ReadStatus(Utf8("D\tDone one\nD\tDone two\n"));
-
-        Assert.Equal(new[] { "Done one", "Done two" }, s!.DoneThisMonth);
     }
 
     [Fact]
@@ -228,13 +147,6 @@ public class BuildInfoTests
         Assert.Single(s!.InProgress);
         Assert.Equal("Ok", s.InProgress[0].Title);
         Assert.Empty(s.DoneThisMonth);
-    }
-
-    [Fact]
-    public void ReadStatus_NullStream_ReturnsNull()
-    {
-        // [AC] REQ-BID-13: no status resource -> no status, nothing throws
-        Assert.Null(BuildInfo.ReadStatus(null));
     }
 
     [Fact]
@@ -251,17 +163,7 @@ public class BuildInfoTests
         Assert.Equal("Done (1)", groups[1].Label);
         Assert.Equal("Verify on device", groups[0].Rows[0].SupportingText);
         Assert.Equal("", groups[1].Rows[0].SupportingText);
-    }
-
-    [Fact]
-    public void DefaultGroupIndex_InProgressPresent_SelectsIt()
-    {
-        // [AC] REQ-BID-11: with an in-progress group present it is the default chip
-        var clean = BuildInfo.ReadDetails(Utf8("#branch\ndevelop\n#uncommitted\n#commits\nfeat: a\n"), Sha7);
-        var status = BuildInfo.ReadStatus(Utf8("P\tAlpha\tg\n"));
-
-        var groups = BuildInfo.ToGroups(clean, status);
-
-        Assert.Equal("inprogress", groups[BuildInfo.DefaultGroupIndex(groups)].Key);
+        Assert.Equal("Alpha", status!.InProgress[0].Title);
+        Assert.Equal(new[] { "Done one" }, status.DoneThisMonth);
     }
 }

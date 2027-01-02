@@ -136,18 +136,6 @@ public class SongSuggestionServiceTests
     }
 
     [Fact]
-    public async Task SearchTitleLocalAsync_DonCry_DontCryFirst()
-    {
-        // [AC] REQ-SFT-30: the truncated-word query "don cry" still ranks "Don't Cry" first
-        SetupCandidates("don cry", DontCryPool);
-        var sut = CreateSut();
-
-        var result = await sut.SearchTitleLocalAsync("don cry");
-
-        Assert.Equal(2, result[0].LocalId);
-    }
-
-    [Fact]
     public async Task SearchTitleLocalAsync_GunsCry_DontCryFirstViaArtist()
     {
         // [AC] REQ-SFT-32: artist words in the query rank by title + artist, so Guns N' Roses' "Don't Cry" wins
@@ -175,18 +163,6 @@ public class SongSuggestionServiceTests
         var result = await sut.SearchTitleLocalAsync("song");
 
         Assert.Equal(5, result.Count);
-    }
-
-    [Fact]
-    public async Task SearchTitleLocalAsync_MakesNoProviderCall()
-    {
-        // [AC] REQ-SFT-07: local options never wait on, or call, a remote provider
-        SetupCandidates("creep", Hit(1, "Creep", "Radiohead", 3));
-        var sut = CreateSut();
-
-        await sut.SearchTitleLocalAsync("creep");
-
-        VerifyNoProviderCall();
     }
 
     [Fact]
@@ -260,27 +236,6 @@ public class SongSuggestionServiceTests
 
         Assert.Empty(result.Promoted);
         Assert.Empty(result.Remote);
-    }
-
-    [Fact]
-    public async Task SearchTitleRemoteAsync_OtherArtistSameTitle_StaysRemote()
-    {
-        // [AC] REQ-SFT-05: dedup is artist-scoped; the same title by another artist stays a remote option
-        SetupDeezer(new MusicSearchResultDto("dz-1", "Deezer", "Radiohead", "Creep"));
-        // The library holds "Creep" by Stone Temple Pilots only: the (Creep, Radiohead) lookup finds nothing.
-        var sut = CreateSut();
-
-        var result = await sut.SearchTitleRemoteAsync("creep", []);
-
-        var remote = Assert.Single(result.Remote);
-        Assert.Equal("Radiohead", remote.ArtistName);
-        Assert.Empty(result.Promoted);
-        _songRepoMock.Verify(
-            r => r.FindByTitleAndArtistNamesAsync(
-                It.Is<IReadOnlyCollection<(string Title, string ArtistName)>>(
-                    items => items.Contains(Pair("Creep", "Radiohead"))),
-                It.IsAny<CancellationToken>()),
-            Times.Once);
     }
 
     [Fact]
@@ -358,51 +313,6 @@ public class SongSuggestionServiceTests
     }
 
     [Fact]
-    public async Task SearchTitleRemoteAsync_ZeroResults_StatusOk()
-    {
-        // [AC] REQ-SFT-06: Deezer answering with zero results is Ok, not Unavailable
-        SetupDeezer();
-        var sut = CreateSut();
-
-        var result = await sut.SearchTitleRemoteAsync("creep", []);
-
-        Assert.Equal(RemoteSearchStatus.Ok, result.Status);
-        Assert.Empty(result.Remote);
-        Assert.Empty(result.Promoted);
-    }
-
-    [Fact]
-    public async Task SearchTitleRemoteAsync_Offline_NoProviderCall_StatusOffline_LogsInformation()
-    {
-        // [AC] REQ-SFT-53: offline skips Deezer entirely and reports Offline with an Information log
-        _networkMock.SetupGet(n => n.HasInternetAccess).Returns(false);
-        var sut = CreateSut();
-
-        var result = await sut.SearchTitleRemoteAsync("creep", []);
-
-        Assert.Equal(RemoteSearchStatus.Offline, result.Status);
-        Assert.Empty(result.Remote);
-        Assert.Empty(result.Promoted);
-        VerifyNoProviderCall();
-        VerifyLog(LogLevel.Information, Times.AtLeastOnce());
-    }
-
-    [Fact]
-    public async Task SearchTitleRemoteAsync_OnlineButProviderThrows_StatusUnavailableNotOffline()
-    {
-        // [AC] REQ-SFT-53: with a route but a failing call the status is Unavailable, never Offline
-        _deezerMock
-            .Setup(p => p.SearchSongsAsync(It.IsAny<string>(), It.IsAny<string?>(), It.IsAny<CancellationToken>()))
-            .ThrowsAsync(new HttpRequestException("no route"));
-        var sut = CreateSut();
-
-        var result = await sut.SearchTitleRemoteAsync("creep", []);
-
-        Assert.Equal(RemoteSearchStatus.Unavailable, result.Status);
-        Assert.NotEqual(RemoteSearchStatus.Offline, result.Status);
-    }
-
-    [Fact]
     public async Task SearchTitleRemoteAsync_ReadsNetworkStatusPerCall()
     {
         // [AC] REQ-SFT-53: the network status is read on every call, never cached
@@ -436,34 +346,5 @@ public class SongSuggestionServiceTests
         var remote = Assert.Single(result.Remote);
         Assert.Equal(42, remote.LocalArtistId);
         Assert.Equal("Radiohead", remote.LocalArtistName);
-    }
-
-    [Fact]
-    public async Task SearchTitleRemoteAsync_QueriesDeezerOnlyWithoutHint()
-    {
-        // [AC] REQ-SFT-35: Deezer is queried with the plain term and no artist hint; REQ-SFT-36 no other provider is called
-        SetupDeezer();
-        var sut = CreateSut();
-
-        await sut.SearchTitleRemoteAsync("creep", []);
-
-        _deezerMock.Verify(
-            p => p.SearchSongsAsync("creep", null, It.IsAny<CancellationToken>()), Times.Once);
-        _musicBrainzMock.Verify(
-            p => p.SearchSongsAsync(It.IsAny<string>(), It.IsAny<string?>(), It.IsAny<CancellationToken>()), Times.Never);
-    }
-
-    [Fact]
-    public async Task SearchTitleRemoteAsync_TakesAtMostFiveRemote()
-    {
-        // [AC] REQ-SFT-04: at most MaxSearchResults remote options
-        SetupDeezer(Enumerable.Range(1, 8)
-            .Select(i => new MusicSearchResultDto($"dz-{i}", "Deezer", "Queen", $"Song {i}"))
-            .ToArray());
-        var sut = CreateSut();
-
-        var result = await sut.SearchTitleRemoteAsync("song", []);
-
-        Assert.Equal(5, result.Remote.Count);
     }
 }

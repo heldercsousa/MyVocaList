@@ -18,30 +18,6 @@ public class SaveSkipTests
 {
     // ---------------------------------------------------------------- REQ-UOW-25 (success path)
 
-    // [AC] REQ-UOW-25: a body that mutates an entity and returns a ValueTuple whose first element
-    // is bool true SHALL have SaveChangesAsync called and the mutation persisted.
-    [Fact]
-    public async Task ExecuteAsync_SuccessTuple_CommitsMutation()
-    {
-        await using var host = UnitOfWorkTestHost.Create();
-        var uow = host.Resolve<IUnitOfWork>();
-
-        var (success, message, artist) = await uow.ExecuteAsync(async sp =>
-        {
-            var repo = sp.GetRequiredService<IArtistRepository>();
-            var entity = NewArtist("Success Tuple Artist");
-            await repo.AddAsync(entity, CancellationToken.None);
-            return (true, string.Empty, (Artist?)entity);
-        });
-
-        Assert.True(success, message);
-        Assert.NotNull(artist);
-
-        // Fresh scope read — proves the row is in the database, not merely tracked.
-        var found = await ReadArtistAsync(uow, "Success Tuple Artist");
-        Assert.NotNull(found);
-    }
-
     // [AC] REQ-UOW-25: the IUnitOfWorkOutcome shape of the same criterion — Success == true
     // SHALL persist the mutation.
     [Fact]
@@ -86,16 +62,9 @@ public class SaveSkipTests
 
         var found = await ReadArtistAsync(uow, "Failure Tuple Artist");
         Assert.Null(found);
-    }
 
-    // [AC] REQ-UOW-24: the IUnitOfWorkOutcome shape of the same criterion — Success == false
-    // SHALL NOT persist the mutation.
-    [Fact]
-    public async Task ExecuteAsync_OutcomeWithSuccessFalse_DoesNotPersistMutation()
-    {
-        await using var host = UnitOfWorkTestHost.Create();
-        var uow = host.Resolve<IUnitOfWork>();
-
+        // [AC] REQ-UOW-24 (IUnitOfWorkOutcome shape, merged from ExecuteAsync_OutcomeWithSuccessFalse):
+        // Success == false SHALL NOT persist the mutation.
         var outcome = await uow.ExecuteAsync(async sp =>
         {
             var repo = sp.GetRequiredService<IArtistRepository>();
@@ -104,64 +73,16 @@ public class SaveSkipTests
         });
 
         Assert.False(outcome.Success);
-
-        var found = await ReadArtistAsync(uow, "Failure Outcome Artist");
-        Assert.Null(found);
-    }
-
-    // [AC] REQ-UOW-24: an UPDATE to an already-persisted entity is equally skipped — the failure
-    // tuple leaves the ORIGINAL value on a fresh read (the spec's SongService.UpdateSongAsync
-    // exemplar, expressed on Artist so no service wrap is required at this phase).
-    [Fact]
-    public async Task ExecuteAsync_FailureTupleAfterUpdate_LeavesOriginalValue()
-    {
-        await using var host = UnitOfWorkTestHost.Create();
-        var uow = host.Resolve<IUnitOfWork>();
-
-        var id = await SeedArtistAsync(uow, "Original Update Name");
-
-        var (success, _) = await uow.ExecuteAsync(async sp =>
-        {
-            var repo = sp.GetRequiredService<IArtistRepository>();
-            var entity = await repo.GetByIdAsync(id, CancellationToken.None);
-            entity.Name = "Mutated Update Name";
-            await repo.UpdateAsync(entity, CancellationToken.None);
-            return (false, "duplicate name");
-        });
-
-        Assert.False(success);
-
-        Assert.NotNull(await ReadArtistAsync(uow, "Original Update Name"));
-        Assert.Null(await ReadArtistAsync(uow, "Mutated Update Name"));
-    }
-
-    // ---------------------------------------------------------------- REQ-UOW-26 (no signal)
-
-    // [AC] REQ-UOW-26: the no-signal overload (Func<IServiceProvider, Task>) SHALL call
-    // SaveChangesAsync unconditionally whenever the body completes without throwing — there is no
-    // result to inspect, so ResultSignalsSuccess is never consulted.
-    [Fact]
-    public async Task ExecuteAsync_NoSignalOverload_AlwaysSaves()
-    {
-        await using var host = UnitOfWorkTestHost.Create();
-        var uow = host.Resolve<IUnitOfWork>();
-
-        await uow.ExecuteAsync(async sp =>
-        {
-            var repo = sp.GetRequiredService<IArtistRepository>();
-            await repo.AddAsync(NewArtist("No Signal Artist"), CancellationToken.None);
-        });
-
-        Assert.NotNull(await ReadArtistAsync(uow, "No Signal Artist"));
+        Assert.Null(await ReadArtistAsync(uow, "Failure Outcome Artist"));
     }
 
     // ---------------------------------------------------------------- REQ-UOW-27 (fail-closed)
 
-    // [AC] REQ-UOW-27: a TResult that is neither a ValueTuple with a leading bool nor an
-    // IUnitOfWorkOutcome SHALL make ExecuteAsync throw InvalidOperationException before any
-    // SaveChangesAsync is attempted; the message names the offending type and both valid fixes.
+    // [AC] REQ-UOW-27: a result with no recognised success signal SHALL throw before any save, and
+    // never commit: an unmarked named type (message names the type and both fixes), a primitive, a
+    // tuple whose first element is not a bool, and the empty tuple (no leading bool to read).
     [Fact]
-    public async Task ExecuteAsync_UnmarkedNamedResult_ThrowsAndDoesNotPersist()
+    public async Task ExecuteAsync_ResultWithoutSignal_FailsClosed()
     {
         await using var host = UnitOfWorkTestHost.Create();
         var uow = host.Resolve<IUnitOfWork>();
@@ -177,19 +98,9 @@ public class SaveSkipTests
         Assert.Contains(nameof(UnmarkedResult), ex.Message);
         Assert.Contains(nameof(IUnitOfWorkOutcome), ex.Message);
         Assert.Contains("ExecuteAsync", ex.Message);
-
         Assert.Null(await ReadArtistAsync(uow, "Unmarked Result Artist"));
-    }
 
-    // [AC] REQ-UOW-27: a primitive result (int) carries no success signal either — fail-closed,
-    // never a silent commit.
-    [Fact]
-    public async Task ExecuteAsync_PrimitiveResult_ThrowsAndDoesNotPersist()
-    {
-        await using var host = UnitOfWorkTestHost.Create();
-        var uow = host.Resolve<IUnitOfWork>();
-
-        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+        ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
             uow.ExecuteAsync(async sp =>
             {
                 var repo = sp.GetRequiredService<IArtistRepository>();
@@ -199,15 +110,6 @@ public class SaveSkipTests
 
         Assert.Contains(nameof(Int32), ex.Message);
         Assert.Null(await ReadArtistAsync(uow, "Primitive Result Artist"));
-    }
-
-    // [AC] REQ-UOW-27: a ValueTuple whose FIRST element is not a bool is not a success signal —
-    // it must throw, never be treated as success by virtue of merely being a tuple.
-    [Fact]
-    public async Task ExecuteAsync_TupleWithNonBoolFirstElement_ThrowsAndDoesNotPersist()
-    {
-        await using var host = UnitOfWorkTestHost.Create();
-        var uow = host.Resolve<IUnitOfWork>();
 
         await Assert.ThrowsAsync<InvalidOperationException>(() =>
             uow.ExecuteAsync(async sp =>
@@ -218,15 +120,6 @@ public class SaveSkipTests
             }));
 
         Assert.Null(await ReadArtistAsync(uow, "Non Bool Tuple Artist"));
-    }
-
-    // [AC] REQ-UOW-27: the empty ValueTuple has Length == 0, so it has no leading bool to read —
-    // fail-closed throw, not an implicit success.
-    [Fact]
-    public async Task ExecuteAsync_EmptyTuple_ThrowsAndDoesNotPersist()
-    {
-        await using var host = UnitOfWorkTestHost.Create();
-        var uow = host.Resolve<IUnitOfWork>();
 
         await Assert.ThrowsAsync<InvalidOperationException>(() =>
             uow.ExecuteAsync(async sp =>
@@ -344,37 +237,6 @@ public class SaveSkipTests
         Assert.NotNull(await ReadArtistAsync(uow, "Bulk Delete Artist"));
     }
 
-    // [AC] REQ-UOW-33: the ExecuteUpdateAsync counterpart — a failure signal after
-    // IncrementPlayCountAsync leaves the play count unchanged.
-    [Fact]
-    public async Task ExecuteAsync_FailureTupleAfterExecuteUpdate_RollsBackTheUpdate()
-    {
-        await using var host = UnitOfWorkTestHost.Create();
-        var uow = host.Resolve<IUnitOfWork>();
-
-        const string videoId = "vid-req-uow-33";
-        var songId = await SeedSongWithKaraokeUrlAsync(uow, "Bulk Update Artist", "Bulk Update Song", videoId);
-
-        var (success, _) = await uow.ExecuteAsync(async sp =>
-        {
-            var repo = sp.GetRequiredService<ISongKaraokeUrlRepository>();
-            await repo.IncrementPlayCountAsync(songId, videoId, CancellationToken.None);
-            return (false, "play could not be recorded");
-        });
-
-        Assert.False(success);
-
-        var playCount = await uow.ExecuteReadAsync(async sp =>
-        {
-            var db = sp.GetRequiredService<Infra.AppDbContext>();
-            var url = await db.SongKaraokeUrls.FirstAsync(u => u.SongId == songId && u.VideoId == videoId);
-            return url.PlayCount;
-        });
-        Assert.Equal(0, playCount);
-    }
-
-    // ---------------------------------------------------------------- helpers
-
     // ------------------------------------------------------ REQ-UOW-35 (flush without commit)
 
     // [AC] REQ-UOW-35: FlushAsync makes the database-generated key readable INSIDE the body
@@ -435,30 +297,6 @@ public class SaveSkipTests
         Assert.Null(await ReadArtistAsync(uow, "Flush Then Failure Artist"));
     }
 
-    // [AC] REQ-UOW-35: same guarantee via the exception path — a throw after a flush SHALL roll the
-    // already-flushed row back.
-    [Fact]
-    public async Task FlushAsync_ThenThrow_RollsFlushedRowBack()
-    {
-        await using var host = UnitOfWorkTestHost.Create();
-        var uow = host.Resolve<IUnitOfWork>();
-
-        await Assert.ThrowsAsync<InvalidOperationException>(() =>
-            uow.ExecuteAsync<(bool, string, int)>(async sp =>
-            {
-                var repo = sp.GetRequiredService<IArtistRepository>();
-                var entity = NewArtist("Flush Then Throw Artist");
-                await repo.AddAsync(entity, CancellationToken.None);
-
-                await uow.FlushAsync(CancellationToken.None);
-                Assert.NotEqual(0, entity.Id);
-
-                throw new InvalidOperationException("simulated post-flush failure");
-            }));
-
-        Assert.Null(await ReadArtistAsync(uow, "Flush Then Throw Artist"));
-    }
-
     // [AC] REQ-UOW-35: calling FlushAsync outside a unit of work (no ambient scope) SHALL throw —
     // fail-closed, consistent with REQ-UOW-27's refusal to guess. ExecuteReadAsync does not open one
     // (REQ-UOW-34), so a flush from inside a standalone read throws too.
@@ -494,40 +332,6 @@ public class SaveSkipTests
             await repo.AddAsync(entity, CancellationToken.None);
         });
         return entity.Id;
-    }
-
-    private static async Task<int> SeedSongWithKaraokeUrlAsync(
-        IUnitOfWork uow, string artistName, string songTitle, string videoId)
-    {
-        var artistId = await SeedArtistAsync(uow, artistName);
-
-        var song = new Song
-        {
-            ArtistId = artistId,
-            Title = songTitle,
-            CreatedAt = DateTime.UtcNow,
-            UpdatedAt = DateTime.UtcNow
-        };
-
-        await uow.ExecuteAsync(async sp =>
-        {
-            var songRepo = sp.GetRequiredService<ISongRepository>();
-            await songRepo.AddAsync(song, CancellationToken.None);
-        });
-
-        await uow.ExecuteAsync(async sp =>
-        {
-            var urlRepo = sp.GetRequiredService<ISongKaraokeUrlRepository>();
-            await urlRepo.AddAsync(new SongKaraokeUrl
-            {
-                VideoId = videoId,
-                SongId = song.Id,
-                PlayCount = 0,
-                AddedAt = DateTime.UtcNow
-            }, CancellationToken.None);
-        });
-
-        return song.Id;
     }
 
     private static Artist NewArtist(string name) => new()

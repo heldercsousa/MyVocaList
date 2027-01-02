@@ -44,18 +44,4 @@ public class PersonServiceQueueGuardTests
         Assert.True(success);
         _repoMock.Verify(r => r.DeleteAsync(person), Times.Once);
     }
-
-    [Fact]
-    // [AC] REQ-QUEUE-55: deleting a person never touches participation counters.
-    public async Task DeletePersonsAsync_DoesNotIncrementParticipationsers()
-    {
-        var person = new Person("Alice") { Id = 1, Participations = 3 };
-        _repoMock.Setup(r => r.GetByIdAsync(1)).ReturnsAsync(person);
-        _queueRepoMock.Setup(r => r.AnyForPersonAsync(1, It.IsAny<CancellationToken>())).ReturnsAsync(false);
-
-        await CreateSut().DeletePersonsAsync(new[] { 1 });
-
-        Assert.Equal(3, person.Participations);
-        _repoMock.Verify(r => r.UpdateAsync(It.IsAny<Person>()), Times.Never);
-    }
 }

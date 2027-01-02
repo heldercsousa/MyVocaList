@@ -11,7 +11,7 @@ Markers: `[ ]` available, `[~]` claimed, `[x]` committed.
 - [x] **T3d** [P] Cut area D. Depends on T1, T2.
 - [x] **T3e** Cut `CrudListViewModelBaseTests`, `CrudListStaleLoadTests`, `LoadingHoldShimmerTests` and `LoadingHoldTests`. They are the safety net of the CRUD list split (`task/crud-list-split`): do not change them until its part 1 is on `develop`. Depends on T3a.
 - [x] **T4** Prove nothing important was lost: full suite, comparison with the baseline, five bug regressions broken on purpose. Depends on T3a to T3e.
-- [~] **T5** Final report and merge to `develop` after Helder's review. Depends on T4.
+- [x] **T5** Final report and merge to `develop` after Helder's review. Depends on T4.
 
 ## Rules for T3
 

@@ -65,162 +65,22 @@ public class VenueServiceTests
 
     // ── GetCharacterCounterInfo ───────────────────────────────────────────────
 
-    [Fact]
-    // [AC] Counter threshold alignment (Form Validation Standard): the counter reports an error
-    // only when ValidateNameInput would reject the same length. 30 chars is valid → no error.
-    public void GetCharacterCounterInfo_AtMaxLength30_IsNotError()
+    // [AC] Counter threshold alignment (Form Validation Standard): the counter reports an error only when
+    // ValidateNameInput would reject the same length, so 30 and 60 characters (valid) show none and 61 (rejected) does.
+    [Theory]
+    [InlineData(30, false)]
+    [InlineData(60, false)]
+    [InlineData(61, true)]
+    public void GetCharacterCounterInfo_ErrorOnlyWhenValidatorWouldReject(int length, bool expectedError)
     {
         var sut = CreateSut();
 
-        var (_, _, isError) = sut.GetCharacterCounterInfo(30);
+        var (_, _, isError) = sut.GetCharacterCounterInfo(length);
 
-        Assert.False(isError);
-    }
-
-    [Fact]
-    // [AC] Counter threshold alignment: 61 chars is rejected by the validator → counter error.
-    public void GetCharacterCounterInfo_OverMaxLength_IsError()
-    {
-        var sut = CreateSut();
-
-        var (_, _, isError) = sut.GetCharacterCounterInfo(61);
-
-        Assert.True(isError);
-    }
-
-    // ── CreateVenueAsync ──────────────────────────────────────────────────────
-
-    [Fact]
-    public async Task CreateVenueAsync_NameTooLong_ReturnsFalse()
-    {
-        var sut = CreateSut();
-        var name = new string('x', 61);
-
-        var (success, message) = await sut.CreateVenueAsync(name);
-
-        Assert.False(success);
-        Assert.NotEmpty(message);
-        _repoMock.Verify(r => r.AddAsync(It.IsAny<Venue>()), Times.Never);
-    }
-
-    [Fact]
-    // [AC] REQ-VEN-44: a create with an empty address is refused when another venue has the same name and no address.
-    public async Task CreateVenueAsync_DuplicateName_ReturnsFalse()
-    {
-        _repoMock.Setup(r => r.NameAndAddressExistsAsync("Existing Venue", VenueAddress.Empty, null, It.IsAny<CancellationToken>()))
-                 .ReturnsAsync(true);
-        var sut = CreateSut();
-
-        var (success, message) = await sut.CreateVenueAsync("Existing Venue");
-
-        Assert.False(success);
-        Assert.Equal("There is another venue registered with this name", message);
-        _repoMock.Verify(r => r.AddAsync(It.IsAny<Venue>()), Times.Never);
-    }
-
-    [Fact]
-    // [AC] REQ-VEN-45: a create by name checks the pair with the empty address the venue will have.
-    public async Task CreateVenueAsync_ValidName_ReturnsSuccess()
-    {
-        _repoMock.Setup(r => r.NameAndAddressExistsAsync(It.IsAny<string>(), VenueAddress.Empty, null, It.IsAny<CancellationToken>()))
-                 .ReturnsAsync(false);
-        _repoMock.Setup(r => r.AddAsync(It.IsAny<Venue>()))
-                 .Returns(Task.CompletedTask);
-        var sut = CreateSut();
-
-        var (success, message) = await sut.CreateVenueAsync("New Venue");
-
-        Assert.True(success);
-        Assert.NotEmpty(message);
-        _repoMock.Verify(r => r.AddAsync(It.IsAny<Venue>()), Times.Once);
-    }
-
-    // ── UpdateVenueAsync ──────────────────────────────────────────────────────
-
-    [Fact]
-    public async Task UpdateVenueAsync_VenueNotFound_ReturnsFalse()
-    {
-        _repoMock.Setup(r => r.GetByIdAsync(It.IsAny<int>()))
-                 .ReturnsAsync((Venue?)null);
-        var sut = CreateSut();
-
-        var (success, message) = await sut.UpdateVenueAsync(1, "New Name");
-
-        Assert.False(success);
-        _repoMock.Verify(r => r.UpdateAsync(It.IsAny<Venue>()), Times.Never);
-    }
-
-    [Fact]
-    // [AC] REQ-VEN-45: a rename to a name another venue already has at the stored address (empty here) is refused on Name.
-    public async Task UpdateVenueAsync_DuplicateName_ReturnsFalse()
-    {
-        _repoMock.Setup(r => r.GetByIdAsync(1))
-                 .ReturnsAsync(new Venue { Id = 1, Name = "Original" });
-        _repoMock.Setup(r => r.NameAndAddressExistsAsync("Duplicate", VenueAddress.Empty, 1, It.IsAny<CancellationToken>()))
-                 .ReturnsAsync(true);
-        var sut = CreateSut();
-
-        var (success, message) = await sut.UpdateVenueAsync(1, "Duplicate");
-
-        Assert.False(success);
-        Assert.Equal("There is another venue registered with this name", message);
-        _repoMock.Verify(r => r.UpdateAsync(It.IsAny<Venue>()), Times.Never);
-    }
-
-    [Fact]
-    // [AC] REQ-VEN-45: a rename is checked against the stored address, so a pair match at that address is refused on Name.
-    public async Task UpdateVenueAsync_NameAndStoredAddressPairExists_RefusedWithAddressMessage()
-    {
-        var stored = new Venue
-        {
-            Id = 1, Name = "Original", AddressLine1 = "Rua Augusta, 100", City = "São Paulo", Region = "SP",
-            PostalCode = "01304-001", Country = "Brasil",
-        };
-        _repoMock.Setup(r => r.GetByIdAsync(1)).ReturnsAsync(stored);
-        _repoMock.Setup(r => r.NameAndAddressExistsAsync(
-                "Duplicate",
-                It.Is<VenueAddress>(a => a.Line1 == "Rua Augusta, 100" && a.Line2 == null && a.City == "São Paulo"
-                                         && a.Region == "SP" && a.PostalCode == "01304-001" && a.Country == "Brasil"),
-                1,
-                It.IsAny<CancellationToken>()))
-                 .ReturnsAsync(true);
-        var sut = CreateSut();
-
-        var (success, message) = await sut.UpdateVenueAsync(1, "Duplicate");
-
-        Assert.False(success);
-        Assert.Equal("There is another venue registered with this name at this address", message);
-        _repoMock.Verify(r => r.UpdateAsync(It.IsAny<Venue>()), Times.Never);
-    }
-
-    [Fact]
-    // [AC] REQ-VEN-42: a rename to a name that is free at the stored address is saved.
-    public async Task UpdateVenueAsync_ValidUpdate_ReturnsSuccess()
-    {
-        var venue = new Venue { Id = 1, Name = "Original" };
-        _repoMock.Setup(r => r.GetByIdAsync(1)).ReturnsAsync(venue);
-        _repoMock.Setup(r => r.NameAndAddressExistsAsync("Updated", VenueAddress.Empty, 1, It.IsAny<CancellationToken>()))
-                 .ReturnsAsync(false);
-        _repoMock.Setup(r => r.UpdateAsync(It.IsAny<Venue>())).Returns(Task.CompletedTask);
-        var sut = CreateSut();
-
-        var (success, message) = await sut.UpdateVenueAsync(1, "Updated");
-
-        Assert.True(success);
-        _repoMock.Verify(r => r.UpdateAsync(It.IsAny<Venue>()), Times.Once);
+        Assert.Equal(expectedError, isError);
     }
 
     // ── DeleteVenuesAsync ─────────────────────────────────────────────────────
-
-    [Fact]
-    public async Task DeleteVenuesAsync_EmptyList_ReturnsFalse()
-    {
-        var sut = CreateSut();
-
-        var (success, message) = await sut.DeleteVenuesAsync([]);
-
-        Assert.False(success);
-    }
 
     [Fact]
     public async Task DeleteVenuesAsync_VenueWithEvents_ReturnsFalseAndDoesNotDelete()

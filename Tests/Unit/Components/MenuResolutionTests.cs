@@ -4,49 +4,26 @@ namespace MyVocaList.Tests.Unit.Components;
 
 public class MenuResolutionTests
 {
-    // [AC] REQ-OVFM-20: an explicit menu wins over any ancestor host menu.
-    [Fact]
-    public void Resolve_ExplicitWins()
+    // [AC] REQ-OVFM-20: an explicit menu wins over any ancestor host menu; without one, the nearest ancestor host's menu
+    // is used; a host with no menu is skipped for the next one; with neither, the result is null.
+    [Theory]
+    [MemberData(nameof(ResolveCases))]
+    public void Resolve_ExplicitThenNearestHostWithMenu(string? explicitMenu, string[] ancestorNames, string? expected)
     {
-        var ancestors = new object[] { "host-a" };
+        object[] ancestors = ancestorNames;
 
-        var resolved = MenuResolution.Resolve<string>("explicit", ancestors, HostMenuOf);
+        var resolved = MenuResolution.Resolve<string>(explicitMenu, ancestors, HostMenuOf);
 
-        Assert.Equal("explicit", resolved);
+        Assert.Equal(expected, resolved);
     }
 
-    // [AC] REQ-OVFM-20: without an explicit menu, the nearest ancestor host's menu is used.
-    [Fact]
-    public void Resolve_NearestHost()
+    public static TheoryData<string?, string[], string?> ResolveCases => new()
     {
-        var ancestors = new object[] { "host-near", "host-far" };
-
-        var resolved = MenuResolution.Resolve<string>(null, ancestors, HostMenuOf);
-
-        Assert.Equal("menu-near", resolved);
-    }
-
-    // [AC] REQ-OVFM-20: an ancestor whose host has no menu is skipped in favour of the next one.
-    [Fact]
-    public void Resolve_SkipsHostWithNullMenu()
-    {
-        var ancestors = new object[] { "host-empty", "host-far" };
-
-        var resolved = MenuResolution.Resolve<string>(null, ancestors, HostMenuOf);
-
-        Assert.Equal("menu-far", resolved);
-    }
-
-    // [AC] REQ-OVFM-20: with no explicit menu and no ancestor host menu, the result is null.
-    [Fact]
-    public void Resolve_NoneReturnsNull()
-    {
-        var ancestors = new object[] { "host-empty", "not-a-host" };
-
-        var resolved = MenuResolution.Resolve<string>(null, ancestors, HostMenuOf);
-
-        Assert.Null(resolved);
-    }
+        { "explicit", new[] { "host-a" }, "explicit" },
+        { null, new[] { "host-near", "host-far" }, "menu-near" },
+        { null, new[] { "host-empty", "host-far" }, "menu-far" },
+        { null, new[] { "host-empty", "not-a-host" }, null },
+    };
 
     private static string? HostMenuOf(object ancestor) => ancestor switch
     {

@@ -50,22 +50,13 @@ public class SongServiceSaveFromFormVideoInfoTests
         => new(songId, title, Lyrics: null, ArtistId: 3, ArtistText: null, ExternalProvider: null, ExternalId: null,
             PendingUrls: [Link], new ArtistDecision.None(), SongDecision.None);
 
-    // [AC] REQ-MSRC-14: a link saved with a new song stores the video title and thumbnail
-    [Fact]
-    public async Task SaveFromForm_AddModePendingLink_StoresTitleAndThumbnail()
+    // [AC] REQ-MSRC-14: a link saved with a new or an existing song stores the video title and thumbnail
+    [Theory]
+    [InlineData(null, "Billie Jean")]
+    [InlineData(50, "Old")]
+    public async Task SaveFromForm_PendingLink_StoresTitleAndThumbnail(int? songId, string title)
     {
-        var outcome = await CreateSut().SaveFromFormAsync(Request(null, "Billie Jean"));
-
-        Assert.Equal(SongFormSaveKind.Saved, outcome.Kind);
-        Assert.Equal("Billie Jean (Official Video)", _stored?.Title);
-        Assert.Equal("https://i.ytimg.com/vi/x/hq.jpg", _stored?.ThumbnailUrl);
-    }
-
-    // [AC] REQ-MSRC-14: a link saved on an existing song stores the video title and thumbnail
-    [Fact]
-    public async Task SaveFromForm_EditModePendingLink_StoresTitleAndThumbnail()
-    {
-        var outcome = await CreateSut().SaveFromFormAsync(Request(50, "Old"));
+        var outcome = await CreateSut().SaveFromFormAsync(Request(songId, title));
 
         Assert.Equal(SongFormSaveKind.Saved, outcome.Kind);
         Assert.Equal("Billie Jean (Official Video)", _stored?.Title);

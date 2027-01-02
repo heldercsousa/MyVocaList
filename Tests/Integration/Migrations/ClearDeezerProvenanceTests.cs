@@ -41,48 +41,29 @@ public class ClearDeezerProvenanceTests : IAsyncDisposable
     }
 
     [Fact]
-    public async Task Migrate_DeezerSong_KeepsIdTitleLyricsAndClearsProvenance()
+    public async Task Migrate_ClearsDeezerProvenanceInPlace_KeepsKaraokeLinks_LeavesOtherProviders()
     {
         // [AC] REQ-MSRC-01: Deezer provenance is cleared in place; the row keeps id, title and lyrics
-        var (db, migrator, target) = await MigratedToPreviousAsync();
-        await SeedAsync(db, "Deezer", "deezer");
-
-        await migrator.MigrateAsync(target);
-
-        var song = await db.Database.SqlQueryRaw<string>(
-            "SELECT Id || '|' || Title || '|' || Lyrics || '|' || IFNULL(ExternalProvider,'null') || '|' || IFNULL(ExternalId,'null') || '|' || IFNULL(ImageUrl,'null') AS Value FROM Songs").SingleAsync();
-        var artist = await db.Database.SqlQueryRaw<string>(
-            "SELECT Id || '|' || Name || '|' || IFNULL(ExternalProvider,'null') || '|' || IFNULL(ExternalId,'null') || '|' || IFNULL(ImageUrl,'null') AS Value FROM Artists").SingleAsync();
-        Assert.Equal("1|One|My lyrics|null|null|null", song);
-        Assert.Equal("1|Metallica|null|null|null", artist);
-    }
-
-    [Fact]
-    public async Task Migrate_KeepsKaraokeUrlsAndHistoryRows()
-    {
         // [AC] REQ-MSRC-01: rows are never recreated, so dependent rows (karaoke links, play counts) survive
-        var (db, migrator, target) = await MigratedToPreviousAsync();
-        await SeedAsync(db, "Deezer", "Deezer");
-
-        await migrator.MigrateAsync(target);
-
-        var link = await db.Database.SqlQueryRaw<string>(
-            "SELECT SongId || '|' || VideoId || '|' || PlayCount AS Value FROM SongKaraokeUrls").SingleAsync();
-        Assert.Equal("1|abcdefghijk|3", link);
-    }
-
-    [Fact]
-    public async Task Migrate_DbWithoutDeezerRows_NoChange()
-    {
         // [AC] REQ-MSRC-01: non-Deezer provenance (MusicBrainz) is left untouched
         var (db, migrator, target) = await MigratedToPreviousAsync();
-        await SeedAsync(db, "MusicBrainz", "MusicBrainz");
+        await SeedAsync(db, "Deezer", "deezer");
+        await db.Database.ExecuteSqlRawAsync(
+            $"INSERT INTO Artists (Id, Name, ExternalProvider, ExternalId, ImageUrl, CreatedAt, UpdatedAt) VALUES (2, 'Muse', 'Deezer', 'd2', NULL, {ts}, {ts})");
+        await db.Database.ExecuteSqlRawAsync(
+            $"INSERT INTO Songs (Id, ArtistId, Title, ExternalProvider, ExternalId, ImageUrl, Lyrics, CreatedAt, UpdatedAt) VALUES (2, 1, 'Two', 'MusicBrainz', 's2', 'https://img/s', 'Other lyrics', {ts}, {ts})");
 
         await migrator.MigrateAsync(target);
 
-        var song = await db.Database.SqlQueryRaw<string>(
-            "SELECT ExternalProvider || '|' || ExternalId || '|' || ImageUrl AS Value FROM Songs").SingleAsync();
-        Assert.Equal("MusicBrainz|s1|https://img/s", song);
+        var songs = await db.Database.SqlQueryRaw<string>(
+            "SELECT Id || '|' || Title || '|' || Lyrics || '|' || IFNULL(ExternalProvider,'null') || '|' || IFNULL(ExternalId,'null') || '|' || IFNULL(ImageUrl,'null') AS Value FROM Songs ORDER BY Id").ToListAsync();
+        var artists = await db.Database.SqlQueryRaw<string>(
+            "SELECT Id || '|' || Name || '|' || IFNULL(ExternalProvider,'null') || '|' || IFNULL(ExternalId,'null') || '|' || IFNULL(ImageUrl,'null') AS Value FROM Artists ORDER BY Id").ToListAsync();
+        var link = await db.Database.SqlQueryRaw<string>(
+            "SELECT SongId || '|' || VideoId || '|' || PlayCount AS Value FROM SongKaraokeUrls").SingleAsync();
+        Assert.Equal(["1|One|My lyrics|null|null|null", "2|Two|Other lyrics|MusicBrainz|s2|https://img/s"], songs);
+        Assert.Equal(["1|Metallica|null|null|null", "2|Muse|null|null|null"], artists);
+        Assert.Equal("1|abcdefghijk|3", link);
     }
 
     public async ValueTask DisposeAsync()

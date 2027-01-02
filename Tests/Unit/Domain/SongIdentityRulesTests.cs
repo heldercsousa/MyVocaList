@@ -4,24 +4,19 @@ namespace MyVocaList.Tests.Unit.Domain;
 
 public class SongIdentityRulesTests
 {
-    // [AC] REQ-SLD-12: The artist of a Deezer song is shown as plain text.
-    [Fact]
-    public void IsRemoteSong_ProviderAndIdSet_True()
-    {
-        Assert.True(SongIdentityRules.IsRemoteSong("Deezer", "123"));
-    }
-
-    // [AC] REQ-SLD-13: The artist of a local-only song stays editable.
+    // [AC] REQ-SLD-12: a song with both a provider and an id is remote (its artist is shown as plain text)
+    // [AC] REQ-SLD-13: a song with a blank provider or id is local-only (its artist stays editable)
     [Theory]
-    [InlineData(null, "123")]
-    [InlineData("", "123")]
-    [InlineData(" ", "123")]
-    [InlineData("Deezer", null)]
-    [InlineData("Deezer", "")]
-    [InlineData("Deezer", " ")]
-    [InlineData(null, null)]
-    public void IsRemoteSong_EitherBlank_False(string? provider, string? id)
+    [InlineData("Deezer", "123", true)]
+    [InlineData(null, "123", false)]
+    [InlineData("", "123", false)]
+    [InlineData(" ", "123", false)]
+    [InlineData("Deezer", null, false)]
+    [InlineData("Deezer", "", false)]
+    [InlineData("Deezer", " ", false)]
+    [InlineData(null, null, false)]
+    public void IsRemoteSong_ByProviderAndId(string? provider, string? id, bool expected)
     {
-        Assert.False(SongIdentityRules.IsRemoteSong(provider, id));
+        Assert.Equal(expected, SongIdentityRules.IsRemoteSong(provider, id));
     }
 }

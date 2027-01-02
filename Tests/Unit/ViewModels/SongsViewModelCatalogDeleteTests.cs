@@ -1,4 +1,4 @@
-using MyVocaList.Contracts.DTOs.List;
+﻿using MyVocaList.Contracts.DTOs.List;
 using MyVocaList.UI.Services;
 
 namespace MyVocaList.Tests.Unit.ViewModels;
@@ -41,28 +41,18 @@ public class SongsViewModelCatalogDeleteTests
             sut.ToggleItemSelectionCommand.Execute(s);
     }
 
-    [Fact]
-    // [AC] REQ-CATPROP-08: the catalog confirmation for one song reads "Remove '<title>' from <A>'s catalog?"
-    public void CatalogMode_OneSong_ConfirmTextNamesSongAndCatalog()
+    [Theory]
+    // [AC] REQ-CATPROP-08: the catalog confirmation names the song for one, and counts all songs for several
+    [InlineData(new[] { "Blitzkrieg Bop" }, "Remove 'Blitzkrieg Bop' from Ramones's catalog?")]
+    [InlineData(new[] { "A", "B", "C" }, "Remove 3 songs from Ramones's catalog?")]
+    public void CatalogMode_ConfirmText_NamesOneSongOrCountsSeveral(string[] titles, string expected)
     {
         var sut = CreateSut(catalogMode: true);
-        Select(sut, Song(1, "Blitzkrieg Bop"));
+        Select(sut, titles.Select((t, i) => Song(i + 1, t)).ToArray());
 
         sut.DeleteSelectedCommand.Execute(null);
 
-        Assert.Equal("Remove 'Blitzkrieg Bop' from Ramones's catalog?", sut.ConfirmMessage);
-    }
-
-    [Fact]
-    // [AC] REQ-CATPROP-08: the catalog confirmation for several songs reads "Remove <n> songs from <A>'s catalog?"
-    public void CatalogMode_ThreeSongs_ConfirmTextCountsAll()
-    {
-        var sut = CreateSut(catalogMode: true);
-        Select(sut, Song(1, "A"), Song(2, "B"), Song(3, "C"));
-
-        sut.DeleteSelectedCommand.Execute(null);
-
-        Assert.Equal("Remove 3 songs from Ramones's catalog?", sut.ConfirmMessage);
+        Assert.Equal(expected, sut.ConfirmMessage);
     }
 
     [Fact]

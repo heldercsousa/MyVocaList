@@ -5,67 +5,20 @@ namespace MyVocaList.Tests.Unit.Contracts;
 
 public class PersonListItemDtoTests
 {
-    // [AC] REQ-PLIST-01: birthday and email both present → "{day} {Mon} · {email}"
-    [Fact]
-    public void IdentityLine_BirthdayAndEmail_JoinsWithMiddleDot()
+    // [AC] REQ-PLIST-01: the identity line shows the birthday and/or email that are present; a blank email counts as absent
+    [Theory]
+    [InlineData(14, 3, "helder@example.com", "14 Mar · helder@example.com")]
+    [InlineData(14, 3, null, "14 Mar")]
+    [InlineData(null, null, "helder@example.com", "helder@example.com")]
+    [InlineData(null, null, null, "")]
+    [InlineData(null, null, "   ", "")]
+    [InlineData(14, 3, "   ", "14 Mar")]
+    [InlineData(5, 12, null, "5 Dec")]
+    public void IdentityLine_ShowsPresentBirthdayAndEmail(int? day, int? month, string? email, string expected)
     {
-        var dto = new PersonListItemDto { BirthDay = 14, BirthMonth = 3, Email = "helder@example.com" };
+        var dto = new PersonListItemDto { BirthDay = day, BirthMonth = month, Email = email };
 
-        Assert.Equal("14 Mar · helder@example.com", dto.IdentityLine);
-    }
-
-    // [AC] REQ-PLIST-01: birthday only → "{day} {Mon}"
-    [Fact]
-    public void IdentityLine_BirthdayOnly_IsBirthday()
-    {
-        var dto = new PersonListItemDto { BirthDay = 14, BirthMonth = 3, Email = null };
-
-        Assert.Equal("14 Mar", dto.IdentityLine);
-    }
-
-    // [AC] REQ-PLIST-01: email only → the email alone
-    [Fact]
-    public void IdentityLine_EmailOnly_IsEmail()
-    {
-        var dto = new PersonListItemDto { BirthDay = null, BirthMonth = null, Email = "helder@example.com" };
-
-        Assert.Equal("helder@example.com", dto.IdentityLine);
-    }
-
-    // [AC] REQ-PLIST-01: neither present → empty string
-    [Fact]
-    public void IdentityLine_NeitherBirthdayNorEmail_IsEmpty()
-    {
-        var dto = new PersonListItemDto { BirthDay = null, BirthMonth = null, Email = null };
-
-        Assert.Equal(string.Empty, dto.IdentityLine);
-    }
-
-    // [AC] REQ-PLIST-01: a whitespace email counts as absent
-    [Fact]
-    public void IdentityLine_WhitespaceEmail_TreatedAsAbsent()
-    {
-        var dto = new PersonListItemDto { BirthDay = null, BirthMonth = null, Email = "   " };
-
-        Assert.Equal(string.Empty, dto.IdentityLine);
-    }
-
-    // [AC] REQ-PLIST-01: whitespace email with a birthday → birthday alone
-    [Fact]
-    public void IdentityLine_WhitespaceEmailWithBirthday_IsBirthdayOnly()
-    {
-        var dto = new PersonListItemDto { BirthDay = 14, BirthMonth = 3, Email = "   " };
-
-        Assert.Equal("14 Mar", dto.IdentityLine);
-    }
-
-    // [AC] REQ-PLIST-01: single-digit day has no leading zero
-    [Fact]
-    public void IdentityLine_SingleDigitDay_HasNoLeadingZero()
-    {
-        var dto = new PersonListItemDto { BirthDay = 5, BirthMonth = 12, Email = null };
-
-        Assert.Equal("5 Dec", dto.IdentityLine);
+        Assert.Equal(expected, dto.IdentityLine);
     }
 
     // [AC] REQ-PLIST-01: month abbreviation is English (InvariantCulture), not the current culture

@@ -84,75 +84,22 @@ public class SongSuggestionServiceImageTests
     }
 
     [Fact]
-    public async Task SuggestionRow_LocalSong_UsesArtistPicture()
+    public async Task SearchTitleRemoteAsync_RemoteTitleOption_CarriesAlbumAndDurationAndNoImage()
     {
-        // [AC] REQ-ART-06: without a song image the row image is the artist image
-        SetupCandidates("creep", Hit(5, "Creep", "Radiohead", 3, null, "https://img/artist.jpg"));
-        var sut = CreateSut();
-
-        var result = await sut.SearchTitleLocalAsync("creep");
-
-        var option = Assert.Single(result);
-        Assert.Null(option.ImageUrl);
-        Assert.Equal("https://img/artist.jpg", option.RowImageUrl);
-    }
-
-    [Fact]
-    public async Task SearchTitleLocalAsync_NoImages_RowImageIsNull()
-    {
-        // [AC] REQ-ART-06: with neither image the row image is null (the ViewModel shows the placeholder)
-        SetupCandidates("creep", Hit(5, "Creep", "Radiohead", 3, null, null));
-        var sut = CreateSut();
-
-        var result = await sut.SearchTitleLocalAsync("creep");
-
-        var option = Assert.Single(result);
-        Assert.Null(option.RowImageUrl);
-    }
-
-    [Fact]
-    public async Task SearchTitleRemoteAsync_RemoteTitleOption_CarriesAlbumAndNoImage()
-    {
-        // [AC] REQ-WIKI-12: a remote title option keeps the album title and carries no provider image
+        // [AC] REQ-WIKI-12, REQ-LYR-01: a remote title option keeps the album and provider duration and carries no provider image
         SetupDeezer(new MusicSearchResultDto(
             "dz-1", "Deezer", "Radiohead", "Creep",
-            "https://dz/cover.jpg", "https://dz/artist.jpg", "Pablo Honey"));
+            "https://dz/cover.jpg", "https://dz/artist.jpg", "Pablo Honey", 215));
         var sut = CreateSut();
 
         var result = await sut.SearchTitleRemoteAsync("creep", []);
 
         var remote = Assert.Single(result.Remote);
+        Assert.True(remote.IsRemote);
+        Assert.Equal(215, remote.DurationSeconds);
         Assert.Null(remote.ImageUrl);
         Assert.Null(remote.ArtistImageUrl);
         Assert.Equal("Pablo Honey", remote.AlbumTitle);
         Assert.Null(remote.RowImageUrl);
-    }
-
-    [Fact]
-    public async Task SearchTitleRemoteAsync_PromotedRow_CarriesStoredImagesNotDeezerImages()
-    {
-        // [AC] REQ-ART-06: a Deezer row promoted to a local option shows the stored song's images, not Deezer's, and no album
-        SetupDeezer(new MusicSearchResultDto(
-            "dz-1", "Deezer", "Radiohead", "Creep",
-            "https://dz/cover.jpg", "https://dz/artist.jpg", "Pablo Honey"));
-        // [AC] REQ-ITS-10: iTunes rows carry no external id, so the promotion matches the stored row by (title, artist) name.
-        _songRepoMock
-            .Setup(r => r.FindByTitleAndArtistNamesAsync(
-                It.IsAny<IReadOnlyCollection<(string Title, string ArtistName)>>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(new List<SongSearchHit>
-            {
-                Hit(7, "Creep", "Radiohead", 3, "https://stored/song.jpg", "https://stored/artist.jpg", "MusicBrainz", "dz-1"),
-            });
-        var sut = CreateSut();
-
-        var result = await sut.SearchTitleRemoteAsync("creep", []);
-
-        var promoted = Assert.Single(result.Promoted);
-        Assert.Equal(7, promoted.LocalId);
-        Assert.False(promoted.IsRemote);
-        Assert.Equal("https://stored/song.jpg", promoted.ImageUrl);
-        Assert.Equal("https://stored/artist.jpg", promoted.ArtistImageUrl);
-        Assert.Null(promoted.AlbumTitle);
-        Assert.Empty(result.Remote);
     }
 }

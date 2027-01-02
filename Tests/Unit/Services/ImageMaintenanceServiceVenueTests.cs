@@ -45,13 +45,12 @@ public class ImageMaintenanceServiceVenueTests
     }
 
     [Fact]
-    // [AC] REQ-VEN-04: when no venue has a picture, the song and artist references reach the store unchanged.
-    public async Task SweepOrphansAsync_NoVenueReferences_SongAndArtistReferencesUnchanged()
+    // [AC] REQ-PIC-11: a reference used by both a song and an artist is passed once.
+    public async Task SweepOrphansAsync_DuplicateReference_IsPassedOnce()
     {
-        const string song = "local:songs/0123456789abcdef0123456789abcdef";
-        const string artist = "local:artists/fedcba9876543210fedcba9876543210";
-        _songs.Setup(r => r.GetLocalImageReferencesAsync(It.IsAny<CancellationToken>())).ReturnsAsync([song]);
-        _artists.Setup(r => r.GetLocalImageReferencesAsync(It.IsAny<CancellationToken>())).ReturnsAsync([artist]);
+        const string a = "local:songs/0123456789abcdef0123456789abcdef";
+        _songs.Setup(r => r.GetLocalImageReferencesAsync(It.IsAny<CancellationToken>())).ReturnsAsync([a]);
+        _artists.Setup(r => r.GetLocalImageReferencesAsync(It.IsAny<CancellationToken>())).ReturnsAsync([a]);
         _venues.Setup(r => r.GetLocalImageReferencesAsync(It.IsAny<CancellationToken>())).ReturnsAsync([]);
         IReadOnlyCollection<string>? passed = null;
         _store.Setup(s => s.DeleteUnreferencedAsync(It.IsAny<IReadOnlyCollection<string>>(), It.IsAny<TimeSpan>(), It.IsAny<CancellationToken>()))
@@ -60,9 +59,6 @@ public class ImageMaintenanceServiceVenueTests
 
         await CreateSut().SweepOrphansAsync();
 
-        Assert.NotNull(passed);
-        Assert.Equal(2, passed.Count);
-        Assert.Contains(song, passed);
-        Assert.Contains(artist, passed);
+        Assert.Single(passed!);
     }
 }

@@ -28,3 +28,8 @@ One row per component in `MyVocaList/UI/Components/`.
 ## Result (2027-01-01)
 
 Report: `component-comparison.md`. One component to replace (queue main button), one to delete (`SearchAppBar`), one clean-up (shared sheet code), two to test on a device. The floating toolbar stays. Waits for Helder's review.
+## Decisions (Helder, 2027-01-02)
+
+- Approved: queue main button to `SfButton` (T-067 in the feature's `tasks.md`).
+- Not chosen, so not started: deleting `SearchAppBar`, the shared sheet base class, the `SfAvatarView` and `SfShimmer` trial.
+- Unused `FloatingToolbar` slots: registered as `floatingtoolbar-remove-the-unused-action-slots` under `toolbar-fab-vibrant`, for a fresh session.

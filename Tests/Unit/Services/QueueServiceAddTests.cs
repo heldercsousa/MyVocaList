@@ -76,20 +76,6 @@ public class QueueServiceAddTests
         Assert.Equal(2, entity!.Round);
     }
 
-    // [AC] REQ-QUEUE-19a: a Removed round 2 still counts toward the next round
-    [Fact]
-    public async Task AddSingerAsync_PersonWithRemovedRound2_GetsRound3()
-    {
-        GivenPerson(1);
-        GivenEntries(Entry(1, QueueEntryStatus.Removed));
-        _entries.Setup(r => r.GetMaxRoundAsync(EventId, 1, It.IsAny<CancellationToken>())).ReturnsAsync(2);
-
-        var (success, _, entity) = await _sut.AddSingerAsync(EventId, 1);
-
-        Assert.True(success);
-        Assert.Equal(3, entity!.Round);
-    }
-
     // [AC] REQ-QUEUE-27a: Waiting or Singing person is rejected with "Already in the queue"
     [Theory]
     [InlineData(QueueEntryStatus.Waiting)]
@@ -121,23 +107,14 @@ public class QueueServiceAddTests
         _entries.Verify(r => r.AddAsync(It.IsAny<QueueEntry>(), It.IsAny<CancellationToken>()), Times.Never);
     }
 
-    // [AC] REQ-QUEUE-38: Add is captured for Undo with the created entry id
-    [Fact]
-    public async Task AddSingerAsync_CapturesUndoAdd()
+    // [AC] REQ-QUEUE-27: create the person with the typed name and append the entry in the same step;
+    // [AC] REQ-QUEUE-26 / REQ-QUEUE-07a: the same step is allowed while the event is Started or Paused
+    [Theory]
+    [InlineData(EventStatus.Started)]
+    [InlineData(EventStatus.Paused)]
+    public async Task AddNewSingerAsync_CreatesPersonThenEntry_SameStep(EventStatus status)
     {
-        GivenPerson(1);
-        _entries.Setup(r => r.GetMaxRoundAsync(EventId, 1, It.IsAny<CancellationToken>())).ReturnsAsync(0);
-
-        await _sut.AddSingerAsync(EventId, 1);
-
-        _undo.Verify(u => u.Capture(EventId, UndoActionKind.Add, It.IsAny<IReadOnlyList<QueueEntry>>(),
-            It.Is<IReadOnlyList<int>>(ids => ids.Count == 1 && ids[0] == 100), false), Times.Once);
-    }
-
-    // [AC] REQ-QUEUE-27: create the person with the typed name and append the entry in the same step
-    [Fact]
-    public async Task AddNewSingerAsync_CreatesPersonThenEntry_SameStep()
-    {
+        _event = NewEvent(status);
         _persons.Setup(p => p.CreatePersonAsync("Ana", null, null, null, It.IsAny<CancellationToken>()))
             .ReturnsAsync((true, "", NewPerson(9)));
         _entries.Setup(r => r.GetMaxRoundAsync(EventId, 9, It.IsAny<CancellationToken>())).ReturnsAsync(0);
@@ -162,19 +139,5 @@ public class QueueServiceAddTests
         Assert.Equal("Name is too short", message);
         Assert.Null(entity);
         _entries.Verify(r => r.AddAsync(It.IsAny<QueueEntry>(), It.IsAny<CancellationToken>()), Times.Never);
-    }
-
-    // [AC] REQ-QUEUE-26: adding while the event is Paused is allowed (REQ-QUEUE-07a)
-    [Fact]
-    public async Task AddNewSingerAsync_Paused_Allowed()
-    {
-        _event = NewEvent(EventStatus.Paused);
-        _persons.Setup(p => p.CreatePersonAsync("Ana", null, null, null, It.IsAny<CancellationToken>()))
-            .ReturnsAsync((true, "", NewPerson(9)));
-        _entries.Setup(r => r.GetMaxRoundAsync(EventId, 9, It.IsAny<CancellationToken>())).ReturnsAsync(0);
-
-        var (success, _, _) = await _sut.AddNewSingerAsync(EventId, "Ana");
-
-        Assert.True(success);
     }
 }

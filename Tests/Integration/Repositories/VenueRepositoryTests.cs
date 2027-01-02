@@ -24,157 +24,54 @@ public class VenueRepositoryTests : IAsyncLifetime
 
     // ── AddAsync ──────────────────────────────────────────────────────────────
 
-    [Fact]
-    public async Task AddAsync_ValidVenue_PersistedAndReturnedById()
-    {
-        var venue = new Venue { Name = "Jazz Club" };
-        await _repo.AddAsync(venue);
-        await _db.SaveChangesAsync();
-
-        var found = await _repo.GetByIdAsync(venue.Id);
-
-        Assert.NotNull(found);
-        Assert.Equal("Jazz Club", found.Name);
-    }
-
     // ── GetPagedWithEventInfoAsync ────────────────────────────────────────────
 
     [Fact]
-    public async Task GetPagedWithEventInfoAsync_NoQuery_ReturnsAllOrderedByName()
+    public async Task GetPagedWithEventInfoAsync_OrdersByNameAndPage2SkipsFirstPage()
     {
         await _repo.AddAsync(new Venue { Name = "Rock Arena" });
         await _repo.AddAsync(new Venue { Name = "Jazz Club" });
-        await _db.SaveChangesAsync();
-
-        var (items, total) = await _repo.GetPagedWithEventInfoAsync(1, 20);
-
-        Assert.Equal(2, total);
-        var names = items.Select(x => x.venue.Name).ToList();
-        Assert.Equal("Jazz Club", names[0]);    // alphabetical order
-        Assert.Equal("Rock Arena", names[1]);
-    }
-
-    [Fact]
-    public async Task GetPagedWithEventInfoAsync_SearchQuery_ReturnsOnlyMatching()
-    {
-        await _repo.AddAsync(new Venue { Name = "Rock Arena" });
-        await _repo.AddAsync(new Venue { Name = "Jazz Club" });
-        await _db.SaveChangesAsync();
-
-        var (items, total) = await _repo.GetPagedWithEventInfoAsync(1, 20, "rock");
-
-        Assert.Equal(1, total);
-        Assert.Equal("Rock Arena", items.First().venue.Name);
-    }
-
-    [Fact]
-    public async Task GetPagedWithEventInfoAsync_SearchQuery_CaseInsensitive()
-    {
-        await _repo.AddAsync(new Venue { Name = "Rock Arena" });
-        await _repo.AddAsync(new Venue { Name = "Jazz Club" });
-        await _db.SaveChangesAsync();
-
-        var (items, total) = await _repo.GetPagedWithEventInfoAsync(1, 20, "JAZZ");
-
-        Assert.Equal(1, total);
-        Assert.Equal("Jazz Club", items.First().venue.Name);
-    }
-
-    [Fact]
-    public async Task GetPagedWithEventInfoAsync_SearchQuery_SubstringMatch()
-    {
-        await _repo.AddAsync(new Venue { Name = "Rock Arena" });
-        await _repo.AddAsync(new Venue { Name = "Jazz Club" });
-        await _db.SaveChangesAsync();
-
-        var (items, total) = await _repo.GetPagedWithEventInfoAsync(1, 20, "arena");
-
-        Assert.Equal(1, total);
-        Assert.Equal("Rock Arena", items.First().venue.Name);
-    }
-
-    [Fact]
-    public async Task GetPagedWithEventInfoAsync_Page2_SkipsFirstPage()
-    {
         for (var i = 1; i <= 5; i++)
         {
             await _repo.AddAsync(new Venue { Name = $"Venue {i:D2}" });
         }
         await _db.SaveChangesAsync();
 
-        var (items, total) = await _repo.GetPagedWithEventInfoAsync(pageNumber: 2, pageSize: 2);
+        var (all, total) = await _repo.GetPagedWithEventInfoAsync(1, 20);
 
-        Assert.Equal(5, total);
-        Assert.Equal(2, items.Count());
-        Assert.Equal("Venue 03", items.First().venue.Name); // page 2, ordered by name
+        Assert.Equal(7, total);
+        var names = all.Select(x => x.venue.Name).ToList();
+        Assert.Equal("Jazz Club", names[0]);    // alphabetical order
+        Assert.Equal("Rock Arena", names[1]);
+
+        var (page2, _) = await _repo.GetPagedWithEventInfoAsync(pageNumber: 2, pageSize: 2);
+
+        // page 1 of size 2 is Jazz Club and Rock Arena; page 2 starts at Venue 01
+        Assert.Equal(new[] { "Venue 01", "Venue 02" }, page2.Select(x => x.venue.Name).ToArray());
     }
 
     [Fact]
-    public async Task GetPagedWithEventInfoAsync_EmptyDb_ReturnsZeroTotal()
+    public async Task GetPagedWithEventInfoAsync_SearchQueries_MatchCaseSubstringAndAccentFolded()
     {
-        var (items, total) = await _repo.GetPagedWithEventInfoAsync(1, 20);
-
-        Assert.Equal(0, total);
-        Assert.Empty(items);
-    }
-
-    // ── GetByNameAsync ────────────────────────────────────────────────────────
-
-    [Fact]
-    public async Task GetByNameAsync_ExistingName_ReturnsVenue()
-    {
+        await _repo.AddAsync(new Venue { Name = "Rock Arena" });
         await _repo.AddAsync(new Venue { Name = "Jazz Club" });
-        await _db.SaveChangesAsync();
-
-        var found = await _repo.GetByNameAsync("Jazz Club");
-
-        Assert.NotNull(found);
-        Assert.Equal("Jazz Club", found.Name);
-    }
-
-    [Fact]
-    public async Task GetByNameAsync_UnknownName_ReturnsNull()
-    {
-        var found = await _repo.GetByNameAsync("Does Not Exist");
-
-        Assert.Null(found);
-    }
-
-    // ── Accent + case collation (NOCASE_NOACCENT) ─────────────────────────────
-
-    [Fact]
-    public async Task GetPagedWithEventInfoAsync_QueryWithoutAccents_FindsAccentedVenue()
-    {
         await _repo.AddAsync(new Venue { Name = "Café do Brasil" });
-        await _db.SaveChangesAsync();
-
-        var (items, total) = await _repo.GetPagedWithEventInfoAsync(1, 20, "cafe");
-
-        Assert.Equal(1, total);
-        Assert.Equal("Café do Brasil", items.First().venue.Name);
-    }
-
-    [Fact]
-    public async Task GetPagedWithEventInfoAsync_UppercaseQueryWithoutAccents_FindsAccentedVenue()
-    {
         await _repo.AddAsync(new Venue { Name = "João's Bar" });
         await _db.SaveChangesAsync();
 
-        var (items, total) = await _repo.GetPagedWithEventInfoAsync(1, 20, "JOAO");
-
-        Assert.Equal(1, total);
-        Assert.Equal("João's Bar", items.First().venue.Name);
+        // Each query matches exactly one venue.
+        await AssertSingleMatchAsync("rock", "Rock Arena");           // word match
+        await AssertSingleMatchAsync("JAZZ", "Jazz Club");            // letter case ignored
+        await AssertSingleMatchAsync("arena", "Rock Arena");          // substring of a word
+        await AssertSingleMatchAsync("cafe", "Café do Brasil");       // accent ignored in the query
+        await AssertSingleMatchAsync("JOAO", "João's Bar");           // uppercase and accent ignored
     }
 
-    [Fact]
-    public async Task SearchByNameStartsWithAsync_AccentInsensitive_FindsMatch()
+    private async Task AssertSingleMatchAsync(string query, string expectedName)
     {
-        await _repo.AddAsync(new Venue { Name = "Müller's Hall" });
-        await _db.SaveChangesAsync();
+        var (items, total) = await _repo.GetPagedWithEventInfoAsync(1, 20, query);
 
-        var results = await _repo.SearchByNameStartsWithAsync("muller", 10);
-
-        Assert.Single(results);
-        Assert.Equal("Müller's Hall", results.First().Name);
+        Assert.Equal(1, total);
+        Assert.Equal(expectedName, items.First().venue.Name);
     }
 }

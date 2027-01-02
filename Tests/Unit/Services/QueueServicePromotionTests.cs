@@ -59,28 +59,6 @@ public class QueueServicePromotionTests
     private List<int> WaitingOrder() =>
         _all.Where(e => e.Status == QueueEntryStatus.Waiting).OrderBy(e => e.Position).Select(e => e.Id).ToList();
 
-    // [AC] REQ-QUEUE-38: a manual promotion clears the undo target
-    [Fact]
-    public async Task PromoteNextAsync_Promoted_ClearsUndoTarget()
-    {
-        Waiting(1, 0, ready: true);
-
-        await _sut.PromoteNextAsync(EventId);
-
-        _undo.Verify(u => u.Clear(EventId), Times.Once);
-    }
-
-    // [AC] REQ-QUEUE-38: a promotion that changes nothing leaves the undo target alone
-    [Fact]
-    public async Task PromoteNextAsync_NeedsReadyDecision_DoesNotClearUndoTarget()
-    {
-        Waiting(1, 0);
-
-        await _sut.PromoteNextAsync(EventId);
-
-        _undo.Verify(u => u.Clear(It.IsAny<int>()), Times.Never);
-    }
-
     // [AC] REQ-QUEUE-28: promote the first Waiting entry to Singing and start its timer when it is Ready
     [Fact]
     public async Task PromoteNextAsync_FirstReady_PromotesAndStartsTimer()
@@ -97,7 +75,8 @@ public class QueueServicePromotionTests
         Assert.NotNull(first.PerformanceStartTime);
     }
 
-    // [AC] REQ-QUEUE-30: a not-Ready first entry returns NeedsReadyDecision; REQ-QUEUE-30a: nothing changes
+    // [AC] REQ-QUEUE-30: a not-Ready first entry returns NeedsReadyDecision; REQ-QUEUE-30a: nothing changes;
+    // [AC] REQ-QUEUE-38: a promotion that changes nothing leaves the undo target alone
     [Fact]
     public async Task PromoteNextAsync_FirstNotReady_ReturnsNeedsReadyDecisionWithCandidate_ChangesNothing()
     {
@@ -111,6 +90,7 @@ public class QueueServicePromotionTests
         Assert.Equal(QueueEntryStatus.Waiting, first.Status);
         Assert.Null(first.PerformanceStartTime);
         _entries.Verify(r => r.UpdateRangeAsync(It.IsAny<IEnumerable<QueueEntry>>(), It.IsAny<CancellationToken>()), Times.Never);
+        _undo.Verify(u => u.Clear(It.IsAny<int>()), Times.Never);
     }
 
     // [AC] REQ-QUEUE-28: no Waiting entry means nobody is promoted
@@ -211,65 +191,5 @@ public class QueueServicePromotionTests
         _entries.Verify(r => r.UpdateRangeAsync(It.IsAny<IEnumerable<QueueEntry>>(), It.IsAny<CancellationToken>()), Times.Never);
         _undo.Verify(u => u.Capture(It.IsAny<int>(), It.IsAny<UndoActionKind>(), It.IsAny<IReadOnlyList<QueueEntry>>(),
             It.IsAny<IReadOnlyList<int>?>(), It.IsAny<bool>()), Times.Never);
-    }
-
-    // [AC] REQ-QUEUE-30: chain of not-Ready entries re-evaluates the new first with a changed candidate
-    [Fact]
-    public async Task MoveToEndOfNext3Async_ChainOfThreeNotReady_ReturnsNeedsReadyDecisionWithChangedCandidate()
-    {
-        Waiting(1, 0);
-        Waiting(2, 1);
-        Waiting(3, 2);
-
-        var (_, _, result) = await _sut.MoveToEndOfNext3Async(1);
-
-        Assert.Equal([2, 3, 1], WaitingOrder());
-        Assert.Equal(PromotionOutcome.NeedsReadyDecision, result!.Outcome);
-        Assert.Equal(2, result.CandidateEntryId);
-    }
-
-    // [AC] REQ-QUEUE-30b: the sole entry of a just-finished singer never loops
-    [Fact]
-    public async Task MoveToEndOfNext3Async_SoleEntryOwnedByJustFinishedSinger_ReturnsNothingToMove()
-    {
-        _all.Add(new QueueEntry
-        {
-            Id = 10, EventId = EventId, PersonId = 1, Status = QueueEntryStatus.Done, Round = 1,
-            Event = _event, Person = new Person { Id = 1, FullName = "P1" },
-        });
-        var next = Waiting(11, 0);
-        next.PersonId = 1;
-        next.Round = 2;
-
-        var (_, _, result) = await _sut.MoveToEndOfNext3Async(11);
-
-        Assert.Equal(PromotionOutcome.NothingToMove, result!.Outcome);
-        Assert.Equal([11], WaitingOrder());
-    }
-
-    // [AC] REQ-QUEUE-38a: the explicit flag reaches Capture unchanged (true)
-    [Fact]
-    public async Task MoveToEndOfNext3Async_ExtendsPreviousTrue_CapturesMoveWithExtendsPreviousTrue()
-    {
-        Waiting(1, 0);
-        Waiting(2, 1);
-
-        await _sut.MoveToEndOfNext3Async(1, extendsPrevious: true);
-
-        _undo.Verify(u => u.Capture(EventId, UndoActionKind.Move, It.IsAny<IReadOnlyList<QueueEntry>>(),
-            null, true), Times.Once);
-    }
-
-    // [AC] REQ-QUEUE-38a: by default a move is its own undo unit
-    [Fact]
-    public async Task MoveToEndOfNext3Async_Default_CapturesMoveAsNewUnit()
-    {
-        Waiting(1, 0);
-        Waiting(2, 1);
-
-        await _sut.MoveToEndOfNext3Async(1);
-
-        _undo.Verify(u => u.Capture(EventId, UndoActionKind.Move, It.IsAny<IReadOnlyList<QueueEntry>>(),
-            null, false), Times.Once);
     }
 }

@@ -78,38 +78,23 @@ public class SongFormViewModelLyricsTests
 
     private static AutocompleteSuggestion Pick(SongSuggestionDto dto) => new(dto.Title, string.Empty, dto);
 
-    private static void AssertNoSave(Mock<ISongService> songService) =>
-        Assert.DoesNotContain(songService.Invocations, i => i.Method.Name is
-            "SaveFromFormAsync" or "CreateSongAsync" or "CreateSongWithUrlsAsync" or "UpdateSongAsync");
-
     // ── Start (REQ-LYR-01) ────────────────────────────────────────────────
 
-    [Fact]
-    public async Task PickWithoutLocalArtist_StartsOneLookupWithThePicksFields()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Pick_StartsExactlyOneLookup_WithOrWithoutALocalArtist(bool artistIsLocal)
     {
-        // [AC] REQ-LYR-01: a Deezer pick starts exactly one lyrics lookup with the picked title, artist name, album title and duration.
+        // [AC] REQ-LYR-01: a Deezer pick starts exactly one lyrics lookup with the picked title, artist name, album title and duration, whether the artist exists locally or not.
         AnswerLater();
         var sut = CreateSut();
+        var dto = artistIsLocal ? RemoteDto(localArtistId: 3, localArtistName: "Radiohead") : RemoteDto();
 
-        await sut.SelectTitleCommand.ExecuteAsync(Pick(RemoteDto()));
+        await sut.SelectTitleCommand.ExecuteAsync(Pick(dto));
 
         _lyricsMock.Verify(s => s.LookupLyricsAsync(
             new LyricsQuery("Creep", "Radiohead", "Pablo Honey", 238), It.IsAny<CancellationToken>()), Times.Once);
     }
-
-    [Fact]
-    public async Task PickWithLocalArtist_StartsOneLookupToo()
-    {
-        // [AC] REQ-LYR-01: a Deezer pick whose artist exists locally (the early-return branch) also starts exactly one lookup.
-        AnswerLater();
-        var sut = CreateSut();
-
-        await sut.SelectTitleCommand.ExecuteAsync(Pick(RemoteDto(localArtistId: 3, localArtistName: "Radiohead")));
-
-        _lyricsMock.Verify(s => s.LookupLyricsAsync(
-            new LyricsQuery("Creep", "Radiohead", "Pablo Honey", 238), It.IsAny<CancellationToken>()), Times.Once);
-    }
-
     // ── Fill and no match (REQ-LYR-02, 03) ────────────────────────────────
 
     [Fact]
@@ -123,19 +108,6 @@ public class SongFormViewModelLyricsTests
         await sut.LyricsLookupTask;
 
         Assert.Equal("Lyrics of the match", sut.Lyrics);
-    }
-
-    [Fact]
-    public async Task NoMatch_LeavesLyricsBlank()
-    {
-        // [AC] REQ-LYR-03: when the lyrics source has no match the Lyrics field stays blank.
-        AnswerNow(null);
-        var sut = CreateSut();
-
-        await sut.SelectTitleCommand.ExecuteAsync(Pick(RemoteDto()));
-        await sut.LyricsLookupTask;
-
-        Assert.True(string.IsNullOrWhiteSpace(sut.Lyrics));
     }
 
     // ── Typed lyrics are never replaced (REQ-LYR-04) ──────────────────────
@@ -170,56 +142,26 @@ public class SongFormViewModelLyricsTests
         Assert.Equal("My own words", sut.Lyrics);
     }
 
-    [Fact]
-    public async Task TypedThenEmptiedWhileLookupPending_AnswerFillsTheField()
-    {
-        // [AC] REQ-LYR-04: a field the user emptied again is blank, so the answer fills it.
-        AnswerLater();
-        var sut = CreateSut();
-        await sut.SelectTitleCommand.ExecuteAsync(Pick(RemoteDto()));
-        var pending = _lookups.Single();
-
-        sut.Lyrics = "My own words";
-        sut.Lyrics = string.Empty;
-        pending.Answer.SetResult("Matched lyrics");
-        await sut.LyricsLookupTask;
-
-        Assert.Equal("Matched lyrics", sut.Lyrics);
-    }
-
     // ── Placeholder hint (REQ-LYR-09) ─────────────────────────────────────
 
     [Fact]
-    public async Task LyricsPlaceholder_ReadsLookingForLyricsWhilePending_IdleOtherwise()
+    public async Task LyricsPlaceholder_ReadsLookingWhilePending_IdleOtherwise_AndIsNotifiedAtBothEnds()
     {
-        // [AC] REQ-LYR-09: the Lyrics placeholder reads "Looking for lyrics…" while a lookup runs and "Song lyrics (optional)" otherwise.
-        AnswerLater();
-        var sut = CreateSut();
-        Assert.Equal(IdlePlaceholder, sut.LyricsPlaceholder);
-
-        await sut.SelectTitleCommand.ExecuteAsync(Pick(RemoteDto()));
-        Assert.Equal(LookingPlaceholder, sut.LyricsPlaceholder);
-
-        _lookups.Single().Answer.SetResult(null);
-        await sut.LyricsLookupTask;
-        Assert.Equal(IdlePlaceholder, sut.LyricsPlaceholder);
-    }
-
-    [Fact]
-    public async Task LyricsPlaceholder_RaisesPropertyChangedWhenTheLookupStartsAndEnds()
-    {
-        // [AC] REQ-LYR-09: LyricsPlaceholder is change-notified when the lookup starts and when it ends.
+        // [AC] REQ-LYR-09: the Lyrics placeholder reads "Looking for lyrics…" while a lookup runs and "Song lyrics (optional)" otherwise, and is change-notified when the lookup starts and ends.
         AnswerLater();
         var sut = CreateSut();
         var changed = new List<string?>();
         sut.PropertyChanged += (_, e) => changed.Add(e.PropertyName);
+        Assert.Equal(IdlePlaceholder, sut.LyricsPlaceholder);
 
         await sut.SelectTitleCommand.ExecuteAsync(Pick(RemoteDto()));
+        Assert.Equal(LookingPlaceholder, sut.LyricsPlaceholder);
         Assert.Contains(nameof(SongFormViewModel.LyricsPlaceholder), changed);
 
         changed.Clear();
         _lookups.Single().Answer.SetResult(null);
         await sut.LyricsLookupTask;
+        Assert.Equal(IdlePlaceholder, sut.LyricsPlaceholder);
         Assert.Contains(nameof(SongFormViewModel.LyricsPlaceholder), changed);
     }
 
@@ -245,57 +187,25 @@ public class SongFormViewModelLyricsTests
         Assert.Equal(LookingPlaceholder, sut.LyricsPlaceholder);
     }
 
-    [Fact]
-    public async Task ClearTitle_CancelsTheLookup_AndLateAnswerIsIgnored()
+    [Theory]
+    [InlineData("ClearTitle")]
+    [InlineData("ClearArtist")]
+    [InlineData("Save")]
+    public async Task UserAction_CancelsTheLookup_AndLateAnswerIsIgnored(string action)
     {
-        // [AC] REQ-LYR-10: X on Title cancels the running lookup; its late answer is ignored.
+        // [AC] REQ-LYR-10: X on Title, X on Artist or Save cancels the running lookup; its late answer is ignored.
         AnswerLater();
-        var sut = CreateSut();
+        var sut = CreateSut(action == "Save" ? SaveService() : null);
         await sut.SelectTitleCommand.ExecuteAsync(Pick(RemoteDto()));
         var lookup = _lookups.Single();
         var task = sut.LyricsLookupTask;
 
-        sut.ClearTitleCommand.Execute(null);
-        Assert.True(lookup.Token.IsCancellationRequested);
-
-        lookup.Answer.SetResult("Late lyrics");
-        await task;
-
-        Assert.True(string.IsNullOrWhiteSpace(sut.Lyrics));
-        Assert.Equal(IdlePlaceholder, sut.LyricsPlaceholder);
-    }
-
-    [Fact]
-    public async Task ClearArtist_CancelsTheLookup_AndLateAnswerIsIgnored()
-    {
-        // [AC] REQ-LYR-10: X on Artist cancels the running lookup; its late answer is ignored.
-        AnswerLater();
-        var sut = CreateSut();
-        await sut.SelectTitleCommand.ExecuteAsync(Pick(RemoteDto()));
-        var lookup = _lookups.Single();
-        var task = sut.LyricsLookupTask;
-
-        sut.ClearArtistCommand.Execute(null);
-        Assert.True(lookup.Token.IsCancellationRequested);
-
-        lookup.Answer.SetResult("Late lyrics");
-        await task;
-
-        Assert.True(string.IsNullOrWhiteSpace(sut.Lyrics));
-        Assert.Equal(IdlePlaceholder, sut.LyricsPlaceholder);
-    }
-
-    [Fact]
-    public async Task Save_CancelsTheLookup_AndLateAnswerIsIgnored()
-    {
-        // [AC] REQ-LYR-10: Save starts cancels the running lookup; its late answer is ignored.
-        AnswerLater();
-        var sut = CreateSut(SaveService());
-        await sut.SelectTitleCommand.ExecuteAsync(Pick(RemoteDto()));
-        var lookup = _lookups.Single();
-        var task = sut.LyricsLookupTask;
-
-        await sut.SaveCommand.ExecuteAsync(null);
+        switch (action)
+        {
+            case "ClearTitle": sut.ClearTitleCommand.Execute(null); break;
+            case "ClearArtist": sut.ClearArtistCommand.Execute(null); break;
+            default: await sut.SaveCommand.ExecuteAsync(null); break;
+        }
         Assert.True(lookup.Token.IsCancellationRequested);
 
         lookup.Answer.SetResult("Late lyrics");
@@ -303,67 +213,32 @@ public class SongFormViewModelLyricsTests
 
         Assert.True(string.IsNullOrWhiteSpace(sut.Lyrics));
     }
-
     // ── X removes untouched pick-filled lyrics (REQ-LYR-11) ───────────────
 
-    [Fact]
-    public async Task ClearTitle_AfterFill_EmptiesLyrics()
+    [Theory]
+    [InlineData("ClearTitle", false)]
+    [InlineData("ClearTitle", true)]
+    [InlineData("ClearArtist", false)]
+    [InlineData("ClearArtist", true)]
+    public async Task ClearField_AfterFill_LyricsRule(string field, bool edited)
     {
-        // [AC] REQ-LYR-11: X on Title empties the Lyrics field when it still holds the pick-filled lyrics.
+        // [AC] REQ-LYR-11: X on Title or Artist empties the Lyrics field when it still holds the pick-filled lyrics, and keeps lyrics the user edited after the fill.
         AnswerNow("Matched lyrics");
         var sut = CreateSut();
         await sut.SelectTitleCommand.ExecuteAsync(Pick(RemoteDto()));
         await sut.LyricsLookupTask;
+        Assert.Equal("Matched lyrics", sut.Lyrics);
+        if (edited)
+            sut.Lyrics = "Matched lyrics, edited";
 
-        sut.ClearTitleCommand.Execute(null);
+        if (field == "ClearTitle") sut.ClearTitleCommand.Execute(null);
+        else sut.ClearArtistCommand.Execute(null);
 
-        Assert.True(string.IsNullOrWhiteSpace(sut.Lyrics));
+        if (edited)
+            Assert.Equal("Matched lyrics, edited", sut.Lyrics);
+        else
+            Assert.True(string.IsNullOrWhiteSpace(sut.Lyrics));
     }
-
-    [Fact]
-    public async Task ClearTitle_AfterFillAndEdit_KeepsTheEditedLyrics()
-    {
-        // [AC] REQ-LYR-11: X on Title keeps lyrics the user edited after the fill.
-        AnswerNow("Matched lyrics");
-        var sut = CreateSut();
-        await sut.SelectTitleCommand.ExecuteAsync(Pick(RemoteDto()));
-        await sut.LyricsLookupTask;
-        sut.Lyrics = "Matched lyrics, edited";
-
-        sut.ClearTitleCommand.Execute(null);
-
-        Assert.Equal("Matched lyrics, edited", sut.Lyrics);
-    }
-
-    [Fact]
-    public async Task ClearArtist_AfterFill_EmptiesLyrics()
-    {
-        // [AC] REQ-LYR-11: X on Artist empties the Lyrics field when it still holds the pick-filled lyrics.
-        AnswerNow("Matched lyrics");
-        var sut = CreateSut();
-        await sut.SelectTitleCommand.ExecuteAsync(Pick(RemoteDto()));
-        await sut.LyricsLookupTask;
-
-        sut.ClearArtistCommand.Execute(null);
-
-        Assert.True(string.IsNullOrWhiteSpace(sut.Lyrics));
-    }
-
-    [Fact]
-    public async Task ClearArtist_AfterFillAndEdit_KeepsTheEditedLyrics()
-    {
-        // [AC] REQ-LYR-11: X on Artist keeps lyrics the user edited after the fill.
-        AnswerNow("Matched lyrics");
-        var sut = CreateSut();
-        await sut.SelectTitleCommand.ExecuteAsync(Pick(RemoteDto()));
-        await sut.LyricsLookupTask;
-        sut.Lyrics = "Matched lyrics, edited";
-
-        sut.ClearArtistCommand.Execute(null);
-
-        Assert.Equal("Matched lyrics, edited", sut.Lyrics);
-    }
-
     // ── A second pick replaces untouched pick-filled lyrics (REQ-LYR-12) ──
 
     [Fact]
@@ -384,53 +259,7 @@ public class SongFormViewModelLyricsTests
         Assert.Equal(LookingPlaceholder, sut.LyricsPlaceholder);
     }
 
-    [Fact]
-    public async Task SecondPick_AfterFillAndEdit_StartsNoLookupAndKeepsTheText()
-    {
-        // [AC] REQ-LYR-12: a second Deezer pick after the user edited the pick-filled lyrics starts no lookup and keeps the text.
-        AnswerLater();
-        var sut = CreateSut();
-        await sut.SelectTitleCommand.ExecuteAsync(Pick(RemoteDto()));
-        _lookups[0].Answer.SetResult("First pick lyrics");
-        await sut.LyricsLookupTask;
-        sut.Lyrics = "Edited after the fill";
-
-        await sut.SelectTitleCommand.ExecuteAsync(Pick(RemoteDto(title: "Creep (Live)")));
-
-        Assert.Equal("Edited after the fill", sut.Lyrics);
-        _lyricsMock.Verify(s => s.LookupLyricsAsync(It.IsAny<LyricsQuery>(), It.IsAny<CancellationToken>()), Times.Once);
-    }
-
     // ── Nothing is stored before Save (REQ-LYR-13) ────────────────────────
 
-    [Fact]
-    public async Task Lookup_CallsNoSaveMethodOfSongService_DuringOrAfter()
-    {
-        // [AC] REQ-LYR-13: during and after a lyrics lookup no save method of ISongService is called.
-        AnswerLater();
-        var songService = SaveService();
-        var sut = CreateSut(songService);
-        await sut.SelectTitleCommand.ExecuteAsync(Pick(RemoteDto()));
-        AssertNoSave(songService);
-
-        _lookups.Single().Answer.SetResult("Matched lyrics");
-        await sut.LyricsLookupTask;
-
-        AssertNoSave(songService);
-    }
-
     // ── Scope of the trigger (REQ-LYR-14) ─────────────────────────────────
-
-    [Fact]
-    public async Task LocalPick_NavigatesAndStartsNoLookup()
-    {
-        // [AC] REQ-LYR-14: a local pick opens the stored song and starts no lyrics lookup.
-        AnswerNow("Unused");
-        var sut = CreateSut();
-
-        await sut.SelectTitleCommand.ExecuteAsync(Pick(new SongSuggestionDto(7, "Creep", "Radiohead", 1, null, null, false)));
-
-        _lyricsMock.Verify(s => s.LookupLyricsAsync(It.IsAny<LyricsQuery>(), It.IsAny<CancellationToken>()), Times.Never);
-        _navigationMock.Verify(n => n.GoToAsync(It.Is<string>(route => route.Contains("songId=7"))), Times.Once);
-    }
 }
