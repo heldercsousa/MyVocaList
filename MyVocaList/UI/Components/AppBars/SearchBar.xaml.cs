@@ -6,13 +6,17 @@ namespace MyVocaList.UI.Components.AppBars;
 /// hardware/gesture back never touches search state.
 /// </summary>
 /// <remarks>
-/// Subclasses <see cref="AppBarBase"/> to reuse the IsElevated liftOnScroll mechanism:
-/// SurfaceContainerLow (default) → SurfaceContainer (elevated). Action1–3 slots are unused.
+/// Subclasses <see cref="AppBarBase"/> for the shared IsElevated property, which does not change
+/// this bar: MD3 keeps it SurfaceContainerHigh. Action1–3 slots are unused.
 /// Name deliberately collides with stock Microsoft.Maui.Controls.SearchBar (MD3-name fidelity;
 /// the stock control is never used in this codebase) — always use the appbars: prefix in XAML.
 /// </remarks>
 public partial class SearchBar : AppBarBase
 {
+    private const double UnfocusedHorizontalMargin = 24;
+    private const double FocusedHorizontalMargin = 12;
+    private const double VerticalMargin = 8;
+
     // ── SearchText ─────────────────────────────────────────────────────────
 
     public static readonly BindableProperty SearchTextProperty =
@@ -41,22 +45,36 @@ public partial class SearchBar : AppBarBase
     public SearchBar()
     {
         InitializeComponent();
+
+        // The keyboard's Search key ends typing.
+        searchEdit.Completed += (_, _) => ClearSearchFocus();
+
+        // Focus is raised by the inner Entry; it does not bubble up to SearchInputField.
+        if (searchEdit.Content is VisualElement entry)
+        {
+            entry.Focused += (_, _) => SetHorizontalMargin(FocusedHorizontalMargin);
+            entry.Unfocused += (_, _) => SetHorizontalMargin(UnfocusedHorizontalMargin);
+        }
     }
 
     // ── AppBarBase implementation ──────────────────────────────────────────
 
-    /// <summary>Drops keyboard focus from the search entry (used when a selection starts).</summary>
+    /// <summary>Drops focus from the search entry and closes the keyboard (selection start, Search key).</summary>
     public void ClearSearchFocus()
     {
         searchEdit.Unfocus();
-        if (searchEdit.Content is VisualElement entry)
+        if (searchEdit.Content is Entry entry)
+        {
+            _ = entry.HideSoftInputAsync(CancellationToken.None);
             entry.Unfocus();
+        }
     }
 
+    private void SetHorizontalMargin(double horizontal) =>
+        container.Margin = new Thickness(horizontal, VerticalMargin);
+
+    /// <summary>No-op: the MD3 search bar keeps its colour when content scrolls under it.</summary>
     protected override void UpdateContainerColor()
     {
-        var key = IsElevated ? "SurfaceContainer" : "SurfaceContainerLow";
-        if (Application.Current?.Resources.TryGetValue(key, out var color) == true)
-            container.BackgroundColor = (Color)color;
     }
 }

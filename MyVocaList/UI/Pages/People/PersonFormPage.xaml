@@ -16,6 +16,10 @@
     BackgroundColor="{StaticResource Surface}"
     SafeAreaEdges="All">
 
+    <ContentPage.ToolbarItems>
+        <ToolbarItem Text="Save" Command="{Binding SaveCommand}" />
+    </ContentPage.ToolbarItems>
+
     <!-- ── Same-name BottomSheet (BUG-088, REQ-DUP-09) ─────────────────────── -->
     <!--
         Soft warning: other singers have the same name. Each row's Open button opens that singer in edit mode.
@@ -224,18 +228,6 @@
                                        Keyboard="Email"
                                        Unfocused="OnEmailUnfocused" />
                             </inputlayout:SfTextInputLayout>
-
-                            <!-- Action buttons -->
-                            <HorizontalStackLayout HorizontalOptions="End" Spacing="8">
-                                <buttons:SfButton Text="Cancel"
-                                                  Style="{StaticResource SfOutlinedButton}"
-                                                  Padding="24,0"
-                                                  Command="{Binding CancelCommand}" />
-                                <buttons:SfButton Text="Save"
-                                                  Style="{StaticResource SfFilledButton}"
-                                                  Padding="24,0"
-                                                  Command="{Binding SaveCommand}" />
-                            </HorizontalStackLayout>
 
                         </VerticalStackLayout>
                     </ScrollView>

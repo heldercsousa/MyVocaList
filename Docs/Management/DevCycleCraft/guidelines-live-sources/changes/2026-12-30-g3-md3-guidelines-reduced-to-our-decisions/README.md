@@ -47,10 +47,10 @@ No generic MD3 value is left without being our decision or deviation.
 
 Sizes: five `m3-*.md` files 22,412 → about 6,700 bytes in one file; `ux-patterns.md` 5,440 → 2,876; `theme-locale.md` 5,458 → 1,601.
 
-## For Helder
+## Answered (Helder, 2027-01-01: "always follow MD3 recommended patterns")
 
-1. **Search bar** differs from MD3 in margin (16dp; MD3 24dp, 12dp when focused) and colour (`SurfaceContainerLow`; MD3 surface container high). Align it or keep it?
-2. **Toolbar colours** were chosen for the Indigo theme. Re-check them with "Karaoke Neon".
-3. **Checkbox on the left** for rows with an action button: no page seen does this. Is the rule still wanted?
-4. **Haptic feedback on long press** is in the guide, but no code does it.
-5. **Stale comments** in `FloatingToolbar.xaml(.cs)` (selected colour, bottom margin) and in the header of `MaterialColors.xaml` (Indigo).
+1. **Search bar:** follows MD3 in margin and colour. Item `search-bar-follows-md3-margin-and-colour`.
+2. **Toolbar colours:** MD3 vibrant roles. Item `floating-toolbar-uses-the-md3-vibrant-colour-roles`.
+3. **Checkbox on the left:** rule dropped. MD3 allows either end and every page uses the right.
+4. **Haptic feedback:** rule dropped. MD3 covers haptics only for watches and XR.
+5. **Stale comments:** the toolbar ones go with item 2; the palette header is corrected.

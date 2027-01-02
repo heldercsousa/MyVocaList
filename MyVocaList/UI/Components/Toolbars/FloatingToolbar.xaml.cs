@@ -5,9 +5,9 @@ namespace MyVocaList.UI.Components.Toolbars;
 /// icon-only action buttons. Floats above page content at the bottom of the screen.
 /// </summary>
 /// <remarks>
-/// Place inside a <c>HorizontalStackLayout</c> beside a FAB, both wrapped in a single-cell Grid
-/// overlay with <c>VerticalOptions="End" Margin="0,0,0,16" HorizontalOptions="Center"</c>.
-/// Give the list content below it <c>Margin.Bottom=80</c> to prevent overlap.
+/// Place inside a <c>HorizontalStackLayout</c> (<c>Spacing="8"</c>) beside a FAB, overlaid on the
+/// list area with <c>HorizontalOptions="Center" VerticalOptions="End" Margin="0,0,0,16"</c>
+/// (see CrudListView.xaml). The content underneath needs bottom space to prevent overlap.
 /// </remarks>
 public partial class FloatingToolbar : ContentView
 {
@@ -18,12 +18,12 @@ public partial class FloatingToolbar : ContentView
     /// </summary>
     private void ApplySelectedState(ImageButton button, bool isSelected)
     {
-        // Vibrant toolbar bg = SecondaryContainer.
+        // Vibrant toolbar bg = PrimaryContainer.
         // Selected: SurfaceContainer bg + OnSurface icon (MD3 toggle tonal state; not Primary,
         //           because the FAB is the only Primary-emphasized action: "Emphasize one action at a time").
-        // Unselected: transparent bg + OnSecondaryContainer icon (default).
+        // Unselected: transparent bg + OnPrimaryContainer icon (default).
         var bgKey = isSelected ? "SurfaceContainer" : null;
-        var iconKey = isSelected ? "OnSurface" : "OnSecondaryContainer";
+        var iconKey = isSelected ? "OnSurface" : "OnPrimaryContainer";
 
         button.BackgroundColor = bgKey != null &&
             Application.Current?.Resources.TryGetValue(bgKey, out var bg) == true
@@ -39,35 +39,7 @@ public partial class FloatingToolbar : ContentView
     public FloatingToolbar()
     {
         InitializeComponent();
-
-        foreach (var button in new[] { action1Button, action2Button, action3Button, action4Button, action5Button })
-        {
-            button.Pressed += OnButtonPressed;
-            button.Released += OnButtonReleased;
-        }
     }
-
-    // A locally set background (selected / unselected, see ApplySelectedState) outranks the style's
-    // Pressed visual state, so the pressed state layer is applied here for every slot.
-    private void OnButtonPressed(object sender, EventArgs e)
-    {
-        if (sender is ImageButton button
-            && Application.Current?.Resources.TryGetValue("SurfaceContainerHighest", out var pressed) == true)
-            button.BackgroundColor = (Color)pressed;
-    }
-
-    private void OnButtonReleased(object sender, EventArgs e)
-    {
-        if (sender is ImageButton button)
-            ApplySelectedState(button, IsSelected(button));
-    }
-
-    private bool IsSelected(ImageButton button) =>
-        (button == action1Button && Action1IsSelected)
-        || (button == action2Button && Action2IsSelected)
-        || (button == action3Button && Action3IsSelected)
-        || (button == action4Button && Action4IsSelected)
-        || (button == action5Button && Action5IsSelected);
 
     // ══════════════════════════════════════════════════════════════════════════
     // Slot 1
@@ -109,7 +81,7 @@ public partial class FloatingToolbar : ContentView
 
     /// <summary>
     /// When true, applies the SurfaceContainer background and OnSurface icon color (MD3 toggle-tonal
-    /// selected state). Contrasts against the SecondaryContainer toolbar background.
+    /// selected state). Contrasts against the PrimaryContainer toolbar background.
     /// </summary>
     public bool Action1IsSelected
     {

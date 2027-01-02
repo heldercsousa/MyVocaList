@@ -42,6 +42,6 @@ Every rule used by the reviewers, hooks and commands still exists.
 
 Sizes: `spec-writing-guide.md` 16,248 → 9,674; `workflow-rule-1.md` 12,472 → 7,595 bytes.
 
-## For Helder
+## Answered (2027-01-01)
 
-`spec-reviewer.md` demands "7 SDD elements" that our guide never lists, and checks `Docs/specs/`, which is not where specs live. A spec that follows the guide could fail that review.
+`spec-reviewer.md` now checks the sections that our guide asks for, in the folders where specs live.

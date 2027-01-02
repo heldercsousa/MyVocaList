@@ -1,21 +1,18 @@
 using MyVocaList.Domain.Constants;
 using MyVocaList.UI.Collections;
-using MyVocaList.UI.Services;
+using MyVocaList.UI.ViewModels.CrudList;
 
 namespace MyVocaList.UI.ViewModels;
 
-public abstract partial class CrudListViewModelBase<TItem> : ViewModelBase, ICrudListViewModel
+public abstract partial class CrudListViewModelBase<TItem> : ViewModelBase, ICrudListViewModel,
+    ICrudListSelectionHost<TItem>, ICrudListDeleteHost<TItem>,
+    ICrudListItemActionsHost<TItem>, ICrudListLoadHost<TItem>
 {
-    private int _currentPage;
-    private int _totalCount;
-    private string _currentSearchQuery;
-    private CancellationTokenSource _searchCts;
-    private Func<Task> _pendingConfirmAction;
-    private volatile bool _isLoading;
-    // Bumped (on the UI thread) by every load that shows the shimmer; only the newest one may end it (REQ-DLH-05).
-    private int _loadGeneration;
-    private int _queryGeneration; // BUG-089: bumped by every first-page load (search, reload, refresh)
-    private readonly ILogger _logger;
+    private readonly CrudListLoader<TItem> _loader;
+    private readonly SearchDebouncer _searchDebouncer;
+    private readonly CrudListSelection<TItem> _selection;
+    private readonly CrudListDeleteConfirmation<TItem> _deleteConfirmation;
+    private readonly CrudListItemActions<TItem> _itemActions;
 
     /// <summary>True once a load has applied its rows, i.e. the first load completed. Set on the UI thread.</summary>
     protected bool HasCompletedFirstLoad { get; private set; }
@@ -44,7 +41,7 @@ public abstract partial class CrudListViewModelBase<TItem> : ViewModelBase, ICru
     private IReadOnlyList<ItemMenuAction> _itemMenuActions;
 
     /// <summary>The item the item actions sheet or the item overflow menu acts on; <c>default</c> when both are closed.</summary>
-    protected TItem ItemActionsTarget { get; private set; }
+    protected TItem ItemActionsTarget => _itemActions.Target;
 
     /// <summary>Page-specific overflow menu items. Built once, on first read, by <see cref="BuildItemMenuActions"/>.</summary>
     public IReadOnlyList<ItemMenuAction> ItemMenuActions => _itemMenuActions ??= BuildItemMenuActions();
@@ -72,6 +69,54 @@ public abstract partial class CrudListViewModelBase<TItem> : ViewModelBase, ICru
     protected abstract ObservableRangeCollection<TItem> Items { get; }
     protected abstract ObservableRangeCollection<TItem> SelectedItems { get; }
 
+    ObservableRangeCollection<TItem> ICrudListSelectionHost<TItem>.Items => Items;
+    ObservableRangeCollection<TItem> ICrudListSelectionHost<TItem>.SelectedItems => SelectedItems;
+    void ICrudListSelectionHost<TItem>.RunOnUiThread(Action action) => RunOnUiThread(action);
+
+    string ICrudListDeleteHost<TItem>.BuildDeleteConfirmMessage(IList<TItem> items) => BuildDeleteConfirmMessage(items);
+    Task ICrudListDeleteHost<TItem>.ExecuteDeleteAsync(IEnumerable<TItem> items) => ExecuteDeleteAsync(items);
+    void ICrudListDeleteHost<TItem>.ClearSelection() => _selection.Clear();
+
+    void ICrudListItemActionsHost<TItem>.NotifyItemCommandsCanExecute()
+    {
+        EditItemCommand.NotifyCanExecuteChanged();
+        DeleteItemCommand.NotifyCanExecuteChanged();
+    }
+
+    Task ICrudListItemActionsHost<TItem>.EditFromMenuAsync(TItem item) => EditFromMenuAsync(item);
+    void ICrudListItemActionsHost<TItem>.RequestDelete(IList<TItem> items) => _deleteConfirmation.Request(items);
+
+    int ICrudListLoadHost<TItem>.LoadedCount => Items.Count;
+
+    Task<(IEnumerable<TItem> items, int totalCount)> ICrudListLoadHost<TItem>.FetchPageAsync(
+        int page, int pageSize, string query, CancellationToken ct) => FetchPageAsync(page, pageSize, query, ct);
+
+    Task<(IEnumerable<TItem> items, int totalCount)> ICrudListLoadHost<TItem>.FetchMoreAsync(
+        int page, int pageSize, string query, CancellationToken ct) => FetchMoreAsync(page, pageSize, query, ct);
+
+    void ICrudListLoadHost<TItem>.RunOnUiThread(Action action) => RunOnUiThread(action);
+
+    void ICrudListLoadHost<TItem>.ApplyFirstPage(IReadOnlyList<TItem> rows, bool hasMore, bool endSkeleton)
+    {
+        Items.ReplaceRange(rows);
+        HasMoreItems = hasMore;
+        if (SelectedItems.Count > 0)
+            _selection.Clear();
+        if (endSkeleton)
+            IsInitialLoading = false;
+        HasCompletedFirstLoad = true;
+        NotifyEmptyStates();
+    }
+
+    void ICrudListLoadHost<TItem>.AppendPage(IReadOnlyList<TItem> rows, bool hasMore)
+    {
+        Items.AddRange(rows);
+        HasMoreItems = hasMore;
+    }
+
+    void ICrudListLoadHost<TItem>.SetInitialLoading(bool value) => IsInitialLoading = value;
+    void ICrudListLoadHost<TItem>.SetRefreshing(bool value) => IsRefreshing = value;
+
     protected abstract Task<(IEnumerable<TItem> items, int totalCount)> FetchPageAsync(
         int page, int pageSize, string query, CancellationToken ct);
 
@@ -83,8 +128,6 @@ public abstract partial class CrudListViewModelBase<TItem> : ViewModelBase, ICru
     protected abstract Task NavigateToAddAsync();
     protected abstract Task NavigateToEditAsync(TItem item);
     protected abstract void RaiseEntityEmptyStateProperties();
-
-    protected virtual void OnAfterLoad(IReadOnlyList<TItem> items) { }
 
     public bool IsEmpty => !IsInitialLoading && Items.Count == 0;
     public virtual bool IsEmptyNoResults => IsEmpty && !string.IsNullOrWhiteSpace(SearchText);
@@ -109,23 +152,27 @@ public abstract partial class CrudListViewModelBase<TItem> : ViewModelBase, ICru
 
     protected CrudListViewModelBase(ILogger logger)
     {
-        _logger = logger;
+        _loader = new CrudListLoader<TItem>(this, logger);
+        _searchDebouncer = new SearchDebouncer(SearchConstants.AutocompleteDebounceMilliseconds, logger);
+        _selection = new CrudListSelection<TItem>(this);
+        _deleteConfirmation = new CrudListDeleteConfirmation<TItem>(this);
+        _itemActions = new CrudListItemActions<TItem>(this); // before the commands that read ItemActionsTarget
         _appBarNavigationCommand = new Command(() => { });
         RefreshCommand = new AsyncRelayCommand(RefreshAsync);
-        LoadMoreCommand = new RelayCommand(() => _ = LoadMoreAsync());
-        DeleteSelectedCommand = new RelayCommand(() => RequestDelete(SelectedItems.ToList()), () => CanDeleteSelected);
-        SelectAllCommand = new RelayCommand(ToggleSelectAll);
-        ConfirmActionCommand = new AsyncRelayCommand(ExecuteConfirmActionAsync);
-        DismissConfirmCommand = new RelayCommand(DismissConfirmSheet);
+        LoadMoreCommand = new RelayCommand(() => _ = _loader.LoadMoreAsync());
+        DeleteSelectedCommand = new RelayCommand(() => _deleteConfirmation.Request(SelectedItems.ToList()), () => CanDeleteSelected);
+        SelectAllCommand = new RelayCommand(_selection.ToggleAll);
+        ConfirmActionCommand = new AsyncRelayCommand(_deleteConfirmation.ConfirmAsync);
+        DismissConfirmCommand = new RelayCommand(_deleteConfirmation.Dismiss);
         ItemTapCommand = new AsyncRelayCommand<object>(OnItemTappedAsync);
         ItemLongPressCommand = new RelayCommand<object>(OnItemLongPressed);
         ToggleItemSelectionCommand = new RelayCommand<object>(ToggleItemSelection);
-        EditItemCommand = new AsyncRelayCommand(EditItemAsync, () => ItemActionsTarget is null || CanEditItem(ItemActionsTarget));
-        DeleteItemCommand = new RelayCommand(DeleteItem, () => ItemActionsTarget is null || CanDeleteItem(ItemActionsTarget));
-        DismissItemActionsCommand = new RelayCommand(CloseItemActions);
+        EditItemCommand = new AsyncRelayCommand(_itemActions.EditAsync, () => ItemActionsTarget is null || CanEditItem(ItemActionsTarget));
+        DeleteItemCommand = new RelayCommand(_itemActions.Delete, () => ItemActionsTarget is null || CanDeleteItem(ItemActionsTarget));
+        DismissItemActionsCommand = new RelayCommand(_itemActions.Close);
         OpenItemMenuCommand = new RelayCommand<object>(OpenItemMenu);
-        DismissItemMenuCommand = new RelayCommand(CloseItemActions);
-        ExecuteItemMenuActionCommand = new AsyncRelayCommand<ItemMenuAction>(ExecuteItemMenuActionAsync);
+        DismissItemMenuCommand = new RelayCommand(_itemActions.Close);
+        ExecuteItemMenuActionCommand = new AsyncRelayCommand<ItemMenuAction>(_itemActions.ExecuteAsync);
     }
 
     // TwoWay write-back from the popup (outside tap, own close) and VM-driven closes both land here.
@@ -133,13 +180,16 @@ public abstract partial class CrudListViewModelBase<TItem> : ViewModelBase, ICru
     partial void OnIsItemMenuOpenChanged(bool value)
     {
         if (!value)
-            ItemActionsTarget = default;
+            _itemActions.ClearTarget();
     }
 
     partial void OnSearchTextChanged(string value)
     {
         NotifyEmptyStates();
-        TriggerSearchDebounce();
+        _searchDebouncer.Cancel();
+        // REQ-DLH-05: the shimmer shows from the keystroke until the newest search applies its rows.
+        var generation = _loader.BeginSkeletonLoad();
+        _searchDebouncer.Start(ct => _loader.LoadFirstPageAsync(ct, generation));
     }
 
     partial void OnSelectedCountChanged(int value)
@@ -157,280 +207,22 @@ public abstract partial class CrudListViewModelBase<TItem> : ViewModelBase, ICru
 
     public async Task InitializeAsync()
     {
-        // PHASE2-INSTRUMENTATION: remove after page-load-frozen is closed.
-        var initSw = System.Diagnostics.Stopwatch.StartNew();
-
         // REQ-DLH-05: the first load and every later visit replace the rows, so both show the shimmer until the
         // new rows apply; REQ-DLH-01: the debug-only hold applies to each of them.
-        var generation = BeginShimmeredLoad();
+        var generation = _loader.BeginSkeletonLoad();
         await Task.Yield();
-        await LoadFirstPageAsync(CancellationToken.None, generation);
-
-        // PHASE2-INSTRUMENTATION: remove after page-load-frozen is closed.
-        initSw.Stop();
-        _logger.LogInformation("[PageLoad] {ViewModel} initAsync={Ms}ms", GetType().Name, initSw.ElapsedMilliseconds);
+        await _loader.LoadFirstPageAsync(CancellationToken.None, generation);
     }
-
-    /// <summary>
-    /// Fetches the first page and replaces the rows. <paramref name="shimmerGeneration"/> comes from
-    /// <see cref="BeginShimmeredLoad"/> for a load that shows the shimmer (REQ-DLH-05); null is pull-to-refresh, which
-    /// neither shows the shimmer nor takes the debug hold (REQ-DLH-05, REQ-DLH-01).
-    /// </summary>
-    private async Task LoadFirstPageAsync(CancellationToken cancellationToken, int? shimmerGeneration = null)
-    {
-        var applied = false;
-        // BUG-089: every first-page load (search, reload, refresh) starts a new query generation. A load-more or a
-        // refresh that started under an older generation must not change the rows.
-        var queryGeneration = Interlocked.Increment(ref _queryGeneration);
-        try
-        {
-            _currentPage = 1;
-            _currentSearchQuery = string.IsNullOrWhiteSpace(SearchText) ? null : SearchText.Trim();
-
-            // REQ-DLH-01: the hold starts with the fetch and is awaited after it, so the shimmer lasts max(fetch, hold)
-            // and the UI thread never waits. Zero duration (every build but Debug, and every unit test) = completed task.
-            var hold = shimmerGeneration.HasValue ? LoadingHold.WaitAsync(cancellationToken) : Task.CompletedTask;
-
-            // SQLITE-WORKAROUND: Microsoft.Data.Sqlite completes async methods synchronously
-            // on the calling thread — offload fetch AND enumeration (services return lazy
-            // projections) to the thread pool so the query never runs on the UI thread.
-            // Re-evaluate when SQLite is replaced (INFRA_MSSQL); a truly async provider
-            // does not need this offload.
-            // PHASE2-INSTRUMENTATION: remove after page-load-frozen is closed.
-            var fetchSw = System.Diagnostics.Stopwatch.StartNew();
-            var (list, totalCount) = await Task.Run(async () =>
-            {
-                var (itemsEnumerable, total) = await FetchPageAsync(
-                    _currentPage, AppPagination.DefaultPageSize, _currentSearchQuery, cancellationToken);
-                return (itemsEnumerable.ToList(), total);
-            }, cancellationToken);
-            fetchSw.Stop();
-            _logger.LogInformation("[PageLoad] {ViewModel} fetch={Ms}ms", GetType().Name, fetchSw.ElapsedMilliseconds);
-            // PHASE2-INSTRUMENTATION end
-
-            await hold;
-
-            // A superseded shimmered load (a newer search or reload started) applies nothing: the newest load owns the rows and the shimmer.
-            if (cancellationToken.IsCancellationRequested || IsSuperseded(shimmerGeneration) || IsStaleQuery(queryGeneration)) return;
-
-            _totalCount = totalCount;
-            var hasMore = totalCount > list.Count;
-
-            RunOnUiThread(() =>
-            {
-                // BUG-089 B8: re-check on the UI thread, where the rows are applied; a newer load may have started since the check above.
-                if (IsSuperseded(shimmerGeneration) || IsStaleQuery(queryGeneration)) return;
-
-                Items.ReplaceRange(list);
-                HasMoreItems = hasMore;
-                if (SelectedItems.Count > 0)
-                {
-                    SelectedItems.ClearRange();
-                    SelectedCount = 0;
-                }
-                // REQ-DLH-05: the newest shimmered load ends the shimmer in the same block that applies its rows.
-                if (shimmerGeneration.HasValue && shimmerGeneration.Value == CurrentLoadGeneration)
-                    IsInitialLoading = false;
-                HasCompletedFirstLoad = true;
-                NotifyEmptyStates();
-            });
-            applied = true;
-
-            OnAfterLoad(list);
-        }
-        catch (OperationCanceledException) { }
-        finally
-        {
-            // A shimmered load that ends without applying its rows (cancelled or failed) ends the shimmer only while it is still the newest.
-            if (!applied && shimmerGeneration.HasValue)
-                RunOnUiThread(() =>
-                {
-                    if (shimmerGeneration.Value == CurrentLoadGeneration)
-                        IsInitialLoading = false;
-                });
-        }
-    }
-
-    /// <summary>
-    /// Starts a load that replaces the rows and shows the shimmer (REQ-DLH-05). Returns its generation; only the newest
-    /// generation may end the shimmer. Called on the UI thread.
-    /// </summary>
-    private int BeginShimmeredLoad()
-    {
-        var generation = Interlocked.Increment(ref _loadGeneration);
-        RunOnUiThread(() => IsInitialLoading = true);
-        return generation;
-    }
-
-    private int CurrentLoadGeneration => Volatile.Read(ref _loadGeneration);
-
-    private bool IsSuperseded(int? shimmerGeneration) =>
-        shimmerGeneration.HasValue && shimmerGeneration.Value != CurrentLoadGeneration;
-
-    // BUG-089: true once a newer first-page load has started after the given query generation.
-    private bool IsStaleQuery(int queryGeneration) => Volatile.Read(ref _queryGeneration) != queryGeneration;
 
     protected async Task RefreshAsync()
     {
         RunOnUiThread(() => IsRefreshing = true);
-        await LoadFirstPageAsync(CancellationToken.None);
+        await _loader.LoadFirstPageAsync(CancellationToken.None);
         RunOnUiThread(() => IsRefreshing = false);
     }
 
     // Filter reload: shows the shimmer until its rows apply (REQ-DLH-05). Called on the UI thread.
-    protected Task ReloadAsync() => LoadFirstPageAsync(CancellationToken.None, BeginShimmeredLoad());
-
-    private async Task LoadMoreAsync()
-    {
-        if (_isLoading || !HasMoreItems)
-        {
-            RunOnUiThread(() => IsRefreshing = false);
-            return;
-        }
-
-        _isLoading = true;
-        var loadingPage = 0;
-
-        try
-        {
-            loadingPage = _currentPage + 1;
-
-            // BUG-089: the page belongs to the query captured here; a newer first-page load makes it stale.
-            var queryGeneration = Volatile.Read(ref _queryGeneration);
-            var query = _currentSearchQuery;
-
-            // SQLITE-WORKAROUND: same offload as LoadFirstPageAsync — SQLite query + lazy
-            // projection enumeration must not run on the UI thread.
-            var (list, totalCount) = await Task.Run(async () =>
-            {
-                var (itemsEnumerable, total) = await FetchMoreAsync(
-                    loadingPage, AppPagination.DefaultPageSize, query);
-                return (itemsEnumerable.ToList(), total);
-            });
-
-            if (IsStaleQuery(queryGeneration))
-            {
-                RunOnUiThread(() => IsRefreshing = false);
-                return;
-            }
-
-            _totalCount = totalCount;
-            var hasMore = (list.Count + Items.Count) < _totalCount;
-            _currentPage = loadingPage;
-
-            RunOnUiThread(() =>
-            {
-                if (IsStaleQuery(queryGeneration)) // BUG-089: re-check on the UI thread, where the rows are appended
-                {
-                    IsRefreshing = false;
-                    return;
-                }
-
-                Items.AddRange(list);
-                HasMoreItems = hasMore;
-                IsRefreshing = false;
-            });
-        }
-        catch (Exception ex)
-        {
-            _logger.LogError(ex, "Failed to load more items (page {Page})", loadingPage);
-            RunOnUiThread(() => IsRefreshing = false);
-        }
-        finally
-        {
-            _isLoading = false;
-        }
-    }
-
-    private void TriggerSearchDebounce()
-    {
-        // Cancel only: the old task may still use its token, and its own finally disposes the source.
-        try { _searchCts?.Cancel(); } catch (ObjectDisposedException) { /* already released by its task */ }
-
-        var cts = new CancellationTokenSource();
-        _searchCts = cts;
-        var token = cts.Token;
-
-        // REQ-DLH-05: the shimmer shows from the keystroke until the newest search applies its rows.
-        var generation = BeginShimmeredLoad();
-
-        // B9: the task is not given the token, so it always runs and its finally releases the last source
-        // (a cancelled-before-start task would skip the finally). Every source is disposed there.
-        _ = Task.Run(async () =>
-        {
-            try
-            {
-                await Task.Delay(SearchConstants.AutocompleteDebounceMilliseconds, token);
-                if (token.IsCancellationRequested) return;
-                await LoadFirstPageAsync(token, generation);
-            }
-            catch (OperationCanceledException) { }
-            catch (Exception ex)
-            {
-                // B5: the full detail goes to the log only; the current rows stay. The base has no user-message mechanism.
-                _logger.LogError(ex, "CRUD list search failed");
-            }
-            finally
-            {
-                if (ReferenceEquals(_searchCts, cts)) _searchCts = null;
-                cts.Dispose();
-            }
-        });
-    }
-
-    private void RequestDelete(IList<TItem> items)
-    {
-        if (items.Count == 0) return;
-
-        ConfirmMessage = BuildDeleteConfirmMessage(items);
-        ConfirmActionText = "Delete";
-        _pendingConfirmAction = async () =>
-        {
-            await ExecuteDeleteAsync(items);
-            RunOnUiThread(() =>
-            {
-                SelectedItems.ClearRange();
-                SelectedCount = 0;
-            });
-        };
-        ConfirmSheetState = SheetState.HalfExpanded;
-    }
-
-    private async Task ExecuteConfirmActionAsync()
-    {
-        var action = _pendingConfirmAction;
-        DismissConfirmSheet();
-        if (action != null)
-            // Offload the SQLite delete (+ TransactionLogInterceptor JSON work) to the
-            // thread pool. Concrete deletes end with a reload; offloading here keeps
-            // that reload off the UI thread too.
-            await Task.Run(action);
-    }
-
-    private void DismissConfirmSheet()
-    {
-        ConfirmSheetState = SheetState.Hidden;
-        _pendingConfirmAction = null;
-    }
-
-    private void ToggleSelectAll()
-    {
-        if (IsAllSelected)
-        {
-            RunOnUiThread(() =>
-            {
-                SelectedItems.ClearRange();
-                SelectedCount = 0;
-            });
-            return;
-        }
-        if (Items.Count == 0) return;
-        RunOnUiThread(() =>
-        {
-            SelectedItems.ReplaceRange([.. Items]);
-            SelectedCount = Items.Count;
-        });
-    }
+    protected Task ReloadAsync() => _loader.LoadFirstPageAsync(CancellationToken.None, _loader.BeginSkeletonLoad());
 
     /// <inheritdoc />
     public void OnSelectionChanged(int count)
@@ -443,29 +235,25 @@ public abstract partial class CrudListViewModelBase<TItem> : ViewModelBase, ICru
     {
         if (IsItemMenuOpen)
         {
-            CloseItemActions();
+            _itemActions.Close();
             return true;
         }
 
         if (ItemActionsSheetState != SheetState.Hidden)
         {
-            CloseItemActions();
+            _itemActions.Close();
             return true;
         }
 
         if (ConfirmSheetState != SheetState.Hidden)
         {
-            DismissConfirmSheet();
+            _deleteConfirmation.Dismiss();
             return true;
         }
 
         if (IsSelectionMode)
         {
-            RunOnUiThread(() =>
-            {
-                SelectedItems.ClearRange();
-                SelectedCount = 0;
-            });
+            _selection.Clear();
             return true;
         }
 
@@ -477,7 +265,7 @@ public abstract partial class CrudListViewModelBase<TItem> : ViewModelBase, ICru
         // With the menu open, a tap only dismisses it (no scrim; the tap may reach the row beneath) (REQ-OVFM-15).
         if (IsItemMenuOpen)
         {
-            CloseItemActions();
+            _itemActions.Close();
             return Task.CompletedTask;
         }
 
@@ -492,84 +280,30 @@ public abstract partial class CrudListViewModelBase<TItem> : ViewModelBase, ICru
         // With the menu open, a long-press only dismisses it; it must not start selection (REQ-OVFM-16).
         if (IsItemMenuOpen)
         {
-            CloseItemActions();
+            _itemActions.Close();
             return;
         }
 
         if (parameter is not TItem item) return;
 
         if (!IsSelectionMode)
-            BeginSelection(item);
+            _selection.Begin(item);
         else
-            OpenItemActions(item);
+            _itemActions.OpenSheet(item);
     }
 
     private void ToggleItemSelection(object parameter)
     {
         if (parameter is not TItem item) return;
 
-        if (!IsSelectionMode)
-        {
-            BeginSelection(item);
-            return;
-        }
-
-        RunOnUiThread(() =>
-        {
-            if (!SelectedItems.Remove(item))
-                SelectedItems.Add(item);
-            SelectedCount = SelectedItems.Count;
-        });
-    }
-
-    private void BeginSelection(TItem item)
-    {
-        // Set first so the view switches selection to Multiple before the item is added.
-        IsSelectionMode = true;
-        RunOnUiThread(() =>
-        {
-            SelectedItems.ReplaceRange([item]);
-            SelectedCount = 1;
-        });
-    }
-
-    private void OpenItemActions(TItem item)
-    {
-        ItemActionsTarget = item;
-        ItemActionsSheetState = SheetState.HalfExpanded;
+        _selection.Toggle(item);
     }
 
     private void OpenItemMenu(object parameter)
     {
         if (IsSelectionMode || parameter is not TItem item) return;
 
-        ItemActionsTarget = item;
-        EditItemCommand.NotifyCanExecuteChanged();
-        DeleteItemCommand.NotifyCanExecuteChanged();
-        IsItemMenuOpen = true;
-    }
-
-    private void CloseItemActions()
-    {
-        ItemActionsSheetState = SheetState.Hidden;
-        IsItemMenuOpen = false;
-        ItemActionsTarget = default;
-    }
-
-    private async Task ExecuteItemMenuActionAsync(ItemMenuAction action)
-    {
-        var target = ItemActionsTarget;
-        CloseItemActions();
-        if (target is not null && action is not null)
-            await action.Execute(target);
-    }
-
-    private async Task EditItemAsync()
-    {
-        var target = ItemActionsTarget;
-        CloseItemActions();
-        if (target is not null)
-            await EditFromMenuAsync(target);
+        _itemActions.OpenMenu(item);
     }
 
     /// <summary>Whether the row menu offers Edit for the item. Default true; override to gate per item.</summary>
@@ -580,14 +314,6 @@ public abstract partial class CrudListViewModelBase<TItem> : ViewModelBase, ICru
 
     /// <summary>Action behind the row menu Edit entry. Defaults to the row-tap navigation.</summary>
     protected virtual Task EditFromMenuAsync(TItem item) => NavigateToEditAsync(item);
-
-    private void DeleteItem()
-    {
-        var target = ItemActionsTarget;
-        CloseItemActions();
-        if (target is not null)
-            RequestDelete([target]);
-    }
 
     private void NotifyEmptyStates()
     {

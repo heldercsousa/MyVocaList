@@ -1,13 +1,14 @@
 ---
 id: guidelines-live-sources
-title: "**Guidelines from live sources, enforced by hooks, plus a UI/UX toolkit**"
-status: "🟡 In Progress"
+title: **Guidelines from live sources, enforced by hooks, plus a UI/UX toolkit**
+status: ✅ Done
 target: 2026-12-30
 section: DevCycleCraft
-kind: feature
-order: 176
-goal: "Guideline files keep only our own decisions and point to living examples or official docs. Hooks enforce the source order. A UI/UX toolkit then supports critique and design."
+goal: Guideline files keep only our own decisions and point to living examples or official docs. Hooks enforce the source order. A UI/UX toolkit then supports critique and design.
 pointer: DevCycleCraft/guidelines-live-sources/
+closed: 2027-01
+order: 176
+kind: feature
 ---
 
 # Guidelines from live sources

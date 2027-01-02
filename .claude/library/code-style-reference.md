@@ -63,7 +63,7 @@
 ### Async
 - Always `async/await` for I/O; never `.Result` or `.Wait()`.
 - `CancellationToken` on all async service methods.
-- `Task.Run` is acceptable for ViewModel debounce (`CrudListViewModelBase.TriggerSearchDebounce`).
+- `Task.Run` is acceptable for ViewModel debounce (`MyVocaList/UI/ViewModels/CrudList/SearchDebouncer.cs`).
 
 ### ViewModel Pattern (CommunityToolkit.Mvvm)
 Derive from `ViewModelBase` (UI-thread helpers); use source-generated `[ObservableProperty]` and `partial void On…Changed`. Example: `MyVocaList/UI/ViewModels/CrudListViewModelBase.cs`.
@@ -80,9 +80,9 @@ Never throw for expected business failures (name too long, duplicate, etc.); ret
 
 ### Allowed try-catch patterns
 1. **Cancellation** (`OperationCanceledException`): ignore silently.
-2. **Disposal races** on `CancellationTokenSource`: ignore. 1 and 2: `TriggerSearchDebounce` in `CrudListViewModelBase.cs`.
+2. **Disposal races** on `CancellationTokenSource`: ignore. 1 and 2: `MyVocaList/UI/ViewModels/CrudList/SearchDebouncer.cs`.
 3. **First-run DB table absence**: ignore, with a comment (`MyVocaList/App.xaml.cs`, `MigrateAsync`).
-4. **Error recovery with logging**: `LogError` with context, then recover (`CrudListViewModelBase.cs`, load-more).
+4. **Error recovery with logging**: `LogError` with context, then recover (`MyVocaList/UI/ViewModels/CrudList/CrudListLoader.cs`, load-more).
 
 **Never** swallow errors silently in any other case.
 
@@ -108,7 +108,7 @@ Current lists: `Directory.Build.props` and each project's `GlobalUsings.cs`. A u
 - After a refresh or search, **clear selection** (`ClearRange` + `SelectedCount = 0`); never restore it with `ReplaceRange` (second `Reset`, confusing UX across a reload).
 - Mutations that belong together go in one `RunOnUiThread` call, holding only collection operations and property assignments: no LINQ, no service calls.
 
-Example: how `CrudListViewModelBase` (`MyVocaList/UI/ViewModels/`) applies a loaded page.
+Example: how `MyVocaList/UI/ViewModels/CrudList/CrudListLoader.cs` applies a loaded page.
 
 ## Loading Pattern — Lists and Data Loads
 

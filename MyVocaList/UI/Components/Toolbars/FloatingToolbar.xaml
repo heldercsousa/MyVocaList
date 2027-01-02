@@ -7,22 +7,15 @@
     x:Name="self">
 
     <ContentView.Resources>
-        <!-- MD3 icon button on the vibrant toolbar: state layer (pressed) over SecondaryContainer.
-             Pressed uses SurfaceContainerHighest.
-             A locally set background (selected state, see ApplySelectedState) outranks this setter,
-             so the code-behind Pressed/Released handlers cover that case. -->
+        <!-- MD3 icon button on the vibrant toolbar (PrimaryContainer).
+             Press feedback is the platform's own ripple; no Pressed visual state here. -->
         <Style x:Key="SfToolbarIconButton" TargetType="ImageButton" BasedOn="{StaticResource SfIconButton}">
-            <Setter Property="behaviors:IconTint.Color" Value="{StaticResource OnSecondaryContainer}" />
+            <Setter Property="behaviors:IconTint.Color" Value="{StaticResource OnPrimaryContainer}" />
             <Setter Property="VerticalOptions" Value="Center" />
             <Setter Property="VisualStateManager.VisualStateGroups">
                 <VisualStateGroupList>
                     <VisualStateGroup x:Name="CommonStates">
                         <VisualState x:Name="Normal" />
-                        <VisualState x:Name="Pressed">
-                            <VisualState.Setters>
-                                <Setter Property="BackgroundColor" Value="{StaticResource SurfaceContainerHighest}" />
-                            </VisualState.Setters>
-                        </VisualState>
                         <VisualState x:Name="Disabled">
                             <VisualState.Setters>
                                 <Setter Property="Opacity" Value="0.38" />
@@ -36,12 +29,12 @@
 
     <!--
         M3 Floating Toolbar — pill container with up to 5 icon-only action slots.
-        Height: 64dp · Shape: CornerRadius=32 (pill) · Background: SecondaryContainer (vibrant)
-        Icon color: OnSecondaryContainer (default) · Selected: Primary bg + OnPrimary icon
+        Height: 64dp · Shape: CornerRadius=32 (pill) · Background: PrimaryContainer (vibrant)
+        Icon color: OnPrimaryContainer (default) · Selected: SurfaceContainer bg + OnSurface icon
         Padding: 8dp left/right · Slot spacing: 4dp · Slots with null/empty ActionNIcon are hidden.
     -->
     <Border HeightRequest="64"
-            BackgroundColor="{StaticResource SecondaryContainer}"
+            BackgroundColor="{StaticResource PrimaryContainer}"
             StrokeThickness="0"
             Padding="8,0">
         <Border.StrokeShape>
