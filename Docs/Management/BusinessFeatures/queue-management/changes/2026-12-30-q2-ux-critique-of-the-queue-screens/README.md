@@ -1,7 +1,7 @@
 ---
 id: q2-ux-critique-of-the-queue-screens
 title: Q2 UX critique of the queue screens
-status: 💡 Pending
+status: 🟡 In Progress
 target: 2026-12-30
 section: BusinessFeatures
 parent: queue-management
@@ -37,3 +37,7 @@ Ranked findings with a screenshot each.
 - In Up Next, the row numbers do not line up with the names.
 - The Add singer sheet opens without focus in the name field, with Cancel above the field and half of the sheet empty.
 - The keyboard is light although the app is dark.
+
+## Result (2027-01-01)
+
+Report: `ux-review.md`, 27 ranked findings from the S23, 5 of them critical; images in `captures/`. Waits for Helder's review.

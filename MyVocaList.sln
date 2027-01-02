@@ -2550,11 +2550,21 @@ EndProject
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "2026-12-30-q1-compare-our-custom-components-with-syncfusion-built-ins", "2026-12-30-q1-compare-our-custom-components-with-syncfusion-built-ins", "{59D7CE3E-7194-5A34-9344-E4987DBB271D}"
 	ProjectSection(SolutionItems) = preProject
 		Docs\Management\BusinessFeatures\queue-management\changes\2026-12-30-q1-compare-our-custom-components-with-syncfusion-built-ins\README.md = Docs\Management\BusinessFeatures\queue-management\changes\2026-12-30-q1-compare-our-custom-components-with-syncfusion-built-ins\README.md
+		Docs\Management\BusinessFeatures\queue-management\changes\2026-12-30-q1-compare-our-custom-components-with-syncfusion-built-ins\component-comparison.md = Docs\Management\BusinessFeatures\queue-management\changes\2026-12-30-q1-compare-our-custom-components-with-syncfusion-built-ins\component-comparison.md
 	EndProjectSection
 EndProject
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "2026-12-30-q2-ux-critique-of-the-queue-screens", "2026-12-30-q2-ux-critique-of-the-queue-screens", "{320ED3E5-4785-5180-BFCA-96B4C4050E4D}"
 	ProjectSection(SolutionItems) = preProject
 		Docs\Management\BusinessFeatures\queue-management\changes\2026-12-30-q2-ux-critique-of-the-queue-screens\README.md = Docs\Management\BusinessFeatures\queue-management\changes\2026-12-30-q2-ux-critique-of-the-queue-screens\README.md
+		Docs\Management\BusinessFeatures\queue-management\changes\2026-12-30-q2-ux-critique-of-the-queue-screens\ux-review.md = Docs\Management\BusinessFeatures\queue-management\changes\2026-12-30-q2-ux-critique-of-the-queue-screens\ux-review.md
+		Docs\Management\BusinessFeatures\queue-management\changes\2026-12-30-q2-ux-critique-of-the-queue-screens\captures\feedback-line.png = Docs\Management\BusinessFeatures\queue-management\changes\2026-12-30-q2-ux-critique-of-the-queue-screens\captures\feedback-line.png
+		Docs\Management\BusinessFeatures\queue-management\changes\2026-12-30-q2-ux-critique-of-the-queue-screens\captures\keyboard-over-sheets.png = Docs\Management\BusinessFeatures\queue-management\changes\2026-12-30-q2-ux-critique-of-the-queue-screens\captures\keyboard-over-sheets.png
+		Docs\Management\BusinessFeatures\queue-management\changes\2026-12-30-q2-ux-critique-of-the-queue-screens\captures\list-and-form.png = Docs\Management\BusinessFeatures\queue-management\changes\2026-12-30-q2-ux-critique-of-the-queue-screens\captures\list-and-form.png
+		Docs\Management\BusinessFeatures\queue-management\changes\2026-12-30-q2-ux-critique-of-the-queue-screens\captures\live.png = Docs\Management\BusinessFeatures\queue-management\changes\2026-12-30-q2-ux-critique-of-the-queue-screens\captures\live.png
+		Docs\Management\BusinessFeatures\queue-management\changes\2026-12-30-q2-ux-critique-of-the-queue-screens\captures\paused-and-finished.png = Docs\Management\BusinessFeatures\queue-management\changes\2026-12-30-q2-ux-critique-of-the-queue-screens\captures\paused-and-finished.png
+		Docs\Management\BusinessFeatures\queue-management\changes\2026-12-30-q2-ux-critique-of-the-queue-screens\captures\performance.png = Docs\Management\BusinessFeatures\queue-management\changes\2026-12-30-q2-ux-critique-of-the-queue-screens\captures\performance.png
+		Docs\Management\BusinessFeatures\queue-management\changes\2026-12-30-q2-ux-critique-of-the-queue-screens\captures\sheets.png = Docs\Management\BusinessFeatures\queue-management\changes\2026-12-30-q2-ux-critique-of-the-queue-screens\captures\sheets.png
+		Docs\Management\BusinessFeatures\queue-management\changes\2026-12-30-q2-ux-critique-of-the-queue-screens\captures\swipe-and-menu.png = Docs\Management\BusinessFeatures\queue-management\changes\2026-12-30-q2-ux-critique-of-the-queue-screens\captures\swipe-and-menu.png
 	EndProjectSection
 EndProject
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "2026-12-30-q3-redesign-directions-for-the-queue-screens", "2026-12-30-q3-redesign-directions-for-the-queue-screens", "{467C0EEB-88A8-5028-B539-7B0438DC6DC6}"
@@ -2575,6 +2585,30 @@ EndProject
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "2027-01-01-split-crudlistviewmodelbase-into-smaller-focused-types", "2027-01-01-split-crudlistviewmodelbase-into-smaller-focused-types", "{ED69E42F-6BF6-59D8-B172-D216FDB51A29}"
 	ProjectSection(SolutionItems) = preProject
 		Docs\Management\DevCycleCraft\crud-list-deduplication\changes\2027-01-01-split-crudlistviewmodelbase-into-smaller-focused-types\README.md = Docs\Management\DevCycleCraft\crud-list-deduplication\changes\2027-01-01-split-crudlistviewmodelbase-into-smaller-focused-types\README.md
+		Docs\Management\DevCycleCraft\crud-list-deduplication\changes\2027-01-01-split-crudlistviewmodelbase-into-smaller-focused-types\requirements.md = Docs\Management\DevCycleCraft\crud-list-deduplication\changes\2027-01-01-split-crudlistviewmodelbase-into-smaller-focused-types\requirements.md
+		Docs\Management\DevCycleCraft\crud-list-deduplication\changes\2027-01-01-split-crudlistviewmodelbase-into-smaller-focused-types\design.md = Docs\Management\DevCycleCraft\crud-list-deduplication\changes\2027-01-01-split-crudlistviewmodelbase-into-smaller-focused-types\design.md
+		Docs\Management\DevCycleCraft\crud-list-deduplication\changes\2027-01-01-split-crudlistviewmodelbase-into-smaller-focused-types\plan.md = Docs\Management\DevCycleCraft\crud-list-deduplication\changes\2027-01-01-split-crudlistviewmodelbase-into-smaller-focused-types\plan.md
+		Docs\Management\DevCycleCraft\crud-list-deduplication\changes\2027-01-01-split-crudlistviewmodelbase-into-smaller-focused-types\tasks.md = Docs\Management\DevCycleCraft\crud-list-deduplication\changes\2027-01-01-split-crudlistviewmodelbase-into-smaller-focused-types\tasks.md
+	EndProjectSection
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "test-suite-reduction", "test-suite-reduction", "{143ECC71-D351-5CBC-BD62-012D5D03EC7D}"
+	ProjectSection(SolutionItems) = preProject
+		Docs\Management\DevCycleCraft\test-suite-reduction\README.md = Docs\Management\DevCycleCraft\test-suite-reduction\README.md
+		Docs\Management\DevCycleCraft\test-suite-reduction\tasks.md = Docs\Management\DevCycleCraft\test-suite-reduction\tasks.md
+		Docs\Management\DevCycleCraft\test-suite-reduction\task-log.md = Docs\Management\DevCycleCraft\test-suite-reduction\task-log.md
+		Docs\Management\DevCycleCraft\test-suite-reduction\removal-list.md = Docs\Management\DevCycleCraft\test-suite-reduction\removal-list.md
+	EndProjectSection
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "changes", "changes", "{13DDE671-37B2-5F04-B78E-3022CD946088}"
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "2027-01-01-tests-for-risky-behaviour-that-has-none", "2027-01-01-tests-for-risky-behaviour-that-has-none", "{6A35BD5E-545B-517C-8E34-C3C76694F3A5}"
+	ProjectSection(SolutionItems) = preProject
+		Docs\Management\DevCycleCraft\test-suite-reduction\changes\2027-01-01-tests-for-risky-behaviour-that-has-none\README.md = Docs\Management\DevCycleCraft\test-suite-reduction\changes\2027-01-01-tests-for-risky-behaviour-that-has-none\README.md
+	EndProjectSection
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "2027-01-01-remove-production-code-nobody-calls", "2027-01-01-remove-production-code-nobody-calls", "{66F29A7B-FB4A-522C-941B-3F29039EC4EB}"
+	ProjectSection(SolutionItems) = preProject
+		Docs\Management\DevCycleCraft\test-suite-reduction\changes\2027-01-01-remove-production-code-nobody-calls\README.md = Docs\Management\DevCycleCraft\test-suite-reduction\changes\2027-01-01-remove-production-code-nobody-calls\README.md
 	EndProjectSection
 EndProject
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "changes", "changes", "{5EFA9F81-B30C-57ED-A997-BFA621A1A895}"
@@ -3134,6 +3168,10 @@ Global
 		{338F9B1F-8EEF-56EC-AA44-8AF887DDAEE0} = {A1B2C3D4-0001-4000-8000-000000000003}
 		{7E124824-DC49-5FFC-A66F-76CC664F7140} = {338F9B1F-8EEF-56EC-AA44-8AF887DDAEE0}
 		{12DABF97-1CCF-57D8-8297-94C433EF2B54} = {FA1234BC-0001-4000-8000-0000000000B8}
+		{143ECC71-D351-5CBC-BD62-012D5D03EC7D} = {0C4BA720-519E-4818-BD9B-34AC19E4FCD7}
+		{13DDE671-37B2-5F04-B78E-3022CD946088} = {143ECC71-D351-5CBC-BD62-012D5D03EC7D}
+		{6A35BD5E-545B-517C-8E34-C3C76694F3A5} = {13DDE671-37B2-5F04-B78E-3022CD946088}
+		{66F29A7B-FB4A-522C-941B-3F29039EC4EB} = {13DDE671-37B2-5F04-B78E-3022CD946088}
 	EndGlobalSection
 	GlobalSection(ExtensibilityGlobals) = postSolution
 		SolutionGuid = {7EE1A88B-B001-4EC7-99CB-CEB69F38571C}
