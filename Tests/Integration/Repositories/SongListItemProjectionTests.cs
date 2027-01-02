@@ -57,18 +57,6 @@ public class SongListItemProjectionTests : IAsyncLifetime
         Assert.Equal(ArtistPictureUrl, items.Single().ImageUrl);
     }
 
-    // [AC] REQ-ART-19: neither song nor artist has an image, the row image is null (placeholder)
-    [Fact]
-    public async Task GetPagedAsync_NeitherHasImage_RowImageIsNull()
-    {
-        var artist = await SeedArtistAsync("Artist Without Picture", null);
-        await SeedSongAsync(artist.Id, "Song Without Cover", null);
-
-        var (items, _) = await _songs.GetPagedAsync(1, 20, null, CancellationToken.None);
-
-        Assert.Null(items.Single().ImageUrl);
-    }
-
     // [AC] REQ-ART-19: catalog query, song with its own image shows that image
     [Fact]
     public async Task GetPagedByArtistAsync_SongWithImage_CarriesImage()

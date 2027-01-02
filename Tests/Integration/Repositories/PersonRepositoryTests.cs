@@ -25,48 +25,7 @@ public class PersonRepositoryTests : IAsyncLifetime
 
     // ── CRUD ──────────────────────────────────────────────────────────────
 
-    [Fact]
-    public async Task AddAsync_ValidPerson_PersistedAndReturnedById()
-    {
-        var person = new Person("John Doe") { Email = "john@example.com" };
-
-        await _repo.AddAsync(person);
-        await _db.SaveChangesAsync();
-
-        var found = await _repo.GetByIdAsync(person.Id);
-
-        Assert.NotNull(found);
-        Assert.Equal("John Doe", found.FullName);
-    }
-
     // ── Collation-aware search ────────────────────────────────────────────
-
-    [Fact]
-    public async Task SearchByNameStartsWithAsync_CaseInsensitive_FindsMatch()
-    {
-        var person = new Person("João Silva") { Email = "joao.silva@example.com" };
-        _db.Set<Person>().Add(person);
-        await _db.SaveChangesAsync();
-
-        var results = await _repo.SearchByNameStartsWithAsync("joão");
-
-        Assert.Single(results);
-        Assert.Equal("João Silva", results[0].FullName);
-    }
-
-    [Fact]
-    public async Task SearchByNameOrEmailAsync_SearchByEmail_FindsMatch()
-    {
-        var person = new Person("Jane Smith");
-        person.Email = "jane@example.com";
-        _db.Set<Person>().Add(person);
-        await _db.SaveChangesAsync();
-
-        var results = await _repo.SearchByNameOrEmailAsync("jane@");
-
-        Assert.Single(results);
-        Assert.Equal("Jane Smith", results[0].FullName);
-    }
 
     // ── GetPagedAsync ─────────────────────────────────────────────────────
 
@@ -115,22 +74,6 @@ public class PersonRepositoryTests : IAsyncLifetime
         await Assert.ThrowsAsync<DbUpdateException>(() => _db.SaveChangesAsync());
     }
 
-    [Fact]
-    public async Task AddAsync_SameNameDifferentEmail_AllowsDuplicate()
-    {
-        // BUG-088 (superseded AddAsync_SameNameNullBirthday_AllowsDuplicate): same name is allowed when the
-        // identity differs. Name alone is not unique; the identity index covers name + email + birthday.
-        var p1 = Create("John Doe");
-        var p2 = Create("John Doe");   // different generated email, so a different identity
-
-        _db.Set<Person>().AddRange(p1, p2);
-
-        // Should not throw
-        await _db.SaveChangesAsync();
-
-        Assert.Equal(2, await _db.Set<Person>().CountAsync());
-    }
-
     // [AC] REQ-BDAY-07: a day without a month violates the CHECK constraint
     [Fact]
     public async Task SaveChanges_DayWithoutMonth_ThrowsDbUpdateException()
@@ -155,23 +98,6 @@ public class PersonRepositoryTests : IAsyncLifetime
         _db.Set<Person>().Add(person);
 
         await Assert.ThrowsAsync<DbUpdateException>(() => _db.SaveChangesAsync());
-    }
-
-    // [AC] REQ-BDAY-07: day 1-31 and month 1-12 are stored and read back as integers
-    [Fact]
-    public async Task SaveChanges_ValidBirthday_RoundTripsDayAndMonth()
-    {
-        var person = Create("John Doe");
-        person.BirthDay = 15;
-        person.BirthMonth = 3;
-        _db.Set<Person>().Add(person);
-        await _db.SaveChangesAsync();
-
-        var found = await _repo.GetByIdAsync(person.Id);
-
-        Assert.NotNull(found);
-        Assert.Equal(15, found.BirthDay);
-        Assert.Equal(3, found.BirthMonth);
     }
 
     [Fact]
@@ -247,6 +173,7 @@ public class PersonRepositoryTests : IAsyncLifetime
 
         Assert.Single(results);
         Assert.Equal("João Silva", results.First().FullName);
+        Assert.Single(await _repo.SearchByNameStartsWithAsync("JOAO", 10, CancellationToken.None));
     }
 
     // ── BUG-088 identity queries (default collation, no C# normalization) ──

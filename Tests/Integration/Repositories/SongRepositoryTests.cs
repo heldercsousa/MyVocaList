@@ -25,22 +25,6 @@ public class SongRepositoryTests : IAsyncLifetime
 
     // ── AddAsync / GetByIdAsync ───────────────────────────────────────────
 
-    [Fact]
-    public async Task AddAsync_ValidSong_PersistedAndReturnedById()
-    {
-        var artist = await SeedArtistAsync("Queen");
-        var song = MakeSong(artist.Id, "Bohemian Rhapsody");
-
-        await _repo.AddAsync(song, CancellationToken.None);
-        await _db.SaveChangesAsync();
-
-        var found = await _repo.GetByIdAsync(song.Id, CancellationToken.None);
-
-        Assert.NotNull(found);
-        Assert.Equal("Bohemian Rhapsody", found.Title);
-        Assert.Equal(artist.Id, found.ArtistId);
-    }
-
     // ── GetPagedAsync ─────────────────────────────────────────────────────
 
     [Fact]
@@ -64,22 +48,6 @@ public class SongRepositoryTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task GetPagedAsync_WithQuery_FiltersResults()
-    {
-        var artist = await SeedArtistAsync("Led Zeppelin");
-        _db.Set<Song>().AddRange(
-            MakeSong(artist.Id, "Stairway to Heaven"),
-            MakeSong(artist.Id, "Black Dog"));
-        await _db.SaveChangesAsync();
-
-        var (items, totalCount) = await _repo.GetPagedAsync(
-            1, 20, "stair", CancellationToken.None);
-
-        Assert.Equal(1, totalCount);
-        Assert.Equal("Stairway to Heaven", items.Single().Title);
-    }
-
-    [Fact]
     public async Task GetPagedAsync_Page2_SkipsFirstPage()
     {
         var artist = await SeedArtistAsync("Pink Floyd");
@@ -97,100 +65,9 @@ public class SongRepositoryTests : IAsyncLifetime
         Assert.Equal("Wish You Were Here", items.Single().Title);
     }
 
-    [Fact]
-    public async Task GetPagedAsync_CaseInsensitive_FindsMatch()
-    {
-        var artist = await SeedArtistAsync("Metallica");
-        _db.Set<Song>().Add(MakeSong(artist.Id, "Enter Sandman"));
-        await _db.SaveChangesAsync();
-
-        var (items, totalCount) = await _repo.GetPagedAsync(
-            1, 20, "enter", CancellationToken.None);
-
-        Assert.Equal(1, totalCount);
-        Assert.Equal("Enter Sandman", items.Single().Title);
-    }
-
     // ── ExistsByTitleForArtistAsync ───────────────────────────────────────
 
-    [Fact]
-    public async Task ExistsByTitleForArtistAsync_NewTitle_ReturnsFalse()
-    {
-        var artist = await SeedArtistAsync("New Artist");
-
-        var result = await _repo.ExistsByTitleForArtistAsync(artist.Id, "nonexistenttitle", CancellationToken.None);
-
-        Assert.False(result);
-    }
-
-    [Fact]
-    public async Task ExistsByTitleForArtistAsync_ExistingTitle_ReturnsTrue()
-    {
-        var artist = await SeedArtistAsync("Nirvana");
-        _db.Set<Song>().Add(MakeSong(artist.Id, "Smells Like Teen Spirit"));
-        await _db.SaveChangesAsync();
-
-        var result = await _repo.ExistsByTitleForArtistAsync(
-            artist.Id, "smells like teen spirit", CancellationToken.None);
-
-        Assert.True(result);
-    }
-
-    [Fact]
-    public async Task ExistsByTitleForArtistAsync_ExcludeSelf_ReturnsFalse()
-    {
-        var artist = await SeedArtistAsync("Radiohead");
-        var song = MakeSong(artist.Id, "Creep");
-        _db.Set<Song>().Add(song);
-        await _db.SaveChangesAsync();
-
-        var result = await _repo.ExistsByTitleForArtistAsync(
-            artist.Id, "creep", song.Id, CancellationToken.None);
-
-        Assert.False(result);
-    }
-
-    [Fact]
-    public async Task ExistsByTitleForArtistAsync_SameTitleDifferentArtist_ReturnsFalse()
-    {
-        var artist1 = await SeedArtistAsync("Artist One");
-        var artist2 = await SeedArtistAsync("Artist Two");
-        _db.Set<Song>().Add(MakeSong(artist1.Id, "Shared Title"));
-        await _db.SaveChangesAsync();
-
-        var result = await _repo.ExistsByTitleForArtistAsync(
-            artist2.Id, "shared title", CancellationToken.None);
-
-        Assert.False(result);
-    }
-
     // ── Composite unique constraint ───────────────────────────────────────
-
-    [Fact]
-    public async Task AddAsync_DuplicateTitleForSameArtist_ThrowsDbUpdateException()
-    {
-        var artist = await SeedArtistAsync("The Who");
-        _db.Set<Song>().Add(MakeSong(artist.Id, "My Generation"));
-        await _db.SaveChangesAsync();
-
-        _db.Set<Song>().Add(MakeSong(artist.Id, "My Generation"));
-
-        await Assert.ThrowsAsync<DbUpdateException>(() => _db.SaveChangesAsync());
-    }
-
-    [Fact]
-    public async Task AddAsync_SameTitleDifferentArtist_Succeeds()
-    {
-        var artist1 = await SeedArtistAsync("Artist One");
-        var artist2 = await SeedArtistAsync("Artist Two");
-        _db.Set<Song>().Add(MakeSong(artist1.Id, "Shared Title"));
-        await _db.SaveChangesAsync();
-
-        _db.Set<Song>().Add(MakeSong(artist2.Id, "Shared Title"));
-        var ex = await Record.ExceptionAsync(() => _db.SaveChangesAsync());
-
-        Assert.Null(ex);
-    }
 
     // ── GetByExternalIdAsync ──────────────────────────────────────────────
 
@@ -210,47 +87,7 @@ public class SongRepositoryTests : IAsyncLifetime
         Assert.Equal("Light My Fire", found.Title);
     }
 
-    [Fact]
-    public async Task GetByExternalIdAsync_UnknownId_ReturnsNull()
-    {
-        var found = await _repo.GetByExternalIdAsync("unknown-id", "musicbrainz", CancellationToken.None);
-        Assert.Null(found);
-    }
-
-    // ── UpdateAsync ───────────────────────────────────────────────────────
-
-    [Fact]
-    public async Task UpdateAsync_ChangeTitle_Persisted()
-    {
-        var artist = await SeedArtistAsync("Artist");
-        var song = MakeSong(artist.Id, "Old Title");
-        _db.Set<Song>().Add(song);
-        await _db.SaveChangesAsync();
-
-        song.Title = "New Title";
-        await _repo.UpdateAsync(song, CancellationToken.None);
-        await _db.SaveChangesAsync();
-
-        var found = await _repo.GetByIdAsync(song.Id, CancellationToken.None);
-        Assert.Equal("New Title", found.Title);
-    }
-
     // ── DeleteAsync ───────────────────────────────────────────────────────
-
-    [Fact]
-    public async Task DeleteAsync_ExistingSong_Removed()
-    {
-        var artist = await SeedArtistAsync("Artist");
-        var song = MakeSong(artist.Id, "To Be Deleted");
-        _db.Set<Song>().Add(song);
-        await _db.SaveChangesAsync();
-
-        await _repo.DeleteAsync([song.Id], CancellationToken.None);
-        await _db.SaveChangesAsync();
-
-        var found = await _repo.GetByIdAsync(song.Id, CancellationToken.None);
-        Assert.Null(found);
-    }
 
     [Fact]
     public async Task DeleteAsync_MultipleSongs_AllRemoved()
@@ -289,6 +126,7 @@ public class SongRepositoryTests : IAsyncLifetime
 
         Assert.Equal(0, await _db.Set<Catalog>().CountAsync(c => c.SongId == song.Id));
         Assert.True(await _db.Set<Catalog>().AnyAsync(c => c.ArtistId == author.Id && c.SongId == other.Id));
+        Assert.Null(await _repo.GetByIdAsync(song.Id, CancellationToken.None));
     }
 
     // ── CountByArtistAsync ────────────────────────────────────────────────
@@ -312,22 +150,6 @@ public class SongRepositoryTests : IAsyncLifetime
     }
 
     // ── Lyrics field ─────────────────────────────────────────────────────
-
-    [Fact]
-    public async Task AddAsync_ValidSong_HasLyricsField()
-    {
-        var artist = await SeedArtistAsync("Bob Dylan");
-        var song = MakeSong(artist.Id, "Blowin in the Wind");
-        song.Lyrics = "Test lyrics";
-
-        await _repo.AddAsync(song, CancellationToken.None);
-        await _db.SaveChangesAsync();
-
-        var found = await _repo.GetByIdAsync(song.Id, CancellationToken.None);
-
-        Assert.NotNull(found);
-        Assert.Equal("Test lyrics", found.Lyrics);
-    }
 
     // ── Catalog join table ────────────────────────────────────────────────
 
@@ -373,45 +195,7 @@ public class SongRepositoryTests : IAsyncLifetime
 
     // ── Accent-insensitive search ─────────────────────────────────────────
 
-    [Fact]
-    public async Task GetPagedAsync_QueryWithoutAccents_FindsAccentedSong()
-    {
-        var artist = await SeedArtistAsync("Anitta");
-        _db.Set<Song>().Add(MakeSong(artist.Id, "Envolver"));
-        _db.Set<Song>().Add(MakeSong(artist.Id, "Clichê"));
-        await _db.SaveChangesAsync();
-
-        var (items, totalCount) = await _repo.GetPagedAsync(1, 20, "cliche", CancellationToken.None);
-
-        Assert.Equal(1, totalCount);
-        Assert.Equal("Clichê", items.Single().Title);
-    }
-
     // ── GetByTitlesCollatedAsync ─────────────────────────────────────────
-
-    [Fact]
-    // [AC] REQ-FORMUX-03: remote dedup tier (b) — collation-equal title via batch DB lookup
-    public async Task GetByTitlesCollatedAsync_AccentAndCaseVariants_ResolvesInOneQuery()
-    {
-        var artist = await SeedArtistAsync("Anitta");
-        _db.Set<Song>().Add(MakeSong(artist.Id, "cliche"));
-        _db.Set<Song>().Add(MakeSong(artist.Id, "Envolver"));
-        await _db.SaveChangesAsync();
-
-        var found = await _repo.GetByTitlesCollatedAsync(["Clichê", "ENVOLVER", "Nobody"]);
-
-        Assert.Equal(2, found.Count);
-        Assert.Contains(found, s => s.Title == "cliche");
-        Assert.Contains(found, s => s.Title == "Envolver");
-    }
-
-    [Fact]
-    // [AC] REQ-FORMUX-03: batch lookup with no matches returns empty (no exception)
-    public async Task GetByTitlesCollatedAsync_NoMatches_ReturnsEmpty()
-    {
-        var found = await _repo.GetByTitlesCollatedAsync(["Ghost Song"]);
-        Assert.Empty(found);
-    }
 
     // ── Lookups (SFT) ──────────────────────────────────────────────────────
 

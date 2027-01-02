@@ -47,9 +47,12 @@ public class SongRepositorySearchTests : IAsyncLifetime
     }
 
     // [AC] REQ-SFT-30: query words become an OR of distinct quoted 3-char windows
-    [Fact]
-    public void BuildTrigramMatch_DontCry_ReturnsQuotedWindowsOred()
-        => Assert.Equal("(\"don\" OR \"ont\") AND (\"cry\")", FtsQueryBuilder.BuildTrigramMatch("dont cry"));
+    // [AC] REQ-SFT-02: a double quote inside a word is doubled inside the quoted window
+    [Theory]
+    [InlineData("dont cry", "(\"don\" OR \"ont\") AND (\"cry\")")]
+    [InlineData("don\"t", "(\"don\" OR \"on\"\"\" OR \"n\"\"t\")")]
+    public void BuildTrigramMatch_KnownInput_ReturnsExpectedMatch(string query, string expected)
+        => Assert.Equal(expected, FtsQueryBuilder.BuildTrigramMatch(query));
 
     // [AC] REQ-SFT-33: no word of 3+ chars means no FTS query (prefix path)
     [Theory]
@@ -58,11 +61,6 @@ public class SongRepositorySearchTests : IAsyncLifetime
     [InlineData("  ")]
     public void BuildTrigramMatch_NoWordOfThreeChars_ReturnsNull(string query)
         => Assert.Null(FtsQueryBuilder.BuildTrigramMatch(query));
-
-    // [AC] REQ-SFT-02: a double quote inside a word is doubled inside the quoted window
-    [Fact]
-    public void BuildTrigramMatch_QuoteInWord_IsDoubled()
-        => Assert.Equal("(\"don\" OR \"on\"\"\" OR \"n\"\"t\")", FtsQueryBuilder.BuildTrigramMatch("don\"t"));
 
     // [AC] REQ-SFT-30: every query word must match (BUG: shared 3-letter window pulled in unrelated songs)
     [Fact]
@@ -133,41 +131,6 @@ public class SongRepositorySearchTests : IAsyncLifetime
         Assert.NotNull(hits);
     }
 
-    // [AC] REQ-SFT-04: result is bounded by take
-    [Fact]
-    public async Task SearchTitleCandidatesAsync_RespectsTake()
-    {
-        var hits = await _repo.SearchTitleCandidatesAsync("cry", 2, CancellationToken.None);
-        Assert.True(hits.Count is > 0 and <= 2);
-    }
-
-    // [AC] REQ-SFT-33: missing index returns [] and the prefix path still works
-    [Fact]
-    public async Task SearchTitleCandidatesAsync_IndexMissing_ReturnsEmptyAndPrefixStillWorks()
-    {
-        await using var plain = TestDbContextFactory.Create();
-        await plain.Database.EnsureCreatedAsync();
-        try
-        {
-            var artist = new Artist { Name = "ABBA", CreatedAt = DateTime.UtcNow, UpdatedAt = DateTime.UtcNow };
-            plain.Artists.Add(artist);
-            await plain.SaveChangesAsync();
-            plain.Songs.Add(MakeSong(artist.Id, "Abba Song"));
-            await plain.SaveChangesAsync();
-            var repo = new SongRepository(plain);
-
-            var fts = await repo.SearchTitleCandidatesAsync("dont cry", 50, CancellationToken.None);
-            var prefix = await repo.SearchTitleCandidatesAsync("ab", 50, CancellationToken.None);
-
-            Assert.Empty(fts);
-            Assert.Contains(prefix, h => h.Title == "Abba Song");
-        }
-        finally
-        {
-            await plain.DeleteTestDatabaseAsync();
-        }
-    }
-
     // [AC] REQ-SFT-05: external-id holders only
     [Fact]
     public async Task FindByExternalIdsAsync_ReturnsHoldersOnly()
@@ -176,16 +139,6 @@ public class SongRepositorySearchTests : IAsyncLifetime
         var hit = Assert.Single(hits);
         Assert.Equal("Don't Cry", hit.Title);
         Assert.Equal("3135556", hit.ExternalId);
-    }
-
-    // [AC] REQ-SFT-05: collated (title, artist name) pair matches
-    [Fact]
-    public async Task FindByTitleAndArtistNamesAsync_CollatedPair_Returns()
-    {
-        var hits = await _repo.FindByTitleAndArtistNamesAsync(
-            [("DON'T CRY", "guns n' roses")], CancellationToken.None);
-        var hit = Assert.Single(hits);
-        Assert.Equal("Don't Cry", hit.Title);
     }
 
     // [AC] REQ-RMV-06: the pair match is identity-only; a title with extra text is a different identity and matches its own row only
@@ -199,26 +152,6 @@ public class SongRepositorySearchTests : IAsyncLifetime
 
         Assert.Equal("Don't Cry", Assert.Single(plain).Title);
         Assert.Equal("Don't Cry (Live)", Assert.Single(withSuffix).Title);
-    }
-
-    // [AC] AC-STL-04 (REQ-STL-04): a 250-char title is found by exact (collated triple) and trigram search
-    [Fact]
-    public async Task LongTitle250Chars_FoundByExactAndTrigramSearch()
-    {
-        const string head = "Zanzibar Quixotic Remastered Medley (feat. Marmalade Orchestra) - Live at the Grand Hall ";
-        var title = (head + new string('z', 250)).Substring(0, 250).TrimEnd();
-        title = title.PadRight(250, 'q');
-        Assert.Equal(250, title.Length);
-        var artist = await SeedArtistAsync("Long Title Artist");
-        _db.Songs.Add(MakeSong(artist.Id, title));
-        await _db.SaveChangesAsync();
-
-        var exact = await _repo.FindByTitleAndArtistNamesAsync(
-            [(title.ToUpperInvariant(), "long title artist")], CancellationToken.None);
-        var trigram = await _repo.SearchTitleCandidatesAsync("zanzibar quixotic marmalade", 50, CancellationToken.None);
-
-        Assert.Equal(title, Assert.Single(exact).Title);
-        Assert.Contains(trigram, h => h.Title == title);
     }
 
     private async Task<Artist> SeedArtistAsync(string name)

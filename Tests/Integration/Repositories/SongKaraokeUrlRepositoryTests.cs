@@ -41,20 +41,6 @@ public class SongKaraokeUrlRepositoryTests : IAsyncLifetime
     }
 
     [Fact]
-    // [AC] AC-1.3: saved URLs appear in list
-    public async Task GetBySongIdAsync_AfterAdd_ReturnsUrl()
-    {
-        var url = new SongKaraokeUrl { SongId = SongId, VideoId = "dQw4w9WgXcQ", AddedAt = DateTime.UtcNow };
-        await _repo.AddAsync(url);
-        await _db.SaveChangesAsync();
-
-        var list = await _repo.GetBySongIdAsync(SongId);
-
-        Assert.Single(list);
-        Assert.Equal("dQw4w9WgXcQ", list[0].VideoId);
-    }
-
-    [Fact]
     // [AC] AC-1.9: duplicate video ID per song rejected at DB level
     public async Task AddAsync_DuplicateVideoId_ThrowsDbUpdateException()
     {
@@ -108,6 +94,7 @@ public class SongKaraokeUrlRepositoryTests : IAsyncLifetime
 
         var reloaded = await _repo.GetBySongIdAsync(SongId);
         Assert.Equal(3, reloaded[0].PlayCount);
+        Assert.Equal("dQw4w9WgXcQ", reloaded[0].VideoId);
     }
 
     [Fact]

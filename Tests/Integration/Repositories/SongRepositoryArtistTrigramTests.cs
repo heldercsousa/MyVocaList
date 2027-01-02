@@ -110,6 +110,9 @@ public class SongRepositoryArtistTrigramTests : IAsyncLifetime
 
         Assert.Contains(hits, h => h.Title == "Stairway to Heaven");
         Assert.DoesNotContain(hits, h => h.Title == "Black Dog");
+
+        // a title that shares no 3-character window with any stored title returns nothing
+        Assert.Empty(await _repo.SearchTitleCandidatesForArtistAsync(led.Id, "Xyzzy", 50, CancellationToken.None));
     }
 
     // [AC] REQ-SFT-33: a typed title with no word of 3+ characters has no trigram window; the query
@@ -146,21 +149,6 @@ public class SongRepositoryArtistTrigramTests : IAsyncLifetime
             _queen.Id, typed, 50, CancellationToken.None);
 
         Assert.Contains(hits, h => h.Title == "Patience");
-    }
-
-    // [AC] REQ-SFT-23: a title that shares no 3-character window with any stored title of the artist
-    // returns no candidates.
-    // [BUG] BUG-085
-    [Fact]
-    public async Task SearchTitleCandidatesForArtistAsync_UnrelatedTitle_ReturnsEmpty()
-    {
-        _db.Songs.Add(MakeSong(_queen.Id, "Patience"));
-        await _db.SaveChangesAsync();
-
-        var hits = await _repo.SearchTitleCandidatesForArtistAsync(
-            _queen.Id, "Xyzzy", 50, CancellationToken.None);
-
-        Assert.Empty(hits);
     }
 
     private async Task<Artist> SeedArtistAsync(string name)

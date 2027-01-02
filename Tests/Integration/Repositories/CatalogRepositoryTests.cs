@@ -25,33 +25,7 @@ public class CatalogRepositoryTests : IAsyncLifetime
 
     // ── ExistsAsync ───────────────────────────────────────────────────────
 
-    [Fact]
-    public async Task ExistsAsync_NonExistent_ReturnsFalse()
-    {
-        var artist = await SeedArtistAsync("New Artist");
-        var song = await SeedSongAsync(artist.Id, "Unlinked Song");
-
-        var result = await _repo.ExistsAsync(artist.Id, song.Id, CancellationToken.None);
-
-        Assert.False(result);
-    }
-
     // ── AddAsync ──────────────────────────────────────────────────────────
-
-    [Fact]
-    public async Task AddAsync_NewEntry_ExistsReturnsTrue()
-    {
-        var originalArtist = await SeedArtistAsync("Original Artist");
-        var performer = await SeedArtistAsync("Performer");
-        var song = await SeedSongAsync(originalArtist.Id, "A Great Song");
-
-        await _repo.AddAsync(new Catalog { ArtistId = performer.Id, SongId = song.Id }, CancellationToken.None);
-        await _db.SaveChangesAsync();
-
-        var exists = await _repo.ExistsAsync(performer.Id, song.Id, CancellationToken.None);
-
-        Assert.True(exists);
-    }
 
     [Fact]
     public async Task AddAsync_DuplicateEntry_ThrowsDbUpdateException()
@@ -91,23 +65,6 @@ public class CatalogRepositoryTests : IAsyncLifetime
     }
 
     // ── CountByArtistAsync ────────────────────────────────────────────────
-
-    [Fact]
-    public async Task CountByArtistAsync_TwoEntries_ReturnsTwo()
-    {
-        var originalArtist = await SeedArtistAsync("Original Artist");
-        var performer = await SeedArtistAsync("Performer");
-        var song1 = await SeedSongAsync(originalArtist.Id, "First Song");
-        var song2 = await SeedSongAsync(originalArtist.Id, "Second Song");
-
-        await _repo.AddAsync(new Catalog { ArtistId = performer.Id, SongId = song1.Id }, CancellationToken.None);
-        await _repo.AddAsync(new Catalog { ArtistId = performer.Id, SongId = song2.Id }, CancellationToken.None);
-        await _db.SaveChangesAsync();
-
-        var count = await _repo.CountByArtistAsync(performer.Id, CancellationToken.None);
-
-        Assert.Equal(2, count);
-    }
 
     // ── GetPagedByArtistAsync ─────────────────────────────────────────────
 

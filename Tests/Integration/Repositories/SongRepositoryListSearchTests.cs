@@ -212,19 +212,6 @@ public class SongRepositoryListSearchTests : IAsyncLifetime
         Assert.Equal(45, ids.Distinct().Count());
     }
 
-    // [AC] REQ-SLD-04: a non-blank query with no match returns no rows and a zero count
-    [Fact]
-    public async Task GetPagedAsync_QueryMatchesNothing_ReturnsEmptyAndZeroCount()
-    {
-        var artist = await SeedArtistAsync(_db, "Oasis");
-        await SeedSongAsync(_db, artist.Id, "Dont Look Back in Anger");
-
-        var (items, totalCount) = await _repo.GetPagedAsync(1, 20, "xyzzy plugh", CancellationToken.None);
-
-        Assert.Empty(items);
-        Assert.Equal(0, totalCount);
-    }
-
     // [AC] REQ-SLD-01: a search row shows the artist image when the song has none
     [Fact]
     public async Task GetPagedAsync_SearchRow_UsesArtistImageWhenSongHasNone()

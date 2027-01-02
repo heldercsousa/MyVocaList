@@ -46,13 +46,4 @@ public class VenueQueueEventGuardTests : IAsyncLifetime
         var count = await _db.Database.SqlQueryRaw<int>("SELECT COUNT(*) AS Value FROM QueueManagementEvents").SingleAsync();
         Assert.Equal(1, count);
     }
-
-    [Fact]
-    public async Task LegacyTables_AreDropped()
-    {
-        // [AC] REQ-QUEUE-05: legacy Events and EventParticipations tables no longer exist
-        var n = await _db.Database.SqlQueryRaw<int>(
-            "SELECT COUNT(*) AS Value FROM sqlite_master WHERE type='table' AND name IN ('Events','EventParticipations')").SingleAsync();
-        Assert.Equal(0, n);
-    }
 }

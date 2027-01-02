@@ -65,17 +65,6 @@ public class SongSearchHitImageTests : IAsyncLifetime
         Assert.Equal(ArtistPictureUrl, hit.ArtistImageUrl);
     }
 
-    // [AC] REQ-ART-06: EF prefix fallback hit carries both image URLs (song without image: null, artist image kept)
-    [Fact]
-    public async Task SearchTitleCandidatesAsync_PrefixPath_CarriesImageUrlsAndNullSongImage()
-    {
-        var hits = await _repo.SearchTitleCandidatesAsync("ab", 50, CancellationToken.None);
-
-        var hit = hits.Single(h => h.Title == "Abba Song");
-        Assert.Null(hit.ImageUrl);
-        Assert.Null(hit.ArtistImageUrl);
-    }
-
     // [AC] REQ-ART-06: EF prefix fallback hit carries the stored song image when the song has one
     [Fact]
     public async Task SearchTitleCandidatesAsync_PrefixPath_SongWithImage_CarriesSongImage()

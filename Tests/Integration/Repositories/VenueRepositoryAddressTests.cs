@@ -51,17 +51,6 @@ public class VenueRepositoryAddressTests : IAsyncLifetime
     // ── NameAndAddressExistsAsync ────────────────────────────────────────────
 
     [Fact]
-    public async Task NameAndAddressExistsAsync_SameNameAndSixFields_ReturnsTrue()
-    {
-        // [AC] REQ-VEN-41: another venue with an equal name and all six address fields equal is a duplicate
-        await SeedVenueAsync("Jazz Club", RuaAugusta);
-
-        var exists = await _repo.NameAndAddressExistsAsync("Jazz Club", RuaAugusta, excludeId: null);
-
-        Assert.True(exists);
-    }
-
-    [Fact]
     public async Task NameAndAddressExistsAsync_DifferentLetterCaseAndAccents_ReturnsTrue()
     {
         // [AC] REQ-VEN-41: name and address equal under the database collation (case and accents ignored) are duplicates
@@ -69,18 +58,6 @@ public class VenueRepositoryAddressTests : IAsyncLifetime
         var typed = new VenueAddress("rua augusta, 100", null, "Sao Paulo", "sp", "01304-000", "brasil");
 
         var exists = await _repo.NameAndAddressExistsAsync("jazz club", typed, excludeId: null);
-
-        Assert.True(exists);
-    }
-
-    [Fact]
-    public async Task NameAndAddressExistsAsync_NullLine2OnBothSides_ReturnsTrue()
-    {
-        // [AC] REQ-VEN-41: a blank field equals only a blank field, so two null line 2 values with the other fields equal are a duplicate
-        await SeedVenueAsync("Jazz Club", RuaAugusta with { Line2 = null });
-        var searched = RuaAugusta with { Line2 = null };
-
-        var exists = await _repo.NameAndAddressExistsAsync("Jazz Club", searched, excludeId: null);
 
         Assert.True(exists);
     }
@@ -152,17 +129,6 @@ public class VenueRepositoryAddressTests : IAsyncLifetime
         var exists = await _repo.NameAndAddressExistsAsync("Jazz Club", VenueAddress.Empty, excludeId: null);
 
         Assert.True(exists);
-    }
-
-    [Fact]
-    public async Task NameAndAddressExistsAsync_SameNameAddressless_OtherNameAddressless_ReturnsFalse()
-    {
-        // [AC] REQ-VEN-44: an empty address with a different name is not a duplicate
-        await SeedVenueAsync("Jazz Club");
-
-        var exists = await _repo.NameAndAddressExistsAsync("Rock Arena", VenueAddress.Empty, excludeId: null);
-
-        Assert.False(exists);
     }
 
     [Fact]

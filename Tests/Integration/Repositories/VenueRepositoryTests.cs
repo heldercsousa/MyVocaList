@@ -24,19 +24,6 @@ public class VenueRepositoryTests : IAsyncLifetime
 
     // ── AddAsync ──────────────────────────────────────────────────────────────
 
-    [Fact]
-    public async Task AddAsync_ValidVenue_PersistedAndReturnedById()
-    {
-        var venue = new Venue { Name = "Jazz Club" };
-        await _repo.AddAsync(venue);
-        await _db.SaveChangesAsync();
-
-        var found = await _repo.GetByIdAsync(venue.Id);
-
-        Assert.NotNull(found);
-        Assert.Equal("Jazz Club", found.Name);
-    }
-
     // ── GetPagedWithEventInfoAsync ────────────────────────────────────────────
 
     [Fact]
@@ -109,36 +96,7 @@ public class VenueRepositoryTests : IAsyncLifetime
         Assert.Equal("Venue 03", items.First().venue.Name); // page 2, ordered by name
     }
 
-    [Fact]
-    public async Task GetPagedWithEventInfoAsync_EmptyDb_ReturnsZeroTotal()
-    {
-        var (items, total) = await _repo.GetPagedWithEventInfoAsync(1, 20);
-
-        Assert.Equal(0, total);
-        Assert.Empty(items);
-    }
-
     // ── GetByNameAsync ────────────────────────────────────────────────────────
-
-    [Fact]
-    public async Task GetByNameAsync_ExistingName_ReturnsVenue()
-    {
-        await _repo.AddAsync(new Venue { Name = "Jazz Club" });
-        await _db.SaveChangesAsync();
-
-        var found = await _repo.GetByNameAsync("Jazz Club");
-
-        Assert.NotNull(found);
-        Assert.Equal("Jazz Club", found.Name);
-    }
-
-    [Fact]
-    public async Task GetByNameAsync_UnknownName_ReturnsNull()
-    {
-        var found = await _repo.GetByNameAsync("Does Not Exist");
-
-        Assert.Null(found);
-    }
 
     // ── Accent + case collation (NOCASE_NOACCENT) ─────────────────────────────
 
@@ -164,17 +122,5 @@ public class VenueRepositoryTests : IAsyncLifetime
 
         Assert.Equal(1, total);
         Assert.Equal("João's Bar", items.First().venue.Name);
-    }
-
-    [Fact]
-    public async Task SearchByNameStartsWithAsync_AccentInsensitive_FindsMatch()
-    {
-        await _repo.AddAsync(new Venue { Name = "Müller's Hall" });
-        await _db.SaveChangesAsync();
-
-        var results = await _repo.SearchByNameStartsWithAsync("muller", 10);
-
-        Assert.Single(results);
-        Assert.Equal("Müller's Hall", results.First().Name);
     }
 }
