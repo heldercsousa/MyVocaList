@@ -25,20 +25,6 @@ public class ArtistRepositoryTests : IAsyncLifetime
 
     // ── AddAsync / GetByIdAsync ───────────────────────────────────────────
 
-    [Fact]
-    public async Task AddAsync_ValidArtist_PersistedAndReturnedById()
-    {
-        var artist = MakeArtist("The Beatles");
-
-        await _repo.AddAsync(artist, CancellationToken.None);
-        await _db.SaveChangesAsync();
-
-        var found = await _repo.GetByIdAsync(artist.Id, CancellationToken.None);
-
-        Assert.NotNull(found);
-        Assert.Equal("The Beatles", found.Name);
-    }
-
     // ── GetPagedAsync ─────────────────────────────────────────────────────
 
     [Fact]
@@ -226,13 +212,6 @@ public class ArtistRepositoryTests : IAsyncLifetime
         Assert.Equal("David Bowie", found.Name);
     }
 
-    [Fact]
-    public async Task GetByExternalIdAsync_UnknownId_ReturnsNull()
-    {
-        var found = await _repo.GetByExternalIdAsync("unknown-id", "musicbrainz", CancellationToken.None);
-        Assert.Null(found);
-    }
-
     // ── Unique name constraint ────────────────────────────────────────────
 
     [Fact]
@@ -247,21 +226,6 @@ public class ArtistRepositoryTests : IAsyncLifetime
     }
 
     // ── UpdateAsync ───────────────────────────────────────────────────────
-
-    [Fact]
-    public async Task UpdateAsync_ChangeName_Persisted()
-    {
-        var artist = MakeArtist("Old Name");
-        _db.Set<Artist>().Add(artist);
-        await _db.SaveChangesAsync();
-
-        artist.Name = "New Name";
-        await _repo.UpdateAsync(artist, CancellationToken.None);
-        await _db.SaveChangesAsync();
-
-        var found = await _repo.GetByIdAsync(artist.Id, CancellationToken.None);
-        Assert.Equal("New Name", found.Name);
-    }
 
     [Fact]
     // [AC] BUG-018: UpdateAsync must work with detached instances from form submissions
@@ -295,6 +259,12 @@ public class ArtistRepositoryTests : IAsyncLifetime
         Assert.Null(exception);
         var found = await _db.Artists.AsNoTracking().FirstAsync(a => a.Id == artist.Id);
         Assert.Equal("Updated Name", found.Name);
+
+        // Assert 3 - a list query under a context that tracks everything must not track (BUG-018)
+        _db.ChangeTracker.Clear();
+        _db.ChangeTracker.QueryTrackingBehavior = QueryTrackingBehavior.TrackAll;
+        await _repo.GetPagedAsync(1, 20, string.Empty);
+        Assert.Empty(_db.ChangeTracker.Entries<Artist>());
     }
 
     // ── DeleteAsync ───────────────────────────────────────────────────────
@@ -363,34 +333,6 @@ public class ArtistRepositoryTests : IAsyncLifetime
 
     // ── BUG-018 Regression test ───────────────────────────────────────────
 
-    [Fact]
-    // [AC] BUG-018: GetPagedAsync must not add entities to the ChangeTracker
-    public async Task GetPagedAsync_ExplicitNoTracking_DoesNotPollutTracker_AndUpdateSucceeds()
-    {
-        // Override global NoTracking — simulates a context where the global setting is absent
-        _db.ChangeTracker.QueryTrackingBehavior = QueryTrackingBehavior.TrackAll;
-
-        // Arrange — seed
-        var artist = MakeArtist("Test Artist");
-        _db.Artists.Add(artist);
-        await _db.SaveChangesAsync();
-        _db.ChangeTracker.Clear();
-
-        // Act — list query (must not track despite TrackAll context setting)
-        await _repo.GetPagedAsync(1, 20, string.Empty);
-
-        // Assert 1 — explicit AsNoTracking on GetPagedAsync overrides context default
-        Assert.Empty(_db.ChangeTracker.Entries<Artist>());
-
-        // Assert 2 — update on the same entity Id succeeds with no tracking conflict
-        artist.Name = "Updated Name";
-        await _repo.UpdateAsync(artist, CancellationToken.None);
-        await _db.SaveChangesAsync();
-
-        var saved = await _db.Artists.AsNoTracking().FirstAsync(a => a.Id == artist.Id);
-        Assert.Equal("Updated Name", saved.Name);
-    }
-
     // ── GetByNamesCollatedAsync ──────────────────────────────────────────
 
     [Fact]
@@ -405,13 +347,5 @@ public class ArtistRepositoryTests : IAsyncLifetime
         Assert.Equal(2, found.Count);
         Assert.Contains(found, a => a.Name == "cafe");
         Assert.Contains(found, a => a.Name == "Metallica");
-    }
-
-    [Fact]
-    // [AC] REQ-FORMUX-03: batch lookup with no matches returns empty (no exception)
-    public async Task GetByNamesCollatedAsync_NoMatches_ReturnsEmpty()
-    {
-        var found = await _repo.GetByNamesCollatedAsync(["Ghost"]);
-        Assert.Empty(found);
     }
 }

@@ -29,48 +29,21 @@ public class SongRepositoryResolutionTests : IAsyncLifetime
 
     // ── ExistsByTitleForArtistAsync — identity (artist, title), accent + case insensitive ────
 
-    // [AC] REQ-RMV-06: identity-only duplicate lookup matches under NOCASE_NOACCENT collation
+    // [AC] REQ-RMV-06: identity match ignores accent and case; excludeId skips the edited song; another artist never matches
     [Fact]
-    public async Task ExistsByTitleForArtistAsync_AccentAndCaseInsensitive_Matches()
+    public async Task ExistsByTitleForArtistAsync_IdentityRules_MatchAccentCaseExcludeIdAndArtist()
     {
         var artist = await SeedArtistAsync("Artista");
+        var other = await SeedArtistAsync("Artist Two");
         _db.Songs.Add(MakeSong(artist.Id, "Café"));
-        await _db.SaveChangesAsync();
-
-        var result = await _repo.ExistsByTitleForArtistAsync(
-            artist.Id, "cafe", CancellationToken.None);
-
-        Assert.True(result);
-    }
-
-    // [AC] REQ-RMV-06: the excludeId overload excludes the target song (edit mode)
-    [Fact]
-    public async Task ExistsByTitleForArtistAsync_ExcludeId_ExcludesSelf()
-    {
-        var artist = await SeedArtistAsync("Band");
         var song = MakeSong(artist.Id, "Song Title");
         _db.Songs.Add(song);
+        _db.Songs.Add(MakeSong(artist.Id, "Shared Title"));
         await _db.SaveChangesAsync();
 
-        var result = await _repo.ExistsByTitleForArtistAsync(
-            artist.Id, "song title", song.Id, CancellationToken.None);
-
-        Assert.False(result);
-    }
-
-    // [AC] REQ-RMV-06: the same title under a different artist is not an exact match
-    [Fact]
-    public async Task ExistsByTitleForArtistAsync_DifferentArtist_ReturnsFalse()
-    {
-        var artist1 = await SeedArtistAsync("Artist One");
-        var artist2 = await SeedArtistAsync("Artist Two");
-        _db.Songs.Add(MakeSong(artist1.Id, "Shared Title"));
-        await _db.SaveChangesAsync();
-
-        var result = await _repo.ExistsByTitleForArtistAsync(
-            artist2.Id, "shared title", CancellationToken.None);
-
-        Assert.False(result);
+        Assert.True(await _repo.ExistsByTitleForArtistAsync(artist.Id, "cafe", CancellationToken.None));
+        Assert.False(await _repo.ExistsByTitleForArtistAsync(artist.Id, "song title", song.Id, CancellationToken.None));
+        Assert.False(await _repo.ExistsByTitleForArtistAsync(other.Id, "shared title", CancellationToken.None));
     }
 
     // [AC] INV-RMV-1 / REQ-RMV-02: the 2-column unique index (ArtistId, Title) rejects a duplicate identity incl. accent/case variants

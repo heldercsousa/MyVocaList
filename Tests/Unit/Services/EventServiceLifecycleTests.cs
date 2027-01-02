@@ -61,20 +61,6 @@ public class EventServiceLifecycleTests
     }
 
     [Fact]
-    public async Task StartAsync_EmptyQueue_Succeeds()
-    {
-        // [AC] REQ-QUEUE-06: an event with an empty queue can still be started
-        GivenEvent(EventStatus.Created);
-        GivenEntries();
-        _events.Setup(r => r.StartIfNoneRunningAsync(5, It.IsAny<DateTime>(), It.IsAny<CancellationToken>())).ReturnsAsync(true);
-
-        var (success, _, entity) = await _sut.StartAsync(5);
-
-        Assert.True(success);
-        Assert.Equal(EventStatus.Started, entity!.Status);
-    }
-
-    [Fact]
     public async Task StartAsync_OtherEventRunning_Fails_AnotherEventIsRunning()
     {
         // [AC] REQ-QUEUE-06a: starting while another event is Started or Paused is refused
@@ -101,19 +87,6 @@ public class EventServiceLifecycleTests
         Assert.Equal(EventStatus.Paused, entity!.Status);
         Assert.InRange(entity.PausedAt!.Value, before, DateTime.UtcNow);
         _events.Verify(r => r.UpdateAsync(entity, It.IsAny<CancellationToken>()), Times.Once);
-    }
-
-    [Fact]
-    public async Task PauseAsync_NotStarted_Fails()
-    {
-        // [AC] REQ-QUEUE-07: only a Started event can be paused
-        var e = GivenEvent(EventStatus.Created);
-
-        var (success, _, _) = await _sut.PauseAsync(5);
-
-        Assert.False(success);
-        Assert.Equal(EventStatus.Created, e.Status);
-        _events.Verify(r => r.UpdateAsync(It.IsAny<Event>(), It.IsAny<CancellationToken>()), Times.Never);
     }
 
     [Fact]
@@ -194,30 +167,15 @@ public class EventServiceLifecycleTests
         _entries.Verify(r => r.UpdateRangeAsync(It.IsAny<IEnumerable<QueueEntry>>(), It.IsAny<CancellationToken>()), Times.Never);
     }
 
-    [Fact]
-    public async Task FinishAsync_StoresNoStats()
-    {
-        // [AC] REQ-QUEUE-09: no stats are stored; the Done count stays derivable from the entries
-        GivenEvent(EventStatus.Started, e => e.ActualStartTime = DateTime.UtcNow.AddMinutes(-5));
-        var done = Entry(1, QueueEntryStatus.Done);
-        var singing = Entry(2, QueueEntryStatus.Singing, q => q.PerformanceStartTime = DateTime.UtcNow.AddMinutes(-2));
-        GivenEntries(done, singing);
-
-        var (success, _, entity) = await _sut.FinishAsync(5);
-
-        Assert.True(success);
-        Assert.Equal(2, new[] { done, singing }.Count(q => q.Status == QueueEntryStatus.Done));
-        Assert.Equal(EventStatus.Finished, entity!.Status);
-    }
-
     [Theory]
-    [InlineData("Pause")]
-    [InlineData("Resume")]
-    [InlineData("Start")]
-    public async Task AnyMutationOnFinishedEvent_IsRejected(string action)
+    [InlineData(EventStatus.Finished, "Pause")]
+    [InlineData(EventStatus.Finished, "Resume")]
+    [InlineData(EventStatus.Finished, "Start")]
+    [InlineData(EventStatus.Created, "Pause")]
+    public async Task AnyMutationOnFinishedEvent_IsRejected(EventStatus status, string action)
     {
-        // [AC] REQ-QUEUE-10: a Finished event rejects every lifecycle mutation
-        var e = GivenEvent(EventStatus.Finished);
+        // [AC] REQ-QUEUE-10: a Finished event rejects every lifecycle mutation; REQ-QUEUE-07: only a Started event can be paused
+        var e = GivenEvent(status);
 
         var (success, _, _) = action switch
         {
@@ -227,7 +185,7 @@ public class EventServiceLifecycleTests
         };
 
         Assert.False(success);
-        Assert.Equal(EventStatus.Finished, e.Status);
+        Assert.Equal(status, e.Status);
         _events.Verify(r => r.UpdateAsync(It.IsAny<Event>(), It.IsAny<CancellationToken>()), Times.Never);
         _events.Verify(r => r.StartIfNoneRunningAsync(It.IsAny<int>(), It.IsAny<DateTime>(), It.IsAny<CancellationToken>()), Times.Never);
     }

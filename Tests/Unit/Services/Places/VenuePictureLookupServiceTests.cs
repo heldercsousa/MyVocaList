@@ -106,81 +106,55 @@ public class VenuePictureLookupServiceTests
         Assert.Equal("https://example.org/bar.jpg", uri?.AbsoluteUri);
     }
 
-    [Fact]
-    public async Task ResolveAsync_CommonsFileOnly_ReturnsCommonsFilePathWithoutRequest()
+    public static TheoryData<string?, string?, string> LocalSourceCases => new()
     {
-        // [AC] REQ-VEN-38: a Commons file name is resolved to its Special:FilePath address without a request
+        // a Commons file name is resolved to its Special:FilePath address without a request
+        { "Bar Logo.png", null, "https://commons.wikimedia.org/wiki/Special:FilePath/Bar_Logo.png?width=512" },
+        // an image address is returned as the picture address without a request
+        { null, "https://example.org/bar.jpg", "https://example.org/bar.jpg" },
+    };
+
+    // [AC] REQ-VEN-38: a Commons file name or an image address is resolved locally, without any request
+    [Theory]
+    [MemberData(nameof(LocalSourceCases))]
+    public async Task ResolveAsync_LocalSource_ReturnsPictureAddressWithoutRequest(string? commonsFile, string? imageUrl, string expected)
+    {
         var (service, handler) = Create(_ => Json(EmptyClaims));
 
-        var uri = await service.ResolveAsync(new VenuePictureSource(null, "Bar Logo.png", null));
+        var uri = await service.ResolveAsync(new VenuePictureSource(null, commonsFile, imageUrl));
 
-        Assert.Equal("https://commons.wikimedia.org/wiki/Special:FilePath/Bar_Logo.png?width=512", uri?.AbsoluteUri);
+        Assert.Equal(expected, uri?.AbsoluteUri);
         Assert.Empty(handler.Requests);
     }
 
-    [Fact]
-    public async Task ResolveAsync_ImageAddressOnly_ReturnsTheAddressWithoutRequest()
+    // [AC] REQ-VEN-38: given an empty picture source, no picture request is sent
+    // [AC] REQ-VEN-39: with no internet access the picture is skipped without a request
+    [Theory]
+    [InlineData(null, false)]
+    [InlineData("Q918151", true)]
+    public async Task ResolveAsync_NoPictureRequestSent_ReturnsNull(string? entityId, bool offline)
     {
-        // [AC] REQ-VEN-38: an image address is returned as the picture address without a request
-        var (service, handler) = Create(_ => Json(EmptyClaims));
+        var (service, handler) = Create(_ => Json(ClaimsWith("P154", "Bar.png")), offline ? Offline() : Online());
 
-        var uri = await service.ResolveAsync(new VenuePictureSource(null, null, "https://example.org/bar.jpg"));
-
-        Assert.Equal("https://example.org/bar.jpg", uri?.AbsoluteUri);
-        Assert.Empty(handler.Requests);
-    }
-
-    [Fact]
-    public async Task ResolveAsync_EmptySource_ReturnsNullWithoutRequest()
-    {
-        // [AC] REQ-VEN-38: given an empty picture source, no picture request is sent
-        var (service, handler) = Create(_ => Json(EmptyClaims));
-
-        var uri = await service.ResolveAsync(new VenuePictureSource(null, null, null));
+        var uri = await service.ResolveAsync(new VenuePictureSource(entityId, null, null));
 
         Assert.Null(uri);
         Assert.Empty(handler.Requests);
     }
 
-    [Fact]
-    public async Task ResolveAsync_Offline_ReturnsNullWithoutRequest()
+    public static TheoryData<string> FailedWikidataAnswers => new() { "timeout", "http-error", "malformed-json" };
+
+    // [AC] REQ-VEN-39: a timeout, an HTTP error or a malformed answer from Wikidata gives no picture and no error
+    [Theory]
+    [MemberData(nameof(FailedWikidataAnswers))]
+    public async Task ResolveAsync_FailedWikidataAnswer_ReturnsNullWithoutThrowing(string failure)
     {
-        // [AC] REQ-VEN-39: with no internet access the picture is skipped without a request
-        var (service, handler) = Create(_ => Json(ClaimsWith("P154", "Bar.png")), Offline());
-
-        var uri = await service.ResolveAsync(new VenuePictureSource("Q918151", null, null));
-
-        Assert.Null(uri);
-        Assert.Empty(handler.Requests);
-    }
-
-    [Fact]
-    public async Task ResolveAsync_Timeout_ReturnsNullWithoutThrowing()
-    {
-        // [AC] REQ-VEN-39: an answer that is too slow (timeout) gives no picture and no error
-        var (service, _) = Create(_ => throw new TaskCanceledException("timeout"));
-
-        var uri = await service.ResolveAsync(new VenuePictureSource("Q918151", null, null));
-
-        Assert.Null(uri);
-    }
-
-    [Fact]
-    public async Task ResolveAsync_HttpErrorStatus_ReturnsNullWithoutThrowing()
-    {
-        // [AC] REQ-VEN-39: an HTTP error from Wikidata gives no picture and no error
-        var (service, _) = Create(_ => Json("{}", HttpStatusCode.InternalServerError));
-
-        var uri = await service.ResolveAsync(new VenuePictureSource("Q918151", null, null));
-
-        Assert.Null(uri);
-    }
-
-    [Fact]
-    public async Task ResolveAsync_MalformedJson_ReturnsNullWithoutThrowing()
-    {
-        // [AC] REQ-VEN-39: a malformed answer from Wikidata gives no picture and no error
-        var (service, _) = Create(_ => Json("{not json"));
+        var (service, _) = Create(_ => failure switch
+        {
+            "timeout" => throw new TaskCanceledException("timeout"),
+            "http-error" => Json("{}", HttpStatusCode.InternalServerError),
+            _ => Json("{not json"),
+        });
 
         var uri = await service.ResolveAsync(new VenuePictureSource("Q918151", null, null));
 

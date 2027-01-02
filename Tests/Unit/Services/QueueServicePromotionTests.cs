@@ -70,17 +70,6 @@ public class QueueServicePromotionTests
         _undo.Verify(u => u.Clear(EventId), Times.Once);
     }
 
-    // [AC] REQ-QUEUE-38: a promotion that changes nothing leaves the undo target alone
-    [Fact]
-    public async Task PromoteNextAsync_NeedsReadyDecision_DoesNotClearUndoTarget()
-    {
-        Waiting(1, 0);
-
-        await _sut.PromoteNextAsync(EventId);
-
-        _undo.Verify(u => u.Clear(It.IsAny<int>()), Times.Never);
-    }
-
     // [AC] REQ-QUEUE-28: promote the first Waiting entry to Singing and start its timer when it is Ready
     [Fact]
     public async Task PromoteNextAsync_FirstReady_PromotesAndStartsTimer()
@@ -97,7 +86,8 @@ public class QueueServicePromotionTests
         Assert.NotNull(first.PerformanceStartTime);
     }
 
-    // [AC] REQ-QUEUE-30: a not-Ready first entry returns NeedsReadyDecision; REQ-QUEUE-30a: nothing changes
+    // [AC] REQ-QUEUE-30: a not-Ready first entry returns NeedsReadyDecision; REQ-QUEUE-30a: nothing changes;
+    // [AC] REQ-QUEUE-38: a promotion that changes nothing leaves the undo target alone
     [Fact]
     public async Task PromoteNextAsync_FirstNotReady_ReturnsNeedsReadyDecisionWithCandidate_ChangesNothing()
     {
@@ -111,6 +101,7 @@ public class QueueServicePromotionTests
         Assert.Equal(QueueEntryStatus.Waiting, first.Status);
         Assert.Null(first.PerformanceStartTime);
         _entries.Verify(r => r.UpdateRangeAsync(It.IsAny<IEnumerable<QueueEntry>>(), It.IsAny<CancellationToken>()), Times.Never);
+        _undo.Verify(u => u.Clear(It.IsAny<int>()), Times.Never);
     }
 
     // [AC] REQ-QUEUE-28: no Waiting entry means nobody is promoted

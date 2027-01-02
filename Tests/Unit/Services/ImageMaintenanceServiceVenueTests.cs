@@ -65,4 +65,22 @@ public class ImageMaintenanceServiceVenueTests
         Assert.Contains(song, passed);
         Assert.Contains(artist, passed);
     }
+
+    [Fact]
+    // [AC] REQ-PIC-11: a reference used by both a song and an artist is passed once.
+    public async Task SweepOrphansAsync_DuplicateReference_IsPassedOnce()
+    {
+        const string a = "local:songs/0123456789abcdef0123456789abcdef";
+        _songs.Setup(r => r.GetLocalImageReferencesAsync(It.IsAny<CancellationToken>())).ReturnsAsync([a]);
+        _artists.Setup(r => r.GetLocalImageReferencesAsync(It.IsAny<CancellationToken>())).ReturnsAsync([a]);
+        _venues.Setup(r => r.GetLocalImageReferencesAsync(It.IsAny<CancellationToken>())).ReturnsAsync([]);
+        IReadOnlyCollection<string>? passed = null;
+        _store.Setup(s => s.DeleteUnreferencedAsync(It.IsAny<IReadOnlyCollection<string>>(), It.IsAny<TimeSpan>(), It.IsAny<CancellationToken>()))
+            .Callback<IReadOnlyCollection<string>, TimeSpan, CancellationToken>((refs, _, _) => passed = refs)
+            .ReturnsAsync(0);
+
+        await CreateSut().SweepOrphansAsync();
+
+        Assert.Single(passed!);
+    }
 }

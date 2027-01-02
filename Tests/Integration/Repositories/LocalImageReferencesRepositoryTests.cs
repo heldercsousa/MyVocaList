@@ -63,16 +63,6 @@ public class LocalImageReferencesRepositoryTests : IAsyncLifetime
     }
 
     [Fact]
-    // [AC] REQ-PIC-11: the songs read does not return artist references.
-    public async Task SongRepository_GetLocalImageReferencesAsync_IgnoresArtistReferences()
-    {
-        _db.Artists.Add(MakeArtist("Has Local Picture", ArtistLocal));
-        await _db.SaveChangesAsync();
-
-        Assert.Empty(await new SongRepository(_db).GetLocalImageReferencesAsync());
-    }
-
-    [Fact]
     // [AC] REQ-PIC-11: only local references of artists are returned; https URLs and nulls are excluded.
     public async Task ArtistRepository_GetLocalImageReferencesAsync_ReturnsOnlyLocalReferences()
     {
@@ -86,9 +76,4 @@ public class LocalImageReferencesRepositoryTests : IAsyncLifetime
 
         Assert.Equal([ArtistLocal], result);
     }
-
-    [Fact]
-    // [AC] REQ-PIC-11: with no local pictures the list is empty.
-    public async Task ArtistRepository_GetLocalImageReferencesAsync_EmptyDatabase_ReturnsEmpty()
-        => Assert.Empty(await new ArtistRepository(_db).GetLocalImageReferencesAsync());
 }

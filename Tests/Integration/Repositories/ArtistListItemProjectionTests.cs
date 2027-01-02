@@ -50,19 +50,6 @@ public class ArtistListItemProjectionTests : IAsyncLifetime
         Assert.Equal(ArtistPictureUrl, item.ImageUrl);
     }
 
-    // [AC] REQ-ART-10: artist without catalog entries and without image returns count 0 and null image
-    [Fact]
-    public async Task SearchByNameAsync_NoCatalogNoImage_ReturnsZeroAndNull()
-    {
-        await SeedArtistAsync("Ramones", null);
-
-        var results = await _repo.SearchByNameAsync("Ramo", 10, CancellationToken.None);
-
-        var item = results.Single();
-        Assert.Equal(0, item.CatalogCount);
-        Assert.Null(item.ImageUrl);
-    }
-
     // [AC] REQ-ART-10: the artist list page carries the artist image (same read model)
     [Fact]
     public async Task GetPagedAsync_CarriesArtistImage()

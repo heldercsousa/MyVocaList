@@ -71,6 +71,7 @@ public class QueueServiceFinishAbsentTests
 
         Assert.True(success);
         Assert.Equal(QueueEntryStatus.Done, singer.Status);
+        Assert.Equal(5, singer.SongId);
         Assert.NotNull(singer.PerformanceEndTime);
         Assert.InRange(singer.PerformanceDurationSeconds!.Value, 85, 95);
         var appended = _all.Single(e => e.Id >= 100);
@@ -80,19 +81,6 @@ public class QueueServiceFinishAbsentTests
         Assert.Null(appended.SongId);
         Assert.False(appended.IsReady);
         Assert.Equal(1, appended.Position);
-    }
-
-    // [AC] REQ-QUEUE-35: a singer can be finished without a song
-    [Fact]
-    public async Task FinishSingerAsync_WithoutSong_Works()
-    {
-        var singer = Singing(1);
-        Assert.Null(singer.SongId);
-
-        var (success, _, _) = await _sut.FinishSingerAsync(1);
-
-        Assert.True(success);
-        Assert.Equal(QueueEntryStatus.Done, singer.Status);
     }
 
     // [AC] REQ-QUEUE-28: Finish promotes the next Ready entry

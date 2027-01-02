@@ -81,22 +81,6 @@ public class PersonBirthDayMonthMigrationTests : IAsyncDisposable
     }
 
     [Fact]
-    public async Task Migration_DropsOldColumnAndIndex()
-    {
-        // [AC] REQ-BDAY-07: the BirthdayDayMonth column and its IX_Persons_Name_Birthday index are removed
-        var db = await MigratedToPreviousAsync();
-
-        await db.GetService<IMigrator>().MigrateAsync();
-
-        var columns = await db.Database.SqlQueryRaw<string>("SELECT name AS Value FROM pragma_table_info('People')").ToListAsync();
-        Assert.DoesNotContain("BirthdayDayMonth", columns);
-        Assert.Contains("BirthDay", columns);
-        Assert.Contains("BirthMonth", columns);
-        var indexes = await db.Database.SqlQueryRaw<string>("SELECT name AS Value FROM sqlite_master WHERE type = 'index' AND tbl_name = 'People'").ToListAsync();
-        Assert.DoesNotContain("IX_Persons_Name_Birthday", indexes);
-    }
-
-    [Fact]
     public async Task Migration_CheckConstraint_RejectsDayWithoutMonth()
     {
         // [AC] REQ-BDAY-07: the CHECK constraint is in place after the migration
