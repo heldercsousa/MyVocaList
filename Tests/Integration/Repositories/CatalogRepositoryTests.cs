@@ -69,16 +69,21 @@ public class CatalogRepositoryTests : IAsyncLifetime
     // ── GetPagedByArtistAsync ─────────────────────────────────────────────
 
     [Fact]
-    public async Task GetPagedByArtistAsync_FiltersToArtist()
+    public async Task GetPagedByArtistAsync_FiltersToArtistAndByTitleQuery()
     {
         var originalArtist = await SeedArtistAsync("Original Artist");
         var artist1 = await SeedArtistAsync("Artist One");
         var artist2 = await SeedArtistAsync("Artist Two");
+        var performer = await SeedArtistAsync("Metallica");
         var song1 = await SeedSongAsync(originalArtist.Id, "Song For A1");
         var song2 = await SeedSongAsync(originalArtist.Id, "Song For A2");
+        var song3 = await SeedSongAsync(originalArtist.Id, "Enter Sandman");
+        var song4 = await SeedSongAsync(originalArtist.Id, "Nothing Else Matters");
 
         await _repo.AddAsync(new Catalog { ArtistId = artist1.Id, SongId = song1.Id }, CancellationToken.None);
         await _repo.AddAsync(new Catalog { ArtistId = artist2.Id, SongId = song2.Id }, CancellationToken.None);
+        await _repo.AddAsync(new Catalog { ArtistId = performer.Id, SongId = song3.Id }, CancellationToken.None);
+        await _repo.AddAsync(new Catalog { ArtistId = performer.Id, SongId = song4.Id }, CancellationToken.None);
         await _db.SaveChangesAsync();
 
         var (items, totalCount) = await _repo.GetPagedByArtistAsync(
@@ -86,25 +91,13 @@ public class CatalogRepositoryTests : IAsyncLifetime
 
         Assert.Equal(1, totalCount);
         Assert.Equal("Song For A1", items.Single().Title);
-    }
 
-    [Fact]
-    public async Task GetPagedByArtistAsync_WithQuery_FiltersByTitle()
-    {
-        var originalArtist = await SeedArtistAsync("Original Artist");
-        var performer = await SeedArtistAsync("Metallica");
-        var song1 = await SeedSongAsync(originalArtist.Id, "Enter Sandman");
-        var song2 = await SeedSongAsync(originalArtist.Id, "Nothing Else Matters");
-
-        await _repo.AddAsync(new Catalog { ArtistId = performer.Id, SongId = song1.Id }, CancellationToken.None);
-        await _repo.AddAsync(new Catalog { ArtistId = performer.Id, SongId = song2.Id }, CancellationToken.None);
-        await _db.SaveChangesAsync();
-
-        var (items, totalCount) = await _repo.GetPagedByArtistAsync(
+        // A title query narrows the performer's catalog to one match
+        var (matches, matchCount) = await _repo.GetPagedByArtistAsync(
             performer.Id, 1, 20, "enter", CancellationToken.None);
 
-        Assert.Equal(1, totalCount);
-        Assert.Equal("Enter Sandman", items.Single().Title);
+        Assert.Equal(1, matchCount);
+        Assert.Equal("Enter Sandman", matches.Single().Title);
     }
 
     // ── IsDerivedAsync / RemoveCoversAsync (CATALOG-PROP) ─────────────────
@@ -116,95 +109,56 @@ public class CatalogRepositoryTests : IAsyncLifetime
     }
 
     [Fact]
-    // [AC] REQ-CATPROP-06: a catalog row for a song the artist authored is derived
-    public async Task IsDerivedAsync_AuthorRow_ReturnsTrue()
-    {
-        var a = await SeedArtistAsync("A");
-        var s = await SeedSongAsync(a.Id, "Own");
-        await AddCatalogAsync(a.Id, s.Id);
-
-        Assert.True(await _repo.IsDerivedAsync(a.Id, s.Id, CancellationToken.None));
-    }
-
-    [Fact]
-    // [AC] REQ-CATPROP-06: a catalog row for another artist's song is a cover, not derived
-    public async Task IsDerivedAsync_CoverRow_ReturnsFalse()
+    // [AC] REQ-CATPROP-06: an author row is derived, a cover row is not, and a missing row is not
+    public async Task IsDerivedAsync_AuthorCoverAndMissingRows_ClassifiedCorrectly()
     {
         var a = await SeedArtistAsync("A");
         var b = await SeedArtistAsync("B");
-        var s = await SeedSongAsync(b.Id, "Cover");
-        await AddCatalogAsync(a.Id, s.Id);
+        var own = await SeedSongAsync(a.Id, "Own");
+        var cover = await SeedSongAsync(b.Id, "Cover");
+        var missing = await SeedSongAsync(b.Id, "Missing");
+        await AddCatalogAsync(a.Id, own.Id);
+        await AddCatalogAsync(a.Id, cover.Id);
 
-        Assert.False(await _repo.IsDerivedAsync(a.Id, s.Id, CancellationToken.None));
+        Assert.True(await _repo.IsDerivedAsync(a.Id, own.Id, CancellationToken.None));
+        Assert.False(await _repo.IsDerivedAsync(a.Id, cover.Id, CancellationToken.None));
+        Assert.False(await _repo.IsDerivedAsync(a.Id, missing.Id, CancellationToken.None));
     }
 
     [Fact]
-    // [AC] REQ-CATPROP-06: no row means not derived
-    public async Task IsDerivedAsync_MissingRow_ReturnsFalse()
-    {
-        var a = await SeedArtistAsync("A");
-        var s = await SeedSongAsync(a.Id, "Own");
-
-        Assert.False(await _repo.IsDerivedAsync(a.Id, s.Id, CancellationToken.None));
-    }
-
-    [Fact]
-    // [AC] REQ-CATPROP-07: bulk remove removes covers and keeps derived rows
-    public async Task RemoveCoversAsync_MixedList_RemovesCoversKeepsDerived()
-    {
-        var a = await SeedArtistAsync("A");
-        var b = await SeedArtistAsync("B");
-        var s1 = await SeedSongAsync(a.Id, "Own");
-        var s2 = await SeedSongAsync(b.Id, "Cover");
-        await AddCatalogAsync(a.Id, s1.Id);
-        await AddCatalogAsync(a.Id, s2.Id);
-
-        var result = await _repo.RemoveCoversAsync(a.Id, [s1.Id, s2.Id], CancellationToken.None);
-
-        Assert.Equal((1, 1), result);
-        Assert.True(await _repo.ExistsAsync(a.Id, s1.Id, CancellationToken.None));
-        Assert.False(await _repo.ExistsAsync(a.Id, s2.Id, CancellationToken.None));
-    }
-
-    [Fact]
-    // [AC] REQ-CATPROP-07: ids with no catalog row are counted in neither total
-    public async Task RemoveCoversAsync_UnknownIds_CountsNeither()
-    {
-        var a = await SeedArtistAsync("A");
-
-        var result = await _repo.RemoveCoversAsync(a.Id, [999], CancellationToken.None);
-
-        Assert.Equal((0, 0), result);
-    }
-
-    [Fact]
-    // [AC] REQ-CATPROP-07: a duplicated id is counted once and never throws
-    public async Task RemoveCoversAsync_DuplicateIds_CountedOnce()
-    {
-        var a = await SeedArtistAsync("A");
-        var b = await SeedArtistAsync("B");
-        var s2 = await SeedSongAsync(b.Id, "Cover");
-        await AddCatalogAsync(a.Id, s2.Id);
-
-        var result = await _repo.RemoveCoversAsync(a.Id, [s2.Id, s2.Id], CancellationToken.None);
-
-        Assert.Equal((1, 0), result);
-    }
-
-    [Fact]
-    // [AC] REQ-CATPROP-07: another artist's cover of the same song survives
-    public async Task RemoveCoversAsync_OtherArtistsCoverOfSameSong_Untouched()
+    // [AC] REQ-CATPROP-07: bulk remove removes covers only, counts each id once, ignores unknown ids, and leaves other artists' covers of the same song
+    public async Task RemoveCoversAsync_MixedUnknownDuplicateAndSharedCover_RemovesCoversOnly()
     {
         var a = await SeedArtistAsync("A");
         var b = await SeedArtistAsync("B");
         var c = await SeedArtistAsync("C");
-        var s2 = await SeedSongAsync(b.Id, "Cover");
-        await AddCatalogAsync(a.Id, s2.Id);
-        await AddCatalogAsync(c.Id, s2.Id);
+        var own = await SeedSongAsync(a.Id, "Own");
+        var cover = await SeedSongAsync(b.Id, "Cover");
+        var duplicated = await SeedSongAsync(b.Id, "Duplicated");
+        var shared = await SeedSongAsync(b.Id, "Shared");
+        await AddCatalogAsync(a.Id, own.Id);
+        await AddCatalogAsync(a.Id, cover.Id);
+        await AddCatalogAsync(a.Id, duplicated.Id);
+        await AddCatalogAsync(a.Id, shared.Id);
+        await AddCatalogAsync(c.Id, shared.Id);
 
-        await _repo.RemoveCoversAsync(a.Id, [s2.Id], CancellationToken.None);
+        // Derived row is kept, cover row is removed, unknown id counts in neither total
+        var mixed = await _repo.RemoveCoversAsync(a.Id, [own.Id, cover.Id, 999], CancellationToken.None);
+        Assert.Equal((1, 1), mixed);
+        Assert.True(await _repo.ExistsAsync(a.Id, own.Id, CancellationToken.None));
+        Assert.False(await _repo.ExistsAsync(a.Id, cover.Id, CancellationToken.None));
 
-        Assert.True(await _repo.ExistsAsync(c.Id, s2.Id, CancellationToken.None));
+        // Unknown id alone counts in neither total
+        var unknownOnly = await _repo.RemoveCoversAsync(a.Id, [999], CancellationToken.None);
+        Assert.Equal((0, 0), unknownOnly);
+
+        // Duplicated id is counted once and does not throw
+        var duplicate = await _repo.RemoveCoversAsync(a.Id, [duplicated.Id, duplicated.Id], CancellationToken.None);
+        Assert.Equal((1, 0), duplicate);
+
+        // Another artist's cover of the same song survives
+        await _repo.RemoveCoversAsync(a.Id, [shared.Id], CancellationToken.None);
+        Assert.True(await _repo.ExistsAsync(c.Id, shared.Id, CancellationToken.None));
     }
 
     // ── Helpers ───────────────────────────────────────────────────────────

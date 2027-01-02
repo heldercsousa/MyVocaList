@@ -83,18 +83,13 @@ public class QueueEntryRepositoryTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task AnyForPersonAsync_PersonWithEntryInAnyStatus_ReturnsTrue()
+    public async Task AnyForPersonAsync_EntryInAnyStatusBlocksDelete_NoEntriesAllowsDelete()
     {
-        // [AC] REQ-QUEUE-52: a person with an entry in any status cannot be deleted
+        // [AC] REQ-QUEUE-52: a person with an entry in any status cannot be deleted; a person without entries may be deleted
+        Assert.False(await _repo.AnyForPersonAsync(_personId));
+
         await SeedEntryAsync(status: QueueEntryStatus.Done);
         Assert.True(await _repo.AnyForPersonAsync(_personId));
-    }
-
-    [Fact]
-    public async Task AnyForPersonAsync_PersonWithoutEntries_ReturnsFalse()
-    {
-        // [AC] REQ-QUEUE-52: a person without entries may be deleted
-        Assert.False(await _repo.AnyForPersonAsync(_personId));
     }
 
     [Fact]
