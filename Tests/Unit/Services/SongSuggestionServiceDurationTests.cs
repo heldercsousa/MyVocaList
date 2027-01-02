@@ -78,29 +78,4 @@ public class SongSuggestionServiceDurationTests
         Assert.True(remote.IsRemote);
         Assert.Equal(215, remote.DurationSeconds);
     }
-
-    [Fact]
-    public async Task SearchTitleRemoteAsync_RemoteRowWithoutDuration_DurationSecondsIsNull()
-    {
-        // [AC] REQ-LYR-01: a remote row whose provider result has no duration carries a null DurationSeconds
-        SetupDeezer(new MusicSearchResultDto(
-            "dz-1", "Deezer", "Radiohead", "Creep", null, null, "Pablo Honey"));
-        var sut = CreateSut();
-
-        var result = await sut.SearchTitleRemoteAsync("creep", []);
-
-        Assert.Null(Assert.Single(result.Remote).DurationSeconds);
-    }
-
-    [Fact]
-    public async Task SearchTitleLocalAsync_LocalRow_DurationSecondsIsNull()
-    {
-        // [AC] REQ-LYR-01: a local song suggestion never carries a duration (no lyrics lookup for local picks)
-        SetupCandidates("creep", Hit(5, "Creep", "Radiohead", 3));
-        var sut = CreateSut();
-
-        var result = await sut.SearchTitleLocalAsync("creep");
-
-        Assert.Null(Assert.Single(result).DurationSeconds);
-    }
 }

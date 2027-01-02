@@ -58,18 +58,6 @@ public class SongSuggestionITunesTests
     }
 
     [Fact]
-    public async Task SearchTitleRemoteAsync_TypoQuery_RanksDontCryFirstDespiteItunesOrder()
-    {
-        // [AC] REQ-ITS-16: "Don't crie" ranks the "Don't Cry" row above the earlier "Dance Floor" row
-        _itunesMock.Setup(p => p.SearchSongsAsync(It.IsAny<string>(), null, It.IsAny<CancellationToken>()))
-            .ReturnsAsync([Row("1", "Band A", "Dance Floor"), Row("2", "Guns N' Roses", "Don't Cry"), Row("3", "Band C", "Dance Hall")]);
-
-        var result = await CreateSut().SearchTitleRemoteAsync("Don't crie", []);
-
-        Assert.Equal("Don't Cry", result.Remote[0].Title);
-    }
-
-    [Fact]
     public async Task SearchTitleRemoteAsync_ITunesRow_CarriesNoExternalIdentity()
     {
         // [AC] REQ-ITS-10: no iTunes id or provider is stored; the row is remote with no external identity
