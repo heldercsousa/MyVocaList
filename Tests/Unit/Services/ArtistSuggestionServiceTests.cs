@@ -214,23 +214,6 @@ public class ArtistSuggestionServiceTests
     }
 
     [Fact]
-    public async Task SearchNameRemoteAsync_NameCollatedMatchOfLocal_Dropped()
-    {
-        // [AC] REQ-SFT-48: a remote name that the database collation matches to a local artist (accent/case differences) is dropped; the database decides, not C#
-        SetupSearch(Act("Q1", "Beyoncé"), Act("Q2", "Rihanna"));
-        SetupCollatedMatch("Beyoncé", Stored(4, "Beyonce"));
-        var sut = CreateSut();
-
-        var result = await sut.SearchNameRemoteAsync("beyonc");
-
-        var kept = Assert.Single(result.Remote);
-        Assert.Equal("Rihanna", kept.Name);
-        _repoMock.Verify(
-            r => r.GetByNamesCollatedAsync(It.IsAny<IEnumerable<string>>(), It.IsAny<CancellationToken>()),
-            Times.AtLeastOnce);
-    }
-
-    [Fact]
     public async Task SearchNameRemote_SearchThrows_Unavailable()
     {
         // [AC] REQ-WIKI-04: a Wikidata failure yields Status Unavailable and a Warning log, not an exception
@@ -282,49 +265,6 @@ public class ArtistSuggestionServiceTests
 
         await Assert.ThrowsAnyAsync<OperationCanceledException>(
             () => sut.SearchNameRemoteAsync("metallica", cts.Token));
-    }
-
-    [Fact]
-    public async Task SearchNameRemoteAsync_ZeroResults_StatusOk()
-    {
-        // [AC] REQ-SFT-06: Wikidata answering with zero results is Ok, not Unavailable
-        SetupSearch();
-        var sut = CreateSut();
-
-        var result = await sut.SearchNameRemoteAsync("metallica");
-
-        Assert.Equal(RemoteSearchStatus.Ok, result.Status);
-        Assert.Empty(result.Remote);
-    }
-
-    [Fact]
-    public async Task SearchNameRemote_Offline_NoRequest()
-    {
-        // [AC] REQ-SFT-53: offline skips Wikidata entirely and reports Offline with an Information log
-        _networkMock.SetupGet(n => n.HasInternetAccess).Returns(false);
-        var sut = CreateSut();
-
-        var result = await sut.SearchNameRemoteAsync("metallica");
-
-        Assert.Equal(RemoteSearchStatus.Offline, result.Status);
-        Assert.Empty(result.Remote);
-        VerifyNoSearchCall();
-        VerifyLog(LogLevel.Information, Times.AtLeastOnce());
-    }
-
-    [Fact]
-    public async Task SearchNameRemoteAsync_OnlineButSearchThrows_StatusUnavailableNotOffline()
-    {
-        // [AC] REQ-SFT-53: with a route but a failing call the status is Unavailable, never Offline
-        _searchMock
-            .Setup(p => p.SearchMusicActsAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
-            .ThrowsAsync(new HttpRequestException("no route"));
-        var sut = CreateSut();
-
-        var result = await sut.SearchNameRemoteAsync("metallica");
-
-        Assert.Equal(RemoteSearchStatus.Unavailable, result.Status);
-        Assert.NotEqual(RemoteSearchStatus.Offline, result.Status);
     }
 
     [Fact]

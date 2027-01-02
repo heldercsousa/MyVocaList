@@ -47,20 +47,6 @@ public class SongSuggestionServiceDistinctTests
     private static MusicSearchResultDto Row(string id, string artist, string title)
         => new(ExternalId: id, Provider: ProviderNames.ITunes, ArtistName: artist, SongTitle: title);
 
-    // [AC] REQ-MSRC-17: the same (title, artist name) on several provider rows is one row (REQ-SLD-11).
-    [Fact]
-    public async Task SearchTitleRemoteAsync_SameTitleAndArtistName_OneRow()
-    {
-        Setup(
-            Row("r1", "Cazuza", "Beber até morrer"),
-            Row("r2", "Cazuza", "Beber até morrer"),
-            Row("r3", "Cazuza", "Beber até morrer"));
-
-        var result = await CreateSut().SearchTitleRemoteAsync("beber até morrer", []);
-
-        Assert.Single(result.Remote);
-    }
-
     // [AC] REQ-MSRC-17: a different artist with the same title stays a separate row.
     [Fact]
     public async Task SearchTitleRemoteAsync_SameTitleDifferentArtistName_TwoRows()

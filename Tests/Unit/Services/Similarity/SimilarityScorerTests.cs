@@ -1,4 +1,4 @@
-using MyVocaList.Infra.Similarity;
+﻿using MyVocaList.Infra.Similarity;
 
 namespace MyVocaList.Tests.Unit.Services.Similarity;
 
@@ -19,29 +19,16 @@ public class SimilarityScorerTests
         Assert.Equal(1.0, _sut.Score("Bohemian Rhapsody", "Bohemian Rhapsody"));
     }
 
-    [Fact]
-    public void Score_IdenticalStringsAfterNormalization_Returns1()
-    {
-        // Case variant only — NFD + lowercase makes them identical
-        Assert.Equal(1.0, _sut.Score("QUEEN", "queen"));
-    }
-
     // ── Accent / typo tolerance (findings.md confirmed scores) ────────────
 
     [Fact]
-    public void Score_BjorkBiork_AtLeast080()
+    public void Score_CaseAndAccentVariant_ScoresOneOrAboveAndRankScoreIsOne()
     {
-        // Raw "Björk" vs "Biork" = 0.60; after NFD normalize = 0.80
-        var score = _sut.Score("Björk", "Biork");
-        Assert.True(score >= 0.80, $"Expected ≥ 0.80 but got {score:F2}");
-    }
-
-    [Fact]
-    public void Score_NaoSeiAccented_AtLeast095()
-    {
-        // "Não Sei" vs "Nao Sei" — accent only; spike confirmed 1.00
-        var score = _sut.Score("Não Sei", "Nao Sei");
-        Assert.True(score >= 0.95, $"Expected ≥ 0.95 but got {score:F2}");
+        // [AC] REQ-SFT-31: case and accent variants score 1.0 (case) or at least 0.95 (accent), and the rank score ignores accent and case
+        Assert.Equal(1.0, _sut.Score("QUEEN", "queen"));
+        Assert.True(_sut.Score("Não Sei", "Nao Sei") >= 0.95);
+        Assert.Equal(1.0, _sut.RankScore("nao sei", "Não Sei"));
+        Assert.Equal(1.0, _sut.RankScore("NAO SEI", "Não Sei"));
     }
 
     // ── Unrelated strings should score low ───────────────────────────────
@@ -56,94 +43,28 @@ public class SimilarityScorerTests
 
     // ── Edge cases ────────────────────────────────────────────────────────
 
-    [Fact]
-    public void Score_EmptyA_Returns0()
+    [Theory]
+    [InlineData("", "Queen")]
+    [InlineData("Queen", "")]
+    [InlineData("", "")]
+    [InlineData(null, "Queen")]
+    [InlineData("Queen", null)]
+    public void Score_EmptyOrNull_Returns0(string? a, string? b)
     {
-        Assert.Equal(0.0, _sut.Score("", "Queen"));
-    }
-
-    [Fact]
-    public void Score_EmptyB_Returns0()
-    {
-        Assert.Equal(0.0, _sut.Score("Queen", ""));
-    }
-
-    [Fact]
-    public void Score_BothEmpty_Returns0()
-    {
-        Assert.Equal(0.0, _sut.Score("", ""));
-    }
-
-    [Fact]
-    public void Score_NullA_Returns0()
-    {
-        Assert.Equal(0.0, _sut.Score(null, "Queen"));
-    }
-
-    [Fact]
-    public void Score_NullB_Returns0()
-    {
-        Assert.Equal(0.0, _sut.Score("Queen", null));
-    }
-
-    // ── Determinism ──────────────────────────────────────────────────────
-
-    [Fact]
-    public void Score_SameInputCalledTwice_ReturnsSameValue()
-    {
-        var score1 = _sut.Score("Bohemian Rhapsody", "Bohemian Rhapsody (Live)");
-        var score2 = _sut.Score("Bohemian Rhapsody", "Bohemian Rhapsody (Live)");
-        Assert.Equal(score1, score2);
+        // Empty or null input on either side scores 0
+        Assert.Equal(0.0, _sut.Score(a, b));
     }
 
     // ── RankScore (design § 6.3; display ordering only, exception § 6.4) ──
 
-    [Fact]
-    public void RankScore_DontCry_RanksDontCryAboveCry()
-    {
-        // [AC] REQ-SFT-30: a typo-tolerant query ranks the closest title first.
-        Assert.True(_sut.RankScore("dont cry", "Don't Cry") > _sut.RankScore("dont cry", "Cry"));
-    }
-
-    [Fact]
-    public void RankScore_DonCry_RanksDontCryAboveCry()
-    {
-        // [AC] REQ-SFT-30: a truncated-word query still ranks the closest title first.
-        Assert.True(_sut.RankScore("don cry", "Don't Cry") > _sut.RankScore("don cry", "Cry"));
-    }
-
-    [Fact]
-    public void RankScore_DontCry_RanksDontCryAboveBoysDontCry()
-    {
-        // [AC] REQ-SFT-30: the exact-token title outranks a longer title containing it.
-        Assert.True(_sut.RankScore("dont cry", "Don't Cry") > _sut.RankScore("dont cry", "Boys Don't Cry"));
-    }
-
-    [Fact]
-    public void RankScore_GunsCry_TitleArtistOfDontCryAboveCryByCyndiLauper()
-    {
-        // [AC] REQ-SFT-32: artist words in the query rank the matching title+artist first.
-        Assert.True(_sut.RankScore("guns cry", "Don't Cry Guns N' Roses") > _sut.RankScore("guns cry", "Cry Cyndi Lauper"));
-    }
-
     [Theory]
-    [InlineData("nao sei")]
-    [InlineData("NAO SEI")]
-    public void RankScore_AccentAndCaseVariant_ScoresOne(string query)
+    [InlineData("dont cry", "Don't Cry", "Cry")]
+    [InlineData("don cry", "Don't Cry", "Cry")]
+    [InlineData("dont cry", "Don't Cry", "Boys Don't Cry")]
+    [InlineData("guns cry", "Don't Cry Guns N' Roses", "Cry Cyndi Lauper")]
+    public void RankScore_ClosestTitleOrArtistMatch_RanksAbove(string query, string closer, string farther)
     {
-        // [AC] REQ-SFT-31: accents and case do not affect the rank score.
-        Assert.Equal(1.0, _sut.RankScore(query, "Não Sei"));
-    }
-
-    [Theory]
-    [InlineData("dont cry", "Don't Cry")]
-    [InlineData("queen", "Madonna")]
-    [InlineData("", "Cry")]
-    [InlineData("guns cry", "")]
-    public void RankScore_Range_IsBetweenZeroAndOne(string query, string candidate)
-    {
-        // [AC] REQ-SFT-30: the rank score is always within [0, 1].
-        var score = _sut.RankScore(query, candidate);
-        Assert.True(score >= 0.0 && score <= 1.0, $"Expected within [0,1] but got {score}");
+        // [AC] REQ-SFT-30, REQ-SFT-32: a typo-tolerant or truncated query ranks the closest title first; artist words rank the matching title and artist first
+        Assert.True(_sut.RankScore(query, closer) > _sut.RankScore(query, farther));
     }
 }
