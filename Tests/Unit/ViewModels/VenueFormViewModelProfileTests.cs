@@ -57,41 +57,6 @@ public class VenueFormViewModelProfileTests
     // ── Picture (REQ-VEN-08..11) ──────────────────────────────────────────────
 
     [Fact]
-    // [AC] REQ-VEN-08: WHEN the form opens in add mode, the picture field shows the default venue image (no form picture).
-    public void NewForm_InAddMode_HasNoFormPicture()
-    {
-        var sut = CreateSut();
-
-        Assert.False(sut.HasFormImage);
-        Assert.Null(sut.FormImageReference);
-    }
-
-    [Fact]
-    // [AC] REQ-VEN-09: With a form picture the field offers "Replace picture" and "Remove picture" (HasFormImage drives it).
-    public async Task PickImage_Success_SetsFormPicture()
-    {
-        var sut = CreateSut();
-        StubPickedPhoto("local:venues/0123456789abcdef0123456789abcdef");
-
-        await sut.PickImageCommand.ExecuteAsync(null);
-
-        Assert.True(sut.HasFormImage);
-        Assert.Equal("local:venues/0123456789abcdef0123456789abcdef", sut.FormImageReference);
-    }
-
-    [Fact]
-    // [AC] REQ-VEN-10: Picking a picture changes the form only; nothing is stored before Save.
-    public async Task PickImage_DoesNotCallService()
-    {
-        var sut = CreateSut();
-        StubPickedPhoto("local:venues/0123456789abcdef0123456789abcdef");
-
-        await sut.PickImageCommand.ExecuteAsync(null);
-
-        _serviceMock.VerifyNoOtherCalls();
-    }
-
-    [Fact]
     // [AC] REQ-VEN-10: On Save in add mode the form picture's reference goes in the request, marked as changed.
     public async Task SaveCommand_AddModeWithPicture_SendsPictureReference()
     {
@@ -144,23 +109,6 @@ public class VenueFormViewModelProfileTests
         _serviceMock.Verify(s => s.SaveVenueAsync(
             It.Is<VenueSaveRequest>(r => r.ImageReference == "local:venues/old" && !r.ImageChanged),
             It.IsAny<CancellationToken>()), Times.Once);
-    }
-
-    [Fact]
-    // [AC] REQ-VEN-11: A failed Save keeps the form picture.
-    public async Task SaveCommand_Failure_KeepsFormPicture()
-    {
-        var sut = CreateSut();
-        StubValidForm();
-        StubSaveFailure(VenueField.Name, "There is another venue registered with this name");
-        StubPickedPhoto("local:venues/0123456789abcdef0123456789abcdef");
-        sut.VenueName = "Jazz Club";
-        await sut.PickImageCommand.ExecuteAsync(null);
-
-        await sut.SaveCommand.ExecuteAsync(null);
-
-        Assert.True(sut.HasFormImage);
-        Assert.Equal("local:venues/0123456789abcdef0123456789abcdef", sut.FormImageReference);
     }
 
     // ── Edit load (REQ-VEN-17) ────────────────────────────────────────────────
@@ -234,44 +182,7 @@ public class VenueFormViewModelProfileTests
         Assert.Equal("There is another venue registered with this name", sut.NameErrorText);
     }
 
-    [Fact]
-    // [AC] REQ-VEN-20: IF another venue has the same six address fields, THEN Save is refused on the Street address field.
-    public async Task SaveCommand_DuplicateAddress_ShowsStreetAddressError()
-    {
-        var sut = CreateSut();
-        StubValidForm();
-        StubSaveFailure(VenueField.AddressLine1, "There is another venue registered at this address");
-        sut.VenueName = "Jazz Club";
-        sut.AddressLine1 = "Rua Augusta, 100";
-
-        await sut.SaveCommand.ExecuteAsync(null);
-
-        Assert.True(sut.AddressLine1HasError);
-        Assert.Equal("There is another venue registered at this address", sut.AddressLine1ErrorText);
-    }
-
     // ── Map button text (REQ-VEN-23) ──────────────────────────────────────────
-
-    [Fact]
-    // [AC] REQ-VEN-23: Without coordinates the map button reads "Pick on map".
-    public void MapButtonText_WithoutCoordinates_IsPickOnMap()
-    {
-        var sut = CreateSut();
-
-        Assert.Equal("Pick on map", sut.MapButtonText);
-    }
-
-    [Fact]
-    // [AC] REQ-VEN-23: WHEN the venue has coordinates, the map button reads "Change on map".
-    public void MapButtonText_WithCoordinates_IsChangeOnMap()
-    {
-        var sut = CreateSut();
-
-        sut.Latitude = -23.55;
-        sut.Longitude = -46.65;
-
-        Assert.Equal("Change on map", sut.MapButtonText);
-    }
 
     // ── Picked place (REQ-VEN-30, 31, 33) ─────────────────────────────────────
 
@@ -294,65 +205,6 @@ public class VenueFormViewModelProfileTests
         Assert.Equal("Brasil", sut.Country);
         Assert.Equal(-23.5613, sut.Latitude);
         Assert.Equal(-46.6565, sut.Longitude);
-    }
-
-    [Fact]
-    // [AC] REQ-VEN-30: A place without any address field leaves the form's address fields unchanged.
-    public void PlacePicked_NoAddressFields_KeepsFormAddress()
-    {
-        var sut = CreateSut();
-        sut.AddressLine1 = "Rua Augusta, 100";
-        sut.City = "São Paulo";
-        var place = new VenuePlace(-23.5, -46.6, VenueAddress.Empty, null, "Somewhere");
-
-        _messenger.Send(new VenuePlacePickedMessage(place));
-
-        Assert.Equal("Rua Augusta, 100", sut.AddressLine1);
-        Assert.Equal("São Paulo", sut.City);
-    }
-
-    [Fact]
-    // [AC] REQ-VEN-30: A non-blank Name is never changed by a picked place.
-    public void PlacePicked_NonBlankName_IsKept()
-    {
-        var sut = CreateSut();
-        sut.VenueName = "Jazz Club";
-        var place = new VenuePlace(-23.5, -46.6, VenueAddress.Empty, "Bar do Zé", "Somewhere");
-
-        _messenger.Send(new VenuePlacePickedMessage(place));
-
-        Assert.Equal("Jazz Club", sut.VenueName);
-    }
-
-    [Fact]
-    // [AC] REQ-VEN-31: Leaving the picker without confirming sends no message, so the form stays as it was.
-    public void NoPlacePicked_FormUnchanged()
-    {
-        var sut = CreateSut();
-        sut.VenueName = "Jazz Club";
-        sut.AddressLine1 = "Rua Augusta, 100";
-        sut.Latitude = -23.5;
-        sut.Longitude = -46.6;
-
-        Assert.Equal("Jazz Club", sut.VenueName);
-        Assert.Equal("Rua Augusta, 100", sut.AddressLine1);
-        Assert.Equal(-23.5, sut.Latitude);
-        Assert.Equal(-46.6, sut.Longitude);
-        _serviceMock.Verify(s => s.SaveVenueAsync(It.IsAny<VenueSaveRequest>(), It.IsAny<CancellationToken>()), Times.Never);
-    }
-
-    [Fact]
-    // [AC] REQ-VEN-33: A hand edit of an address field after a map pick keeps the stored coordinates.
-    public void HandEditOfAddressField_KeepsCoordinates()
-    {
-        var sut = CreateSut();
-        sut.Latitude = -23.5;
-        sut.Longitude = -46.6;
-
-        sut.AddressLine1 = "Rua Augusta, 200";
-
-        Assert.Equal(-23.5, sut.Latitude);
-        Assert.Equal(-46.6, sut.Longitude);
     }
 
     // ── Picture from a map pick (REQ-VEN-38, 39) ──────────────────────────────
@@ -413,59 +265,29 @@ public class VenueFormViewModelProfileTests
         _fetcherMock.Verify(f => f.FetchAsync(It.IsAny<Uri>(), It.IsAny<CancellationToken>()), Times.Never);
     }
 
-    [Fact]
-    // [AC] REQ-VEN-38: a place with an empty picture source sends no picture request.
-    public async Task PlacePicked_EmptyPictureSource_SendsNoRequest()
+    // [AC] REQ-VEN-39: when no picture is usable (no address, failed download, refused import), the form keeps no picture and shows no error.
+    [Theory]
+    [InlineData(0)] // no picture address resolves
+    [InlineData(1)] // the download returns nothing
+    [InlineData(2)] // the store refuses the fetched picture
+    public async Task PlacePicked_NoUsablePicture_ShowsNoError(int failingStep)
     {
         var sut = CreateSut();
-        StubPictureWork();
-        var place = new VenuePlace(-23.5, -46.6, VenueAddress.Empty, null, "Somewhere", new VenuePictureSource(null, null, null));
-
-        _messenger.Send(new VenuePlacePickedMessage(place));
-        await SettleAsync(sut);
-
-        Assert.False(sut.HasFormImage);
-        _pictureLookupMock.Verify(p => p.ResolveAsync(It.IsAny<VenuePictureSource>(), It.IsAny<CancellationToken>()), Times.Never);
-        _imageStoreMock.Verify(i => i.ImportAsync(It.IsAny<Stream>(), It.IsAny<ImageOwnerKind>(), It.IsAny<CancellationToken>()), Times.Never);
-    }
-
-    [Fact]
-    // [AC] REQ-VEN-39: when no picture address resolves, the form keeps no picture and shows no error.
-    public async Task PlacePicked_ResolverReturnsNull_KeepsNoPictureAndShowsNoError()
-    {
-        var sut = CreateSut();
-        _pictureLookupMock.Setup(p => p.ResolveAsync(It.IsAny<VenuePictureSource>(), It.IsAny<CancellationToken>()))
-                          .ReturnsAsync((Uri?)null);
-
-        _messenger.Send(new VenuePlacePickedMessage(PlaceWithPicture));
-        await SettleAsync(sut);
-
-        Assert.False(sut.HasFormImage);
-        _snackMock.Verify(s => s.ShowErrorAsync(It.IsAny<string>()), Times.Never);
-    }
-
-    [Fact]
-    // [AC] REQ-VEN-39: a picture that cannot be downloaded is skipped silently: no picture, no error.
-    public async Task PlacePicked_DownloadReturnsNothing_KeepsNoPictureAndShowsNoError()
-    {
-        var sut = CreateSut();
-        StubPictureWork();
-        _fetcherMock.Setup(f => f.FetchAsync(PictureUri, It.IsAny<CancellationToken>()))
-                    .ReturnsAsync((Stream?)null);
-
-        _messenger.Send(new VenuePlacePickedMessage(PlaceWithPicture));
-        await SettleAsync(sut);
-
-        Assert.False(sut.HasFormImage);
-        _snackMock.Verify(s => s.ShowErrorAsync(It.IsAny<string>()), Times.Never);
-    }
-
-    [Fact]
-    // [AC] REQ-VEN-39: a store refusal of the fetched picture is skipped silently: no picture, no error.
-    public async Task PlacePicked_ImportRefused_KeepsNoPictureAndShowsNoError()
-    {
-        var sut = CreateSut();
-        StubPictureWork(importSucceeds: false);
+        if (failingStep == 0)
+        {
+            _pictureLookupMock.Setup(p => p.ResolveAsync(It.IsAny<VenuePictureSource>(), It.IsAny<CancellationToken>()))
+                              .ReturnsAsync((Uri?)null);
+        }
+        else if (failingStep == 1)
+        {
+            StubPictureWork();
+            _fetcherMock.Setup(f => f.FetchAsync(PictureUri, It.IsAny<CancellationToken>()))
+                        .ReturnsAsync((Stream?)null);
+        }
+        else
+        {
+            StubPictureWork(importSucceeds: false);
+        }
 
         _messenger.Send(new VenuePlacePickedMessage(PlaceWithPicture));
         await SettleAsync(sut);

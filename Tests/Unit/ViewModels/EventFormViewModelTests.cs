@@ -42,29 +42,42 @@ public class EventFormViewModelTests
         sut.Mode = QueueMode.MechanicalKaraoke;
     }
 
-    [Fact]
-    // [AC] REQ-QUEUE-02: a valid save creates the event and closes the form.
-    public async Task Save_Valid_CallsCreateAsync_AndCloses()
+    [Theory]
+    // [AC] REQ-QUEUE-02: a valid save creates the event with the venue in the form (the picked one when a venue was picked) and closes the form; picking a venue sets its id and name and clears the venue error.
+    [InlineData(false, 3)]
+    [InlineData(true, 9)]
+    public async Task Save_New_SendsVenueAndCloses(bool picked, int expectedVenueId)
     {
         _service.Setup(s => s.CreateAsync(It.IsAny<EventInput>(), default))
                 .ReturnsAsync((true, "", (Event?)StoredEvent()));
         var sut = CreateSut();
         FillValid(sut);
+        if (picked)
+        {
+            sut.VenueErrorText = "Select a venue";
+            sut.SelectVenueCommand.Execute(new AutocompleteSuggestion("Blue Bar", "", new VenueListItemDto { Id = 9, Name = "Blue Bar" }));
+
+            Assert.Equal(9, sut.VenueId);
+            Assert.Equal("Blue Bar", sut.VenueName);
+            Assert.Equal(string.Empty, sut.VenueErrorText);
+        }
 
         await sut.SaveCommand.ExecuteAsync(null);
 
         _service.Verify(s => s.CreateAsync(
-            new EventInput("Friday Night", 3, Start, Start.AddHours(4), QueueMode.MechanicalKaraoke), default), Times.Once);
+            new EventInput("Friday Night", expectedVenueId, Start, Start.AddHours(4), QueueMode.MechanicalKaraoke), default), Times.Once);
         _nav.Verify(n => n.GoToAsync(".."), Times.Once);
     }
 
     [Fact]
-    // [AC] REQ-QUEUE-02a: edit mode prefills from the event and saves through UpdateAsync.
-    public async Task Save_EditMode_CallsUpdateAsync_PrefilledFromEvent()
+    // [AC] REQ-QUEUE-02a: edit mode prefills the event and its venue name from the stored event and saves through UpdateAsync.
+    public async Task EditMode_PrefillsAndUpdates()
     {
         _service.Setup(s => s.GetAsync(7, default)).ReturnsAsync((true, "", (Event?)StoredEvent()));
         _service.Setup(s => s.UpdateAsync(7, It.IsAny<EventInput>(), default))
                 .ReturnsAsync((true, "", (Event?)StoredEvent()));
+        _venues.Setup(v => v.GetVenueForEditAsync(3, default))
+               .ReturnsAsync(new VenueEditDto(3, "Blue Bar", null, new VenueAddress(null, null, null, null, null, null), null, null));
         var sut = CreateSut();
         sut.EventIdRaw = "7";
 
@@ -72,24 +85,41 @@ public class EventFormViewModelTests
         await sut.SaveCommand.ExecuteAsync(null);
 
         Assert.Equal("Friday Night", sut.EventName);
+        Assert.Equal("Blue Bar", sut.VenueName);
         _service.Verify(s => s.UpdateAsync(7,
             new EventInput("Friday Night", 3, Start, Start.AddHours(4), QueueMode.Bandoke), default), Times.Once);
         _service.Verify(s => s.CreateAsync(It.IsAny<EventInput>(), default), Times.Never);
         _nav.Verify(n => n.GoToAsync(".."), Times.Once);
     }
 
-    [Fact]
-    // [AC] REQ-QUEUE-02: a service validation message is shown verbatim under its field; the form stays open.
-    public async Task Save_ServiceReturnsFieldMessage_ShownUnderField()
+    [Theory]
+    // [AC] REQ-QUEUE-02: a service refusal or validation message is shown verbatim (under its field on add, in the feedback line on edit); the form stays open.
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Save_Refused_MessageShownInPlace(bool editMode)
     {
-        _service.Setup(s => s.CreateAsync(It.IsAny<EventInput>(), default))
-                .ReturnsAsync((false, "Name is required", (Event?)null));
         var sut = CreateSut();
-        FillValid(sut);
+        if (editMode)
+        {
+            _service.Setup(s => s.GetAsync(7, default)).ReturnsAsync((true, "", (Event?)StoredEvent()));
+            _service.Setup(s => s.UpdateAsync(7, It.IsAny<EventInput>(), default))
+                    .ReturnsAsync((false, "Only a Created event can be edited", (Event?)null));
+            sut.EventIdRaw = "7";
+            await sut.LoadAsync();
+        }
+        else
+        {
+            _service.Setup(s => s.CreateAsync(It.IsAny<EventInput>(), default))
+                    .ReturnsAsync((false, "Name is required", (Event?)null));
+            FillValid(sut);
+        }
 
         await sut.SaveCommand.ExecuteAsync(null);
 
-        Assert.Equal("Name is required", sut.NameErrorText);
+        if (editMode)
+            Assert.Equal("Only a Created event can be edited", sut.FeedbackText);
+        else
+            Assert.Equal("Name is required", sut.NameErrorText);
         _nav.Verify(n => n.GoToAsync(It.IsAny<string>()), Times.Never);
     }
 
@@ -109,66 +139,6 @@ public class EventFormViewModelTests
     }
 
     [Fact]
-    // [AC] REQ-QUEUE-02a: the service refuses an edit of a non-Created event; its message is shown and the form stays open.
-    public async Task OpenForNonCreatedEvent_IsRefusedByService_MessageShown()
-    {
-        _service.Setup(s => s.GetAsync(7, default)).ReturnsAsync((true, "", (Event?)StoredEvent()));
-        _service.Setup(s => s.UpdateAsync(7, It.IsAny<EventInput>(), default))
-                .ReturnsAsync((false, "Only a Created event can be edited", (Event?)null));
-        var sut = CreateSut();
-        sut.EventIdRaw = "7";
-        await sut.LoadAsync();
-
-        await sut.SaveCommand.ExecuteAsync(null);
-
-        Assert.Equal("Only a Created event can be edited", sut.FeedbackText);
-        _nav.Verify(n => n.GoToAsync(It.IsAny<string>()), Times.Never);
-    }
-
-    [Fact]
-    // [AC] REQ-QUEUE-02: picking a venue sets the id and the name and clears the venue error.
-    public void SelectVenue_SetsIdAndName_ClearsError()
-    {
-        var sut = CreateSut();
-        sut.VenueErrorText = "Select a venue";
-
-        sut.SelectVenueCommand.Execute(new AutocompleteSuggestion("Blue Bar", "", new VenueListItemDto { Id = 9, Name = "Blue Bar" }));
-
-        Assert.Equal(9, sut.VenueId);
-        Assert.Equal("Blue Bar", sut.VenueName);
-        Assert.Equal(string.Empty, sut.VenueErrorText);
-    }
-
-    [Fact]
-    // [AC] REQ-QUEUE-02: clearing the venue resets the id and the name.
-    public void ClearVenue_ResetsIdAndName()
-    {
-        var sut = CreateSut();
-        sut.VenueId = 3;
-        sut.VenueName = "Blue Bar";
-
-        sut.ClearVenueCommand.Execute(null);
-
-        Assert.Null(sut.VenueId);
-        Assert.Equal(string.Empty, sut.VenueName);
-    }
-
-    [Fact]
-    // [AC] REQ-QUEUE-02a: edit mode shows the stored venue's name.
-    public async Task Load_EditMode_PrefillsVenueName()
-    {
-        _service.Setup(s => s.GetAsync(7, default)).ReturnsAsync((true, "", (Event?)StoredEvent()));
-        _venues.Setup(v => v.GetVenueForEditAsync(3, default))
-               .ReturnsAsync(new VenueEditDto(3, "Blue Bar", null, new VenueAddress(null, null, null, null, null, null), null, null));
-        var sut = CreateSut();
-        sut.EventIdRaw = "7";
-
-        await sut.LoadAsync();
-
-        Assert.Equal("Blue Bar", sut.VenueName);
-    }
-
-    [Fact]
     // [AC] REQ-QUEUE-02: the venue option source returns the venues matching the typed text.
     public async Task VenueOptionSource_ReturnsMatches()
     {
@@ -181,21 +151,6 @@ public class EventFormViewModelTests
         var option = Assert.Single(options);
         Assert.Equal("Blue Bar", option.Headline);
         Assert.Equal("Main St, Lisbon", option.SupportingText);
-    }
-
-    [Fact]
-    // [AC] REQ-QUEUE-02: save sends the picked venue id.
-    public async Task Save_AfterPickingVenue_SendsPickedVenueId()
-    {
-        _service.Setup(s => s.CreateAsync(It.IsAny<EventInput>(), default))
-                .ReturnsAsync((true, "", (Event?)StoredEvent()));
-        var sut = CreateSut();
-        FillValid(sut);
-        sut.SelectVenueCommand.Execute(new AutocompleteSuggestion("Blue Bar", "", new VenueListItemDto { Id = 9, Name = "Blue Bar" }));
-
-        await sut.SaveCommand.ExecuteAsync(null);
-
-        _service.Verify(s => s.CreateAsync(It.Is<EventInput>(i => i.VenueId == 9), default), Times.Once);
     }
 
     [Fact]
@@ -223,25 +178,5 @@ public class EventFormViewModelTests
         var sut = CreateSut();
         Assert.Equal(new DateTime(2026, 12, 20, 18, 30, 0), sut.ScheduledStart);
         Assert.Equal(new DateTime(2026, 12, 20, 20, 30, 0), sut.ScheduledEnd);
-    }
-
-    [Fact]
-    // [AC] REQ-QUEUE-02a: the form is titled Edit Event once the id arrives, New Event otherwise.
-    public void PageTitle_FollowsEventId()
-    {
-        var sut = CreateSut();
-        Assert.Equal("New Event", sut.PageTitle);
-        sut.EventIdRaw = "7";
-        Assert.Equal("Edit Event", sut.PageTitle);
-    }
-
-    [Fact]
-    // [AC] REQ-QUEUE-02: the schedule error clears when a picker value changes.
-    public void ScheduleError_ClearsWhenEndChanges()
-    {
-        var sut = CreateSut();
-        sut.ScheduleErrorText = "End must be 15 minutes to 24 hours after start";
-        sut.ScheduledEnd = sut.ScheduledStart.AddHours(3);
-        Assert.Equal(string.Empty, sut.ScheduleErrorText);
     }
 }

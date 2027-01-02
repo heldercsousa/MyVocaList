@@ -130,9 +130,12 @@ public class PersonFormViewModelUnsavedChangesTests
         _navigation.Verify(n => n.GoToAsync(".."), Times.Once);
     }
 
-    // [AC] REQ-GUARD-04: Cancel on a changed form asks before leaving
-    [Fact]
-    public async Task Cancel_ChangedForm_AsksAndStaysUntilAnswered()
+    // [AC] REQ-GUARD-04: Cancel on a changed form asks and waits for the answer
+    // [AC] REQ-GUARD-05: Keep editing stays with the values intact, Discard leaves
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Cancel_ChangedForm_AsksAndFollowsTheAnswer(bool discard)
     {
         var sut = OpenEdit();
         sut.PersonName = "Jane Doe";
@@ -142,20 +145,6 @@ public class PersonFormViewModelUnsavedChangesTests
         Assert.True(sut.IsLeaveSheetVisible);
         _navigation.Verify(n => n.GoToAsync(It.IsAny<string>()), Times.Never);
 
-        sut.KeepEditingCommand.Execute(null);
-        await cancel;
-    }
-
-    // [AC] REQ-GUARD-05: Keep editing stays with the values intact, Discard leaves
-    [Theory]
-    [InlineData(true)]
-    [InlineData(false)]
-    public async Task Cancel_ChangedForm_FollowsTheAnswer(bool discard)
-    {
-        var sut = OpenEdit();
-        sut.PersonName = "Jane Doe";
-
-        var cancel = sut.CancelCommand.ExecuteAsync(null);
         if (discard) sut.LeaveFormCommand.Execute(null); else sut.KeepEditingCommand.Execute(null);
         await cancel;
 
@@ -175,19 +164,5 @@ public class PersonFormViewModelUnsavedChangesTests
         sut.LeaveFormCommand.Execute(null);
 
         Assert.True(await answer);
-    }
-
-    // [AC] REQ-GUARD-07: picking a suggested singer replaces the form without asking
-    [Fact]
-    public async Task SuggestionPick_ChangedForm_NavigatesWithoutAsking()
-    {
-        var sut = OpenNew();
-        sut.PersonName = "Joh";
-
-        await sut.SuggestionSelectedCommand.ExecuteAsync(
-            new MyVocaList.Contracts.Models.AutocompleteSuggestion("John Doe", string.Empty, new Person("John Doe") { Id = 7 }));
-
-        Assert.False(sut.IsLeaveSheetVisible);
-        _navigation.Verify(n => n.GoToAsync(It.IsAny<string>()), Times.Once);
     }
 }

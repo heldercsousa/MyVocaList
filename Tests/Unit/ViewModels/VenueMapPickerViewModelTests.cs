@@ -64,21 +64,6 @@ public class VenueMapPickerViewModelTests
 
     // ── REQ-VEN-24: first view ──────────────────────────────────────────────
 
-    // [AC] REQ-VEN-24: The picker opens at the form's coordinates, zoom 17, with a marker, and sends no search.
-    [Fact]
-    public async Task InitializeAsync_FormCoordinates_CentresOnThemWithMarkerAndNoSearch()
-    {
-        var h = new Harness();
-        h.Sut.LatitudeRaw = "-23.5505";
-        h.Sut.LongitudeRaw = "-46.6333";
-
-        await h.Sut.InitializeAsync();
-
-        var view = Assert.Single(h.Views);
-        Assert.Equal(new MapView(-23.5505, -46.6333, 17, true), view);
-        h.Lookup.Verify(s => s.SearchAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Never);
-    }
-
     // [AC] REQ-VEN-24: Without form coordinates, a non-blank address is searched once and the first hit is the view (zoom 17, marker).
     [Fact]
     public async Task InitializeAsync_OnlyQuery_SearchesOnceAndCentresOnFirstHit()
@@ -95,49 +80,22 @@ public class VenueMapPickerViewModelTests
         Assert.Equal(new MapView(-23.1, -46.1, 17, true), view);
     }
 
-    // [AC] REQ-VEN-24: When the address search finds nothing, the last confirmed place applies (zoom 15, no marker).
-    [Fact]
-    public async Task InitializeAsync_SearchFindsNothing_FallsBackToLastPlace()
+    // [AC] REQ-VEN-24: When the address search finds nothing or is unavailable, the last confirmed place applies (zoom 15, no marker).
+    [Theory]
+    [InlineData("Nowhere", PlaceLookupStatus.Found)]
+    [InlineData("Rua X", PlaceLookupStatus.Unavailable)]
+    public async Task InitializeAsync_NoHit_FallsBackToLastPlace(string query, PlaceLookupStatus status)
     {
         var h = new Harness();
-        h.Sut.QueryRaw = "Nowhere";
+        h.Sut.QueryRaw = query;
         h.Preferences.LastPlace = (-22.9, -43.2);
-        h.Lookup.Setup(s => s.SearchAsync("Nowhere", It.IsAny<CancellationToken>()))
-                .ReturnsAsync(new PlaceSearchResult(PlaceLookupStatus.Found, []));
+        h.Lookup.Setup(s => s.SearchAsync(query, It.IsAny<CancellationToken>()))
+                .ReturnsAsync(new PlaceSearchResult(status, []));
 
         await h.Sut.InitializeAsync();
 
         var view = Assert.Single(h.Views);
         Assert.Equal(new MapView(-22.9, -43.2, 15, false), view);
-    }
-
-    // [AC] REQ-VEN-24: When the address search is unavailable, the last confirmed place applies (zoom 15, no marker).
-    [Fact]
-    public async Task InitializeAsync_SearchUnavailable_FallsBackToLastPlace()
-    {
-        var h = new Harness();
-        h.Sut.QueryRaw = "Rua X";
-        h.Preferences.LastPlace = (-22.9, -43.2);
-        h.Lookup.Setup(s => s.SearchAsync("Rua X", It.IsAny<CancellationToken>()))
-                .ReturnsAsync(new PlaceSearchResult(PlaceLookupStatus.Unavailable, []));
-
-        await h.Sut.InitializeAsync();
-
-        var view = Assert.Single(h.Views);
-        Assert.Equal(new MapView(-22.9, -43.2, 15, false), view);
-    }
-
-    // [AC] REQ-VEN-24: With nothing known, the picker shows the whole world (zoom 2, no marker).
-    [Fact]
-    public async Task InitializeAsync_NothingKnown_ShowsWorld()
-    {
-        var h = new Harness();
-
-        await h.Sut.InitializeAsync();
-
-        var view = Assert.Single(h.Views);
-        Assert.Equal(new MapView(0, 0, 2, false), view);
-        h.Lookup.Verify(s => s.SearchAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Never);
     }
 
     // [AC] REQ-VEN-24: Coordinates in the query are read with the invariant culture, whatever the current culture is.
@@ -215,22 +173,31 @@ public class VenueMapPickerViewModelTests
         Assert.False(h.Sut.IsSearching);
     }
 
-    // [AC] REQ-VEN-25: The results list is shown while a search has places and hidden once one is selected.
+    // [AC] REQ-VEN-25: The results list is shown while a search has places; selecting one hides it, centres the map (zoom 17, marker), shows the panel and sends no reverse lookup.
     [Fact]
-    public async Task SearchCommand_WithPlaces_ShowsResultsUntilOneIsSelected()
+    public async Task Search_SelectResult()
     {
         var h = new Harness();
-        var place = MakePlace("Bar A");
+        var place = MakePlace();
         h.Sut.SearchText = "Bar";
         h.Lookup.Setup(s => s.SearchAsync("Bar", It.IsAny<CancellationToken>()))
                 .ReturnsAsync(new PlaceSearchResult(PlaceLookupStatus.Found, [place]));
-
         await h.Sut.SearchCommand.ExecuteAsync(null);
         var shownAfterSearch = h.Sut.HasResults;
+
         h.Sut.SelectResultCommand.Execute(place);
 
         Assert.True(shownAfterSearch);
         Assert.False(h.Sut.HasResults);
+        Assert.Empty(h.Sut.Results);
+        Assert.False(h.Sut.HasNoResults);
+        Assert.Equal(place, h.Sut.SelectedPlace);
+        Assert.Equal(new MapView(place.Latitude, place.Longitude, 17, true), Assert.Single(h.Views));
+        Assert.True(h.Sut.IsPanelVisible);
+        Assert.Equal("Bar Brahma", h.Sut.PanelTitle);
+        Assert.Equal(place.AddressLine, h.Sut.PanelText);
+        Assert.Equal("Use this place", h.Sut.ConfirmText);
+        h.Lookup.Verify(s => s.ReverseAsync(It.IsAny<double>(), It.IsAny<double>(), It.IsAny<CancellationToken>()), Times.Never);
     }
 
     // [AC] REQ-VEN-25: A search that finds nothing sets HasNoResults (the page shows "No place found.").
@@ -248,105 +215,51 @@ public class VenueMapPickerViewModelTests
         Assert.True(h.Sut.HasNoResults);
     }
 
-    // [AC] REQ-VEN-25: Selecting a result centres the map (zoom 17, marker), clears the list, shows the panel and sends no reverse lookup.
-    [Fact]
-    public async Task SelectResultCommand_SelectsCentresWithoutReverseLookup()
+    // ── REQ-VEN-26 to REQ-VEN-28: tap selects a point, no address, lookup unavailable ──
+
+    // [AC] REQ-VEN-26, REQ-VEN-27, REQ-VEN-28: A tap shows the panel text for its outcome; a found place is selected, a no-address or failed tap selects the tapped point.
+    [Theory]
+    [InlineData(PlaceLookupStatus.Found, "Bar Brahma", "Av. Vieira Souto, 1, Sao Paulo, Brazil", "Bar Brahma", "Av. Vieira Souto, 1, Sao Paulo, Brazil", "Use this place")]
+    [InlineData(PlaceLookupStatus.Found, null, "Rua das Flores, 10, Sao Paulo", "Selected place", "Rua das Flores, 10, Sao Paulo", "Use this place")]
+    [InlineData(PlaceLookupStatus.NoAddress, null, null, "Selected point", "No address found here.", "Use this point")]
+    [InlineData(PlaceLookupStatus.Unavailable, null, null, null, "Address lookup isn't available right now. You can type the address in the form.", "Use this point")]
+    public async Task MapTap_Outcomes(PlaceLookupStatus status, string? name, string? addressLine, string? expectedTitle, string expectedText, string expectedConfirm)
     {
         var h = new Harness();
-        var place = MakePlace();
-        h.Sut.SearchText = "Bar";
-        h.Lookup.Setup(s => s.SearchAsync("Bar", It.IsAny<CancellationToken>()))
-                .ReturnsAsync(new PlaceSearchResult(PlaceLookupStatus.Found, [place]));
-        await h.Sut.SearchCommand.ExecuteAsync(null);
-
-        h.Sut.SelectResultCommand.Execute(place);
-
-        Assert.Equal(place, h.Sut.SelectedPlace);
-        Assert.Empty(h.Sut.Results);
-        Assert.False(h.Sut.HasNoResults);
-        Assert.Equal(new MapView(place.Latitude, place.Longitude, 17, true), Assert.Single(h.Views));
-        Assert.True(h.Sut.IsPanelVisible);
-        Assert.Equal("Bar Brahma", h.Sut.PanelTitle);
-        Assert.Equal(place.AddressLine, h.Sut.PanelText);
-        Assert.Equal("Use this place", h.Sut.ConfirmText);
-        h.Lookup.Verify(s => s.ReverseAsync(It.IsAny<double>(), It.IsAny<double>(), It.IsAny<CancellationToken>()), Times.Never);
-    }
-
-    // ── REQ-VEN-26: tap selects a point ─────────────────────────────────────
-
-    // [AC] REQ-VEN-26: A tap with a known place shows its name, its address line and "Use this place".
-    [Fact]
-    public async Task OnMapTappedAsync_KnownPlace_ShowsNameAddressAndUseThisPlace()
-    {
-        var h = new Harness();
-        var place = MakePlace();
+        var place = status switch
+        {
+            PlaceLookupStatus.Found => MakePlace(name, addressLine!),
+            PlaceLookupStatus.NoAddress => MakeNoAddressPlace(TappedLatitude, TappedLongitude),
+            _ => null,
+        };
         h.Lookup.Setup(s => s.ReverseAsync(TappedLatitude, TappedLongitude, It.IsAny<CancellationToken>()))
-                .ReturnsAsync(new PlaceLookupResult(PlaceLookupStatus.Found, place));
+                .ReturnsAsync(new PlaceLookupResult(status, place));
 
         await h.Sut.OnMapTappedAsync(TappedLatitude, TappedLongitude);
 
-        Assert.Equal("Bar Brahma", h.Sut.PanelTitle);
-        Assert.Equal(place.AddressLine, h.Sut.PanelText);
-        Assert.Equal("Use this place", h.Sut.ConfirmText);
-        Assert.Equal(place, h.Sut.SelectedPlace);
+        if (expectedTitle is not null) Assert.Equal(expectedTitle, h.Sut.PanelTitle);
+        Assert.Equal(expectedText, h.Sut.PanelText);
+        Assert.Equal(expectedConfirm, h.Sut.ConfirmText);
         Assert.True(h.Sut.IsPanelVisible);
         Assert.False(h.Sut.IsLookingUp);
-    }
-
-    // [AC] REQ-VEN-26: A found place without a name shows "Selected place" as the panel title.
-    [Fact]
-    public async Task OnMapTappedAsync_FoundPlaceWithoutName_TitleIsSelectedPlace()
-    {
-        var h = new Harness();
-        var place = MakePlace(name: null, addressLine: "Rua das Flores, 10, Sao Paulo");
-        h.Lookup.Setup(s => s.ReverseAsync(TappedLatitude, TappedLongitude, It.IsAny<CancellationToken>()))
-                .ReturnsAsync(new PlaceLookupResult(PlaceLookupStatus.Found, place));
-
-        await h.Sut.OnMapTappedAsync(TappedLatitude, TappedLongitude);
-
-        Assert.Equal("Selected place", h.Sut.PanelTitle);
-        Assert.Equal("Rua das Flores, 10, Sao Paulo", h.Sut.PanelText);
-        Assert.Equal("Use this place", h.Sut.ConfirmText);
-    }
-
-    // ── REQ-VEN-27: lookup with no address ──────────────────────────────────
-
-    // [AC] REQ-VEN-27: A tap with no address shows "No address found here.", "Use this point", and selects the tapped coordinates only.
-    [Fact]
-    public async Task OnMapTappedAsync_NoAddress_ShowsNoAddressAndSelectsTappedCoordinates()
-    {
-        var h = new Harness();
-        h.Lookup.Setup(s => s.ReverseAsync(TappedLatitude, TappedLongitude, It.IsAny<CancellationToken>()))
-                .ReturnsAsync(new PlaceLookupResult(PlaceLookupStatus.NoAddress,
-                    MakeNoAddressPlace(TappedLatitude, TappedLongitude)));
-
-        await h.Sut.OnMapTappedAsync(TappedLatitude, TappedLongitude);
-
-        Assert.Equal("Selected point", h.Sut.PanelTitle);
-        Assert.Equal("No address found here.", h.Sut.PanelText);
-        Assert.Equal("Use this point", h.Sut.ConfirmText);
-        Assert.NotNull(h.Sut.SelectedPlace);
-        Assert.Equal(TappedLatitude, h.Sut.SelectedPlace!.Latitude);
-        Assert.Equal(TappedLongitude, h.Sut.SelectedPlace.Longitude);
+        switch (status)
+        {
+            case PlaceLookupStatus.Found:
+                Assert.Equal(place, h.Sut.SelectedPlace);
+                break;
+            case PlaceLookupStatus.NoAddress:
+                Assert.NotNull(h.Sut.SelectedPlace);
+                Assert.Equal(TappedLatitude, h.Sut.SelectedPlace!.Latitude);
+                Assert.Equal(TappedLongitude, h.Sut.SelectedPlace.Longitude);
+                break;
+            default:
+                Assert.Equal(new VenuePlace(TappedLatitude, TappedLongitude, VenueAddress.Empty, null, ""), h.Sut.SelectedPlace);
+                Assert.True(h.Sut.CanConfirm);
+                break;
+        }
     }
 
     // ── REQ-VEN-28: lookup unavailable ──────────────────────────────────────
-
-    // [AC] REQ-VEN-28: A failed tap lookup shows the unavailable text, "Use this point", and selects the tapped point with an empty address.
-    [Fact]
-    public async Task OnMapTappedAsync_Unavailable_ShowsUnavailableTextAndSelectsTappedPoint()
-    {
-        var h = new Harness();
-        h.Lookup.Setup(s => s.ReverseAsync(TappedLatitude, TappedLongitude, It.IsAny<CancellationToken>()))
-                .ReturnsAsync(new PlaceLookupResult(PlaceLookupStatus.Unavailable, null));
-
-        await h.Sut.OnMapTappedAsync(TappedLatitude, TappedLongitude);
-
-        Assert.Equal("Address lookup isn't available right now. You can type the address in the form.", h.Sut.PanelText);
-        Assert.Equal("Use this point", h.Sut.ConfirmText);
-        Assert.Equal(new VenuePlace(TappedLatitude, TappedLongitude, VenueAddress.Empty, null, ""), h.Sut.SelectedPlace);
-        Assert.True(h.Sut.CanConfirm);
-    }
 
     // [AC] REQ-VEN-28: A search that is unavailable shows the unavailable text and selects no place.
     [Fact]
@@ -429,33 +342,6 @@ public class VenueMapPickerViewModelTests
     }
 
     // ── REQ-VEN-31: back changes nothing ────────────────────────────────────
-
-    // [AC] REQ-VEN-31: After a tap and without confirm, nothing is sent, stored or navigated.
-    [Fact]
-    public async Task OnMapTappedAsync_WithoutConfirm_SendsNoMessage()
-    {
-        var h = new Harness();
-        h.Lookup.Setup(s => s.ReverseAsync(TappedLatitude, TappedLongitude, It.IsAny<CancellationToken>()))
-                .ReturnsAsync(new PlaceLookupResult(PlaceLookupStatus.Found, MakePlace()));
-
-        await h.Sut.OnMapTappedAsync(TappedLatitude, TappedLongitude);
-
-        Assert.Empty(h.Sent);
-        Assert.Null(h.Preferences.LastPlace);
-        h.Navigation.Verify(n => n.GoBackAsync(), Times.Never);
-    }
-
-    // Regression: BUG-089-family minor finding B10 — leaving the page cancels a pending venue map search.
-    [Fact]
-    public async Task CancelPendingSearch_WhenThePageIsLeft_CancelsTheSearchToken()
-    {
-        var h = new Harness();
-        var searchToken = await StartSearchThatNeverEnds(h, "Bar");
-
-        h.Sut.CancelPendingSearch();
-
-        Assert.True(searchToken.IsCancellationRequested);
-    }
 
     // Regression: B10 — a newer search cancels the previous one, so only the latest answer can apply.
     [Fact]

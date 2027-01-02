@@ -30,165 +30,108 @@ public class AppServicesRegistrationTests
         return services.BuildServiceProvider();
     }
 
-    [Fact]
-    // [BUG] BUG-021: FAB on SongsPage crashes — ISimilarityScorer not registered in DI
-    public void AddAppServices_ResolvingArtistResolutionService_Succeeds()
+    /// <summary>MAUI-platform-only dependencies, registered in MauiProgram.cs, mocked here. INetworkStatus is registered in MauiProgram.cs, not AddAppServices (D21).</summary>
+    private static void AddMauiPlatformMocks(IServiceCollection services)
     {
-        using var provider = BuildProvider();
-        using var scope = provider.CreateScope();
-
-        var service = scope.ServiceProvider.GetRequiredService<IArtistResolutionService>();
-
-        Assert.NotNull(service);
+        services.AddSingleton(Mock.Of<ISnackbarComponent>());
+        services.AddSingleton(Mock.Of<ISecureStorageWrapper>());
+        services.AddSingleton(Mock.Of<ISharedLinkInbox>()); // registered in MauiProgram.cs (REQ-MSRC-06)
+        services.AddSingleton<IMessenger>(new WeakReferenceMessenger());
+        services.AddSingleton(Mock.Of<INavigationService>());
+        services.AddSingleton(Mock.Of<INetworkStatus>());
+        // IImageStore and IPhotoPicker are registered in MauiProgram.cs (platform paths, MediaPicker).
+        services.AddSingleton(Mock.Of<IImageStore>());
+        services.AddSingleton(Mock.Of<IPhotoPicker>());
     }
 
     [Fact]
-    // [BUG] BUG-021: the ISongResolutionService registration must resolve, and it needs ISimilarityScorer (SongFormViewModel no longer injects ISongResolutionService)
-    public void AddAppServices_ResolvingSongResolutionService_Succeeds()
-    {
-        using var provider = BuildProvider();
-        using var scope = provider.CreateScope();
-
-        var service = scope.ServiceProvider.GetRequiredService<ISongResolutionService>();
-
-        Assert.NotNull(service);
-    }
-
-    [Fact]
-    // [BUG] BUG-021: full SongFormViewModel dependency graph must activate (MAUI-platform-only deps mocked)
-    public void AddAppServices_ResolvingSongFormViewModelGraph_Succeeds()
+    // [BUG] BUG-021: FAB on SongsPage crashes (ISimilarityScorer not registered in DI); the artist, song, suggestion and lyrics services and the full SongFormViewModel graph must all resolve
+    // [AC] REQ-SFT-02: the title search service resolves from AddAppServices
+    // [AC] REQ-LYR-15: ISongLyricsService resolves
+    public void AddAppServices_Resolves()
     {
         using var provider = BuildProvider(services =>
         {
-            // MAUI-platform-only dependencies, registered in MauiProgram.cs — mocked here.
-            services.AddSingleton(Mock.Of<ISnackbarComponent>());
-            services.AddSingleton(Mock.Of<ISecureStorageWrapper>());
-            services.AddSingleton(Mock.Of<ISharedLinkInbox>()); // registered in MauiProgram.cs (REQ-MSRC-06)
-            services.AddSingleton<IMessenger>(new WeakReferenceMessenger());
-            services.AddSingleton(Mock.Of<INavigationService>());
-            // INetworkStatus is registered in MauiProgram.cs, not AddAppServices — mocked here (D21).
-            services.AddSingleton(Mock.Of<INetworkStatus>());
-            // IImageStore and IPhotoPicker are registered in MauiProgram.cs (platform paths, MediaPicker) — mocked here.
-            services.AddSingleton(Mock.Of<IImageStore>());
-            services.AddSingleton(Mock.Of<IPhotoPicker>());
+            AddMauiPlatformMocks(services);
             services.AddTransient<SongFormViewModel>();
         });
         using var scope = provider.CreateScope();
+        var sp = scope.ServiceProvider;
 
-        var viewModel = scope.ServiceProvider.GetRequiredService<SongFormViewModel>();
-
-        Assert.NotNull(viewModel);
-    }
-
-    [Fact]
-    // [AC] REQ-SFT-02: the title search service resolves from AddAppServices
-    public void AddAppServices_ResolvingSongSuggestionService_Succeeds()
-    {
-        using var provider = BuildProvider(services =>
-        {
-            // INetworkStatus is registered in MauiProgram.cs, not AddAppServices — mocked here (D21).
-            services.AddSingleton(Mock.Of<INetworkStatus>());
-        });
-        using var scope = provider.CreateScope();
-
-        var service = scope.ServiceProvider.GetRequiredService<ISongSuggestionService>();
-
-        Assert.NotNull(service);
+        Assert.NotNull(sp.GetRequiredService<IArtistResolutionService>());
+        Assert.NotNull(sp.GetRequiredService<ISongResolutionService>());
+        Assert.NotNull(sp.GetRequiredService<ISongSuggestionService>());
+        Assert.NotNull(sp.GetRequiredService<ISongLyricsService>());
+        Assert.NotNull(sp.GetRequiredService<SongFormViewModel>());
     }
 
     [Fact]
     // [AC] BUG-082: providers resolve with their configured typed HttpClient
-    public void AddAppServices_ResolvingMusicMetadataProviders_HaveConfiguredHttpClient()
-    {
-        using var provider = BuildProvider();
-        using var scope = provider.CreateScope();
-
-        var providers = scope.ServiceProvider.GetServices<IMusicMetadataProvider>().ToList();
-
-        Assert.NotEmpty(providers);
-        foreach (var metadataProvider in providers)
-        {
-            var httpClientField = metadataProvider.GetType()
-                .GetField("_httpClient", BindingFlags.NonPublic | BindingFlags.Instance);
-            Assert.NotNull(httpClientField);
-
-            var httpClient = (HttpClient)httpClientField!.GetValue(metadataProvider)!;
-
-            Assert.NotNull(httpClient.BaseAddress);
-            Assert.Contains("MyVocaList", httpClient.DefaultRequestHeaders.UserAgent.ToString());
-        }
-    }
-
-    [Fact]
-    // [AC] REQ-VEN-34: Nominatim client configured (base address, User-Agent); IPlaceLookupService resolves; the gate is one instance across scopes
-    public void AddAppServices_PlaceLookup_ResolvesWithConfiguredClientAndSingletonGate()
+    // [AC] REQ-VEN-34: the Nominatim client has its base address and app User-Agent
+    // [AC] REQ-VEN-40: the picture resolver's client has the Wikidata base address and the app User-Agent
+    // [AC] REQ-LYR-15: the LRCLIB client resolves with its base address and identified User-Agent
+    public void AddAppServices_HttpClientsConfigured()
     {
         using var provider = BuildProvider(services =>
         {
-            // INetworkStatus is registered in MauiProgram.cs, not AddAppServices — mocked here (D21).
+            // INetworkStatus is registered in MauiProgram.cs, not AddAppServices (D21).
+            services.AddSingleton(Mock.Of<INetworkStatus>());
+        });
+        using var scope = provider.CreateScope();
+
+        var metadataProviders = scope.ServiceProvider.GetServices<IMusicMetadataProvider>().ToList();
+        Assert.NotEmpty(metadataProviders);
+        foreach (var metadataProvider in metadataProviders)
+        {
+            var httpClient = ReadHttpClient(metadataProvider);
+            Assert.NotNull(httpClient.BaseAddress);
+            Assert.Contains("MyVocaList", httpClient.DefaultRequestHeaders.UserAgent.ToString());
+        }
+
+        var geocoding = scope.ServiceProvider.GetRequiredService<IGeocodingProvider>();
+        Assert.IsType<NominatimGeocodingProvider>(geocoding);
+        var nominatimClient = ReadHttpClient(geocoding);
+        Assert.Equal(new Uri("https://nominatim.openstreetmap.org/"), nominatimClient.BaseAddress);
+        Assert.Contains("MyVocaList/1.0", nominatimClient.DefaultRequestHeaders.UserAgent.ToString());
+
+        var venueResolver = scope.ServiceProvider.GetRequiredService<IVenuePictureLookupService>();
+        var venueClient = ReadHttpClient(venueResolver);
+        Assert.Equal(new Uri("https://www.wikidata.org/"), venueClient.BaseAddress);
+        Assert.Contains("MyVocaList/1.0", venueClient.DefaultRequestHeaders.UserAgent.ToString());
+
+        var lyricsProvider = scope.ServiceProvider.GetRequiredService<ILyricsProvider>();
+        var lyricsClient = Assert.IsType<HttpClient>(
+            typeof(LrclibLyricsProvider)
+                .GetField("_httpClient", BindingFlags.NonPublic | BindingFlags.Instance)!
+                .GetValue(lyricsProvider));
+        Assert.Equal(new Uri("https://lrclib.net/"), lyricsClient.BaseAddress);
+        Assert.Contains("MyVocaList/1.0", lyricsClient.DefaultRequestHeaders.UserAgent.ToString());
+    }
+
+    [Fact]
+    // [AC] REQ-VEN-34: IPlaceLookupService resolves; the gate is one instance across scopes
+    public void AddAppServices_PlaceLookup_ResolvesWithSingletonGate()
+    {
+        using var provider = BuildProvider(services =>
+        {
+            // INetworkStatus is registered in MauiProgram.cs, not AddAppServices (D21).
             services.AddSingleton(Mock.Of<INetworkStatus>());
         });
 
         using var firstScope = provider.CreateScope();
-        var geocoding = firstScope.ServiceProvider.GetRequiredService<IGeocodingProvider>();
         var lookup = firstScope.ServiceProvider.GetRequiredService<IPlaceLookupService>();
         var firstGate = firstScope.ServiceProvider.GetRequiredService<PlaceLookupGate>();
         using var secondScope = provider.CreateScope();
         var secondGate = secondScope.ServiceProvider.GetRequiredService<PlaceLookupGate>();
 
-        Assert.IsType<NominatimGeocodingProvider>(geocoding);
         Assert.NotNull(lookup);
         Assert.Same(firstGate, secondGate);
-
-        var httpClientField = geocoding.GetType()
-            .GetField("_httpClient", BindingFlags.NonPublic | BindingFlags.Instance);
-        Assert.NotNull(httpClientField);
-        var httpClient = (HttpClient)httpClientField!.GetValue(geocoding)!;
-        Assert.Equal(new Uri("https://nominatim.openstreetmap.org/"), httpClient.BaseAddress);
-        Assert.Contains("MyVocaList/1.0", httpClient.DefaultRequestHeaders.UserAgent.ToString());
     }
 
-    [Fact]
-    // [AC] REQ-VEN-40: the picture resolver's client has the Wikidata base address and the app User-Agent
-    public void AddAppServices_VenuePictureLookup_HasConfiguredHttpClient()
+    private static HttpClient ReadHttpClient(object instance)
     {
-        using var provider = BuildProvider(services =>
-        {
-            // INetworkStatus is registered in MauiProgram.cs, not AddAppServices — mocked here (D21).
-            services.AddSingleton(Mock.Of<INetworkStatus>());
-        });
-
-        using var scope = provider.CreateScope();
-        var resolver = scope.ServiceProvider.GetRequiredService<IVenuePictureLookupService>();
-
-        var httpClientField = resolver.GetType()
-            .GetField("_httpClient", BindingFlags.NonPublic | BindingFlags.Instance);
-        Assert.NotNull(httpClientField);
-        var httpClient = (HttpClient)httpClientField!.GetValue(resolver)!;
-        Assert.Equal(new Uri("https://www.wikidata.org/"), httpClient.BaseAddress);
-        Assert.Contains("MyVocaList/1.0", httpClient.DefaultRequestHeaders.UserAgent.ToString());
-    }
-
-    [Fact]
-    // [AC] REQ-LYR-15: the LRCLIB client resolves with its base address and identified User-Agent; ISongLyricsService resolves
-    public void AddAppServices_ResolvingLyricsProvider_HasConfiguredHttpClientAndSongLyricsService()
-    {
-        using var provider = BuildProvider(services =>
-        {
-            // INetworkStatus is registered in MauiProgram.cs, not AddAppServices — mocked here (D21).
-            services.AddSingleton(Mock.Of<INetworkStatus>());
-        });
-
-        using var scope = provider.CreateScope();
-
-        var lyricsProvider = scope.ServiceProvider.GetRequiredService<ILyricsProvider>();
-        var httpClientField = typeof(LrclibLyricsProvider)
-            .GetField("_httpClient", BindingFlags.NonPublic | BindingFlags.Instance);
-        Assert.NotNull(httpClientField);
-
-        var httpClient = Assert.IsType<HttpClient>(httpClientField!.GetValue(lyricsProvider));
-        Assert.Equal(new Uri("https://lrclib.net/"), httpClient.BaseAddress);
-        Assert.Contains("MyVocaList/1.0", httpClient.DefaultRequestHeaders.UserAgent.ToString());
-        Assert.NotNull(scope.ServiceProvider.GetRequiredService<ISongLyricsService>());
+        var field = instance.GetType().GetField("_httpClient", BindingFlags.NonPublic | BindingFlags.Instance);
+        Assert.NotNull(field);
+        return (HttpClient)field!.GetValue(instance)!;
     }
 }

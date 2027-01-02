@@ -115,10 +115,13 @@ public class UnitOfWorkReadScopeTests
     // ── (ii) Non-zero-file guard ────────────────────────────────────────────
 
     [Fact]
-    // [AC] REQ-UOW-50(ii): a missing/moved Services/ directory must fail loudly, not silently pass
-    // over an empty file set. LocateSource/LocateDirectory already throw if the tree is absent; this
-    // is the Assert.NotEmpty + count-floor backstop the spec requires in addition to that throw.
-    public void ServicesDirectory_IsFoundAndNonEmpty()
+    // [AC] REQ-UOW-50(ii): a missing/moved Services/ directory must fail loudly, not silently pass over an
+    // empty file set (LocateSource/LocateDirectory throw if the tree is absent; this is the backstop).
+    // Also a floor on the governed constructor parameters detected across Services/**/*.cs: every governed
+    // dependency is dead by design post-change, so a collapse to nothing must fail here rather than let the
+    // dereference tests pass on an empty scan. A deliberate drop below a floor needs the number updated in
+    // the same commit as the removal.
+    public void Gate_HasSomethingToScan()
     {
         var serviceFiles = GetServiceFiles();
 
@@ -128,20 +131,6 @@ public class UnitOfWorkReadScopeTests
             $"Expected at least 25 files under Services/ (31 as of 2026-09-19, walked recursively — " +
             "F2 hardening closed the Services/Mappers/ subfolder blind spot); found {serviceFiles.Length}. " +
             "A collapse to a near-empty set means this gate is guarding nothing.");
-    }
-
-    [Fact]
-    // [AC] REQ-UOW-50: a floor on the number of *governed constructor parameters* detected across
-    // Services/**/*.cs, not just files. Every governed dependency is dead by design post-change
-    // (assigned/captured in the constructor, never dereferenced outside `sp`) — so if a future cleanup
-    // deletes them all, this floor makes that collapse fail loudly instead of the dereference test
-    // silently passing because it has nothing left to scan. A genuine, deliberate drop below the floor
-    // (e.g. a repository interface removed outright) requires updating this number in the same commit
-    // as the removal — not just deleting the test.
-    public void GovernedFieldDeclarations_MeetCountFloor()
-    {
-        var serviceFiles = GetServiceFiles();
-        Assert.NotEmpty(serviceFiles);
 
         var totalGovernedIdentifiers = 0;
         foreach (var path in serviceFiles)

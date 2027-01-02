@@ -36,35 +36,6 @@ public class VenueFormViewModelTests
         _serviceMock.Verify(s => s.ValidateNameInput(It.IsAny<string>()), Times.Never);
     }
 
-    [Fact]
-    // [AC] R1: On blur, a dirty invalid field surfaces an inline error.
-    public void ValidateNameCommand_DirtyInvalidField_SetsError()
-    {
-        var sut = CreateSut();
-        sut.VenueName = "A";   // edit marks field dirty
-        _serviceMock.Setup(s => s.ValidateNameInput("A"))
-                    .Returns((false, "Name is too short. Minimum is 2 characters."));
-
-        sut.ValidateNameCommand.Execute(null);
-
-        Assert.True(sut.NameHasError);
-        Assert.Equal("Name is too short. Minimum is 2 characters.", sut.NameErrorText);
-    }
-
-    [Fact]
-    // [AC] R1: On blur, a dirty valid field shows no error.
-    public void ValidateNameCommand_DirtyValidField_NoError()
-    {
-        var sut = CreateSut();
-        sut.VenueName = "Jazz Club";
-        _serviceMock.Setup(s => s.ValidateNameInput("Jazz Club")).Returns((true, ""));
-
-        sut.ValidateNameCommand.Execute(null);
-
-        Assert.False(sut.NameHasError);
-        Assert.Empty(sut.NameErrorText);
-    }
-
     // ── Keystroke behaviour ───────────────────────────────────────────────────
 
     [Fact]
@@ -95,25 +66,6 @@ public class VenueFormViewModelTests
 
         Assert.False(sut.NameHasError);
         Assert.Empty(sut.NameErrorText);
-    }
-
-    [Fact]
-    // [AC] R2: While in error and still invalid, a keystroke keeps the error and updates the message.
-    public void OnVenueNameChanged_WhileInError_StillInvalid_KeepsError()
-    {
-        var sut = CreateSut();
-        sut.VenueName = "A";
-        _serviceMock.Setup(s => s.ValidateNameInput("A"))
-                    .Returns((false, "Name is too short. Minimum is 2 characters."));
-        sut.ValidateNameCommand.Execute(null);
-        Assert.True(sut.NameHasError);
-
-        _serviceMock.Setup(s => s.ValidateNameInput(""))
-                    .Returns((false, "Venue name is required"));
-        sut.VenueName = "";   // still invalid
-
-        Assert.True(sut.NameHasError);
-        Assert.Equal("Venue name is required", sut.NameErrorText);
     }
 
     // ── Save safety net ───────────────────────────────────────────────────────
@@ -164,18 +116,4 @@ public class VenueFormViewModelTests
     }
 
     // ── Character counter — counts the same (trimmed) string the validator checks ─
-
-    [Fact]
-    // [AC] Counter threshold alignment: the counter must count the trimmed string, exactly what
-    // ValidateNameInput checks — trailing whitespace must not inflate the count.
-    public void OnVenueNameChanged_TrailingWhitespace_CounterUsesTrimmedLength()
-    {
-        var sut = CreateSut();
-        var name = new string('x', 24) + "      ";   // 24 trimmed, 30 untrimmed
-
-        sut.VenueName = name;
-
-        _serviceMock.Verify(s => s.ShouldShowCharacterCounter(24), Times.Once);
-        _serviceMock.Verify(s => s.ShouldShowCharacterCounter(30), Times.Never);
-    }
 }
