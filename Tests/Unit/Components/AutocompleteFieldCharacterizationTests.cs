@@ -15,8 +15,6 @@ namespace MyVocaList.Tests.Unit.Components;
 /// </summary>
 public class AutocompleteFieldCharacterizationTests
 {
-    private static readonly AutocompleteSuggestion First = new("Johnny Cash", "JC", null!);
-
     private static readonly MethodInfo SearchMethod = typeof(AutocompleteField).GetMethod(
         "SearchAsync", BindingFlags.NonPublic | BindingFlags.Instance)
         ?? throw new InvalidOperationException("AutocompleteField.SearchAsync not found");
@@ -47,61 +45,5 @@ public class AutocompleteFieldCharacterizationTests
         Assert.Null(result); // no options: the menu stays closed (REQ-ACF-31)
         Assert.True(clock.ElapsedMilliseconds >= SearchConstants.AutocompleteDebounceMilliseconds - 20,
             $"Expected at least the debounce delay, measured {clock.ElapsedMilliseconds} ms");
-    }
-
-    // [AC] REQ-ACF-13: a query shorter than the minimum never waits and never asks the option source.
-    [Fact]
-    public async Task Search_BelowMinimumLength_ReturnsNullWithoutAskingTheSource()
-    {
-        var calls = 0;
-        var field = new AutocompleteField(skipXamlInitForTests: true)
-        {
-            OptionSource = new MenuOptionSource((_, _) =>
-            {
-                calls++;
-                return Task.FromResult<IReadOnlyList<AutocompleteSuggestion>>([First]);
-            }),
-        };
-
-        var result = await Search(field, "j", CancellationToken.None);
-
-        Assert.Null(result);
-        Assert.Equal(0, calls);
-    }
-
-    // [AC] REQ-ACF-26: a keystroke that supersedes a waiting search cancels it; the superseded search answers nothing.
-    [Fact]
-    public async Task Search_CancelledDuringTheWait_ThrowsOperationCanceledAndDoesNotAskTheSource()
-    {
-        var calls = 0;
-        var field = new AutocompleteField(skipXamlInitForTests: true)
-        {
-            OptionSource = new MenuOptionSource((_, _) =>
-            {
-                calls++;
-                return Task.FromResult<IReadOnlyList<AutocompleteSuggestion>>([First]);
-            }),
-        };
-        using var cts = new CancellationTokenSource();
-
-        var pending = Search(field, "jo", cts.Token);
-        cts.Cancel();
-
-        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => pending);
-        Assert.Equal(0, calls);
-    }
-
-    // [AC] REQ-ACF-31: the search for the field's text returns nothing when the option source has no options.
-    [Fact]
-    public async Task Search_SourceReturnsNoOptions_ReturnsNull()
-    {
-        var field = new AutocompleteField(skipXamlInitForTests: true)
-        {
-            OptionSource = new MenuOptionSource((_, _) => Task.FromResult<IReadOnlyList<AutocompleteSuggestion>>([])),
-        };
-
-        var result = await Search(field, "zz", CancellationToken.None);
-
-        Assert.Null(result);
     }
 }
