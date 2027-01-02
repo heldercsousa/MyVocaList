@@ -1,6 +1,7 @@
 using MyVocaList.Domain.Constants;
 using MyVocaList.UI.Collections;
 using MyVocaList.UI.Services;
+using MyVocaList.UI.ViewModels.CrudList;
 
 namespace MyVocaList.UI.ViewModels;
 
@@ -8,7 +9,7 @@ public abstract partial class CrudListViewModelBase<TItem> : ViewModelBase, ICru
 {
     private int _currentPage;
     private string _currentSearchQuery;
-    private CancellationTokenSource _searchCts;
+    private readonly SearchDebouncer _searchDebouncer;
     private Func<Task> _pendingConfirmAction;
     private volatile bool _isLoading;
     // Bumped (on the UI thread) by every load that shows the shimmer; only the newest one may end it (REQ-DLH-05).
@@ -107,6 +108,7 @@ public abstract partial class CrudListViewModelBase<TItem> : ViewModelBase, ICru
     protected CrudListViewModelBase(ILogger logger)
     {
         _logger = logger;
+        _searchDebouncer = new SearchDebouncer(SearchConstants.AutocompleteDebounceMilliseconds, logger);
         _appBarNavigationCommand = new Command(() => { });
         RefreshCommand = new AsyncRelayCommand(RefreshAsync);
         LoadMoreCommand = new RelayCommand(() => _ = LoadMoreAsync());
@@ -136,7 +138,10 @@ public abstract partial class CrudListViewModelBase<TItem> : ViewModelBase, ICru
     partial void OnSearchTextChanged(string value)
     {
         NotifyEmptyStates();
-        TriggerSearchDebounce();
+        _searchDebouncer.Cancel();
+        // REQ-DLH-05: the shimmer shows from the keystroke until the newest search applies its rows.
+        var generation = BeginShimmeredLoad();
+        _searchDebouncer.Start(ct => LoadFirstPageAsync(ct, generation));
     }
 
     partial void OnSelectedCountChanged(int value)
@@ -321,42 +326,6 @@ public abstract partial class CrudListViewModelBase<TItem> : ViewModelBase, ICru
         {
             _isLoading = false;
         }
-    }
-
-    private void TriggerSearchDebounce()
-    {
-        // Cancel only: the old task may still use its token, and its own finally disposes the source.
-        try { _searchCts?.Cancel(); } catch (ObjectDisposedException) { /* already released by its task */ }
-
-        var cts = new CancellationTokenSource();
-        _searchCts = cts;
-        var token = cts.Token;
-
-        // REQ-DLH-05: the shimmer shows from the keystroke until the newest search applies its rows.
-        var generation = BeginShimmeredLoad();
-
-        // B9: the task is not given the token, so it always runs and its finally releases the last source
-        // (a cancelled-before-start task would skip the finally). Every source is disposed there.
-        _ = Task.Run(async () =>
-        {
-            try
-            {
-                await Task.Delay(SearchConstants.AutocompleteDebounceMilliseconds, token);
-                if (token.IsCancellationRequested) return;
-                await LoadFirstPageAsync(token, generation);
-            }
-            catch (OperationCanceledException) { }
-            catch (Exception ex)
-            {
-                // B5: the full detail goes to the log only; the current rows stay. The base has no user-message mechanism.
-                _logger.LogError(ex, "CRUD list search failed");
-            }
-            finally
-            {
-                if (ReferenceEquals(_searchCts, cts)) _searchCts = null;
-                cts.Dispose();
-            }
-        });
     }
 
     private void RequestDelete(IList<TItem> items)
