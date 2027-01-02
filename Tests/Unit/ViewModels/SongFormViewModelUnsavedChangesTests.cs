@@ -61,40 +61,22 @@ public class SongFormViewModelUnsavedChangesTests
     [Fact]
     public async Task LoadedForm_NothingTouched_IsClean() => Assert.False((await OpenEditAsync()).HasUnsavedChanges);
 
-    // [AC] REQ-GUARD-01: a changed text value is an unsaved change
+    // [AC] REQ-GUARD-01: a changed value, a chosen picture or a removed picture is an unsaved change
     [Theory]
     [InlineData("title")]
     [InlineData("artist")]
     [InlineData("lyrics")]
+    [InlineData("picture picked")]
+    [InlineData("picture removed")]
     public async Task LoadedForm_ValueChanged_IsUnsaved(string field)
     {
         var sut = await OpenEditAsync();
 
         if (field == "title") sut.SongTitle = "Don't Cry";
         else if (field == "artist") sut.ArtistSearchText = "Ramones";
-        else sut.Lyrics = "When we died";
-
-        Assert.True(sut.HasUnsavedChanges);
-    }
-
-    // [AC] REQ-GUARD-01: a chosen picture is an unsaved change
-    [Fact]
-    public async Task LoadedForm_PicturePicked_IsUnsaved()
-    {
-        var sut = await OpenEditAsync();
-
-        await sut.PickImageCommand.ExecuteAsync(null);
-
-        Assert.True(sut.HasUnsavedChanges);
-    }
-
-    // [AC] REQ-GUARD-01: a removed picture is an unsaved change
-    [Fact]
-    public async Task LoadedForm_PictureRemoved_IsUnsaved()
-    {
-        var sut = await OpenEditAsync();
-
-        sut.RemoveImageCommand.Execute(null);
+        else if (field == "lyrics") sut.Lyrics = "When we died";
+        else if (field == "picture picked") await sut.PickImageCommand.ExecuteAsync(null);
+        else sut.RemoveImageCommand.Execute(null);
 
         Assert.True(sut.HasUnsavedChanges);
     }

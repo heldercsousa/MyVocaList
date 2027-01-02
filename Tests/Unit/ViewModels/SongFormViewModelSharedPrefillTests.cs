@@ -92,11 +92,16 @@ public class SongFormViewModelSharedPrefillTests
         Assert.Single(sut.KaraokeUrls);
     }
 
-    // [AC] REQ-MSRC-12: offline or an unreadable title -> the form stays as it is, the link is still attached
-    [Fact]
-    public async Task SharedLink_AddMode_PrefillUnavailable_LeavesFormUntouched()
+    // [AC] REQ-MSRC-12: offline, an unreadable title, or a throwing prefill -> the form stays as it is, the link is still attached
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task SharedLink_AddMode_PrefillFails_LeavesFormUntouched(bool throws)
     {
-        PrefillReturns(null);
+        if (throws)
+            _sharedVideo.Setup(s => s.PrefillAsync(VideoId, It.IsAny<CancellationToken>())).ThrowsAsync(new InvalidOperationException("boom"));
+        else
+            PrefillReturns(null);
         var sut = CreateSut();
 
         await sut.ApplyPendingSharedLinkAsync();
@@ -104,20 +109,6 @@ public class SongFormViewModelSharedPrefillTests
 
         Assert.Equal(string.Empty, sut.SongTitle);
         Assert.Single(sut.KaraokeUrls);
-    }
-
-    // [AC] REQ-MSRC-12: a failing prefill never breaks the form
-    [Fact]
-    public async Task SharedLink_AddMode_PrefillThrows_FormStillUsable()
-    {
-        _sharedVideo.Setup(s => s.PrefillAsync(VideoId, It.IsAny<CancellationToken>())).ThrowsAsync(new InvalidOperationException("boom"));
-        var sut = CreateSut();
-
-        await sut.ApplyPendingSharedLinkAsync();
-        await sut.SharedPrefillTask;
-
-        Assert.Single(sut.KaraokeUrls);
-        Assert.Equal(string.Empty, sut.SongTitle);
     }
 
     // [AC] REQ-MSRC-12: prefill is for add mode; an edit-mode form is never prefilled

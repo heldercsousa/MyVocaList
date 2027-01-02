@@ -45,18 +45,8 @@ public class SongFormViewModelPendingLinkTests
         return sut;
     }
 
-    // [AC] REQ-MSRC-24: a shared link in edit mode is not written to the database
-    [Fact]
-    public async Task SharedLink_EditMode_DoesNotWriteToDatabase()
-    {
-        var sut = CreateEditSut();
-
-        await sut.ApplyPendingSharedLinkAsync();
-
-        _urlService.Verify(u => u.AddUrlAsync(It.IsAny<int>(), It.IsAny<string>(), It.IsAny<string?>(), It.IsAny<CancellationToken>()), Times.Never);
-    }
-
-    // [AC] REQ-MSRC-24: the shared link shows in the URL list as pending and counts as an unsaved change
+    // [AC] REQ-MSRC-24: the shared link is not written to the database; it shows in the URL list as pending and counts as an unsaved change,
+    // and a share that adds a video says it was added and Save is needed (REQ-SVF-01)
     [Fact]
     public async Task SharedLink_EditMode_ShowsPendingRowAndMarksFormUnsaved()
     {
@@ -65,43 +55,25 @@ public class SongFormViewModelPendingLinkTests
 
         await sut.ApplyPendingSharedLinkAsync();
 
+        _urlService.Verify(u => u.AddUrlAsync(It.IsAny<int>(), It.IsAny<string>(), It.IsAny<string?>(), It.IsAny<CancellationToken>()), Times.Never);
         Assert.Single(sut.KaraokeUrls, u => u.VideoId == VideoId);
         Assert.True(sut.HasUnsavedChanges);
+        _snackbar.Verify(s => s.ShowSuccessAsync(AddedMessage), Times.Once);
     }
 
-    // [AC] REQ-MSRC-24: a link already in the list is not added twice
+    // [AC] REQ-MSRC-24: a link already in the list is not added twice, and a share of it shows no added message (REQ-SVF-02)
     [Fact]
     public async Task SharedLink_EditMode_SameLinkTwiceIsAddedOnce()
     {
         var sut = CreateEditSut();
 
         await sut.ApplyPendingSharedLinkAsync();
-        await sut.ApplyPendingSharedLinkAsync();
-
         Assert.Single(sut.KaraokeUrls);
-    }
-
-    // [AC] REQ-SVF-01: a share that adds a video says it was added and Save is needed
-    [Fact]
-    public async Task SharedLink_AddsVideo_ShowsAddedMessage()
-    {
-        var sut = CreateEditSut();
-
-        await sut.ApplyPendingSharedLinkAsync();
-
-        _snackbar.Verify(s => s.ShowSuccessAsync(AddedMessage), Times.Once);
-    }
-
-    // [AC] REQ-SVF-02: a share of a link already listed shows no message
-    [Fact]
-    public async Task SharedLink_AlreadyListed_ShowsNoAddedMessage()
-    {
-        var sut = CreateEditSut();
-        await sut.ApplyPendingSharedLinkAsync();
         _snackbar.Invocations.Clear();
 
         await sut.ApplyPendingSharedLinkAsync();
 
+        Assert.Single(sut.KaraokeUrls);
         _snackbar.Verify(s => s.ShowSuccessAsync(AddedMessage), Times.Never);
     }
 
