@@ -32,9 +32,6 @@ Statuses: 💡 Pending → 📋 Spec → 🗺️ Plan → 🟢 Ready → 🟡 In
 | 2026-12-30 | ↳ Q1 Compare our custom components with Syncfusion built-ins | 🟡 In Progress |
 | 2026-12-30 | ↳ Q2 UX critique of the queue screens | 🟡 In Progress |
 | 2026-12-30 | ↳ Q3 Redesign directions for the queue screens | 💡 Pending |
-| 2026-12-31 | ↳ Add singer field locks after the first letter when the sheet is reopened | 🟡 In Progress |
-| 2027-01-02 | ↳ Back leaves the live queue instead of closing the open sheet | 🟡 In Progress |
-| 2027-01-02 | ↳ Ready box on the next singer is nearly invisible and has no label | 🟡 In Progress |
 | — | | 🏁 **MVP release** |
 | — | **Music sourcing strategy — song data / lyrics / video / Bandokê / BYO audio** | 💡 Pending |
 | 2026-11-27 | ↳ Share-to-song form, YouTube video titles and thumbnails, artist photo adoption and song image fallback | 💡 Pending |

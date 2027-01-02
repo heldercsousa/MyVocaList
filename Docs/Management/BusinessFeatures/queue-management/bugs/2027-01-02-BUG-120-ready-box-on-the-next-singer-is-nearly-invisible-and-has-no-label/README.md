@@ -1,12 +1,13 @@
 ---
 id: BUG-120
 title: Ready box on the next singer is nearly invisible and has no label
-status: 🟡 In Progress
+status: ✅ Done
 severity: Major
 target: 2027-01-02
 section: BusinessFeatures
 parent: queue-management
 goal: The next singer's row shows a clearly visible box labelled Ready, and TalkBack announces it with its state.
+closed: 2027-01
 kind: bug
 ---
 

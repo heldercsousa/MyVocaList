@@ -7,6 +7,9 @@
 <!-- BACKLOG:GENERATED:BEGIN archive-business -->
 | Target | Feature/Item | Status | Notes |
 |--------|--------------|--------|-------|
+| 2026-12-31 | Add singer field locks after the first letter when the sheet is reopened (under: **Queue Entry Point Redesign — QueuePage as CRUD event list**) | ✅ Done | Goal: The Add singer sheet always reopens ready for typing. Today, after one singer was picked, the next opening locks the field after one letter until X is tapped. Pointer: `BusinessFeatures/queue-management/bugs/2026-12-31-BUG-116-add-singer-field-locks-after-the-first-letter-when-the-sheet-is-reopened/`. |
+| 2027-01-02 | Back leaves the live queue instead of closing the open sheet (under: **Queue Entry Point Redesign — QueuePage as CRUD event list**) | ✅ Done | Goal: Back closes the sheet that is open on the live queue and stays on the live queue. Today Back leaves the live event while the sheet is still open. Pointer: `BusinessFeatures/queue-management/bugs/2027-01-02-BUG-119-back-leaves-the-live-queue-instead-of-closing-the-open-sheet/`. |
+| 2027-01-02 | Ready box on the next singer is nearly invisible and has no label (under: **Queue Entry Point Redesign — QueuePage as CRUD event list**) | ✅ Done | Goal: The next singer's row shows a clearly visible box labelled Ready, and TalkBack announces it with its state. Pointer: `BusinessFeatures/queue-management/bugs/2027-01-02-BUG-120-ready-box-on-the-next-singer-is-nearly-invisible-and-has-no-label/`. |
 | 2027-01-01 | All full-screen forms save from the top app bar (under: **Song form — stays full-screen page + AppBar-save pattern**) | ✅ Done | Goal: Artist, Person, Venue and Event forms have Save in the top app bar and no Save or Cancel in the body. Pointer: `DevCycleCraft/crud-form-action-pattern/changes/2027-01-01-all-full-screen-forms-save-from-the-top-app-bar/`. |
 <!-- BACKLOG:GENERATED:END archive-business -->
 

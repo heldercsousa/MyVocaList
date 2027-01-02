@@ -1,12 +1,13 @@
 ---
 id: BUG-119
 title: Back leaves the live queue instead of closing the open sheet
-status: 🟡 In Progress
+status: ✅ Done
 severity: Major
 target: 2027-01-02
 section: BusinessFeatures
 parent: queue-management
 goal: Back closes the sheet that is open on the live queue and stays on the live queue. Today Back leaves the live event while the sheet is still open.
+closed: 2027-01
 kind: bug
 ---
 
