@@ -32,7 +32,7 @@ internal sealed class SearchDebouncer(int delayMilliseconds, ILogger logger)
             catch (OperationCanceledException) { }
             catch (Exception ex)
             {
-                // B5: the full detail goes to the log only; the current rows stay. The base has no user-message mechanism.
+                // B5: the full detail goes to the log only; the current rows stay. The CRUD list base has no user-message mechanism.
                 logger.LogError(ex, "CRUD list search failed");
             }
             finally

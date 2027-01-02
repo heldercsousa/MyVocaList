@@ -6,13 +6,13 @@ using MyVocaList.UI.ViewModels.CrudList;
 namespace MyVocaList.UI.ViewModels;
 
 public abstract partial class CrudListViewModelBase<TItem> : ViewModelBase, ICrudListViewModel,
-    ICrudListSelectionHost<TItem>
+    ICrudListSelectionHost<TItem>, ICrudListDeleteHost<TItem>
 {
     private int _currentPage;
     private string _currentSearchQuery;
     private readonly SearchDebouncer _searchDebouncer;
     private readonly CrudListSelection<TItem> _selection;
-    private Func<Task> _pendingConfirmAction;
+    private readonly CrudListDeleteConfirmation<TItem> _deleteConfirmation;
     private volatile bool _isLoading;
     // Bumped (on the UI thread) by every load that shows the shimmer; only the newest one may end it (REQ-DLH-05).
     private int _loadGeneration;
@@ -78,6 +78,10 @@ public abstract partial class CrudListViewModelBase<TItem> : ViewModelBase, ICru
     ObservableRangeCollection<TItem> ICrudListSelectionHost<TItem>.SelectedItems => SelectedItems;
     void ICrudListSelectionHost<TItem>.RunOnUiThread(Action action) => RunOnUiThread(action);
 
+    string ICrudListDeleteHost<TItem>.BuildDeleteConfirmMessage(IList<TItem> items) => BuildDeleteConfirmMessage(items);
+    Task ICrudListDeleteHost<TItem>.ExecuteDeleteAsync(IEnumerable<TItem> items) => ExecuteDeleteAsync(items);
+    void ICrudListDeleteHost<TItem>.ClearSelection() => _selection.Clear();
+
     protected abstract Task<(IEnumerable<TItem> items, int totalCount)> FetchPageAsync(
         int page, int pageSize, string query, CancellationToken ct);
 
@@ -116,13 +120,14 @@ public abstract partial class CrudListViewModelBase<TItem> : ViewModelBase, ICru
         _logger = logger;
         _searchDebouncer = new SearchDebouncer(SearchConstants.AutocompleteDebounceMilliseconds, logger);
         _selection = new CrudListSelection<TItem>(this);
+        _deleteConfirmation = new CrudListDeleteConfirmation<TItem>(this);
         _appBarNavigationCommand = new Command(() => { });
         RefreshCommand = new AsyncRelayCommand(RefreshAsync);
         LoadMoreCommand = new RelayCommand(() => _ = LoadMoreAsync());
-        DeleteSelectedCommand = new RelayCommand(() => RequestDelete(SelectedItems.ToList()), () => CanDeleteSelected);
+        DeleteSelectedCommand = new RelayCommand(() => _deleteConfirmation.Request(SelectedItems.ToList()), () => CanDeleteSelected);
         SelectAllCommand = new RelayCommand(_selection.ToggleAll);
-        ConfirmActionCommand = new AsyncRelayCommand(ExecuteConfirmActionAsync);
-        DismissConfirmCommand = new RelayCommand(DismissConfirmSheet);
+        ConfirmActionCommand = new AsyncRelayCommand(_deleteConfirmation.ConfirmAsync);
+        DismissConfirmCommand = new RelayCommand(_deleteConfirmation.Dismiss);
         ItemTapCommand = new AsyncRelayCommand<object>(OnItemTappedAsync);
         ItemLongPressCommand = new RelayCommand<object>(OnItemLongPressed);
         ToggleItemSelectionCommand = new RelayCommand<object>(ToggleItemSelection);
@@ -332,37 +337,6 @@ public abstract partial class CrudListViewModelBase<TItem> : ViewModelBase, ICru
         }
     }
 
-    private void RequestDelete(IList<TItem> items)
-    {
-        if (items.Count == 0) return;
-
-        ConfirmMessage = BuildDeleteConfirmMessage(items);
-        ConfirmActionText = "Delete";
-        _pendingConfirmAction = async () =>
-        {
-            await ExecuteDeleteAsync(items);
-            _selection.Clear();
-        };
-        ConfirmSheetState = SheetState.HalfExpanded;
-    }
-
-    private async Task ExecuteConfirmActionAsync()
-    {
-        var action = _pendingConfirmAction;
-        DismissConfirmSheet();
-        if (action != null)
-            // Offload the SQLite delete (+ TransactionLogInterceptor JSON work) to the
-            // thread pool. Concrete deletes end with a reload; offloading here keeps
-            // that reload off the UI thread too.
-            await Task.Run(action);
-    }
-
-    private void DismissConfirmSheet()
-    {
-        ConfirmSheetState = SheetState.Hidden;
-        _pendingConfirmAction = null;
-    }
-
     /// <inheritdoc />
     public void OnSelectionChanged(int count)
     {
@@ -386,7 +360,7 @@ public abstract partial class CrudListViewModelBase<TItem> : ViewModelBase, ICru
 
         if (ConfirmSheetState != SheetState.Hidden)
         {
-            DismissConfirmSheet();
+            _deleteConfirmation.Dismiss();
             return true;
         }
 
@@ -491,7 +465,7 @@ public abstract partial class CrudListViewModelBase<TItem> : ViewModelBase, ICru
         var target = ItemActionsTarget;
         CloseItemActions();
         if (target is not null)
-            RequestDelete([target]);
+            _deleteConfirmation.Request([target]);
     }
 
     private void NotifyEmptyStates()
