@@ -2590,6 +2590,7 @@ Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "2027-01-01-split-crudlistvi
 		Docs\Management\DevCycleCraft\crud-list-deduplication\changes\2027-01-01-split-crudlistviewmodelbase-into-smaller-focused-types\design.md = Docs\Management\DevCycleCraft\crud-list-deduplication\changes\2027-01-01-split-crudlistviewmodelbase-into-smaller-focused-types\design.md
 		Docs\Management\DevCycleCraft\crud-list-deduplication\changes\2027-01-01-split-crudlistviewmodelbase-into-smaller-focused-types\plan.md = Docs\Management\DevCycleCraft\crud-list-deduplication\changes\2027-01-01-split-crudlistviewmodelbase-into-smaller-focused-types\plan.md
 		Docs\Management\DevCycleCraft\crud-list-deduplication\changes\2027-01-01-split-crudlistviewmodelbase-into-smaller-focused-types\tasks.md = Docs\Management\DevCycleCraft\crud-list-deduplication\changes\2027-01-01-split-crudlistviewmodelbase-into-smaller-focused-types\tasks.md
+		Docs\Management\DevCycleCraft\crud-list-deduplication\changes\2027-01-01-split-crudlistviewmodelbase-into-smaller-focused-types\task-log.md = Docs\Management\DevCycleCraft\crud-list-deduplication\changes\2027-01-01-split-crudlistviewmodelbase-into-smaller-focused-types\task-log.md
 	EndProjectSection
 EndProject
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "test-suite-reduction", "test-suite-reduction", "{143ECC71-D351-5CBC-BD62-012D5D03EC7D}"
@@ -2629,6 +2630,8 @@ EndProject
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "2027-01-01-all-full-screen-forms-save-from-the-top-app-bar", "2027-01-01-all-full-screen-forms-save-from-the-top-app-bar", "{12DABF97-1CCF-57D8-8297-94C433EF2B54}"
 	ProjectSection(SolutionItems) = preProject
 		Docs\Management\DevCycleCraft\crud-form-action-pattern\changes\2027-01-01-all-full-screen-forms-save-from-the-top-app-bar\README.md = Docs\Management\DevCycleCraft\crud-form-action-pattern\changes\2027-01-01-all-full-screen-forms-save-from-the-top-app-bar\README.md
+	EndProjectSection
+EndProject
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "bugs", "bugs", "{24F8E504-1296-57AA-BE62-7CA8E73AB1F4}"
 EndProject
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "2027-01-02-BUG-117-queue-actions-sheet-can-offer-edit-and-delete-for-the-wrong-event-state", "2027-01-02-BUG-117-queue-actions-sheet-can-offer-edit-and-delete-for-the-wrong-event-state", "{EA8C21E0-B1EB-5EAB-AD62-5E56634AD096}"
