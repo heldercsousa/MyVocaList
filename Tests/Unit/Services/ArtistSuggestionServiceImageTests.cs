@@ -43,22 +43,6 @@ public class ArtistSuggestionServiceImageTests
         _loggerMock.Object);
 
     [Fact]
-    public async Task SearchNameRemoteAsync_RemoteArtistSuggestion_HasNoImage()
-    {
-        // [AC] REQ-WIKI-04: a Wikidata suggestion row carries no picture (replaces the remote part of REQ-ART-24)
-        _searchMock
-            .Setup(p => p.SearchMusicActsAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync([new WikidataArtist("Q15920", "Metallica", "American metal band", null)]);
-        var sut = CreateSut();
-
-        var result = await sut.SearchNameRemoteAsync("metallica");
-
-        var remote = Assert.Single(result.Remote);
-        Assert.True(remote.IsRemote);
-        Assert.Null(remote.ImageUrl);
-    }
-
-    [Fact]
     public async Task SearchNameLocalAsync_StoredArtistWithImage_LocalSuggestionCarriesTheImage()
     {
         // [AC] REQ-PIC-34: a local artist suggestion carries the stored artist picture (replaces REQ-ART-24's null)

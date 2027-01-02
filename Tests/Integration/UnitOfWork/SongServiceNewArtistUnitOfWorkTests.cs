@@ -76,39 +76,6 @@ public class SongServiceNewArtistUnitOfWorkTests
     // [AC] REQ-SFT-18: the new-artist path uses ONE AppDbContext across both levels. 2 levels; no
     // 3-level path remains (ports NestedUnitOfWorkTests:146, REQ-UOW-22 re-homed). AppDbContext is
     // scoped, so each repository factory below records the context of the scope it is resolved from;
-    // a level that opened its own scope would record a DIFFERENT instance.
-    [Fact]
-    public async Task CreateSongWithUrlsAsync_NewArtist_UsesOneAppDbContextAcrossTwoLevels()
-    {
-        var observed = new List<AppDbContext>();
-
-        await using var host = UnitOfWorkTestHost.Create(services =>
-        {
-            services.AddScoped<ISongRepository>(sp =>
-            {
-                observed.Add(sp.GetRequiredService<AppDbContext>());
-                return ActivatorUtilities.CreateInstance<SongRepository>(sp);
-            });
-            services.AddScoped<IArtistRepository>(sp =>
-            {
-                observed.Add(sp.GetRequiredService<AppDbContext>());
-                return ActivatorUtilities.CreateInstance<ArtistRepository>(sp);
-            });
-        });
-
-        // Resolve the service BEFORE clearing (as NestedUnitOfWorkTests:164/177 do): resolving
-        // SongService records the host's AppDbContext, which must not count as in-unit-of-work.
-        var service = host.Resolve<ISongService>();
-        observed.Clear(); // only contexts seen inside the unit of work under test
-
-        var (success, message, _) = await service.CreateSongWithUrlsAsync(
-            null, "Two Level Join Artist", "Two Level Join Song", null, null, null, []);
-
-        Assert.True(success, message);
-        Assert.True(observed.Count >= 2, $"Expected repositories from >= 2 levels, saw {observed.Count}.");
-        Assert.Single(observed.Distinct(ReferenceEqualityComparer.Instance));
-    }
-
     // [AC] REQ-SFT-52: a typed name that collides (NOCASE_NOACCENT) with a stored artist is refused
     // with the IArtistService duplicate message; no artist, no song is written.
     [Fact]

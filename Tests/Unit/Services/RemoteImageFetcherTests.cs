@@ -47,32 +47,22 @@ public class RemoteImageFetcherTests
         Assert.Equal(bytes, copy.ToArray());
     }
 
-    [Fact]
-    // [AC] REQ-VEN-39: an answer that is not an image is skipped: no stream.
-    public async Task FetchAsync_NotAnImage_ReturnsNull()
+    [Theory]
+    [InlineData("NotAnImage")]
+    [InlineData("HttpError")]
+    [InlineData("RequestFails")]
+    // [AC] REQ-VEN-39: an answer that is not an image, an HTTP error, or a failed request is skipped: no stream, no throw.
+    public async Task FetchAsync_NoImageAnswer_ReturnsNull(string answer)
     {
-        var (fetcher, _) = Create(_ => new HttpResponseMessage(HttpStatusCode.OK)
+        var (fetcher, _) = Create(_ => answer switch
         {
-            Content = new StringContent("<html></html>", System.Text.Encoding.UTF8, "text/html"),
+            "NotAnImage" => new HttpResponseMessage(HttpStatusCode.OK)
+            {
+                Content = new StringContent("<html></html>", System.Text.Encoding.UTF8, "text/html"),
+            },
+            "HttpError" => new HttpResponseMessage(HttpStatusCode.NotFound),
+            _ => throw new HttpRequestException("no connection")
         });
-
-        Assert.Null(await fetcher.FetchAsync(ImageAddress));
-    }
-
-    [Fact]
-    // [AC] REQ-VEN-39: an HTTP error answer is skipped: no stream.
-    public async Task FetchAsync_HttpError_ReturnsNull()
-    {
-        var (fetcher, _) = Create(_ => new HttpResponseMessage(HttpStatusCode.NotFound));
-
-        Assert.Null(await fetcher.FetchAsync(ImageAddress));
-    }
-
-    [Fact]
-    // [AC] REQ-VEN-39: a failed request (no internet, connection error) is skipped: no stream, no throw.
-    public async Task FetchAsync_RequestFails_ReturnsNull()
-    {
-        var (fetcher, _) = Create(_ => throw new HttpRequestException("no connection"));
 
         Assert.Null(await fetcher.FetchAsync(ImageAddress));
     }

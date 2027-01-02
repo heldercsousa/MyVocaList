@@ -66,49 +66,64 @@ public class FeedbackServiceTests
             _loggerMock.Object);
     }
 
-    // [AC] AC-FB-01: Successful submission creates GitHub Issue
+    // [AC] AC-FB-01: Successful submission creates GitHub Issue, titled [Category] + first 60 chars;
+    // [AC] AC-FB-02: Issue body includes version metadata (version, platform, device, contact)
     [Fact]
-    public async Task SubmitAsync_ValidSubmission_ReturnsSuccess()
+    public async Task SubmitAsync_ValidSubmission_ReturnsSuccessWithMetadataAndTitle()
     {
-        SetupHttpResponse(HttpStatusCode.Created);
-        var sut = CreateSut();
-        var submission = new FeedbackSubmission(FeedbackCategory.BugReport, "The app crashes on startup", null);
-
-        var (success, error) = await sut.SubmitAsync(submission);
-
-        Assert.True(success);
-        Assert.Null(error);
-    }
-
-    // [AC] AC-FB-06: API error returns failure
-    [Fact]
-    public async Task SubmitAsync_HttpError_ReturnsFailure()
-    {
-        SetupHttpResponse(HttpStatusCode.UnprocessableEntity);
-        var sut = CreateSut();
-        var submission = new FeedbackSubmission(FeedbackCategory.BugReport, "Test message", null);
-
-        var (success, error) = await sut.SubmitAsync(submission);
-
-        Assert.False(success);
-        Assert.NotNull(error);
-    }
-
-    // [AC] AC-FB-06: Network exception returns failure
-    [Fact]
-    public async Task SubmitAsync_NetworkException_ReturnsFailure()
-    {
+        HttpRequestMessage? capturedRequest = null;
         var handlerMock = new Mock<HttpMessageHandler>();
         handlerMock.Protected()
             .Setup<Task<HttpResponseMessage>>("SendAsync",
                 ItExpr.IsAny<HttpRequestMessage>(),
                 ItExpr.IsAny<CancellationToken>())
-            .ThrowsAsync(new HttpRequestException("Network unreachable"));
+            .Callback<HttpRequestMessage, CancellationToken>((req, _) => capturedRequest = req)
+            .ReturnsAsync(new HttpResponseMessage(HttpStatusCode.Created)
+            {
+                Content = new StringContent("{\"number\": 1}")
+            });
         _factoryMock.Setup(f => f.CreateClient("feedback"))
             .Returns(new HttpClient(handlerMock.Object));
 
         var sut = CreateSut();
-        var submission = new FeedbackSubmission(FeedbackCategory.FeatureRequest, "Add dark mode", null);
+        var submission = new FeedbackSubmission(FeedbackCategory.FeatureRequest, "Add export to PDF functionality", "user@test.com");
+
+        var (success, error) = await sut.SubmitAsync(submission);
+
+        Assert.True(success);
+        Assert.Null(error);
+        Assert.NotNull(capturedRequest);
+        var body = await capturedRequest!.Content!.ReadAsStringAsync();
+        Assert.Contains("[Feature Request] Add export to PDF functionality", body);
+        Assert.Contains("1.0.0", body);
+        Assert.Contains("Android", body);
+        Assert.Contains("TestDevice", body);
+        Assert.Contains("user@test.com", body);
+    }
+
+    // [AC] AC-FB-06: API error or network exception returns failure
+    [Theory]
+    [InlineData(HttpStatusCode.UnprocessableEntity)]
+    [InlineData(null)]
+    public async Task SubmitAsync_Failure_ReturnsFailure(HttpStatusCode? statusCode)
+    {
+        if (statusCode is { } code)
+        {
+            SetupHttpResponse(code);
+        }
+        else
+        {
+            var handlerMock = new Mock<HttpMessageHandler>();
+            handlerMock.Protected()
+                .Setup<Task<HttpResponseMessage>>("SendAsync",
+                    ItExpr.IsAny<HttpRequestMessage>(),
+                    ItExpr.IsAny<CancellationToken>())
+                .ThrowsAsync(new HttpRequestException("Network unreachable"));
+            _factoryMock.Setup(f => f.CreateClient("feedback"))
+                .Returns(new HttpClient(handlerMock.Object));
+        }
+        var sut = CreateSut();
+        var submission = new FeedbackSubmission(FeedbackCategory.BugReport, "Test message", null);
 
         var (success, error) = await sut.SubmitAsync(submission);
 
@@ -128,63 +143,5 @@ public class FeedbackServiceTests
         Assert.False(success);
         Assert.NotNull(error);
         _factoryMock.Verify(f => f.CreateClient(It.IsAny<string>()), Times.Never);
-    }
-
-    // [AC] AC-FB-02: Issue body includes version metadata
-    [Fact]
-    public async Task SubmitAsync_ValidSubmission_RequestBodyContainsMetadata()
-    {
-        HttpRequestMessage? capturedRequest = null;
-        var handlerMock = new Mock<HttpMessageHandler>();
-        handlerMock.Protected()
-            .Setup<Task<HttpResponseMessage>>("SendAsync",
-                ItExpr.IsAny<HttpRequestMessage>(),
-                ItExpr.IsAny<CancellationToken>())
-            .Callback<HttpRequestMessage, CancellationToken>((req, _) => capturedRequest = req)
-            .ReturnsAsync(new HttpResponseMessage(HttpStatusCode.Created)
-            {
-                Content = new StringContent("{\"number\": 1}")
-            });
-        _factoryMock.Setup(f => f.CreateClient("feedback"))
-            .Returns(new HttpClient(handlerMock.Object));
-
-        var sut = CreateSut();
-        var submission = new FeedbackSubmission(FeedbackCategory.BugReport, "Crash on startup", "user@test.com");
-
-        await sut.SubmitAsync(submission);
-
-        Assert.NotNull(capturedRequest);
-        var body = await capturedRequest!.Content!.ReadAsStringAsync();
-        Assert.Contains("1.0.0", body);
-        Assert.Contains("Android", body);
-        Assert.Contains("TestDevice", body);
-        Assert.Contains("user@test.com", body);
-    }
-
-    // [AC] AC-FB-01: Title format is [Category] first 60 chars
-    [Fact]
-    public async Task SubmitAsync_ValidSubmission_IssueTitleFormattedCorrectly()
-    {
-        HttpRequestMessage? capturedRequest = null;
-        var handlerMock = new Mock<HttpMessageHandler>();
-        handlerMock.Protected()
-            .Setup<Task<HttpResponseMessage>>("SendAsync",
-                ItExpr.IsAny<HttpRequestMessage>(),
-                ItExpr.IsAny<CancellationToken>())
-            .Callback<HttpRequestMessage, CancellationToken>((req, _) => capturedRequest = req)
-            .ReturnsAsync(new HttpResponseMessage(HttpStatusCode.Created)
-            {
-                Content = new StringContent("{\"number\": 1}")
-            });
-        _factoryMock.Setup(f => f.CreateClient("feedback"))
-            .Returns(new HttpClient(handlerMock.Object));
-
-        var sut = CreateSut();
-        var submission = new FeedbackSubmission(FeedbackCategory.FeatureRequest, "Add export to PDF functionality", null);
-
-        await sut.SubmitAsync(submission);
-
-        var body = await capturedRequest!.Content!.ReadAsStringAsync();
-        Assert.Contains("[Feature Request] Add export to PDF functionality", body);
     }
 }

@@ -47,116 +47,55 @@ public class VersionCheckServiceTests
     private VersionCheckService CreateSut(string currentVersion, string platformKey)
         => new(_factoryMock.Object, currentVersion, platformKey, _loggerMock.Object);
 
-    // [AC] AC-UC-03: App proceeds when up to date
-    [Fact]
-    public async Task CheckForUpdatesAsync_UpToDate_ReturnsUpToDate()
-    {
-        SetupHttpResponse(ValidManifestJson);
-        var sut = CreateSut("2.0.0", "android");
-
-        var result = await sut.CheckForUpdatesAsync();
-
-        Assert.True(result.IsUpToDate);
-        Assert.False(result.IsUpdateAvailable);
-        Assert.False(result.IsUpdateRequired);
-    }
-
-    // [AC] AC-UC-01: Soft nudge when update available but above minimum
-    [Fact]
-    public async Task CheckForUpdatesAsync_UpdateAvailable_ReturnsIsUpdateAvailable()
-    {
-        SetupHttpResponse(ValidManifestJson);
-        var sut = CreateSut("1.8.0", "android");
-
-        var result = await sut.CheckForUpdatesAsync();
-
-        Assert.False(result.IsUpToDate);
-        Assert.True(result.IsUpdateAvailable);
-        Assert.False(result.IsUpdateRequired);
-        Assert.Equal("2.0.0", result.LatestVersion);
-        Assert.Contains("play.google.com", result.StoreUrl);
-    }
-
-    // [AC] AC-UC-02: Hard block when below minimum
-    [Fact]
-    public async Task CheckForUpdatesAsync_BelowMinimum_ReturnsIsUpdateRequired()
-    {
-        SetupHttpResponse(ValidManifestJson);
-        var sut = CreateSut("1.0.0", "android");
-
-        var result = await sut.CheckForUpdatesAsync();
-
-        Assert.False(result.IsUpToDate);
-        Assert.False(result.IsUpdateAvailable);
-        Assert.True(result.IsUpdateRequired);
-        Assert.Equal("Please update to continue.", result.UpdateMessage);
-    }
-
-    // [AC] AC-UC-05: iOS URL returned for iOS platform
-    [Fact]
-    public async Task CheckForUpdatesAsync_UpdateAvailableOnIos_ReturnsIosStoreUrl()
-    {
-        SetupHttpResponse(ValidManifestJson);
-        var sut = CreateSut("1.8.0", "ios");
-
-        var result = await sut.CheckForUpdatesAsync();
-
-        Assert.Contains("apps.apple.com", result.StoreUrl);
-    }
-
-    // [AC] AC-UC-04: Fail-open on network error
-    [Fact]
-    public async Task CheckForUpdatesAsync_NetworkFailure_ReturnsUpToDate()
-    {
-        SetupNetworkFailure();
-        var sut = CreateSut("1.0.0", "android");
-
-        var result = await sut.CheckForUpdatesAsync();
-
-        Assert.True(result.IsUpToDate);
-        Assert.False(result.IsUpdateRequired);
-    }
-
-    // Validation rule: malformed JSON -> fail-open
-    [Fact]
-    public async Task CheckForUpdatesAsync_MalformedJson_ReturnsUpToDate()
-    {
-        SetupHttpResponse("{ not valid json {{");
-        var sut = CreateSut("1.0.0", "android");
-
-        var result = await sut.CheckForUpdatesAsync();
-
-        Assert.True(result.IsUpToDate);
-    }
-
-    // [AC] AC-UC-06: SemVer pre-release -- 0.3.0-alpha.5 < 0.3.0
-    [Fact]
-    public async Task CheckForUpdatesAsync_PreReleaseVersion_ComparedCorrectly()
+    // [AC] AC-UC-03: up to date proceeds; [AC] AC-UC-01: soft nudge above minimum; [AC] AC-UC-02: hard block below minimum;
+    // [AC] AC-UC-06: SemVer pre-release 0.3.0-alpha.5 is older than 0.3.0
+    [Theory]
+    [InlineData("2.0.0", "2.0.0", "1.5.0", true, false, false)]
+    [InlineData("1.8.0", "2.0.0", "1.5.0", false, true, false)]
+    [InlineData("1.0.0", "2.0.0", "1.5.0", false, false, true)]
+    [InlineData("0.3.0-alpha.5", "0.3.0", "0.1.0", false, true, false)]
+    public async Task CheckForUpdatesAsync_Versions_ReturnsExpectedState(
+        string currentVersion, string latestVersion, string minRequiredVersion,
+        bool isUpToDate, bool isUpdateAvailable, bool isUpdateRequired)
     {
         var manifest = JsonSerializer.Serialize(new
         {
-            latestVersion = "0.3.0",
-            minRequiredVersion = "0.1.0",
-            storeUrls = new { android = "https://play.google.com/store" },
-            updateMessage = ""
+            latestVersion,
+            minRequiredVersion,
+            storeUrls = new { android = "https://play.google.com/store/apps/details?id=com.myvocalist", ios = "https://apps.apple.com/app/id123" },
+            updateMessage = "Please update to continue."
         });
         SetupHttpResponse(manifest);
-        var sut = CreateSut("0.3.0-alpha.5", "android");
+        var sut = CreateSut(currentVersion, "android");
 
         var result = await sut.CheckForUpdatesAsync();
 
-        Assert.True(result.IsUpdateAvailable);
+        Assert.Equal(isUpToDate, result.IsUpToDate);
+        Assert.Equal(isUpdateAvailable, result.IsUpdateAvailable);
+        Assert.Equal(isUpdateRequired, result.IsUpdateRequired);
+
+        if (isUpToDate)
+            return;
+
+        Assert.Equal(latestVersion, result.LatestVersion);
+        Assert.Contains("play.google.com", result.StoreUrl);
+        Assert.Equal("Please update to continue.", result.UpdateMessage);
     }
 
-    // Validation rule: missing storeUrls key -> empty string, no crash
-    [Fact]
-    public async Task CheckForUpdatesAsync_MissingStoreUrlKey_ReturnsEmptyStoreUrl()
+    // [AC] AC-UC-05: iOS URL returned for iOS platform; validation rule: missing storeUrls key -> empty string, no crash
+    [Theory]
+    [InlineData(true, "https://apps.apple.com/app/id123")]
+    [InlineData(false, "")]
+    public async Task CheckForUpdatesAsync_StoreUrlForIos_IsIosUrlOrEmptyWhenMissing(bool includeIosUrl, string expectedStoreUrl)
     {
+        var storeUrls = includeIosUrl
+            ? (object)new { android = "https://play.google.com", ios = "https://apps.apple.com/app/id123" }
+            : new { android = "https://play.google.com" };
         var manifest = JsonSerializer.Serialize(new
         {
             latestVersion = "2.0.0",
             minRequiredVersion = "1.5.0",
-            storeUrls = new { android = "https://play.google.com" },
+            storeUrls,
             updateMessage = ""
         });
         SetupHttpResponse(manifest);
@@ -165,6 +104,28 @@ public class VersionCheckServiceTests
         var result = await sut.CheckForUpdatesAsync();
 
         Assert.True(result.IsUpdateAvailable);
-        Assert.Equal(string.Empty, result.StoreUrl);
+        Assert.Equal(expectedStoreUrl, result.StoreUrl);
+    }
+
+    // [AC] AC-UC-04: fail-open on network error; validation rule: malformed JSON -> fail-open
+    [Theory]
+    [InlineData("NetworkFailure")]
+    [InlineData("MalformedJson")]
+    public async Task CheckForUpdatesAsync_Unreadable_FailsOpenToUpToDate(string failure)
+    {
+        if (failure == "NetworkFailure")
+        {
+            SetupNetworkFailure();
+        }
+        else
+        {
+            SetupHttpResponse("{ not valid json {{");
+        }
+        var sut = CreateSut("1.0.0", "android");
+
+        var result = await sut.CheckForUpdatesAsync();
+
+        Assert.True(result.IsUpToDate);
+        Assert.False(result.IsUpdateRequired);
     }
 }

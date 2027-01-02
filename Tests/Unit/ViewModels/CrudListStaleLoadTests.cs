@@ -102,15 +102,21 @@ public class CrudListStaleLoadTests
         Assert.False(sut.IsInitialLoading);
     }
 
-    // [AC] REQ-DLH-05: the shimmer shows from the first keystroke until the newest search applies its rows. Keystrokes
-    // closer than the 300 ms debounce keep it on: it is not switched off and on between keystrokes.
+    // [AC] REQ-DLH-05, REQ-SEARCHBAR-14: the shimmer stays on from the first keystroke until the newest search applies its rows,
+    // and rapid keystrokes (closer than the 300 ms debounce) fetch only the final query, once.
     [Fact]
     public async Task TypingFasterThanTheDebounce_KeepsTheShimmerOnUntilTheLastSearchApplies()
     {
         var sut = new GatedCrudListViewModel();
-        sut.PageFetch = (query, _) => Task.FromResult<(IEnumerable<string>, int)>(
-            query is null ? (["old-1"], 1) : ([query + "-1"], 1));
+        var fetchedQueries = new List<string?>();
+        sut.PageFetch = (query, _) =>
+        {
+            fetchedQueries.Add(query);
+            return Task.FromResult<(IEnumerable<string>, int)>(
+                query is null ? (["old-1"], 1) : ([query + "-1"], 1));
+        };
         await sut.InitializeAsync();
+        fetchedQueries.Clear();
 
         var shimmerChanges = new List<bool>();
         sut.PropertyChanged += (_, e) =>
@@ -129,6 +135,7 @@ public class CrudListStaleLoadTests
 
         Assert.Equal([true, false], shimmerChanges);
         Assert.False(sut.IsInitialLoading);
+        Assert.Equal(["abc"], fetchedQueries);
     }
 
     private static async Task WaitFor(Task task)

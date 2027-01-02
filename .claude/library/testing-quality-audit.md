@@ -8,7 +8,10 @@ Run on every test file before setting a task to `To Review` and during `/sln-rev
 
 - [ ] Name is `{Method}_{Context}_{Expected}`
 - [ ] Seen failing before the implementation was written (or Tester/Builder split used)
-- [ ] One behaviour asserted; related asserts are fine, unrelated behaviours get separate tests
+- [ ] Catches a bug no other test catches
+- [ ] One behaviour asserted, with all its related asserts in the same test
+- [ ] Not a copy of another test with other input (make it a `[Theory]` row)
+- [ ] `Verify` only where the call is the outcome
 - [ ] User-facing behaviour carries an `// [AC] REQ-XXX-YY` comment
 - [ ] That AC ID exists in `requirements.md`
 - [ ] No `Thread.Sleep`; use `await Task.Delay` or `TaskCompletionSource`

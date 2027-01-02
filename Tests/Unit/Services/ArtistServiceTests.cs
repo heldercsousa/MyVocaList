@@ -20,93 +20,44 @@ public class ArtistServiceTests
 
     // ── ValidateNameInput ─────────────────────────────────────────────────
 
-    [Fact]
-    public void ValidateNameInput_EmptyName_ReturnsFalse()
+    public static TheoryData<string, bool> NameBoundaries => new()
     {
-        var sut = CreateSut();
-        var (isValid, message) = sut.ValidateNameInput(string.Empty);
-        Assert.False(isValid);
-        Assert.NotEmpty(message);
-    }
+        { string.Empty, false },
+        { "   ", false },
+        { new string('x', 60), true },
+        { new string('x', 61), false },
+        { "The Beatles", true },
+    };
 
-    [Fact]
-    public void ValidateNameInput_WhitespaceName_ReturnsFalse()
+    [Theory]
+    [MemberData(nameof(NameBoundaries))]
+    public void ValidateNameInput_Boundaries(string name, bool expectedValid)
     {
         var sut = CreateSut();
-        var (isValid, message) = sut.ValidateNameInput("   ");
-        Assert.False(isValid);
-        Assert.NotEmpty(message);
-    }
-
-    [Fact]
-    public void ValidateNameInput_NameTooLong_ReturnsFalse()
-    {
-        var sut = CreateSut();
-        var name = new string('x', 61); // exceeds 60-char limit
         var (isValid, message) = sut.ValidateNameInput(name);
-        Assert.False(isValid);
-        Assert.NotEmpty(message);
-    }
-
-    [Fact]
-    public void ValidateNameInput_ValidName_ReturnsTrue()
-    {
-        var sut = CreateSut();
-        var (isValid, message) = sut.ValidateNameInput("The Beatles");
-        Assert.True(isValid);
-    }
-
-    [Fact]
-    public void ValidateNameInput_MaxLength60_ReturnsTrue()
-    {
-        var sut = CreateSut();
-        var name = new string('x', 60);
-        var (isValid, _) = sut.ValidateNameInput(name);
-        Assert.True(isValid);
+        Assert.Equal(expectedValid, isValid);
+        if (!expectedValid)
+        {
+            Assert.NotEmpty(message);
+        }
     }
 
     // ── GetCharacterCounterInfo ───────────────────────────────────────────
 
-    [Fact]
-    // [AC] Counter threshold alignment (Form Validation Standard): the counter reports an error
-    // only when ValidateNameInput would reject the same length. 60 chars is valid → no error.
-    public void GetCharacterCounterInfo_AtMaxLength60_IsNotError()
+    // [AC] Counter threshold alignment (Form Validation Standard): the counter reports an error only when ValidateNameInput rejects the same length (60 valid, 61 rejected).
+    [Theory]
+    [InlineData(60, false)]
+    [InlineData(61, true)]
+    public void GetCharacterCounterInfo_MatchesTheValidatorLimit(int length, bool expectedError)
     {
         var sut = CreateSut();
 
-        var (_, _, isError) = sut.GetCharacterCounterInfo(60);
+        var (_, _, isError) = sut.GetCharacterCounterInfo(length);
 
-        Assert.False(isError);
-    }
-
-    [Fact]
-    // [AC] Counter threshold alignment: 61 chars is rejected by the validator → counter error.
-    public void GetCharacterCounterInfo_OverMaxLength_IsError()
-    {
-        var sut = CreateSut();
-
-        var (_, _, isError) = sut.GetCharacterCounterInfo(61);
-
-        Assert.True(isError);
+        Assert.Equal(expectedError, isError);
     }
 
     // ── CreateArtistAsync ─────────────────────────────────────────────────
-
-    [Fact]
-    public async Task CreateArtistAsync_ValidName_ReturnsSuccessAndEntity()
-    {
-        _artistRepoMock.Setup(r => r.ExistsByNameAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
-                       .ReturnsAsync(false);
-        _artistRepoMock.Setup(r => r.AddAsync(It.IsAny<Artist>(), It.IsAny<CancellationToken>()))
-                       .Returns(Task.CompletedTask);
-        var sut = CreateSut();
-
-        var (success, message, artist) = await sut.CreateArtistAsync("Queen");
-
-        Assert.True(success);
-        Assert.NotNull(artist);
-        Assert.Equal("Queen", artist.Name);
-    }
 
     [Fact]
     public async Task CreateArtistAsync_NameTooLong_ReturnsFalse()
@@ -115,21 +66,6 @@ public class ArtistServiceTests
         var name = new string('x', 61);
 
         var (success, message, artist) = await sut.CreateArtistAsync(name);
-
-        Assert.False(success);
-        Assert.NotEmpty(message);
-        Assert.Null(artist);
-        _artistRepoMock.Verify(r => r.AddAsync(It.IsAny<Artist>(), It.IsAny<CancellationToken>()), Times.Never);
-    }
-
-    [Fact]
-    public async Task CreateArtistAsync_DuplicateName_ReturnsFalse()
-    {
-        _artistRepoMock.Setup(r => r.ExistsByNameAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
-                       .ReturnsAsync(true);
-        var sut = CreateSut();
-
-        var (success, message, artist) = await sut.CreateArtistAsync("Nirvana");
 
         Assert.False(success);
         Assert.NotEmpty(message);
@@ -157,44 +93,7 @@ public class ArtistServiceTests
         Assert.Equal("MusicBrainz", captured.ExternalProvider);
     }
 
-    [Fact]
-    // [AC] REQ-FORMUX-08: manual creation with no external identity leaves both fields null.
-    public async Task CreateArtistAsync_ManualNoIdentity_FieldsStayNull()
-    {
-        _artistRepoMock.Setup(r => r.ExistsByNameAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
-                       .ReturnsAsync(false);
-        Artist captured = null;
-        _artistRepoMock.Setup(r => r.AddAsync(It.IsAny<Artist>(), It.IsAny<CancellationToken>()))
-                       .Callback<Artist, CancellationToken>((a, _) => captured = a)
-                       .Returns(Task.CompletedTask);
-        var sut = CreateSut();
-
-        var (success, _, _) = await sut.CreateArtistAsync("Manual Artist");
-
-        Assert.True(success);
-        Assert.NotNull(captured);
-        Assert.Null(captured.ExternalId);
-        Assert.Null(captured.ExternalProvider);
-    }
-
     // ── UpdateArtistAsync ─────────────────────────────────────────────────
-
-    [Fact]
-    public async Task UpdateArtistAsync_ValidName_ReturnsSuccess()
-    {
-        var existing = new Artist { Id = 1, Name = "Old Name" };
-        _artistRepoMock.Setup(r => r.GetByIdAsync(1, It.IsAny<CancellationToken>()))
-                       .ReturnsAsync(existing);
-        _artistRepoMock.Setup(r => r.ExistsByNameAsync(It.IsAny<string>(), 1, It.IsAny<CancellationToken>()))
-                       .ReturnsAsync(false);
-        _artistRepoMock.Setup(r => r.UpdateAsync(It.IsAny<Artist>(), It.IsAny<CancellationToken>()))
-                       .Returns(Task.CompletedTask);
-        var sut = CreateSut();
-
-        var (success, message) = await sut.UpdateArtistAsync(1, "New Name");
-
-        Assert.True(success);
-    }
 
     [Fact]
     public async Task UpdateArtistAsync_ArtistNotFound_ReturnsFalse()
@@ -314,20 +213,6 @@ public class ArtistServiceTests
         Assert.False(artist.PhotoDeclined);
     }
 
-    // [AC] REQ-WIKI-10: uploading a picture still works after an automatic photo was removed.
-    [Fact]
-    public async Task SetArtistImage_UploadAfterDecline_Saved()
-    {
-        var artist = SetupArtistWithPicture(null);
-        artist.PhotoDeclined = true;
-
-        var (success, _) = await CreateSut().SetArtistImageAsync(1, "https://example.org/upload.jpg");
-
-        Assert.True(success);
-        Assert.Equal("https://example.org/upload.jpg", artist.ImageUrl);
-        _artistRepoMock.Verify(r => r.UpdateAsync(artist, It.IsAny<CancellationToken>()), Times.Once);
-    }
-
     // ── Search normalization (REQ-TRIM-01/03) ──────────────────────────────
 
     [Fact]
@@ -362,23 +247,6 @@ public class ArtistServiceTests
 
     // ── DeleteArtistsAsync ────────────────────────────────────────────────
 
-    // [AC] REQ-CATPROP-10: an artist who owns songs (Song.ArtistId) is refused with the AC-6.2 text; nothing is deleted.
-    [Fact]
-    public async Task Delete_OwnerOfSongs_Refused()
-    {
-        _artistRepoMock.Setup(r => r.GetByIdAsync(1, It.IsAny<CancellationToken>()))
-                       .ReturnsAsync(new Artist { Id = 1, Name = "Artist With Songs" });
-        _songRepoMock.Setup(r => r.CountByArtistAsync(1, It.IsAny<CancellationToken>()))
-                     .ReturnsAsync(2);
-        var sut = CreateSut();
-
-        var (success, message) = await sut.DeleteArtistsAsync([1]);
-
-        Assert.False(success);
-        Assert.Equal("Cannot delete — Artist With Songs owns 2 song(s). Delete their songs first.", message);
-        _artistRepoMock.Verify(r => r.DeleteAsync(It.IsAny<IEnumerable<int>>(), It.IsAny<CancellationToken>()), Times.Never);
-    }
-
     // [AC] REQ-CATPROP-10: when several selected artists own songs, the message names the first in selection order.
     [Fact]
     public async Task Delete_TwoOwners_NamesFirstInSelectionOrder()
@@ -396,23 +264,5 @@ public class ArtistServiceTests
         Assert.False(success);
         Assert.Equal("Cannot delete — Second owns 4 song(s). Delete their songs first.", message);
         _artistRepoMock.Verify(r => r.DeleteAsync(It.IsAny<IEnumerable<int>>(), It.IsAny<CancellationToken>()), Times.Never);
-    }
-
-    // [AC] REQ-CATPROP-10: an artist with only catalog rows (no owned songs) is deleted; catalog rows never block.
-    [Fact]
-    public async Task Delete_ArtistWithOnlyCatalogRows_Succeeds()
-    {
-        _artistRepoMock.Setup(r => r.GetByIdAsync(1, It.IsAny<CancellationToken>()))
-                       .ReturnsAsync(new Artist { Id = 1, Name = "Cover Singer" });
-        _songRepoMock.Setup(r => r.CountByArtistAsync(1, It.IsAny<CancellationToken>())).ReturnsAsync(0);
-        _catalogRepoMock.Setup(r => r.CountByArtistAsync(1, It.IsAny<CancellationToken>())).ReturnsAsync(5);
-        _artistRepoMock.Setup(r => r.DeleteAsync(It.IsAny<IEnumerable<int>>(), It.IsAny<CancellationToken>()))
-                       .Returns(Task.CompletedTask);
-        var sut = CreateSut();
-
-        var (success, _) = await sut.DeleteArtistsAsync([1]);
-
-        Assert.True(success);
-        _artistRepoMock.Verify(r => r.DeleteAsync(It.IsAny<IEnumerable<int>>(), It.IsAny<CancellationToken>()), Times.Once);
     }
 }

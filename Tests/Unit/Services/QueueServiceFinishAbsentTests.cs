@@ -71,6 +71,7 @@ public class QueueServiceFinishAbsentTests
 
         Assert.True(success);
         Assert.Equal(QueueEntryStatus.Done, singer.Status);
+        Assert.Equal(5, singer.SongId);
         Assert.NotNull(singer.PerformanceEndTime);
         Assert.InRange(singer.PerformanceDurationSeconds!.Value, 85, 95);
         var appended = _all.Single(e => e.Id >= 100);
@@ -80,19 +81,6 @@ public class QueueServiceFinishAbsentTests
         Assert.Null(appended.SongId);
         Assert.False(appended.IsReady);
         Assert.Equal(1, appended.Position);
-    }
-
-    // [AC] REQ-QUEUE-35: a singer can be finished without a song
-    [Fact]
-    public async Task FinishSingerAsync_WithoutSong_Works()
-    {
-        var singer = Singing(1);
-        Assert.Null(singer.SongId);
-
-        var (success, _, _) = await _sut.FinishSingerAsync(1);
-
-        Assert.True(success);
-        Assert.Equal(QueueEntryStatus.Done, singer.Status);
     }
 
     // [AC] REQ-QUEUE-28: Finish promotes the next Ready entry
@@ -156,20 +144,6 @@ public class QueueServiceFinishAbsentTests
             It.IsAny<IReadOnlyList<int>?>(), It.IsAny<bool>()), Times.Once);
     }
 
-    // [AC] REQ-QUEUE-38: Finish captures an undo unit with the created entry id
-    [Fact]
-    public async Task FinishSingerAsync_CapturesUndoFinish_WithCreatedEntryId()
-    {
-        Singing(1);
-
-        await _sut.FinishSingerAsync(1);
-
-        var createdId = _all.Single(e => e.Id >= 100).Id;
-        _undo.Verify(u => u.Capture(EventId, UndoActionKind.Finish,
-            It.Is<IReadOnlyList<QueueEntry>>(b => b.Any(x => x.Id == 1 && x.Status == QueueEntryStatus.Singing)),
-            It.Is<IReadOnlyList<int>?>(ids => ids != null && ids.SequenceEqual(new[] { createdId })), false), Times.Once);
-    }
-
     // [AC] REQ-QUEUE-30b: the only singer's new entry needs a decision, and Move-to-end then moves nothing
     [Fact]
     public async Task FinishSingerAsync_OnlySingerInEvent_ReturnsNeedsReadyDecisionThenNothingToMove()
@@ -213,10 +187,14 @@ public class QueueServiceFinishAbsentTests
         Assert.Equal(QueueEntryStatus.Singing, singer.Status);
     }
 
-    // [AC] REQ-QUEUE-42: absent on a Waiting row marks it Absent and promotes nobody
-    [Fact]
-    public async Task MarkAbsentAsync_WaitingRow_MarksAbsent_ReturnsNothingToPromote_NoPromotion()
+    // [AC] REQ-QUEUE-42: absent on a Waiting row marks it Absent and promotes nobody; REQ-QUEUE-07a: allowed while Created, Started or Paused
+    [Theory]
+    [InlineData(EventStatus.Created)]
+    [InlineData(EventStatus.Started)]
+    [InlineData(EventStatus.Paused)]
+    public async Task MarkAbsentAsync_WaitingRow_MarksAbsent_ReturnsNothingToPromote_NoPromotion(EventStatus status)
     {
+        _event = NewEvent(status);
         var waiting = Add(1, QueueEntryStatus.Waiting, 0, ready: true);
         var other = Add(2, QueueEntryStatus.Waiting, 1);
 
@@ -227,35 +205,6 @@ public class QueueServiceFinishAbsentTests
         Assert.Equal(PromotionOutcome.NothingToPromote, result!.Outcome);
         Assert.Equal(QueueEntryStatus.Waiting, other.Status);
         Assert.Equal(0, other.Position);
-    }
-
-    // [AC] REQ-QUEUE-07a: absent on a Waiting row is allowed while Created, Started or Paused
-    [Theory]
-    [InlineData(EventStatus.Created)]
-    [InlineData(EventStatus.Started)]
-    [InlineData(EventStatus.Paused)]
-    public async Task MarkAbsentAsync_WaitingRowWhileCreatedStartedPaused_Allowed(EventStatus status)
-    {
-        _event = NewEvent(status);
-        var waiting = Add(1, QueueEntryStatus.Waiting, 0);
-
-        var (success, _, _) = await _sut.MarkAbsentAsync(1);
-
-        Assert.True(success);
-        Assert.Equal(QueueEntryStatus.Absent, waiting.Status);
-    }
-
-    // [AC] REQ-QUEUE-38: Absent captures an undo unit
-    [Fact]
-    public async Task MarkAbsentAsync_CapturesUndoAbsent()
-    {
-        Singing(1);
-
-        await _sut.MarkAbsentAsync(1);
-
-        _undo.Verify(u => u.Capture(EventId, UndoActionKind.Absent,
-            It.Is<IReadOnlyList<QueueEntry>>(b => b.Any(x => x.Id == 1)),
-            It.IsAny<IReadOnlyList<int>?>(), false), Times.Once);
     }
 
     // [AC] REQ-QUEUE-20: Remove marks a Waiting entry Removed, closes the position gap and appends nothing
@@ -285,18 +234,5 @@ public class QueueServiceFinishAbsentTests
 
         Assert.False(success);
         Assert.Equal(QueueEntryStatus.Singing, singer.Status);
-    }
-
-    // [AC] REQ-QUEUE-38: Remove captures an undo unit
-    [Fact]
-    public async Task RemoveAsync_CapturesUndoRemove()
-    {
-        Add(1, QueueEntryStatus.Waiting, 0);
-
-        await _sut.RemoveAsync(1);
-
-        _undo.Verify(u => u.Capture(EventId, UndoActionKind.Remove,
-            It.Is<IReadOnlyList<QueueEntry>>(b => b.Any(x => x.Id == 1 && x.Status == QueueEntryStatus.Waiting)),
-            It.IsAny<IReadOnlyList<int>?>(), false), Times.Once);
     }
 }

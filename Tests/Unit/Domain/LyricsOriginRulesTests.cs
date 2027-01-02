@@ -6,11 +6,17 @@ namespace MyVocaList.Tests.Unit.Domain;
 
 public class LyricsOriginRulesTests
 {
-    public static TheoryData<LyricsLookupResult?> NoAnswerOrNoLookup()
-        => new() { LyricsLookupResult.NoAnswer, (LyricsLookupResult?)null };
-
-    public static TheoryData<LyricsOrigin?> AllOrigins()
-        => new() { (LyricsOrigin?)null, LyricsOrigin.LyricsSource, LyricsOrigin.User, LyricsOrigin.NoneFound };
+    public static TheoryData<string?, LyricsLookupResult?, LyricsOrigin?> CreateOriginCases()
+        => new()
+        {
+            { "A", LyricsLookupResult.Found("A"), LyricsOrigin.LyricsSource },
+            { "B", LyricsLookupResult.Found("A"), LyricsOrigin.User },
+            { "B", null, LyricsOrigin.User },
+            { "B", LyricsLookupResult.NoMatch, LyricsOrigin.User },
+            { "  ", LyricsLookupResult.NoMatch, LyricsOrigin.NoneFound },
+            { null, LyricsLookupResult.NoAnswer, null },
+            { null, null, null },
+        };
 
     public static TheoryData<string?, string?, LyricsOrigin?> UnchangedLyricsCases()
     {
@@ -29,76 +35,33 @@ public class LyricsOriginRulesTests
         return data;
     }
 
-    // [AC] REQ-SLD-26: Lyrics equal to the pick lookup's Found text give the origin lyrics source.
-    [Fact]
-    public void OnCreate_LyricsEqualFoundPickLookup_LyricsSource()
+    public static TheoryData<string?, LyricsOrigin?> ChangedOrEmptiedLyricsCases()
     {
-        var origin = LyricsOriginRules.OnCreate("A", LyricsLookupResult.Found("A"));
-
-        Assert.Equal(LyricsOrigin.LyricsSource, origin);
+        var data = new TheoryData<string?, LyricsOrigin?>();
+        foreach (var origin in new LyricsOrigin?[] { null, LyricsOrigin.LyricsSource, LyricsOrigin.User, LyricsOrigin.NoneFound })
+        {
+            data.Add("B", origin);
+        }
+        data.Add("", LyricsOrigin.LyricsSource);
+        return data;
     }
 
-    // [AC] REQ-SLD-26: Non-blank lyrics that differ from the pick lookup's Found text give the origin user.
-    [Fact]
-    public void OnCreate_LyricsDifferFromPickLookup_User()
-    {
-        var origin = LyricsOriginRules.OnCreate("B", LyricsLookupResult.Found("A"));
-
-        Assert.Equal(LyricsOrigin.User, origin);
-    }
-
-    // [AC] REQ-SLD-26: Non-blank lyrics without a pick lookup give the origin user.
-    [Fact]
-    public void OnCreate_LyricsWithoutPickLookup_User()
-    {
-        var origin = LyricsOriginRules.OnCreate("B", null);
-
-        Assert.Equal(LyricsOrigin.User, origin);
-    }
-
-    // [AC] REQ-SLD-26: Blank lyrics with a definite no match from the pick lookup give the origin none found.
-    [Fact]
-    public void OnCreate_BlankLyricsAndNoMatch_NoneFound()
-    {
-        var origin = LyricsOriginRules.OnCreate("  ", LyricsLookupResult.NoMatch);
-
-        Assert.Equal(LyricsOrigin.NoneFound, origin);
-    }
-
-    // [AC] REQ-SLD-26: Blank lyrics with no answer or no pick lookup leave the origin not recorded.
+    // [AC] REQ-SLD-26: Lyrics decide the origin against the pick lookup: equal to its Found text is lyrics source; otherwise non-blank is user; blank with a definite no match is none found; blank with no answer or no lookup is not recorded.
     [Theory]
-    [MemberData(nameof(NoAnswerOrNoLookup))]
-    public void OnCreate_BlankLyricsAndNoAnswerOrNoLookup_Null(LyricsLookupResult? pickLookup)
+    [MemberData(nameof(CreateOriginCases))]
+    public void OnCreate_ResolvesOriginFromLyricsAndPickLookup(string? lyrics, LyricsLookupResult? pickLookup, LyricsOrigin? expected)
     {
-        var origin = LyricsOriginRules.OnCreate(null, pickLookup);
+        var origin = LyricsOriginRules.OnCreate(lyrics, pickLookup);
 
-        Assert.Null(origin);
+        Assert.Equal(expected, origin);
     }
 
-    // [AC] REQ-SLD-26: Non-blank lyrics with a no match give the origin user, because rule 2 wins over rule 3.
-    [Fact]
-    public void OnCreate_NonBlankLyricsAndNoMatch_User()
-    {
-        var origin = LyricsOriginRules.OnCreate("B", LyricsLookupResult.NoMatch);
-
-        Assert.Equal(LyricsOrigin.User, origin);
-    }
-
-    // [AC] REQ-SLD-27: Changed lyrics give the origin user, whatever the stored origin was.
+    // [AC] REQ-SLD-27: Changed or emptied lyrics give the origin user, whatever the stored origin was.
     [Theory]
-    [MemberData(nameof(AllOrigins))]
-    public void OnUpdate_LyricsChanged_User(LyricsOrigin? storedOrigin)
+    [MemberData(nameof(ChangedOrEmptiedLyricsCases))]
+    public void OnUpdate_ChangedOrEmptiedLyrics_User(string? saved, LyricsOrigin? storedOrigin)
     {
-        var origin = LyricsOriginRules.OnUpdate("A", storedOrigin, "B");
-
-        Assert.Equal(LyricsOrigin.User, origin);
-    }
-
-    // [AC] REQ-SLD-27: Emptied lyrics give the origin user; an emptied field is the user's choice.
-    [Fact]
-    public void OnUpdate_LyricsEmptied_User()
-    {
-        var origin = LyricsOriginRules.OnUpdate("A", LyricsOrigin.LyricsSource, "");
+        var origin = LyricsOriginRules.OnUpdate("A", storedOrigin, saved);
 
         Assert.Equal(LyricsOrigin.User, origin);
     }
@@ -113,27 +76,19 @@ public class LyricsOriginRulesTests
         Assert.Equal(storedOrigin, origin);
     }
 
-    // [AC] REQ-SLD-19: A Deezer song with blank lyrics and no recorded origin needs a lookup on open.
-    [Fact]
-    public void NeedsLookupOnOpen_DeezerBlankLyricsNoOrigin_True()
-    {
-        var needs = LyricsOriginRules.NeedsLookupOnOpen("Deezer", "123", "  ", null);
-
-        Assert.True(needs);
-    }
-
-    // [AC] REQ-SLD-24: No lookup on open for a local-only song, a song with lyrics, or a song with an origin.
+    // [AC] REQ-SLD-24: A lookup on open is needed only for a Deezer song with blank lyrics and no recorded origin (REQ-SLD-19); a local-only song, a song with lyrics, or a song with an origin needs none.
     [Theory]
-    [InlineData(null, null, null, null)]
-    [InlineData("Deezer", "123", "Some lyrics", null)]
-    [InlineData("Deezer", "123", null, LyricsOrigin.User)]
-    [InlineData("Deezer", "123", "", LyricsOrigin.NoneFound)]
-    [InlineData("Deezer", "123", " ", LyricsOrigin.LyricsSource)]
-    public void NeedsLookupOnOpen_LocalOnlyOrHasLyricsOrHasOrigin_False(
-        string? provider, string? id, string? lyrics, LyricsOrigin? origin)
+    [InlineData("Deezer", "123", "  ", null, true)]
+    [InlineData(null, null, null, null, false)]
+    [InlineData("Deezer", "123", "Some lyrics", null, false)]
+    [InlineData("Deezer", "123", null, LyricsOrigin.User, false)]
+    [InlineData("Deezer", "123", "", LyricsOrigin.NoneFound, false)]
+    [InlineData("Deezer", "123", " ", LyricsOrigin.LyricsSource, false)]
+    public void NeedsLookupOnOpen_ByProviderLyricsAndOrigin(
+        string? provider, string? id, string? lyrics, LyricsOrigin? origin, bool expected)
     {
         var needs = LyricsOriginRules.NeedsLookupOnOpen(provider, id, lyrics, origin);
 
-        Assert.False(needs);
+        Assert.Equal(expected, needs);
     }
 }

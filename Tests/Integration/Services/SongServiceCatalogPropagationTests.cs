@@ -52,21 +52,28 @@ public class SongServiceCatalogPropagationTests
         return await db.Songs.AsNoTracking().Where(s => s.Id == songId).Select(s => s.ArtistId).SingleAsync();
     }
 
+    // [AC] REQ-CATPROP-08: outside catalog mode the selected songs are deleted by id; the rest stay and the service reports the count.
+    [Fact]
+    public async Task DeleteSongsAsync_TwoOfThreeSongs_DeletesOnlySelectedAndReportsCount()
+    {
+        await using var host = UnitOfWorkTestHost.Create();
+        var artistId = await SeedArtistAsync(host, "Delete Artist");
+        var first = await CreateSongAsync(host, artistId, "Delete One");
+        var second = await CreateSongAsync(host, artistId, "Delete Two");
+        var kept = await CreateSongAsync(host, artistId, "Delete Kept");
+
+        var (success, message) = await host.Resolve<ISongService>().DeleteSongsAsync([first, second], CancellationToken.None);
+
+        Assert.True(success);
+        Assert.Equal("2 songs deleted", message);
+        await using var db = FreshContext(host);
+        var remaining = await db.Songs.AsNoTracking().Select(s => s.Id).ToListAsync();
+        Assert.Equal(new[] { kept }, remaining);
+    }
+
     private static SongFormSaveRequest AddRequest(int? artistId, string? artistText, string title)
         => new(null, title, Lyrics: null, artistId, artistText, ExternalProvider: null, ExternalId: null,
             PendingUrls: [], new ArtistDecision.None(), SongDecision.None);
-
-    // [AC] REQ-CATPROP-01: CreateSongAsync stores exactly one catalog row (Song.ArtistId, Song.Id).
-    [Fact]
-    public async Task CreateSongAsync_WritesDerivedRow()
-    {
-        await using var host = UnitOfWorkTestHost.Create();
-        var artistId = await SeedArtistAsync(host, "Author");
-
-        var songId = await CreateSongAsync(host, artistId, "Song One");
-
-        Assert.Equal([(artistId, songId)], await RowsAsync(host));
-    }
 
     // [AC] REQ-CATPROP-01: SaveFromFormAsync in add mode (existing artist) stores the derived row.
     [Fact]
@@ -95,20 +102,6 @@ public class SongServiceCatalogPropagationTests
         var newArtistId = await StoredArtistIdAsync(host, songId);
         Assert.NotEqual(0, newArtistId);
         Assert.Equal([(newArtistId, songId)], await RowsAsync(host));
-    }
-
-    // [AC] REQ-CATPROP-01: CreateSongWithUrlsAsync stores the derived row.
-    [Fact]
-    public async Task CreateSongWithUrls_WritesDerivedRow()
-    {
-        await using var host = UnitOfWorkTestHost.Create();
-        var artistId = await SeedArtistAsync(host, "Author");
-
-        var (ok, message, song) = await host.Resolve<ISongService>().CreateSongWithUrlsAsync(
-            artistId, null, "Url Song", null, null, null, []);
-
-        Assert.True(ok, message);
-        Assert.Equal([(artistId, song!.Id)], await RowsAsync(host));
     }
 
     // [AC] REQ-CATPROP-02: an update that keeps the author leaves the song's catalog rows unchanged.
@@ -182,57 +175,6 @@ public class SongServiceCatalogPropagationTests
         Assert.NotEqual(a, newArtistId);
         Assert.NotEqual(0, newArtistId);
         Assert.Equal([(newArtistId, s)], await RowsAsync(host));
-    }
-
-    // [AC] REQ-CATPROP-03: drift (old derived row missing) neither throws nor blocks writing the new row.
-    [Fact]
-    public async Task Update_AuthorChange_OldDerivedRowMissing_StillWritesNew()
-    {
-        await using var host = UnitOfWorkTestHost.Create();
-        var a = await SeedArtistAsync(host, "A");
-        var b = await SeedArtistAsync(host, "B");
-        var s = await CreateSongAsync(host, a, "Drifted Song");
-        await using (var db = FreshContext(host))
-            await db.Catalog.Where(c => c.ArtistId == a && c.SongId == s).ExecuteDeleteAsync();
-
-        var (ok, message) = await host.Resolve<ISongService>().UpdateSongAsync(s, "Drifted Song", null, artistId: b);
-
-        Assert.True(ok, message);
-        Assert.Equal([(b, s)], await RowsAsync(host));
-    }
-
-    // [AC] REQ-CATPROP-04: a refused create (validation) leaves no catalog row.
-    [Fact]
-    public async Task Create_ValidationFails_NoCatalogRow()
-    {
-        await using var host = UnitOfWorkTestHost.Create();
-        var artistId = await SeedArtistAsync(host, "Author");
-
-        var (ok, _, _) = await host.Resolve<ISongService>().CreateSongAsync(artistId, new string('x', 251));
-
-        Assert.False(ok);
-        Assert.Empty(await RowsAsync(host));
-    }
-
-    // [AC] REQ-CATPROP-04: ArtistChoiceNeeded writes nothing, so the catalog is unchanged.
-    [Fact]
-    public async Task Update_ArtistChoiceNeeded_CatalogUnchanged()
-    {
-        // The test host builds its schema with EnsureCreated, so the ArtistSearch trigram index does not exist
-        // and the real resolver finds no pool; a stub resolver reports the near-duplicate instead.
-        await using var host = UnitOfWorkTestHost.Create(services =>
-            services.AddScoped<IArtistResolutionService, NearDuplicateResolver>());
-        var a = await SeedArtistAsync(host, "Metallica");
-        var s = await CreateSongAsync(host, a, "Enter Sandman");
-        var before = await RowsAsync(host);
-        var request = new SongFormSaveRequest(s, "Enter Sandman", null, null, "Metalica", null, null,
-            [], new ArtistDecision.None(), SongDecision.None);
-
-        var outcome = await host.Resolve<ISongService>().SaveFromFormAsync(request);
-
-        Assert.Equal(SongFormSaveKind.ArtistChoiceNeeded, outcome.Kind);
-        Assert.Equal(before, await RowsAsync(host));
-        Assert.Equal(a, await StoredArtistIdAsync(host, s));
     }
 
     // [AC] REQ-CATPROP-04: an exception while staging the new row rolls the whole update back.

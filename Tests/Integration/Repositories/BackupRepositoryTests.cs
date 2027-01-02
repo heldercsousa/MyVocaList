@@ -23,30 +23,6 @@ public class BackupRepositoryTests : IAsyncLifetime
     }
 
     [Fact]
-    // [AC] BackupHistory table exists and AddAsync persists an entry
-    public async Task AddAsync_ValidEntry_PersistedAndReturnedByGetRecent()
-    {
-        var entry = new BackupHistory
-        {
-            CreatedAt = DateTime.UtcNow,
-            TriggerType = BackupTrigger.Manual,
-            BackupType = BackupType.FullSnapshot,
-            FilePath = "/data/backup_test.db",
-            FileSizeBytes = 1024,
-            MirrorStatus = MirrorStatus.NotAttempted
-        };
-
-        await _repo.AddAsync(entry, CancellationToken.None);
-        await _db.SaveChangesAsync(CancellationToken.None);
-
-        var results = await _repo.GetRecentAsync(10, CancellationToken.None);
-
-        Assert.Single(results);
-        Assert.Equal(BackupTrigger.Manual, results[0].TriggerType);
-        Assert.Equal(1024, results[0].FileSizeBytes);
-    }
-
-    [Fact]
     // [AC] GetRecentAsync returns entries ordered by CreatedAt descending
     public async Task GetRecentAsync_MultipleEntries_ReturnsOrderedByCreatedAtDesc()
     {
@@ -62,21 +38,13 @@ public class BackupRepositoryTests : IAsyncLifetime
         Assert.Equal(2, results.Count);
         Assert.Equal("/new.db", results[0].FilePath);
         Assert.Equal("/old.db", results[1].FilePath);
-    }
+        Assert.Equal(BackupTrigger.Manual, results[0].TriggerType);
+        Assert.Equal(200, results[0].FileSizeBytes);
 
-    [Fact]
-    // [AC] GetRecentAsync respects the limit parameter
-    public async Task GetRecentAsync_LimitApplied_ReturnsOnlyRequestedCount()
-    {
-        for (int i = 0; i < 5; i++)
-        {
-            await _repo.AddAsync(new BackupHistory { CreatedAt = DateTime.UtcNow.AddMinutes(-i), TriggerType = BackupTrigger.AppStop, BackupType = BackupType.FullSnapshot, FilePath = $"/b{i}.db", FileSizeBytes = 100, MirrorStatus = MirrorStatus.NotAttempted }, CancellationToken.None);
-        }
-        await _db.SaveChangesAsync(CancellationToken.None);
+        var limited = await _repo.GetRecentAsync(1, CancellationToken.None);
 
-        var results = await _repo.GetRecentAsync(3, CancellationToken.None);
-
-        Assert.Equal(3, results.Count);
+        Assert.Single(limited);
+        Assert.Equal("/new.db", limited[0].FilePath);
     }
 
     [Fact]

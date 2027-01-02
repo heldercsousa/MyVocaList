@@ -48,32 +48,30 @@ public class WikidataArtistSearchTests
     private static WikidataArtistSearch Create(StubHandler handler) => new(new HttpClient(handler));
 
     [Fact]
-    public async Task Search_EnHasMusicAct_NoPtRequest()
+    public async Task Search_PtQueriedOnlyWhenEnHasNoMusicAct()
     {
-        // [AC] REQ-WIKI-04: music acts come from Wikidata; pt is asked only when en has none
-        var handler = new StubHandler(_ => BandResponse);
+        // [AC] REQ-WIKI-04: music acts come from Wikidata; pt is asked only when en has none, descriptions stay English
 
-        var results = await Create(handler).SearchMusicActsAsync("Queen & Co");
+        // en has a music act: one request, no pt request
+        var bandHandler = new StubHandler(_ => BandResponse);
 
-        Assert.Equal("Q15862", Assert.Single(results).Id);
+        var bandResults = await Create(bandHandler).SearchMusicActsAsync("Queen & Co");
+
+        Assert.Equal("Q15862", Assert.Single(bandResults).Id);
         Assert.Equal(
             "https://www.wikidata.org/w/api.php?action=wbsearchentities&type=item&format=json" +
             "&language=en&uselang=en&limit=10&search=Queen%20%26%20Co",
-            Assert.Single(handler.Requests).AbsoluteUri);
-    }
+            Assert.Single(bandHandler.Requests).AbsoluteUri);
 
-    [Fact]
-    public async Task Search_EnHasNone_QueriesPt()
-    {
-        // [AC] REQ-WIKI-04: Portuguese search when English returns no music act, descriptions stay English
-        var handler = new StubHandler(q => q.Contains("language=pt") ? BandResponse : NoMusicActResponse);
+        // en has none: pt is asked next
+        var fallbackHandler = new StubHandler(q => q.Contains("language=pt") ? BandResponse : NoMusicActResponse);
 
-        var results = await Create(handler).SearchMusicActsAsync("Queen");
+        var fallbackResults = await Create(fallbackHandler).SearchMusicActsAsync("Queen");
 
-        Assert.Equal("Q15862", Assert.Single(results).Id);
-        Assert.Equal(2, handler.Requests.Count);
-        Assert.Contains("language=en&uselang=en", handler.Requests[0].Query);
-        Assert.Contains("language=pt&uselang=en", handler.Requests[1].Query);
+        Assert.Equal("Q15862", Assert.Single(fallbackResults).Id);
+        Assert.Equal(2, fallbackHandler.Requests.Count);
+        Assert.Contains("language=en&uselang=en", fallbackHandler.Requests[0].Query);
+        Assert.Contains("language=pt&uselang=en", fallbackHandler.Requests[1].Query);
     }
 
     [Fact]

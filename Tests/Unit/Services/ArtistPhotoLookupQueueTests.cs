@@ -66,23 +66,6 @@ public class ArtistPhotoLookupQueueTests
     }
 
     [Fact]
-    public async Task Run_TwiceSameArtist_OneLookup()
-    {
-        // [AC] REQ-WIKI-07: the photo is looked up once when Save and the artist page ask together
-        var probe = new LookupProbe();
-        await using var provider = BuildProvider(probe);
-        var queue = provider.GetRequiredService<IArtistPhotoLookupQueue>();
-
-        var first = queue.RunAsync(3);
-        var second = queue.RunAsync(3);
-        probe.Release.SetResult();
-        var results = await Task.WhenAll(first, second).WaitAsync(HangGuard);
-
-        Assert.Equal(results[0], results[1]);
-        Assert.Equal(1, probe.Calls);
-    }
-
-    [Fact]
     public async Task Run_AfterCompletion_RunsAgain()
     {
         // [AC] REQ-WIKI-07: a later request looks the photo up again

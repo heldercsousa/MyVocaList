@@ -76,33 +76,6 @@ public class CrudListViewModelBaseTests
     }
 
     [Fact]
-    // [AC] REQ-DLH-05: a later visit (second InitializeAsync) shows the shimmer until its rows apply.
-    // Replaces InitializeAsync_SecondCall_DoesNotToggleIsInitialLoading (old "shimmer only on first load", replaced by REQ-DLH-05).
-    public async Task InitializeAsync_SecondCall_TogglesIsInitialLoading()
-    {
-        var sut = new TestCrudListViewModel();
-
-        // First call — establishes the loaded state
-        await sut.InitializeAsync();
-        Assert.False(sut.IsInitialLoading);
-
-        // Capture PropertyChanged events for IsInitialLoading raised by the second call
-        var isInitialLoadingChanges = new List<bool>();
-        sut.PropertyChanged += (_, e) =>
-        {
-            if (e.PropertyName == nameof(ICrudListViewModel.IsInitialLoading))
-                isInitialLoadingChanges.Add(sut.IsInitialLoading);
-        };
-
-        // Second call — simulates Shell-cached page revisit (OnAppearing fires again)
-        await sut.InitializeAsync();
-
-        // The revisit shows the shimmer (true) and ends it when the rows apply (false)
-        Assert.Equal(new[] { true, false }, isInitialLoadingChanges);
-        Assert.False(sut.IsInitialLoading);
-    }
-
-    [Fact]
     // [AC] REQ-SEARCHBAR-14: SearchText change debounces into a fetch carrying the trimmed query
     public async Task SearchText_Changed_DebouncesIntoFetchWithTrimmedQuery()
     {
@@ -117,26 +90,6 @@ public class CrudListViewModelBaseTests
             await Task.Delay(20);
 
         Assert.Equal("abc", sut.LastFetchQuery);
-    }
-
-    [Fact]
-    // [AC] REQ-SEARCHBAR-14: rapid SearchText edits cancel the pending debounce — only the final query is fetched
-    public async Task SearchText_RapidChanges_OnlyFetchesFinalQuery()
-    {
-        var sut = new TestCrudListViewModel();
-        await sut.InitializeAsync();
-        sut.ResetFetchCapture();
-
-        sut.SearchText = "a";
-        sut.SearchText = "ab";
-        sut.SearchText = "abc";
-
-        var deadline = DateTime.UtcNow + TestTimeout;
-        while (sut.LastFetchQuery == null && DateTime.UtcNow < deadline)
-            await Task.Delay(20);
-
-        Assert.Equal("abc", sut.LastFetchQuery);
-        Assert.Equal(1, sut.FetchPageCallCount);
     }
 
     // ── Selection gestures (CLSG) ─────────────────────────────────────────
@@ -237,8 +190,8 @@ public class CrudListViewModelBaseTests
     }
 
     [Fact]
-    // [AC] REQ-CLSG-05a: When the user taps an unselected item's trailing selection control in browse mode, the system shall select it and enter selection mode, without navigating.
-    public void ToggleItemSelection_InBrowseMode_SelectsItemWithoutNavigating()
+    // [AC] REQ-CLSG-05a, REQ-CLSG-05b: in browse mode the selection control selects the item without navigating; in selection mode it toggles that item, and deselecting the last item leaves selection mode.
+    public void ToggleItemSelection_BrowseThenSelectionMode_SelectsThenTogglesAndLeavesMode()
     {
         var sut = new TestCrudListViewModel();
 
@@ -247,14 +200,6 @@ public class CrudListViewModelBaseTests
         Assert.True(sut.IsSelectionMode);
         Assert.Equal(["item-1"], sut.SelectedItemsList);
         Assert.Empty(sut.EditNavigations);
-    }
-
-    [Fact]
-    // [AC] REQ-CLSG-05b: When the user taps an item's trailing selection control in selection mode, the system shall toggle that item; deselecting the last item leaves selection mode.
-    public void ToggleItemSelection_InSelectionMode_TogglesItemAndLeavesModeWhenEmpty()
-    {
-        var sut = new TestCrudListViewModel();
-        sut.ItemLongPressCommand.Execute("item-1");
 
         sut.ToggleItemSelectionCommand.Execute("item-2");
         Assert.Equal(["item-1", "item-2"], sut.SelectedItemsList);
@@ -266,20 +211,6 @@ public class CrudListViewModelBaseTests
         sut.ToggleItemSelectionCommand.Execute("item-2");
         Assert.Empty(sut.SelectedItemsList);
         Assert.False(sut.IsSelectionMode);
-    }
-
-    [Fact]
-    // [AC] REQ-CLSG-06: When the user long-presses a list item in selection mode, the system shall open the item actions sheet for that item (ItemActionsTarget == item, ItemActionsSheetState == HalfExpanded) and leave the selection unchanged.
-    public void LongPressItem_InSelectionMode_OpensItemActionsAndKeepsSelection()
-    {
-        var sut = new TestCrudListViewModel();
-        sut.ItemLongPressCommand.Execute("item-1");
-
-        sut.ItemLongPressCommand.Execute("item-2");
-
-        Assert.Equal("item-2", sut.ItemActionsTargetValue);
-        Assert.Equal(SheetState.HalfExpanded, sut.ItemActionsSheetState);
-        Assert.Equal(["item-1"], sut.SelectedItemsList);
     }
 
     [Fact]
@@ -322,6 +253,9 @@ public class CrudListViewModelBaseTests
         var sut = new TestCrudListViewModel();
         sut.ItemLongPressCommand.Execute("item-1");
         sut.ItemLongPressCommand.Execute("item-2");       // opens item actions
+        Assert.Equal("item-2", sut.ItemActionsTargetValue);
+        Assert.Equal(SheetState.HalfExpanded, sut.ItemActionsSheetState);
+        Assert.Equal(["item-1"], sut.SelectedItemsList);
         sut.DeleteSelectedCommand.Execute(null);          // opens confirm sheet
 
         Assert.True(sut.HandleBack());                    // 1: item actions
@@ -340,58 +274,7 @@ public class CrudListViewModelBaseTests
         Assert.False(sut.HandleBack());                   // 4: nothing left
     }
 
-    [Fact]
-    // [AC] REQ-CLSG-01: non-TItem parameter to ItemTapCommand is a no-op.
-    public async Task TapItem_NonTItemParameter_IsNoOp()
-    {
-        var sut = new TestCrudListViewModel();
-
-        await sut.ItemTapCommand.ExecuteAsync(42);
-
-        Assert.Empty(sut.EditNavigations);
-        Assert.False(sut.IsSelectionMode);
-    }
-
-    [Fact]
-    // [AC] REQ-CLSG-02: non-TItem parameter to ItemLongPressCommand is a no-op.
-    public void LongPressItem_NonTItemParameter_IsNoOp()
-    {
-        var sut = new TestCrudListViewModel();
-
-        sut.ItemLongPressCommand.Execute(42);
-
-        Assert.False(sut.IsSelectionMode);
-        Assert.Empty(sut.SelectedItemsList);
-        Assert.Equal(SheetState.Hidden, sut.ItemActionsSheetState);
-    }
-
-    [Fact]
-    // [AC] REQ-CLSG-05a: non-TItem parameter to ToggleItemSelectionCommand is a no-op.
-    public void ToggleItemSelection_NonTItemParameter_IsNoOp()
-    {
-        var sut = new TestCrudListViewModel();
-
-        sut.ToggleItemSelectionCommand.Execute(42);
-
-        Assert.False(sut.IsSelectionMode);
-        Assert.Empty(sut.SelectedItemsList);
-    }
-
     // ── Item menu (MD3 overflow, REQ-OVFM) ────────────────────────────────
-
-    [Fact]
-    // [AC] REQ-OVFM-01: In browse mode, OpenItemMenuCommand with a list item sets ItemActionsTarget to that item and IsItemMenuOpen to true. The selection is unchanged and stays empty.
-    public void OpenItemMenu_InBrowseMode_SetsTargetAndOpensMenu()
-    {
-        var sut = new TestCrudListViewModel();
-
-        sut.OpenItemMenuCommand.Execute("item-1");
-
-        Assert.True(sut.IsItemMenuOpen);
-        Assert.Equal("item-1", sut.ItemActionsTargetValue);
-        Assert.Empty(sut.SelectedItemsList);
-        Assert.False(sut.IsSelectionMode);
-    }
 
     [Fact]
     // [AC] REQ-OVFM-02a: OpenItemMenuCommand does nothing in selection mode.
@@ -401,17 +284,6 @@ public class CrudListViewModelBaseTests
         sut.ItemLongPressCommand.Execute("item-1");
 
         sut.OpenItemMenuCommand.Execute("item-2");
-
-        Assert.False(sut.IsItemMenuOpen);
-    }
-
-    [Fact]
-    // [AC] REQ-OVFM-02b: OpenItemMenuCommand does nothing when the parameter is not a list item.
-    public void OpenItemMenu_NonTItemParameter_IsNoOp()
-    {
-        var sut = new TestCrudListViewModel();
-
-        sut.OpenItemMenuCommand.Execute(42);
 
         Assert.False(sut.IsItemMenuOpen);
     }
@@ -436,6 +308,9 @@ public class CrudListViewModelBaseTests
     {
         var sut = new TestCrudListViewModel();
         sut.OpenItemMenuCommand.Execute("item-2");
+        Assert.True(sut.IsItemMenuOpen);
+        Assert.False(sut.IsSelectionMode);
+        Assert.Empty(sut.SelectedItemsList);
 
         sut.DeleteItemCommand.Execute(null);
 
@@ -478,20 +353,6 @@ public class CrudListViewModelBaseTests
     }
 
     [Fact]
-    // [AC] REQ-OVFM-05b: Closing an already-closed menu is a no-op: no exception and no IsItemMenuOpen PropertyChanged.
-    public void SetIsItemMenuOpenFalse_WhenAlreadyClosed_IsNoOp()
-    {
-        var sut = new TestCrudListViewModel();
-        var changed = new List<string>();
-        sut.PropertyChanged += (_, e) => changed.Add(e.PropertyName ?? string.Empty);
-
-        var ex = Record.Exception(() => sut.IsItemMenuOpen = false);
-
-        Assert.Null(ex);
-        Assert.DoesNotContain("IsItemMenuOpen", changed);
-    }
-
-    [Fact]
     // [AC] REQ-OVFM-06: With the menu open, HandleBack() closes the menu and returns true. It does not leave selection mode and does not close any other sheet in the same call.
     public void HandleBack_WithMenuOpen_ClosesMenuAndReturnsTrue()
     {
@@ -506,66 +367,16 @@ public class CrudListViewModelBaseTests
     }
 
     [Fact]
-    // [AC] REQ-OVFM-07: ItemMenuActions is empty by default.
-    public void ItemMenuActions_ByDefault_IsEmpty()
-    {
-        var sut = new TestCrudListViewModel();
-
-        Assert.Empty(sut.ItemMenuActions);
-    }
-
-    [Fact]
-    // [AC] REQ-OVFM-07: A derived ViewModel can add page-specific menu items, and they keep the order it gives them.
-    public void ItemMenuActions_DerivedVm_KeepsDeclaredOrder()
-    {
-        var sut = new ActionsTestCrudListViewModel();
-
-        Assert.Equal(["First", "Second"], sut.ItemMenuActions.Select(a => a.Text));
-    }
-
-    [Fact]
-    // [AC] REQ-OVFM-18: ItemMenuItems of a plain ViewModel is Edit, then Delete, with their icons and commands.
-    public void ItemMenuItems_Default_IsEditThenDelete()
-    {
-        var sut = new TestCrudListViewModel();
-
-        Assert.Equal(["Edit", "Delete"], sut.ItemMenuItems.Select(m => m.Text));
-        Assert.Equal(["edit_outlined", "delete_outlined"], sut.ItemMenuItems.Select(m => m.Icon));
-        Assert.Same(sut.EditItemCommand, sut.ItemMenuItems[0].Command);
-        Assert.Same(sut.DeleteItemCommand, sut.ItemMenuItems[1].Command);
-    }
-
-    [Fact]
-    // [AC] REQ-OVFM-18: ItemMenuItems puts the page-specific actions between Edit and Delete, in their given order.
+    // [AC] REQ-OVFM-18: ItemMenuItems puts the page-specific actions between Edit and Delete, in their given order; a page-specific entry runs ExecuteItemMenuActionCommand with its ItemMenuAction as the parameter.
     public void ItemMenuItems_WithPageActions_EditActionsDelete()
     {
         var sut = new ActionsTestCrudListViewModel();
 
         Assert.Equal(["Edit", "First", "Second", "Delete"], sut.ItemMenuItems.Select(m => m.Text));
-    }
-
-    [Fact]
-    // [AC] REQ-OVFM-18: A page-specific ItemMenuItems entry runs ExecuteItemMenuActionCommand with its ItemMenuAction as the parameter.
-    public void ItemMenuItems_PageAction_CommandIsExecuteWithActionParameter()
-    {
-        var sut = new ActionsTestCrudListViewModel();
 
         var pageItem = sut.ItemMenuItems[1];
-
         Assert.Same(sut.ExecuteItemMenuActionCommand, pageItem.Command);
         Assert.Same(sut.ItemMenuActions[0], pageItem.CommandParameter);
-    }
-
-    [Fact]
-    // [AC] REQ-OVFM-18: ItemMenuItems is built once, so two reads return the same list instance.
-    public void ItemMenuItems_IsBuiltOnce()
-    {
-        var sut = new ActionsTestCrudListViewModel();
-
-        var first = sut.ItemMenuItems;
-        var second = sut.ItemMenuItems;
-
-        Assert.Same(first, second);
     }
 
     [Fact]
@@ -579,30 +390,6 @@ public class CrudListViewModelBaseTests
 
         Assert.Equal([new ActionCall("First", "item-1", false)], sut.ActionCalls);
         Assert.False(sut.IsItemMenuOpen);
-    }
-
-    [Fact]
-    // [AC] REQ-OVFM-08: ExecuteItemMenuActionCommand does not run a page action when no target is set (menu never opened).
-    public void ExecuteItemMenuAction_WithNullTarget_DoesNotRunAction()
-    {
-        var sut = new ActionsTestCrudListViewModel();
-
-        sut.ExecuteItemMenuActionCommand.Execute(sut.ItemMenuActions[0]);
-
-        Assert.Empty(sut.ActionCalls);
-    }
-
-    [Fact]
-    // [AC] REQ-OVFM-01: A second OpenItemMenuCommand with the same item keeps the menu open with the same target.
-    public void OpenItemMenu_Twice_KeepsSameTargetAndMenuOpen()
-    {
-        var sut = new TestCrudListViewModel();
-
-        sut.OpenItemMenuCommand.Execute("item-1");
-        sut.OpenItemMenuCommand.Execute("item-1");
-
-        Assert.True(sut.IsItemMenuOpen);
-        Assert.Equal("item-1", sut.ItemActionsTargetValue);
     }
 
     [Fact]

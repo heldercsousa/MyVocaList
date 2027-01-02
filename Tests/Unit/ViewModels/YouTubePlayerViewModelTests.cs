@@ -1,21 +1,14 @@
-namespace MyVocaList.Tests.Unit.ViewModels;
+﻿namespace MyVocaList.Tests.Unit.ViewModels;
 
 public class YouTubePlayerViewModelTests
 {
-    // [AC] REQ-MSRC-07: a valid id yields player html
+    // [AC] REQ-MSRC-07: a valid id yields player html; stop clears the source (no background play).
     [Fact]
-    public void SettingVideoId_BuildsHtml()
+    public void SettingVideoId_BuildsHtml_AndStopClearsSource()
     {
         var vm = new YouTubePlayerViewModel { VideoId = "dQw4w9WgXcQ" };
 
         Assert.Contains("dQw4w9WgXcQ", vm.Html);
-    }
-
-    // [AC] REQ-MSRC-07: no background play - stop clears the source
-    [Fact]
-    public void Stop_ClearsSource()
-    {
-        var vm = new YouTubePlayerViewModel { VideoId = "dQw4w9WgXcQ" };
 
         vm.StopCommand.Execute(null);
 

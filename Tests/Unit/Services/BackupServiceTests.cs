@@ -83,49 +83,26 @@ public class BackupServiceTests
 
         Assert.True(result.Success);
         Assert.NotNull(result.FilePath);
+        Assert.True(File.Exists(result.FilePath));
         _repoMock.Verify(r => r.AddAsync(It.Is<BackupHistory>(h =>
             h.TriggerType == BackupTrigger.Manual &&
             h.BackupType == BackupType.FullSnapshot), It.IsAny<CancellationToken>()), Times.Once);
     }
 
-    [Fact]
-    // [AC] GetHistoryAsync delegates to repository with limit
-    public async Task GetHistoryAsync_ReturnsRepositoryResult()
+    [Theory]
+    // [AC] HasRecentBackupAsync is true only when the latest snapshot is within 24 hours; no snapshot is false
+    [InlineData(2.0, true)]
+    [InlineData(25.0, false)]
+    [InlineData(null, false)]
+    public async Task HasRecentBackupAsync_LatestSnapshotAge_DecidesWithin24Hours(double? hoursAgo, bool expected)
     {
-        var expected = new List<BackupHistory> { new() { Id = 1, TriggerType = BackupTrigger.AppStop } };
-        _repoMock.Setup(r => r.GetRecentAsync(5, It.IsAny<CancellationToken>()))
-                 .ReturnsAsync(expected);
-        var sut = CreateSut();
-
-        var result = await sut.GetHistoryAsync(5, CancellationToken.None);
-
-        Assert.Single(result);
-        Assert.Equal(BackupTrigger.AppStop, result[0].TriggerType);
-    }
-
-    [Fact]
-    // [AC] HasRecentBackupAsync returns true when latest snapshot is within 24 hours
-    public async Task HasRecentBackupAsync_RecentSnapshot_ReturnsTrue()
-    {
+        var latest = hoursAgo is { } h ? new BackupHistory { CreatedAt = DateTime.UtcNow.AddHours(-h) } : null;
         _repoMock.Setup(r => r.GetLatestSnapshotAsync(It.IsAny<CancellationToken>()))
-                 .ReturnsAsync(new BackupHistory { CreatedAt = DateTime.UtcNow.AddHours(-2) });
+                 .ReturnsAsync(latest);
         var sut = CreateSut();
 
         var result = await sut.HasRecentBackupAsync(CancellationToken.None);
 
-        Assert.True(result);
-    }
-
-    [Fact]
-    // [AC] HasRecentBackupAsync returns false when no snapshot exists
-    public async Task HasRecentBackupAsync_NoSnapshot_ReturnsFalse()
-    {
-        _repoMock.Setup(r => r.GetLatestSnapshotAsync(It.IsAny<CancellationToken>()))
-                 .ReturnsAsync((BackupHistory?)null);
-        var sut = CreateSut();
-
-        var result = await sut.HasRecentBackupAsync(CancellationToken.None);
-
-        Assert.False(result);
+        Assert.Equal(expected, result);
     }
 }

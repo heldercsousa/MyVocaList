@@ -11,6 +11,26 @@ public class NominatimAddressMapperTests
     private const double Latitude = -23.5614;
     private const double Longitude = -46.6559;
 
+    public static TheoryData<(string Key, string Value)[], string?> StreetCases => new()
+    {
+        // number first for "us"
+        { [("road", "5th Avenue"), ("house_number", "350"), ("country_code", "us")], "350 5th Avenue" },
+        // other country: "{road} {number}" (de)
+        { [("road", "Hauptstraße"), ("house_number", "5"), ("country_code", "de")], "Hauptstraße 5" },
+        // no country code: "{road} {number}"
+        { [("road", "Hauptstraße"), ("house_number", "5")], "Hauptstraße 5" },
+        // country code compared case-insensitively ("BR" uses the comma order)
+        { [("road", "Rua Augusta"), ("house_number", "100"), ("country_code", "BR")], "Rua Augusta, 100" },
+        // road without house number gives the road alone
+        { [("road", "Rua Augusta"), ("country_code", "br")], "Rua Augusta" },
+        // house number without road gives no street address
+        { [("house_number", "350"), ("country_code", "us")], null },
+        // "pedestrian" is the road when "road" is blank
+        { [("road", "   "), ("pedestrian", "Calçadão"), ("house_number", "10"), ("country_code", "br")], "Calçadão, 10" },
+        // "footway" is the road when "road" and "pedestrian" are missing
+        { [("footway", "Trilha Verde"), ("house_number", "3"), ("country_code", "us")], "3 Trilha Verde" },
+    };
+
     private static GeocodingRecord Record(
         string? name = null,
         string? category = null,
@@ -24,142 +44,68 @@ public class NominatimAddressMapperTests
         return new GeocodingRecord(Latitude, Longitude, name, category, displayName, dictionary);
     }
 
-    // [AC] REQ-VEN-32: street and house number of a country that puts the number first is "{number} {road}" (us)
-    [Fact]
-    public void ToPlace_NumberFirstCountry_BuildsNumberThenRoad()
+    // [AC] REQ-VEN-32: street and house number follow the country order ("{number} {road}" for us, "{road} {number}" otherwise)
+    // with "{road}, {number}" for Brazil (the example of the spec), a blank road falling through to pedestrian and footway,
+    // and no street when only the house number is present
+    [Theory]
+    [MemberData(nameof(StreetCases))]
+    public void ToPlace_Street_FollowsCountryOrderAndFallbacks((string Key, string Value)[] address, string? expected)
     {
-        var place = NominatimAddressMapper.ToPlace(Record(address: [("road", "5th Avenue"), ("house_number", "350"), ("country_code", "us")]));
+        var place = NominatimAddressMapper.ToPlace(Record(address: address));
 
-        Assert.Equal("350 5th Avenue", place.Address.Line1);
+        Assert.Equal(expected, place.Address.Line1);
     }
 
-    // [AC] REQ-VEN-32: street and house number of a Brazilian record is "{road}, {number}" (the example of the spec)
+    // [AC] REQ-VEN-32: street and house number of a Brazilian record is "{road}, {number}" (the example of the spec);
+    // the street keeps the accents and letter case the service returns; city and region keep their accents
     [Fact]
     public void ToPlace_CommaCountryBrazil_BuildsRoadCommaNumber()
     {
-        var place = NominatimAddressMapper.ToPlace(Record(address: [("road", "Rua Augusta"), ("house_number", "100"), ("country_code", "br")]));
-
-        Assert.Equal("Rua Augusta, 100", place.Address.Line1);
-    }
-
-    // [AC] REQ-VEN-32: street and house number of any other country is "{road} {number}" (de)
-    [Fact]
-    public void ToPlace_OtherCountry_BuildsRoadSpaceNumber()
-    {
-        var place = NominatimAddressMapper.ToPlace(Record(address: [("road", "Hauptstraße"), ("house_number", "5"), ("country_code", "de")]));
-
-        Assert.Equal("Hauptstraße 5", place.Address.Line1);
-    }
-
-    // [AC] REQ-VEN-32: a record without a country code uses the "{road} {number}" order
-    [Fact]
-    public void ToPlace_MissingCountryCode_BuildsRoadSpaceNumber()
-    {
-        var place = NominatimAddressMapper.ToPlace(Record(address: [("road", "Hauptstraße"), ("house_number", "5")]));
-
-        Assert.Equal("Hauptstraße 5", place.Address.Line1);
-    }
-
-    // [AC] REQ-VEN-32: the country code is compared case-insensitively ("BR" uses the comma order)
-    [Fact]
-    public void ToPlace_UpperCaseCountryCode_IsMatchedCaseInsensitively()
-    {
-        var place = NominatimAddressMapper.ToPlace(Record(address: [("road", "Rua Augusta"), ("house_number", "100"), ("country_code", "BR")]));
-
-        Assert.Equal("Rua Augusta, 100", place.Address.Line1);
-    }
-
-    // [AC] REQ-VEN-32: a road without a house number gives the road alone
-    [Fact]
-    public void ToPlace_RoadWithoutNumber_GivesRoadAlone()
-    {
-        var place = NominatimAddressMapper.ToPlace(Record(address: [("road", "Rua Augusta"), ("country_code", "br")]));
-
-        Assert.Equal("Rua Augusta", place.Address.Line1);
-    }
-
-    // [AC] REQ-VEN-32: a house number without a road gives no street address
-    [Fact]
-    public void ToPlace_NumberWithoutRoad_GivesNullLine1()
-    {
-        var place = NominatimAddressMapper.ToPlace(Record(address: [("house_number", "350"), ("country_code", "us")]));
-
-        Assert.Null(place.Address.Line1);
-    }
-
-    // [AC] REQ-VEN-32: "pedestrian" is the road when "road" is missing (a blank road counts as missing)
-    [Fact]
-    public void ToPlace_PedestrianUsedWhenRoadMissing()
-    {
-        var place = NominatimAddressMapper.ToPlace(Record(address: [("road", "   "), ("pedestrian", "Calçadão"), ("house_number", "10"), ("country_code", "br")]));
-
-        Assert.Equal("Calçadão, 10", place.Address.Line1);
-    }
-
-    // [AC] REQ-VEN-32: "footway" is the road when "road" and "pedestrian" are missing
-    [Fact]
-    public void ToPlace_FootwayUsedWhenRoadAndPedestrianMissing()
-    {
-        var place = NominatimAddressMapper.ToPlace(Record(address: [("footway", "Trilha Verde"), ("house_number", "3"), ("country_code", "us")]));
-
-        Assert.Equal("3 Trilha Verde", place.Address.Line1);
-    }
-
-    // [AC] REQ-VEN-32: address line 2 takes the first existing key (suburb before neighbourhood)
-    [Fact]
-    public void ToPlace_Line2_FirstKeyWins()
-    {
-        var place = NominatimAddressMapper.ToPlace(Record(address: [("suburb", "Consolação"), ("neighbourhood", "Vila Madalena")]));
-
-        Assert.Equal("Consolação", place.Address.Line2);
-    }
-
-    // [AC] REQ-VEN-32: address line 2 falls through blank keys to the last listed key (city_district)
-    [Fact]
-    public void ToPlace_Line2_LastKeyUsedWhenEarlierAreBlank()
-    {
         var place = NominatimAddressMapper.ToPlace(Record(address:
-            [("suburb", "  "), ("neighbourhood", ""), ("quarter", " "), ("city_district", "Centro")]));
+            [("road", "RUA AUGUSTA"), ("house_number", "100"), ("country_code", "br"), ("city", "São Paulo"), ("state", "São Paulo")]));
 
-        Assert.Equal("Centro", place.Address.Line2);
-    }
-
-    // [AC] REQ-VEN-32: city takes the first existing key (city before town)
-    [Fact]
-    public void ToPlace_City_FirstKeyWins()
-    {
-        var place = NominatimAddressMapper.ToPlace(Record(address: [("city", "São Paulo"), ("town", "Osasco")]));
-
+        Assert.Equal("RUA AUGUSTA, 100", place.Address.Line1);
         Assert.Equal("São Paulo", place.Address.City);
-    }
-
-    // [AC] REQ-VEN-32: city falls through blank keys to the last listed key (county)
-    [Fact]
-    public void ToPlace_City_LastKeyUsedWhenEarlierAreBlank()
-    {
-        var place = NominatimAddressMapper.ToPlace(Record(address:
-            [("city", " "), ("town", ""), ("village", " "), ("municipality", ""), ("hamlet", " "), ("county", "Condado")]));
-
-        Assert.Equal("Condado", place.Address.City);
-    }
-
-    // [AC] REQ-VEN-32: region takes the first existing key (state before province)
-    [Fact]
-    public void ToPlace_Region_FirstKeyWins()
-    {
-        var place = NominatimAddressMapper.ToPlace(Record(address: [("state", "São Paulo"), ("province", "Ontário")]));
-
         Assert.Equal("São Paulo", place.Address.Region);
     }
 
-    // [AC] REQ-VEN-32: region falls through blank keys to the last listed key (province)
-    [Fact]
-    public void ToPlace_Region_LastKeyUsedWhenEarlierAreBlank()
+    public static TheoryData<bool, (string Key, string Value)[], string> CityAndRegionCases => new()
     {
-        var place = NominatimAddressMapper.ToPlace(Record(address:
-            [("state", ""), ("region", " "), ("state_district", "  "), ("province", "Ontário")]));
+        // city takes the first existing key (city before town)
+        { true, [("city", "São Paulo"), ("town", "Osasco")], "São Paulo" },
+        // city falls through blank keys to the last listed key (county)
+        { true, [("city", " "), ("town", ""), ("village", " "), ("municipality", ""), ("hamlet", " "), ("county", "Condado")], "Condado" },
+        // region takes the first existing key (state before province)
+        { false, [("state", "São Paulo"), ("province", "Ontário")], "São Paulo" },
+        // region falls through blank keys to the last listed key (province)
+        { false, [("state", ""), ("region", " "), ("state_district", "  "), ("province", "Ontário")], "Ontário" },
+    };
 
-        Assert.Equal("Ontário", place.Address.Region);
+    // [AC] REQ-VEN-32: city and region take the first existing key, falling through blank keys to the last listed one
+    [Theory]
+    [MemberData(nameof(CityAndRegionCases))]
+    public void ToPlace_CityOrRegion_FirstNonBlankKeyWins(bool isCity, (string Key, string Value)[] address, string expected)
+    {
+        var place = NominatimAddressMapper.ToPlace(Record(address: address));
+
+        Assert.Equal(expected, isCity ? place.Address.City : place.Address.Region);
+    }
+
+    // [AC] REQ-VEN-32: address line 2 takes the first existing key (suburb before neighbourhood)
+    // and falls through blank keys to the last listed key (city_district)
+    public static TheoryData<(string Key, string Value)[], string> Line2Cases => new()
+    {
+        { [("suburb", "Consolação"), ("neighbourhood", "Vila Madalena")], "Consolação" },
+        { [("suburb", "  "), ("neighbourhood", ""), ("quarter", " "), ("city_district", "Centro")], "Centro" },
+    };
+
+    [Theory]
+    [MemberData(nameof(Line2Cases))]
+    public void ToPlace_Line2_FirstNonBlankKeyWins((string Key, string Value)[] address, string expected)
+    {
+        var place = NominatimAddressMapper.ToPlace(Record(address: address));
+
+        Assert.Equal(expected, place.Address.Line2);
     }
 
     // [AC] REQ-VEN-32: postal code and country are copied from "postcode" and "country", trimmed
@@ -172,165 +118,65 @@ public class NominatimAddressMapperTests
         Assert.Equal("Brasil", place.Address.Country);
     }
 
-    // [AC] REQ-VEN-26: the place name is kept when the category is one of the seven venue categories
+    // [AC] REQ-VEN-26: the place name is kept for the seven venue categories (case-insensitive),
+    // and dropped for a road, a building or no category; a blank name gives no place name, even for a venue category
     [Theory]
-    [InlineData("amenity")]
-    [InlineData("leisure")]
-    [InlineData("tourism")]
-    [InlineData("shop")]
-    [InlineData("club")]
-    [InlineData("craft")]
-    [InlineData("office")]
-    public void ToPlace_VenueCategory_KeepsName(string category)
+    [InlineData("Bar Brahma", "amenity", "Bar Brahma")]
+    [InlineData("Bar Brahma", "leisure", "Bar Brahma")]
+    [InlineData("Bar Brahma", "tourism", "Bar Brahma")]
+    [InlineData("Bar Brahma", "shop", "Bar Brahma")]
+    [InlineData("Bar Brahma", "club", "Bar Brahma")]
+    [InlineData("Bar Brahma", "craft", "Bar Brahma")]
+    [InlineData("Bar Brahma", "office", "Bar Brahma")]
+    [InlineData("Bar Brahma", "AMENITY", "Bar Brahma")]
+    [InlineData("Rua Augusta", "highway", null)]
+    [InlineData("Rua Augusta", "building", null)]
+    [InlineData("Rua Augusta", null, null)]
+    [InlineData("   ", "amenity", null)]
+    public void ToPlace_Name_FollowsVenueCategoryRule(string name, string? category, string? expected)
     {
-        var place = NominatimAddressMapper.ToPlace(Record(name: "Bar Brahma", category: category));
+        var place = NominatimAddressMapper.ToPlace(Record(name: name, category: category));
 
-        Assert.Equal("Bar Brahma", place.Name);
+        Assert.Equal(expected, place.Name);
     }
 
-    // [AC] REQ-VEN-26: the category is compared case-insensitively ("AMENITY" keeps the name)
+    // [AC] REQ-VEN-30: a place name is cut to 60 characters; REQ-VEN-32: a street to 100, a postal code to 20;
+    // a value is cut to its maximum first, then trimmed again (no trailing space left)
     [Fact]
-    public void ToPlace_CategoryUpperCase_KeepsName()
+    public void ToPlace_LongValues_CutToMaximumThenTrimmed()
     {
-        var place = NominatimAddressMapper.ToPlace(Record(name: "Bar Brahma", category: "AMENITY"));
-
-        Assert.Equal("Bar Brahma", place.Name);
-    }
-
-    // [AC] REQ-VEN-26: a road or a building is not a known place, so no name (highway, building, null)
-    [Theory]
-    [InlineData("highway")]
-    [InlineData("building")]
-    [InlineData(null)]
-    public void ToPlace_NonVenueCategory_GivesNullName(string? category)
-    {
-        var place = NominatimAddressMapper.ToPlace(Record(name: "Rua Augusta", category: category));
-
-        Assert.Null(place.Name);
-    }
-
-    // [AC] REQ-VEN-26: a blank name gives no place name, even for a venue category
-    [Fact]
-    public void ToPlace_BlankName_GivesNullName()
-    {
-        var place = NominatimAddressMapper.ToPlace(Record(name: "   ", category: "amenity"));
-
-        Assert.Null(place.Name);
-    }
-
-    // [AC] REQ-VEN-30: a place name longer than 60 characters arrives cut to 60
-    [Fact]
-    public void ToPlace_LongName_CutTo60Characters()
-    {
-        var place = NominatimAddressMapper.ToPlace(Record(name: new string('N', 70), category: "amenity"));
+        var place = NominatimAddressMapper.ToPlace(Record(name: new string('N', 70), category: "amenity",
+            address: [("road", new string('R', 120)), ("postcode", new string('9', 30))]));
 
         Assert.Equal(new string('N', 60), place.Name);
-    }
-
-    // [AC] REQ-VEN-32: a street longer than 100 characters is cut to 100
-    [Fact]
-    public void ToPlace_LongRoad_CutTo100Characters()
-    {
-        var place = NominatimAddressMapper.ToPlace(Record(address: [("road", new string('R', 120))]));
-
         Assert.Equal(100, place.Address.Line1!.Length);
-    }
-
-    // [AC] REQ-VEN-32: a postal code longer than 20 characters is cut to 20
-    [Fact]
-    public void ToPlace_LongPostcode_CutTo20Characters()
-    {
-        var place = NominatimAddressMapper.ToPlace(Record(address: [("postcode", new string('9', 30))]));
-
         Assert.Equal(20, place.Address.PostalCode!.Length);
+
+        var trimmed = NominatimAddressMapper.ToPlace(Record(address: [("road", new string('a', 99) + " bcdef")]));
+
+        Assert.Equal(new string('a', 99), trimmed.Address.Line1);
     }
 
-    // [AC] REQ-VEN-32: a value is cut to its maximum first, then trimmed again (no trailing space left)
-    [Fact]
-    public void ToPlace_CutThenTrimmed_NoTrailingSpace()
+    // [AC] REQ-VEN-26: the one-line address is street, city, region and country joined by ", " (blank parts skipped);
+    // with no mapped street, city, region or country it is the trimmed display name; with neither it is empty, never null
+    public static TheoryData<string?, (string Key, string Value)[], string> OneLineAddressCases => new()
     {
-        var road = new string('a', 99) + " bcdef";
+        { "ignored display name", [("road", "Rua Augusta"), ("house_number", "100"), ("country_code", "br"),
+            ("city", "São Paulo"), ("state", "São Paulo"), ("country", "Brasil")], "Rua Augusta, 100, São Paulo, São Paulo, Brasil" },
+        { "ignored display name", [("road", "Rua Augusta"), ("house_number", "100"), ("country_code", "br"), ("country", "Brasil")],
+            "Rua Augusta, 100, Brasil" },
+        { "  Bar Brahma, Brasil  ", [], "Bar Brahma, Brasil" },
+        // only a line 2 value is not a one-line address part, so the display name is used
+        { "Bar Brahma, Consolação, Brasil", [("suburb", "Consolação")], "Bar Brahma, Consolação, Brasil" },
+        { null, [], string.Empty },
+    };
 
-        var place = NominatimAddressMapper.ToPlace(Record(address: [("road", road)]));
-
-        Assert.Equal(new string('a', 99), place.Address.Line1);
-    }
-
-    // [AC] REQ-VEN-26: the one-line address is street, city, region and country joined by ", "
-    [Fact]
-    public void ToPlace_AllFourParts_JoinedInOrder()
+    [Theory]
+    [MemberData(nameof(OneLineAddressCases))]
+    public void ToPlace_OneLineAddress_JoinsPartsOrFallsBackToDisplayName(string? displayName, (string Key, string Value)[] address, string expected)
     {
-        var place = NominatimAddressMapper.ToPlace(Record(
-            displayName: "ignored display name",
-            address: [("road", "Rua Augusta"), ("house_number", "100"), ("country_code", "br"),
-                      ("city", "São Paulo"), ("state", "São Paulo"), ("country", "Brasil")]));
+        var place = NominatimAddressMapper.ToPlace(Record(displayName: displayName, address: address));
 
-        Assert.Equal("Rua Augusta, 100, São Paulo, São Paulo, Brasil", place.AddressLine);
-    }
-
-    // [AC] REQ-VEN-26: blank parts of the one-line address are skipped
-    [Fact]
-    public void ToPlace_MissingParts_SkippedInOneLineAddress()
-    {
-        var place = NominatimAddressMapper.ToPlace(Record(address:
-            [("road", "Rua Augusta"), ("house_number", "100"), ("country_code", "br"), ("country", "Brasil")]));
-
-        Assert.Equal("Rua Augusta, 100, Brasil", place.AddressLine);
-    }
-
-    // [AC] REQ-VEN-26: with no mapped street, city, region or country the one-line address is the display name, trimmed
-    [Fact]
-    public void ToPlace_NoAddressParts_UsesTrimmedDisplayName()
-    {
-        var place = NominatimAddressMapper.ToPlace(Record(displayName: "  Bar Brahma, Brasil  "));
-
-        Assert.Equal("Bar Brahma, Brasil", place.AddressLine);
-    }
-
-    // [AC] REQ-VEN-26: only a line 2 value is not a one-line address part, so the display name is used
-    [Fact]
-    public void ToPlace_OnlyLine2_UsesDisplayName()
-    {
-        var place = NominatimAddressMapper.ToPlace(Record(displayName: "Bar Brahma, Consolação, Brasil", address: [("suburb", "Consolação")]));
-
-        Assert.Equal("Bar Brahma, Consolação, Brasil", place.AddressLine);
-    }
-
-    // [AC] REQ-VEN-26: no address parts and no display name gives an empty one-line address, never null
-    [Fact]
-    public void ToPlace_NoAddressPartsAndNullDisplayName_GivesEmptyLine()
-    {
-        var place = NominatimAddressMapper.ToPlace(Record());
-
-        Assert.Equal(string.Empty, place.AddressLine);
-    }
-
-    // [AC] REQ-VEN-32: an empty address gives six null fields; the name still follows the category rule; coordinates copied
-    [Fact]
-    public void ToPlace_EmptyAddress_SixNullFieldsNameAndCoordinatesKept()
-    {
-        var place = NominatimAddressMapper.ToPlace(Record(name: "Bar Brahma", category: "amenity"));
-
-        Assert.Null(place.Address.Line1);
-        Assert.Null(place.Address.Line2);
-        Assert.Null(place.Address.City);
-        Assert.Null(place.Address.Region);
-        Assert.Null(place.Address.PostalCode);
-        Assert.Null(place.Address.Country);
-        Assert.Equal("Bar Brahma", place.Name);
-        Assert.Equal(Latitude, place.Latitude);
-        Assert.Equal(Longitude, place.Longitude);
-    }
-
-    // [AC] REQ-VEN-32: accents and letter case of values are kept as the service returns them
-    [Fact]
-    public void ToPlace_AccentsAndCaseKept()
-    {
-        var place = NominatimAddressMapper.ToPlace(Record(address:
-            [("road", "RUA AUGUSTA"), ("house_number", "100"), ("country_code", "br"), ("city", "São Paulo"), ("state", "São Paulo")]));
-
-        Assert.Equal("RUA AUGUSTA, 100", place.Address.Line1);
-        Assert.Equal("São Paulo", place.Address.City);
-        Assert.Equal("São Paulo", place.Address.Region);
+        Assert.Equal(expected, place.AddressLine);
     }
 }

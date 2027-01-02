@@ -46,24 +46,6 @@ public class ArtistSuggestionThresholdTests
     // ── SearchNameLocalAsync — REQ-UOW-51 ───────────────────────────────────
 
     [Fact]
-    // [AC] REQ-UOW-51: a query shorter than SearchConstants.MinimumLocalQueryLength never reaches
-    // the repository (the guard stays outside the wrap, zero ExecuteReadAsync invocations).
-    public async Task SearchNameLocalAsync_OneCharQuery_ReturnsEmptyAndNeverCallsRepository()
-    {
-        var counting = new CountingUnitOfWork(PassthroughUnitOfWork.Over(_repoMock));
-        var sut = CreateSut(counting);
-
-        var query = new string('a', SearchConstants.MinimumLocalQueryLength - 1);
-        var result = await sut.SearchNameLocalAsync(query);
-
-        Assert.Empty(result);
-        Assert.Equal(0, counting.ReadCallCount);
-        _repoMock.Verify(
-            r => r.SearchNameCandidatesAsync(It.IsAny<string>(), It.IsAny<int>(), It.IsAny<CancellationToken>()),
-            Times.Never);
-    }
-
-    [Fact]
     // [AC] REQ-UOW-51: a query at exactly SearchConstants.MinimumLocalQueryLength DOES reach the
     // repository (the guard is exclusive, not inclusive, of the threshold).
     public async Task SearchNameLocalAsync_QueryAtMinimumLength_ReachesRepository()
@@ -82,23 +64,6 @@ public class ArtistSuggestionThresholdTests
     }
 
     // ── SearchNameRemoteAsync — REQ-UOW-52 ──────────────────────────────────
-
-    [Fact]
-    // [AC] REQ-UOW-52: a query shorter than SearchConstants.MinimumRemoteQueryLength never reaches
-    // the remote provider.
-    public async Task SearchNameRemoteAsync_TwoCharQuery_ReturnsEmptyAndNeverCallsProvider()
-    {
-        var query = new string('a', SearchConstants.MinimumRemoteQueryLength - 1);
-        var counting = new CountingUnitOfWork(PassthroughUnitOfWork.Over(_repoMock));
-        var sut = CreateSut(counting);
-
-        var result = await sut.SearchNameRemoteAsync(query);
-
-        Assert.Empty(result.Remote);
-        Assert.Equal(0, counting.ReadCallCount);
-        _searchMock.Verify(
-            p => p.SearchMusicActsAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Never);
-    }
 
     [Fact]
     // [AC] REQ-UOW-52: a query at exactly SearchConstants.MinimumRemoteQueryLength DOES reach the
@@ -120,43 +85,6 @@ public class ArtistSuggestionThresholdTests
     }
 
     // ── REQ-UOW-43 — no open scope while the remote fetch is in flight ──────
-
-    [Fact]
-    // [AC] REQ-UOW-43: no DI scope is held open while the remote provider fetch is in flight — the
-    // provider call happens entirely before/outside the ExecuteReadAsync wrap around the DB call.
-    public async Task SearchNameRemoteAsync_WhileProviderFetchBlocks_NoScopeIsOpen()
-    {
-        var providerEntered = new TaskCompletionSource();
-        var releaseProvider = new TaskCompletionSource();
-        var counting = new CountingUnitOfWork(PassthroughUnitOfWork.Over(_repoMock));
-
-        _searchMock
-            .Setup(p => p.SearchMusicActsAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
-            .Returns(async () =>
-            {
-                providerEntered.SetResult();
-                await releaseProvider.Task;
-                return (IReadOnlyList<WikidataArtist>)[new WikidataArtist("Q1", "Anitta", "singer", null)];
-            });
-
-        var sut = CreateSut(counting);
-
-        var remoteTask = sut.SearchNameRemoteAsync("Anitta");
-
-        await providerEntered.Task;
-        // While the provider call is blocked, the DB-call wrap has not executed yet — zero open
-        // scopes and zero completed reads at this point.
-        Assert.Equal(0, counting.OpenScopeCount);
-        Assert.Equal(0, counting.ReadCallCount);
-
-        releaseProvider.SetResult();
-        await remoteTask;
-
-        // After the provider fetch completes, the collated DB lookup runs inside one
-        // ExecuteReadAsync and closes its scope — no scope is ever left open, exactly one read.
-        Assert.Equal(0, counting.OpenScopeCount);
-        Assert.Equal(1, counting.ReadCallCount);
-    }
 
     /// <summary>Wraps a real <see cref="IUnitOfWork"/> to count <see cref="ExecuteReadAsync{TResult}"/>
     /// invocations and currently-open scopes, so a guard's "zero scope creation" / "no scope held

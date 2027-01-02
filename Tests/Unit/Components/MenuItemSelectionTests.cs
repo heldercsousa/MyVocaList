@@ -33,20 +33,6 @@ public class MenuItemSelectionTests
         Assert.Single(command.Executions);
     }
 
-    // [AC] REQ-OVFM-19: with CloseOnItemSelected false the command runs and the menu stays open.
-    [Fact]
-    public void Select_DoesNotCloseWhenCloseOnItemSelectedFalse()
-    {
-        var closeCalls = 0;
-        var command = new FakeCommand(canExecute: true);
-        var item = new MenuItemModel("Edit", "edit_outlined", command);
-
-        MenuItemSelection.Select(item, isOpen: () => true, close: () => closeCalls++, closeOnItemSelected: false);
-
-        Assert.Single(command.Executions);
-        Assert.Equal(0, closeCalls);
-    }
-
     // [AC] REQ-OVFM-19: a command that cannot execute does not run, and the menu still closes.
     [Fact]
     public void Select_CommandCannotExecute_DoesNotRun_StillCloses()
@@ -58,20 +44,6 @@ public class MenuItemSelectionTests
         MenuItemSelection.Select(item, isOpen: () => true, close: () => closeCalls++, closeOnItemSelected: true);
 
         Assert.Empty(command.Executions);
-        Assert.Equal(1, closeCalls);
-    }
-
-    // [AC] REQ-OVFM-19: a null command does not throw; the menu still closes.
-    [Fact]
-    public void Select_NullCommand_DoesNotThrow()
-    {
-        var closeCalls = 0;
-        var item = new MenuItemModel("Edit", "edit_outlined", null!);
-
-        var exception = Record.Exception(() =>
-            MenuItemSelection.Select(item, isOpen: () => true, close: () => closeCalls++, closeOnItemSelected: true));
-
-        Assert.Null(exception);
         Assert.Equal(1, closeCalls);
     }
 

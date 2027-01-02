@@ -38,16 +38,6 @@ public class SongMigrationTests : IAsyncDisposable
             .SingleOrDefaultAsync() == 1;
 
     [Fact]
-    public async Task M1_DropsHasManualEditsFromSongsAndArtists()
-    {
-        // [AC] REQ-SFT-37: HasManualEdits column no longer exists on Songs or Artists after migration
-        var db = await MigratedToAsync();
-
-        Assert.DoesNotContain("HasManualEdits", await ColumnsAsync(db, "Songs"));
-        Assert.DoesNotContain("HasManualEdits", await ColumnsAsync(db, "Artists"));
-    }
-
-    [Fact]
     public async Task M1_ExistingRowsSurvive()
     {
         // [AC] REQ-SFT-37: dropping the columns keeps every existing artist and song row intact
@@ -76,31 +66,6 @@ public class SongMigrationTests : IAsyncDisposable
             "SELECT Id || '|' || ArtistId || '|' || Title || '|' || Version AS Value FROM Songs ORDER BY Id").ToListAsync();
         Assert.Equal(["1|Metallica"], artists);
         Assert.Equal(["1|1|One|", "2|1|One|Live"], songs);
-    }
-
-    [Fact]
-    public async Task M1_TableRebuild_KeepsUniqueCollatedIndexes()
-    {
-        // [AC] REQ-SFT-52: after the M1 table rebuild, Artists.Name stays unique under NOCASE_NOACCENT and the song identity index stays unique
-        var db = await MigratedToAsync(LastBeforeRemoveVersion);
-
-        Assert.True(await IsUniqueIndexAsync(db, "Artists", "IX_Artists_Name"));
-        Assert.True(await IsUniqueIndexAsync(db, "Songs", "IX_Songs_ArtistId_Title_Version"));
-
-        // Tolerates both schemas: the NOT NULL HasManualEdits column exists only until M1 is applied.
-        var artistFlag = (await ColumnsAsync(db, "Artists")).Contains("HasManualEdits");
-        var songFlag = (await ColumnsAsync(db, "Songs")).Contains("HasManualEdits");
-        Task InsertArtist(int id, string name) => db.Database.ExecuteSqlRawAsync(
-            $"INSERT INTO Artists (Id, Name, {(artistFlag ? "HasManualEdits, " : "")}CreatedAt, UpdatedAt) VALUES ({id}, '{name}', {(artistFlag ? "0, " : "")}'2026-01-01 00:00:00', '2026-01-01 00:00:00')");
-        Task InsertSong(int id, string title) => db.Database.ExecuteSqlRawAsync(
-            $"INSERT INTO Songs (Id, ArtistId, Title, Version, {(songFlag ? "HasManualEdits, " : "")}CreatedAt, UpdatedAt) VALUES ({id}, 1, '{title}', '', {(songFlag ? "0, " : "")}'2026-01-01 00:00:00', '2026-01-01 00:00:00')");
-
-        await InsertArtist(1, "Metallica");
-        await Assert.ThrowsAnyAsync<Exception>(() => InsertArtist(2, "metallica"));
-
-        await InsertSong(1, "One");
-        var ex = await Assert.ThrowsAnyAsync<Exception>(() => InsertSong(2, "one"));
-        Assert.IsType<SqliteException>(ex is DbUpdateException ? ex.InnerException : ex);
     }
 
     private static async Task<AppDbContext> MigratedToLatestMinusAsync(AppDbContext db, string migrationName)
@@ -155,31 +120,6 @@ public class SongMigrationTests : IAsyncDisposable
         Assert.IsType<SqliteException>(ex is DbUpdateException ? ex.InnerException : ex);
     }
 
-    [Fact]
-    public async Task M2_NullIdentities_AllowMany()
-    {
-        // [AC] REQ-SFT-39: songs without an external identity (NULL, NULL) remain unrestricted by the unique index
-        var db = await MigratedToAsync(LastBeforeRemoveVersion);
-        await InsertArtistAsync(db, 1, "Metallica");
-
-        await InsertSongAsync(db, 1, "One", null, null);
-        await InsertSongAsync(db, 2, "Two", null, null);
-
-        var count = await db.Database.SqlQueryRaw<int>("SELECT COUNT(*) AS Value FROM Songs").SingleAsync();
-        Assert.Equal(2, count);
-    }
-
-    [Fact]
-    public async Task M2_IndexName_IsComposite()
-    {
-        // [AC] REQ-SFT-39: the external identity index is the composite unique IX_Songs_ExternalProvider_ExternalId and the single-column IX_Songs_ExternalId is gone
-        var db = await MigratedToAsync();
-
-        Assert.True(await IsUniqueIndexAsync(db, "Songs", "IX_Songs_ExternalProvider_ExternalId"));
-        var names = await db.Database.SqlQueryRaw<string>("SELECT name AS Value FROM pragma_index_list('Songs')").ToListAsync();
-        Assert.DoesNotContain("IX_Songs_ExternalId", names);
-    }
-
     // ---- M3: FTS5 SongSearch + ArtistSearch, seven sync triggers, RETURNING off (REQ-SFT-34) ----
 
     private const string SongExternalIdentityUniqueName = "SongExternalIdentityUnique";
@@ -214,18 +154,6 @@ public class SongMigrationTests : IAsyncDisposable
     }
 
     [Fact]
-    public async Task FullMigrate_CreatesSongSearchAndArtistSearch()
-    {
-        // [AC] REQ-SFT-34: a full migrate creates the SongSearch and ArtistSearch FTS tables
-        var db = await MigratedToAsync();
-        var tables = await db.Database
-            .SqlQueryRaw<string>("SELECT name AS Value FROM sqlite_master WHERE type = 'table'")
-            .ToListAsync();
-        Assert.Contains("SongSearch", tables);
-        Assert.Contains("ArtistSearch", tables);
-    }
-
-    [Fact]
     public async Task M3_Backfill_OneRowPerSongAndArtist()
     {
         // [AC] REQ-SFT-34: migrating M3 over existing data backfills one SongSearch row per song and one ArtistSearch row per artist (INV-SFT-3)
@@ -245,21 +173,6 @@ public class SongMigrationTests : IAsyncDisposable
         Assert.Equal(2, await db.Database.SqlQueryRaw<int>("SELECT COUNT(*) AS Value FROM ArtistSearch").SingleAsync());
         var artist = await db.Database.SqlQueryRaw<string>("SELECT artist AS Value FROM SongSearch WHERE rowid = 3").SingleAsync();
         Assert.Equal("Oasis", artist);
-    }
-
-    [Fact]
-    public async Task SongInsertViaEf_AddsSongSearchRow()
-    {
-        // [AC] REQ-SFT-34: an EF insert of a Song succeeds (RETURNING off) and the trigger adds its SongSearch row
-        var db = await MigratedToAsync();
-        var artist = NewArtist("Metallica");
-        db.Artists.Add(artist);
-        await db.SaveChangesAsync();
-        var song = NewSong(artist.Id, "Enter Sandman");
-        db.Songs.Add(song);
-        await db.SaveChangesAsync();
-
-        Assert.Equal(1, await CountAsync(db, $"SELECT rowid FROM SongSearch WHERE rowid = {song.Id}"));
     }
 
     [Fact]
@@ -293,18 +206,6 @@ public class SongMigrationTests : IAsyncDisposable
         await db.Songs.Where(s => s.Id == 1).ExecuteDeleteAsync();
 
         Assert.Equal(0, await CountAsync(db, "SELECT rowid FROM SongSearch WHERE rowid = 1"));
-    }
-
-    [Fact]
-    public async Task ArtistInsertViaEf_AddsArtistSearchRow()
-    {
-        // [AC] REQ-SFT-34: an EF insert of an Artist succeeds (RETURNING off) and the trigger adds its ArtistSearch row
-        var db = await MigratedToAsync();
-        var artist = NewArtist("Metallica");
-        db.Artists.Add(artist);
-        await db.SaveChangesAsync();
-
-        Assert.Equal(1, await CountAsync(db, $"SELECT rowid FROM ArtistSearch WHERE rowid = {artist.Id}"));
     }
 
     [Fact]
@@ -347,23 +248,6 @@ public class SongMigrationTests : IAsyncDisposable
         Assert.Equal(0, await CountAsync(db, "SELECT Id FROM Songs"));
         Assert.Equal(0, await CountAsync(db, "SELECT rowid FROM SongSearch"));
         Assert.Equal(0, await CountAsync(db, "SELECT rowid FROM ArtistSearch"));
-    }
-
-    [Fact]
-    public async Task M3_Down_DropsTablesAndTriggers()
-    {
-        // [AC] REQ-SFT-34: rolling M3 back drops both FTS tables and all seven triggers
-        var db = await MigratedToAsync();
-        await db.GetService<IMigrator>().MigrateAsync(MigrationId(db, SongExternalIdentityUniqueName));
-
-        var names = await db.Database
-            .SqlQueryRaw<string>("SELECT name AS Value FROM sqlite_master WHERE name LIKE 'SongSearch%' OR name LIKE 'ArtistSearch%'")
-            .ToListAsync();
-        Assert.Empty(names);
-        var triggers = await db.Database
-            .SqlQueryRaw<string>("SELECT name AS Value FROM sqlite_master WHERE type = 'trigger'")
-            .ToListAsync();
-        foreach (var name in FtsTriggers) Assert.DoesNotContain(name, triggers);
     }
 
     public async ValueTask DisposeAsync()

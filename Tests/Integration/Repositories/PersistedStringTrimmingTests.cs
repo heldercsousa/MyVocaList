@@ -29,72 +29,24 @@ public class PersistedStringTrimmingTests : IAsyncLifetime
         await _db.DisposeAsync();
     }
 
-    // [AC] REQ-TRIM-05/06: Person.FullName — edge-trim + internal whitespace collapse on save.
+    // [AC] REQ-TRIM-05/06: Person.FullName, Person.Email, Artist.Name and Song.Title are edge-trimmed and internally collapsed on save; whitespace-only Email persists as null; trimmed Artist.Name still matches a case-insensitive query.
     [Fact]
-    public async Task PersonFullName_LeadingTrailingAndInternalWhitespace_PersistedTrimmedAndCollapsed()
-    {
-        var person = new Person(" John  Doe ") { Email = "john.doe@example.com" };
-        _db.Set<Person>().Add(person);
-        await _db.SaveChangesAsync();
-
-        var reloaded = await _db.Set<Person>().AsNoTracking().FirstAsync(p => p.Id == person.Id);
-
-        Assert.Equal("John Doe", reloaded.FullName);
-    }
-
-    // [AC] REQ-TRIM-07: Person.Email — whitespace-only optional field persists as null.
-    [Fact]
-    public async Task PersonEmail_WhitespaceOnly_PersistedAsNull()
+    public async Task TextFields_TrimmedAndCollapsedOnSave_AndCaseInsensitiveLookupStillMatches()
     {
         // BUG-088 CHECK: a singer needs an email or a birthday; the whitespace email still persists as null.
-        var person = new Person("Jane Doe") { Email = "   ", BirthDay = 1, BirthMonth = 1 };
-        _db.Set<Person>().Add(person);
-        await _db.SaveChangesAsync();
+        var person = new Person(" John  Doe ") { Email = "john.doe@example.com" };
+        var noEmail = new Person("Jane Doe") { Email = "   ", BirthDay = 1, BirthMonth = 1 };
+        _db.Set<Person>().AddRange(person, noEmail);
 
-        var reloaded = await _db.Set<Person>().AsNoTracking().FirstAsync(p => p.Id == person.Id);
-
-        Assert.Null(reloaded.Email);
-    }
-
-    // [AC] REQ-TRIM-05/06: Artist.Name — edge-trim + internal whitespace collapse on save.
-    [Fact]
-    public async Task ArtistName_LeadingTrailingAndInternalWhitespace_PersistedTrimmedAndCollapsed()
-    {
+        // Artist.Name — edge-trim + internal collapse; converter trims on write, collation compares case-insensitively on read.
         var artist = new Artist { Name = "  Guns  N' Roses  ", CreatedAt = DateTime.UtcNow, UpdatedAt = DateTime.UtcNow };
-        _db.Set<Artist>().Add(artist);
-        await _db.SaveChangesAsync();
-
-        var reloaded = await _db.Set<Artist>().AsNoTracking().FirstAsync(a => a.Id == artist.Id);
-
-        Assert.Equal("Guns N' Roses", reloaded.Name);
-    }
-
-    // Collation + converter composition: converter trims on write, collation compares case-
-    // insensitively on read — both mechanisms must coexist on Artist.Name without conflict.
-    [Fact]
-    public async Task ArtistName_TrimmedOnWrite_StillMatchesCaseInsensitiveQuery()
-    {
-        var artist = new Artist { Name = "  Queen  ", CreatedAt = DateTime.UtcNow, UpdatedAt = DateTime.UtcNow };
-        _db.Set<Artist>().Add(artist);
-        await _db.SaveChangesAsync();
-
-        var found = await _db.Set<Artist>().AsNoTracking().FirstOrDefaultAsync(a => a.Name == "QUEEN");
-
-        Assert.NotNull(found);
-        Assert.Equal("Queen", found.Name);
-    }
-
-    // [AC] REQ-TRIM-05/06: Song.Title — edge-trim + internal whitespace collapse on save.
-    [Fact]
-    public async Task SongTitle_LeadingTrailingAndInternalWhitespace_PersistedTrimmedAndCollapsed()
-    {
-        var artist = new Artist { Name = "Queen", CreatedAt = DateTime.UtcNow, UpdatedAt = DateTime.UtcNow };
-        _db.Set<Artist>().Add(artist);
+        var queen = new Artist { Name = "  Queen  ", CreatedAt = DateTime.UtcNow, UpdatedAt = DateTime.UtcNow };
+        _db.Set<Artist>().AddRange(artist, queen);
         await _db.SaveChangesAsync();
 
         var song = new Song
         {
-            ArtistId = artist.Id,
+            ArtistId = queen.Id,
             Title = "  Bohemian  Rhapsody ",
             CreatedAt = DateTime.UtcNow,
             UpdatedAt = DateTime.UtcNow
@@ -102,8 +54,20 @@ public class PersistedStringTrimmingTests : IAsyncLifetime
         _db.Set<Song>().Add(song);
         await _db.SaveChangesAsync();
 
-        var reloaded = await _db.Set<Song>().AsNoTracking().FirstAsync(s => s.Id == song.Id);
+        var reloadedPerson = await _db.Set<Person>().AsNoTracking().FirstAsync(p => p.Id == person.Id);
+        Assert.Equal("John Doe", reloadedPerson.FullName);
 
-        Assert.Equal("Bohemian Rhapsody", reloaded.Title);
+        var reloadedNoEmail = await _db.Set<Person>().AsNoTracking().FirstAsync(p => p.Id == noEmail.Id);
+        Assert.Null(reloadedNoEmail.Email);
+
+        var reloadedArtist = await _db.Set<Artist>().AsNoTracking().FirstAsync(a => a.Id == artist.Id);
+        Assert.Equal("Guns N' Roses", reloadedArtist.Name);
+
+        var found = await _db.Set<Artist>().AsNoTracking().FirstOrDefaultAsync(a => a.Name == "QUEEN");
+        Assert.NotNull(found);
+        Assert.Equal("Queen", found.Name);
+
+        var reloadedSong = await _db.Set<Song>().AsNoTracking().FirstAsync(s => s.Id == song.Id);
+        Assert.Equal("Bohemian Rhapsody", reloadedSong.Title);
     }
 }

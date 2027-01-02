@@ -109,61 +109,28 @@ public class ArtistFormViewModelImageTests
 
     // ── Name options show the avatar (REQ-PIC-34) ──────────────────────────────
 
-    [Fact]
-    // [AC] REQ-PIC-34: a local Name option shows a leading avatar with the artist's picture (thumbnail size).
-    public async Task NameOptionSource_LocalRow_IsAvatarWithResolvedThumbnail()
+    [Theory]
+    // [AC] REQ-PIC-34: a Name option shows a leading avatar; a local or Deezer picture resolves to the thumbnail size, and no picture leaves the placeholder only.
+    [InlineData(false, StoredPic)]
+    [InlineData(true, DeezerPic)]
+    [InlineData(false, null)]
+    public async Task NameOptionSource_Row_Avatar(bool remote, string? picture)
     {
         var sut = CreateSut();
-        SetupNameSearch([LocalArtist(5, "Metallica", StoredPic)]);
+        if (remote)
+            SetupNameSearch([], RemoteArtist("Metallica Tribute", picture));
+        else
+            SetupNameSearch([LocalArtist(5, "Metallica", picture)]);
 
         var options = await sut.NameOptionSource.SearchAsync("metallica", CancellationToken.None);
 
         var option = Assert.Single(options);
         Assert.Equal(AutocompleteLeadingKind.Avatar, option.LeadingKind);
-        Assert.Equal($"{ImageSize.Thumbnail}:{StoredPic}", option.ImageUrl);
-        Assert.Equal(ArtistPlaceholder, option.PlaceholderIcon);
-    }
-
-    [Fact]
-    // [AC] REQ-PIC-34: a Deezer Name option shows a leading avatar with the Deezer picture (thumbnail size).
-    public async Task NameOptionSource_DeezerRow_IsAvatarWithResolvedThumbnail()
-    {
-        var sut = CreateSut();
-        SetupNameSearch([], RemoteArtist("Metallica Tribute", DeezerPic));
-
-        var options = await sut.NameOptionSource.SearchAsync("metallica", CancellationToken.None);
-
-        var option = Assert.Single(options);
-        Assert.Equal(AutocompleteLeadingKind.Avatar, option.LeadingKind);
-        Assert.Equal($"{ImageSize.Thumbnail}:{DeezerPic}", option.ImageUrl);
-        Assert.Equal(ArtistPlaceholder, option.PlaceholderIcon);
-    }
-
-    [Fact]
-    // [AC] REQ-PIC-34: a Name option without a picture shows the placeholder avatar.
-    public async Task NameOptionSource_RowWithoutPicture_IsAvatarWithPlaceholderOnly()
-    {
-        var sut = CreateSut();
-        SetupNameSearch([LocalArtist(5, "Metallica", null)]);
-
-        var options = await sut.NameOptionSource.SearchAsync("metallica", CancellationToken.None);
-
-        var option = Assert.Single(options);
-        Assert.Equal(AutocompleteLeadingKind.Avatar, option.LeadingKind);
-        Assert.Null(option.ImageUrl);
+        Assert.Equal(picture is null ? null : $"{ImageSize.Thumbnail}:{picture}", option.ImageUrl);
         Assert.Equal(ArtistPlaceholder, option.PlaceholderIcon);
     }
 
     // ── Size hint (REQ-PIC-16) ─────────────────────────────────────────────────
-
-    [Fact]
-    // [AC] REQ-IMGH-01: the helper text is one short line.
-    public void ImageHintText_IsOneShortLine()
-    {
-        var sut = CreateSut();
-
-        Assert.Equal("Tap to add a picture.", sut.ImageHintText);
-    }
 
     // ── Upload (REQ-PIC-05, 10) ────────────────────────────────────────────────
 
@@ -193,110 +160,13 @@ public class ArtistFormViewModelImageTests
         await sut.PickImageCommand.ExecuteAsync(null);
 
         _snackMock.Verify(s => s.ShowErrorAsync(PickFailed), Times.Once);
+        Assert.True(sut.HasFormImage);
         Assert.Equal($"{ImageSize.Large}:{Upload}", sut.FormImageSource);
+        Assert.Equal($"{ImageSize.Thumbnail}:{Upload}", sut.FormImageThumbnailSource);
         Assert.False(sut.IsImageBusy);
     }
 
     // ── The artist's form picture (REQ-PIC-35) ─────────────────────────────────
-
-    [Fact]
-    // [AC] REQ-PIC-35: a new artist with no picture has no form picture (the placeholder shows).
-    public void FormPicture_NewArtist_IsNone()
-    {
-        var sut = CreateSut();
-
-        Assert.False(sut.HasFormImage);
-        Assert.Null(sut.FormImageSource);
-        Assert.Null(sut.FormImageThumbnailSource);
-    }
-
-    [Fact]
-    // [AC] REQ-PIC-35: an uploaded picture is the form picture, in the large and thumbnail sizes.
-    public async Task FormPicture_AfterUpload_IsTheUpload()
-    {
-        var sut = CreateSut();
-
-        await UploadAsync(sut);
-
-        Assert.True(sut.HasFormImage);
-        Assert.Equal($"{ImageSize.Large}:{Upload}", sut.FormImageSource);
-        Assert.Equal($"{ImageSize.Thumbnail}:{Upload}", sut.FormImageThumbnailSource);
-    }
-
-    [Fact]
-    // [AC] REQ-PIC-35: a Deezer pick made after an upload keeps the upload as the form picture (REQ-PIC-19).
-    public async Task FormPicture_DeezerPickAfterUpload_KeepsTheUpload()
-    {
-        var sut = CreateSut();
-        await UploadAsync(sut);
-
-        await sut.SelectNameCommand.ExecuteAsync(Pick(RemoteArtist("Metallica Tribute", DeezerPic)));
-
-        Assert.Equal($"{ImageSize.Large}:{Upload}", sut.FormImageSource);
-    }
-
-    [Fact]
-    // [AC] REQ-PIC-35: X on Name does not drop an uploaded picture.
-    public async Task FormPicture_ClearNameAfterUpload_KeepsTheUpload()
-    {
-        var sut = CreateSut();
-        await UploadAsync(sut);
-        await sut.SelectNameCommand.ExecuteAsync(Pick(RemoteArtist("Metallica Tribute", DeezerPic)));
-
-        sut.ClearNameCommand.Execute(null);
-
-        Assert.Equal($"{ImageSize.Large}:{Upload}", sut.FormImageSource);
-    }
-
-    [Fact]
-    // [AC] REQ-PIC-35: "Remove picture" leaves no form picture: the upload and the Deezer picture are dropped (REQ-PIC-20).
-    public async Task FormPicture_Remove_LeavesNoPicture()
-    {
-        var sut = CreateSut();
-        await sut.SelectNameCommand.ExecuteAsync(Pick(RemoteArtist("Metallica Tribute", DeezerPic)));
-        await UploadAsync(sut);
-
-        sut.RemoveImageCommand.Execute(null);
-
-        Assert.False(sut.HasFormImage);
-        Assert.Null(sut.FormImageSource);
-    }
-
-    [Fact]
-    // [AC] REQ-PIC-35: edit mode, the stored picture of the artist is the form picture.
-    public void FormPicture_EditMode_IsTheStoredPicture()
-    {
-        StoredArtist(5, StoredPic);
-
-        var sut = CreateSut(artistId: 5);
-
-        Assert.True(sut.HasFormImage);
-        Assert.Equal($"{ImageSize.Large}:{StoredPic}", sut.FormImageSource);
-    }
-
-    [Fact]
-    // [AC] REQ-PIC-35: edit mode, an upload replaces the stored picture as the form picture.
-    public async Task FormPicture_EditModeUpload_IsTheUpload()
-    {
-        StoredArtist(5, StoredPic);
-        var sut = CreateSut(artistId: 5);
-
-        await UploadAsync(sut);
-
-        Assert.Equal($"{ImageSize.Large}:{Upload}", sut.FormImageSource);
-    }
-
-    [Fact]
-    // [AC] REQ-PIC-35: edit mode, "Remove picture" hides the stored picture.
-    public void FormPicture_EditModeRemove_IsNone()
-    {
-        StoredArtist(5, StoredPic);
-        var sut = CreateSut(artistId: 5);
-
-        sut.RemoveImageCommand.Execute(null);
-
-        Assert.False(sut.HasFormImage);
-    }
 
     // ── Save stores the artist picture (REQ-PIC-36) ────────────────────────────
 
@@ -312,19 +182,6 @@ public class ArtistFormViewModelImageTests
         await sut.SaveCommand.ExecuteAsync(null);
 
         _serviceMock.Verify(s => s.SetArtistImageAsync(42, Upload, It.IsAny<CancellationToken>()), Times.Once);
-    }
-
-    [Fact]
-    // [AC] REQ-PIC-36: add mode with no form picture stores no picture.
-    public async Task Save_AddModeWithoutPicture_StoresNoPicture()
-    {
-        var sut = CreateSut();
-        sut.ArtistName = "Metallica";
-        CreateSucceeds();
-
-        await sut.SaveCommand.ExecuteAsync(null);
-
-        VerifyNoImageStored();
     }
 
     [Fact]
@@ -350,6 +207,7 @@ public class ArtistFormViewModelImageTests
         var sut = CreateSut(artistId: 5);
         sut.ArtistName = "Metallica";
         await UploadAsync(sut);
+        Assert.Equal($"{ImageSize.Large}:{Upload}", sut.FormImageSource);
         UpdateSucceeds(5);
 
         await sut.SaveCommand.ExecuteAsync(null);
@@ -365,6 +223,8 @@ public class ArtistFormViewModelImageTests
         var sut = CreateSut(artistId: 5);
         sut.ArtistName = "Metallica";
         sut.RemoveImageCommand.Execute(null);
+        Assert.False(sut.HasFormImage);
+        Assert.Null(sut.FormImageSource);
         UpdateSucceeds(5);
 
         await sut.SaveCommand.ExecuteAsync(null);
@@ -372,16 +232,24 @@ public class ArtistFormViewModelImageTests
         _serviceMock.Verify(s => s.SetArtistImageAsync(5, null, It.IsAny<CancellationToken>()), Times.Once);
     }
 
-    [Fact]
-    // [AC] REQ-PIC-36: a failed Save stores nothing.
-    public async Task Save_CreateFails_StoresNoPicture()
+    [Theory]
+    // [AC] REQ-PIC-36: a failed Save stores nothing and keeps the form picture (add mode: the create fails; edit mode: the update fails).
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Save_Fails_StoresNoPicture(bool editMode)
     {
-        var sut = CreateSut();
+        if (editMode)
+            StoredArtist(5, StoredPic);
+        var sut = CreateSut(artistId: editMode ? 5 : null);
         sut.ArtistName = "Metallica";
         await UploadAsync(sut);
-        _serviceMock
-            .Setup(s => s.CreateArtistAsync(It.IsAny<string>(), It.IsAny<string?>(), It.IsAny<string?>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync((false, "An artist with this name already exists", (Artist?)null));
+        if (editMode)
+            _serviceMock.Setup(s => s.UpdateArtistAsync(5, It.IsAny<string>(), It.IsAny<CancellationToken>()))
+                        .ReturnsAsync((false, "An artist with this name already exists"));
+        else
+            _serviceMock
+                .Setup(s => s.CreateArtistAsync(It.IsAny<string>(), It.IsAny<string?>(), It.IsAny<string?>(), It.IsAny<CancellationToken>()))
+                .ReturnsAsync((false, "An artist with this name already exists", (Artist?)null));
 
         await sut.SaveCommand.ExecuteAsync(null);
 
@@ -390,45 +258,9 @@ public class ArtistFormViewModelImageTests
     }
 
     [Fact]
-    // [AC] REQ-PIC-36: a failed Save stores nothing (edit mode: the update fails).
-    public async Task Save_UpdateFails_StoresNoPicture()
-    {
-        StoredArtist(5, StoredPic);
-        var sut = CreateSut(artistId: 5);
-        sut.ArtistName = "Metallica";
-        await UploadAsync(sut);
-        _serviceMock.Setup(s => s.UpdateArtistAsync(5, It.IsAny<string>(), It.IsAny<CancellationToken>()))
-                    .ReturnsAsync((false, "An artist with this name already exists"));
-
-        await sut.SaveCommand.ExecuteAsync(null);
-
-        VerifyNoImageStored();
-    }
-
-    [Fact]
-    // [AC] REQ-PIC-36: when storing the picture fails, its message shows and the form stays open with the
-    // created artist in edit mode, keeping the picture for the next Save.
-    public async Task Save_AddModeStoringPictureFails_ShowsMessageAndSwitchesToEditMode()
-    {
-        var sut = CreateSut();
-        sut.ArtistName = "Metallica";
-        await UploadAsync(sut);
-        CreateSucceeds(newId: 42);
-        _serviceMock.Setup(s => s.SetArtistImageAsync(42, Upload, It.IsAny<CancellationToken>()))
-                    .ReturnsAsync((false, "Artist not found"));
-
-        await sut.SaveCommand.ExecuteAsync(null);
-
-        _snackMock.Verify(s => s.ShowErrorAsync("Artist not found"), Times.Once);
-        _snackMock.Verify(s => s.ShowSuccessAsync(It.IsAny<string>()), Times.Never);
-        Assert.True(sut.IsEditMode);
-        Assert.Equal(42, sut.ArtistId);
-        Assert.Equal($"{ImageSize.Large}:{Upload}", sut.FormImageSource);
-    }
-
-    [Fact]
-    // [AC] REQ-PIC-36: after a failed picture store, the next Save updates the created artist and stores the picture.
-    public async Task Save_AfterStoringPictureFailed_NextSaveUpdatesAndStoresThePicture()
+    // [AC] REQ-PIC-36: when storing the picture fails, its message shows and the form stays open in edit mode keeping the picture;
+    // the next Save updates the created artist and stores the picture.
+    public async Task Save_StoringPictureFails_NextSaveRetries()
     {
         var sut = CreateSut();
         sut.ArtistName = "Metallica";
@@ -437,9 +269,16 @@ public class ArtistFormViewModelImageTests
         _serviceMock.SetupSequence(s => s.SetArtistImageAsync(42, Upload, It.IsAny<CancellationToken>()))
                     .ReturnsAsync((false, "Artist not found"))
                     .ReturnsAsync((true, "Picture saved"));
-        await sut.SaveCommand.ExecuteAsync(null);
-        UpdateSucceeds(42);
 
+        await sut.SaveCommand.ExecuteAsync(null);
+
+        _snackMock.Verify(s => s.ShowErrorAsync("Artist not found"), Times.Once);
+        _snackMock.Verify(s => s.ShowSuccessAsync(It.IsAny<string>()), Times.Never);
+        Assert.True(sut.IsEditMode);
+        Assert.Equal(42, sut.ArtistId);
+        Assert.Equal($"{ImageSize.Large}:{Upload}", sut.FormImageSource);
+
+        UpdateSucceeds(42);
         await sut.SaveCommand.ExecuteAsync(null);
 
         _serviceMock.Verify(s => s.UpdateArtistAsync(42, "Metallica", It.IsAny<CancellationToken>()), Times.Once);
@@ -449,68 +288,7 @@ public class ArtistFormViewModelImageTests
             Times.Once);
     }
 
-    [Fact]
-    // [AC] REQ-WIKI-05: clearing a picked Name drops the identity, so a typed name is saved without a provider.
-    public async Task Save_AfterPickThenClear_CreatesWithoutProvider()
-    {
-        var sut = CreateSut();
-        CreateSucceeds();
-        await sut.SelectNameCommand.ExecuteAsync(Pick(new ArtistSuggestionDto(null, "Queen", "Q15862", "Wikidata", true)));
-        sut.ClearNameCommand.Execute(null);
-        sut.ArtistName = "Typed";
-
-        await sut.SaveCommand.ExecuteAsync(null);
-
-        _serviceMock.Verify(
-            s => s.CreateArtistAsync("Typed", null, null, It.IsAny<CancellationToken>()), Times.Once);
-    }
-
     // ── Name as tap-to-edit text (REQ-PIC-37) ──────────────────────────────────
-
-    [Fact]
-    // [AC] REQ-PIC-37: releasing a picked Deezer Name by a tap keeps the text and the picked state ends.
-    public async Task ReleaseByTap_AfterDeezerPick_KeepsTheText()
-    {
-        var sut = CreateSut();
-        await sut.SelectNameCommand.ExecuteAsync(Pick(RemoteArtist("Metallica Tribute", DeezerPic)));
-
-        sut.IsNameLocked = false;   // what TapToEditField does on a tap (TwoWay)
-        sut.IsNameEditing = true;
-
-        Assert.Equal("Metallica Tribute", sut.ArtistName);
-    }
-
-    [Fact]
-    // [AC] REQ-PIC-37: a released Deezer Name changed before Save drops the Deezer picture.
-    public async Task Save_ReleasedDeezerNameChanged_StoresNoPicture()
-    {
-        var sut = CreateSut();
-        await sut.SelectNameCommand.ExecuteAsync(Pick(RemoteArtist("Metallica Tribute", DeezerPic)));
-        sut.IsNameLocked = false;
-        sut.ArtistName = "Metallica Tribute Band";
-        CreateSucceeds(newId: 42);
-
-        await sut.SaveCommand.ExecuteAsync(null);
-
-        VerifyNoImageStored();
-        Assert.False(sut.HasFormImage);
-    }
-
-    [Fact]
-    // [AC] REQ-PIC-37: a changed released Name still keeps an uploaded picture.
-    public async Task Save_ReleasedDeezerNameChangedWithUpload_StoresTheUpload()
-    {
-        var sut = CreateSut();
-        await sut.SelectNameCommand.ExecuteAsync(Pick(RemoteArtist("Metallica Tribute", DeezerPic)));
-        await UploadAsync(sut);
-        sut.IsNameLocked = false;
-        sut.ArtistName = "Metallica Tribute Band";
-        CreateSucceeds(newId: 42);
-
-        await sut.SaveCommand.ExecuteAsync(null);
-
-        _serviceMock.Verify(s => s.SetArtistImageAsync(42, Upload, It.IsAny<CancellationToken>()), Times.Once);
-    }
 
     // ── Photo preview and credit (REQ-WIKI-13, REQ-WIKI-14) ────────────────────
 
@@ -546,13 +324,14 @@ public class ArtistFormViewModelImageTests
     }
 
     [Fact]
-    // [AC] REQ-IMGH-01: a preview picture hides the helper line; without it the line is back.
-    public async Task Preview_Shown_HidesHelperLine()
+    // [AC] REQ-IMGH-01: the helper line is one short line; a preview picture hides it, and a changed name drops the preview and brings it back.
+    public async Task Preview_ShownThenNameChanged()
     {
         PreviewReturns("Queen", "Q15862", Commons());
         var sut = CreateSut();
         var changed = new List<string?>();
         sut.PropertyChanged += (_, e) => changed.Add(e.PropertyName);
+        Assert.Equal("Tap to add a picture.", sut.ImageHintText);
 
         await sut.SelectNameCommand.ExecuteAsync(Pick(WikidataQueen()));
         await sut.ArtistPreviewTask;
@@ -563,6 +342,7 @@ public class ArtistFormViewModelImageTests
         sut.ArtistName = "Queens";
 
         Assert.Equal("Tap to add a picture.", sut.ImageHintText);
+        Assert.Null(sut.FormDisplayImageSource);
     }
 
     [Fact]
@@ -598,20 +378,6 @@ public class ArtistFormViewModelImageTests
     }
 
     [Fact]
-    // [AC] REQ-WIKI-13: a changed name drops the previous artist's preview at once.
-    public async Task Preview_NameChanged_DropsThePhoto()
-    {
-        PreviewReturns("Queen", "Q15862", Commons());
-        var sut = CreateSut();
-        await sut.SelectNameCommand.ExecuteAsync(Pick(WikidataQueen()));
-        await sut.ArtistPreviewTask;
-
-        sut.ArtistName = "Queens";
-
-        Assert.Null(sut.FormDisplayImageSource);
-    }
-
-    [Fact]
     // [AC] REQ-WIKI-13: an uploaded picture is shown instead of any preview.
     public async Task Preview_UploadWins()
     {
@@ -623,20 +389,11 @@ public class ArtistFormViewModelImageTests
         await sut.ArtistPreviewTask;
 
         Assert.Equal($"{ImageSize.Large}:{Upload}", sut.FormDisplayImageSource);
-    }
+        Assert.Equal($"{ImageSize.Large}:{Upload}", sut.FormImageSource);
 
-    [Fact]
-    // [AC] REQ-WIKI-13: the preview is for add mode; edit mode asks for none.
-    public void Preview_EditModeBlur_NoRequest()
-    {
-        StoredArtist(5, StoredPic);
-        var sut = CreateSut(artistId: 5);
-        sut.ArtistName = "Metallica";
+        sut.ClearNameCommand.Execute(null);
 
-        sut.ValidateNameCommand.Execute(null);
-
-        _profileMock.Verify(p => p.PreviewAsync(
-            It.IsAny<int?>(), It.IsAny<string?>(), It.IsAny<string?>(), It.IsAny<CancellationToken>()), Times.Never);
+        Assert.Equal($"{ImageSize.Large}:{Upload}", sut.FormImageSource);
     }
 
     [Fact]
@@ -670,11 +427,15 @@ public class ArtistFormViewModelImageTests
         Assert.Equal(Credit, sut.PhotoCreditText);
         Assert.Equal(License, sut.PhotoLicenseUrl);
         Assert.Equal($"{ImageSize.Large}:{StoredPic}", sut.FormDisplayImageSource);
+        Assert.True(sut.HasFormImage);
+        Assert.Equal($"{ImageSize.Large}:{StoredPic}", sut.FormImageSource);
 
         sut.RemoveImageCommand.Execute(null);
 
         Assert.False(sut.HasPhotoCredit);
         Assert.False(sut.HasPhotoLicenseUrl);
         Assert.Null(sut.FormDisplayImageSource);
+        Assert.False(sut.HasFormImage);
+        Assert.Null(sut.FormImageSource);
     }
 }

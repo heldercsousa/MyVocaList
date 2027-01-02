@@ -71,43 +71,22 @@ public class ITunesSearchProviderTests
     }
 
     [Fact]
-    public async Task SearchArtistsAsync_IsNotSupported_ReturnsEmptyWithoutCalling()
+    public async Task SearchSongsAsync_BeyondTwentyCallsInAMinute_SkipsCallAndRecoversAfterAMinute()
     {
-        // [AC] REQ-ITS-01: iTunes serves title suggestions only; artist search stays on MusicBrainz
-        var (provider, handler, _) = Create(_ => Json(GunsRow));
-
-        var rows = await provider.SearchArtistsAsync("Guns");
-
-        Assert.Empty(rows);
-        Assert.Empty(handler.Requests);
-    }
-
-    [Fact]
-    public async Task SearchSongsAsync_BeyondTwentyCallsInAMinute_SkipsCallAndReturnsEmpty()
-    {
-        // [AC] REQ-ITS-06: at most 20 calls per minute; the 21st call is skipped
+        // [AC] REQ-ITS-06: at most 20 calls per minute; the 21st call is skipped, and the budget is a sliding one-minute window
         var (provider, handler, time) = Create(_ => Json(GunsRow));
         for (var i = 0; i < 20; i++)
             await provider.SearchSongsAsync("dont cry");
 
-        var rows = await provider.SearchSongsAsync("dont cry");
+        var skipped = await provider.SearchSongsAsync("dont cry");
 
-        Assert.Empty(rows);
+        Assert.Empty(skipped);
         Assert.Equal(20, handler.Requests.Count);
-    }
-
-    [Fact]
-    public async Task SearchSongsAsync_AfterOneMinute_BudgetRecovers()
-    {
-        // [AC] REQ-ITS-06: the budget is a sliding one-minute window
-        var (provider, handler, time) = Create(_ => Json(GunsRow));
-        for (var i = 0; i < 20; i++)
-            await provider.SearchSongsAsync("dont cry");
 
         time.Advance(TimeSpan.FromSeconds(61));
-        var rows = await provider.SearchSongsAsync("dont cry");
+        var recovered = await provider.SearchSongsAsync("dont cry");
 
-        Assert.Single(rows);
+        Assert.Single(recovered);
         Assert.Equal(21, handler.Requests.Count);
     }
 

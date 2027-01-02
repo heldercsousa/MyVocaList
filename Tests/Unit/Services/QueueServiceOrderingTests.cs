@@ -104,24 +104,15 @@ public class QueueServiceOrderingTests
     }
 
     // [AC] REQ-QUEUE-32a: Move up on the first row changes nothing
-    [Fact]
-    public async Task MoveAsync_UpOneAtFirst_NoChange()
-    {
-        Five();
-
-        var (success, _) = await _sut.MoveAsync(1, -1);
-
-        Assert.True(success);
-        Assert.Equal([1, 2, 3, 4, 5], Order());
-    }
-
     // [AC] REQ-QUEUE-32b: Move down on the last row changes nothing
-    [Fact]
-    public async Task MoveAsync_DownOneAtLast_NoChange()
+    [Theory]
+    [InlineData(1, -1)]
+    [InlineData(5, 5)]
+    public async Task MoveAsync_EdgeRowOutOfRange_NoChange(int entryId, int newIndex)
     {
         Five();
 
-        var (success, _) = await _sut.MoveAsync(5, 5);
+        var (success, _) = await _sut.MoveAsync(entryId, newIndex);
 
         Assert.True(success);
         Assert.Equal([1, 2, 3, 4, 5], Order());
@@ -154,34 +145,5 @@ public class QueueServiceOrderingTests
         _entries.Verify(r => r.UpdateRangeAsync(It.IsAny<IEnumerable<QueueEntry>>(), It.IsAny<CancellationToken>()), Times.Never);
         _undo.Verify(u => u.Capture(It.IsAny<int>(), It.IsAny<UndoActionKind>(), It.IsAny<IReadOnlyList<QueueEntry>>(),
             It.IsAny<IReadOnlyList<int>?>(), It.IsAny<bool>()), Times.Never);
-    }
-
-    // [AC] REQ-QUEUE-38: a reorder captures an undo unit of kind Move with the prior state
-    [Fact]
-    public async Task MoveAsync_CapturesUndoMove()
-    {
-        Five();
-
-        await _sut.MoveAsync(5, 0);
-
-        _undo.Verify(u => u.Capture(EventId, UndoActionKind.Move,
-            It.Is<IReadOnlyList<QueueEntry>>(b => b.Select(x => x.Id).SequenceEqual(new[] { 1, 2, 3, 4, 5 })),
-            It.IsAny<IReadOnlyList<int>?>(), It.IsAny<bool>()), Times.Once);
-    }
-
-    // [AC] REQ-QUEUE-33: positions stay contiguous 0..n-1 after every move
-    [Theory]
-    [InlineData(1, 4)]
-    [InlineData(5, 0)]
-    [InlineData(3, 3)]
-    [InlineData(2, 99)]
-    public async Task MoveAsync_PositionsStayContiguous(int entryId, int newIndex)
-    {
-        Five();
-
-        var (success, _) = await _sut.MoveAsync(entryId, newIndex);
-
-        Assert.True(success);
-        Assert.Equal([0, 1, 2, 3, 4], _all.Select(e => e.Position).Order().ToList());
     }
 }

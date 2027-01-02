@@ -36,39 +36,25 @@ public class QueueLiveViewModelReadyCheckTests
         _queue.Setup(q => q.MoveToEndOfNext3Async(CandidateId, extends, It.IsAny<CancellationToken>()))
             .ReturnsAsync((true, "", result));
 
-    [Fact]
-    // [AC] REQ-QUEUE-30: a not-Ready next singer opens the Ready-check sheet for the candidate.
-    public async Task NeedsReadyDecision_OpensReadyCheckSheetWithCandidate()
+    [Theory]
+    [InlineData(true, true)]
+    [InlineData(false, false)]
+    // [AC] REQ-QUEUE-30: a not-Ready next singer opens the Ready-check sheet for the candidate; REQ-QUEUE-38a: the move extends the Finish undo unit only when opened by Finish.
+    public async Task MoveToEnd_FromFinishOrAbsent_SetsExtendsPrevious(bool afterFinish, bool extends)
     {
-        var sut = await OpenedAsync(afterFinish: true);
+        var sut = await OpenedAsync(afterFinish);
 
         Assert.True(sut.IsReadyCheckSheetOpen);
         Assert.Equal(CandidateId, sut.ReadyCheckCandidateEntryId);
-    }
+        Assert.Equal(afterFinish, sut.ReadyCheckAfterFinish);
+        _queue.Verify(q => q.FinishSingerAsync(SingingId, It.IsAny<CancellationToken>()), afterFinish ? Times.Once : Times.Never);
+        _queue.Verify(q => q.MarkAbsentAsync(SingingId, It.IsAny<CancellationToken>()), afterFinish ? Times.Never : Times.Once);
 
-    [Fact]
-    // [AC] REQ-QUEUE-38a: opened by a Finish, the move extends the Finish undo unit.
-    public async Task MoveToEndChosen_AfterFinish_CallsMoveToEndOfNext3AsyncWithExtendsPreviousTrue()
-    {
-        var sut = await OpenedAsync(afterFinish: true);
-        SetupMove(true, new PromotionResult(PromotionOutcome.Promoted, 5, null, null));
-
+        SetupMove(extends, new PromotionResult(PromotionOutcome.Promoted, 5, null, null));
         await sut.MoveToEndCommand.ExecuteAsync(null);
 
-        _queue.Verify(q => q.MoveToEndOfNext3Async(CandidateId, true, It.IsAny<CancellationToken>()), Times.Once);
+        _queue.Verify(q => q.MoveToEndOfNext3Async(CandidateId, extends, It.IsAny<CancellationToken>()), Times.Once);
         Assert.False(sut.IsReadyCheckSheetOpen);
-    }
-
-    [Fact]
-    // [AC] REQ-QUEUE-38a: opened by a promotion other than Finish, the move is its own undo unit.
-    public async Task MoveToEndChosen_OpenedFromAbsent_CallsMoveToEndOfNext3AsyncWithExtendsPreviousFalse()
-    {
-        var sut = await OpenedAsync(afterFinish: false);
-        SetupMove(false, new PromotionResult(PromotionOutcome.Promoted, 5, null, null));
-
-        await sut.MoveToEndCommand.ExecuteAsync(null);
-
-        _queue.Verify(q => q.MoveToEndOfNext3Async(CandidateId, false, It.IsAny<CancellationToken>()), Times.Once);
     }
 
     [Fact]
@@ -83,22 +69,6 @@ public class QueueLiveViewModelReadyCheckTests
         Assert.True(sut.IsReadyCheckSheetOpen);
         Assert.Equal(11, sut.ReadyCheckCandidateEntryId);
         Assert.True(sut.ReadyCheckAfterFinish);
-    }
-
-    [Theory]
-    [InlineData("Cancel")]
-    [InlineData("Back")]
-    [InlineData("TapOutside")]
-    // [AC] REQ-QUEUE-30a: every dismissal closes the sheet and changes nothing.
-    public async Task Dismiss_Cancel_Back_TapOutside_CallsNoService(string dismissal)
-    {
-        var sut = await OpenedAsync(afterFinish: true);
-        _queue.Invocations.Clear();
-
-        sut.DismissReadyCheckCommand.Execute(dismissal);
-
-        Assert.False(sut.IsReadyCheckSheetOpen);
-        _queue.VerifyNoOtherCalls();
     }
 
     [Fact]

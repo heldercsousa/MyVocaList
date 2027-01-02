@@ -52,7 +52,7 @@ public class QueueServiceSnapshotTests
     {
         Add(QueueEntryStatus.Singing, 0);
         Add(QueueEntryStatus.Waiting, 0);
-        Add(QueueEntryStatus.Waiting, 1);
+        var second = Add(QueueEntryStatus.Waiting, 1);
         Add(QueueEntryStatus.Done, 0, durationSeconds: 100);
         Add(QueueEntryStatus.Absent, 0);
         Add(QueueEntryStatus.Absent, 1);
@@ -65,6 +65,12 @@ public class QueueServiceSnapshotTests
         Assert.Equal(2, s.AbsentCount);
         Assert.NotNull(s.NowSinging);
         Assert.Equal(EventStatus.Started, s.Status);
+
+        // [AC] REQ-QUEUE-16: a mutation is reflected by the next snapshot without a refresh
+        var (removed, _) = await _sut.RemoveAsync(second.Id);
+
+        Assert.True(removed);
+        Assert.Equal(1, (await _sut.GetSnapshotAsync(EventId, Now)).WaitingCount);
     }
 
     // [AC] REQ-QUEUE-19: round is the singing round, else the lowest waiting round, else 1
@@ -172,20 +178,5 @@ public class QueueServiceSnapshotTests
 
         _undo.Setup(u => u.CanUndo(EventId)).Returns(false);
         Assert.False((await _sut.GetSnapshotAsync(EventId, Now)).CanUndo);
-    }
-
-    // [AC] REQ-QUEUE-16: a mutation is reflected by the next snapshot without a refresh
-    [Fact]
-    public async Task Snapshot_AfterAnyMutation_ReflectsNewCountsWithoutRefresh()
-    {
-        Add(QueueEntryStatus.Waiting, 0);
-        var second = Add(QueueEntryStatus.Waiting, 1);
-        Assert.Equal(2, (await _sut.GetSnapshotAsync(EventId, Now)).WaitingCount);
-
-        var (success, _) = await _sut.RemoveAsync(second.Id);
-
-        Assert.True(success);
-        var after = await _sut.GetSnapshotAsync(EventId, Now);
-        Assert.Equal(1, after.WaitingCount);
     }
 }

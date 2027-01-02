@@ -47,41 +47,20 @@ public class QueueServiceSongTests
         return e;
     }
 
-    // [AC] REQ-QUEUE-34: a Waiting entry can be linked to a song
-    [Fact]
-    public async Task SetSongAsync_Waiting_LinksSong()
+    // [AC] REQ-QUEUE-34: a Waiting or Singing entry links to a song, a null song clears the link
+    [Theory]
+    [InlineData(QueueEntryStatus.Waiting, 5)]
+    [InlineData(QueueEntryStatus.Singing, 5)]
+    [InlineData(QueueEntryStatus.Waiting, null)]
+    public async Task SetSongAsync_LinksOrClearsSong_OnOpenEntry(QueueEntryStatus status, int? songId)
     {
-        var entry = Add(1, 0, QueueEntryStatus.Waiting);
+        var entry = Add(1, 0, status);
+        if (songId is null) entry.SongId = 5;
 
-        var (success, _) = await _sut.SetSongAsync(1, 5);
+        var (success, _) = await _sut.SetSongAsync(1, songId);
 
         Assert.True(success);
-        Assert.Equal(5, entry.SongId);
-    }
-
-    // [AC] REQ-QUEUE-34: the Singing entry can be linked to a song
-    [Fact]
-    public async Task SetSongAsync_Singing_LinksSong()
-    {
-        var entry = Add(1, 0, QueueEntryStatus.Singing);
-
-        var (success, _) = await _sut.SetSongAsync(1, 5);
-
-        Assert.True(success);
-        Assert.Equal(5, entry.SongId);
-    }
-
-    // [AC] REQ-QUEUE-34: a null song clears the link
-    [Fact]
-    public async Task SetSongAsync_Null_ClearsLink()
-    {
-        var entry = Add(1, 0, QueueEntryStatus.Waiting);
-        entry.SongId = 5;
-
-        var (success, _) = await _sut.SetSongAsync(1, null);
-
-        Assert.True(success);
-        Assert.Null(entry.SongId);
+        Assert.Equal(songId, entry.SongId);
     }
 
     // [AC] REQ-QUEUE-34: an unknown song is refused and nothing changes
@@ -97,19 +76,6 @@ public class QueueServiceSongTests
         Assert.Null(entry.SongId);
     }
 
-    // [AC] REQ-QUEUE-38: a song change neither captures an undo unit nor clears the target
-    [Fact]
-    public async Task SetSongAsync_DoesNotCaptureUndo_NorClearTarget()
-    {
-        Add(1, 0, QueueEntryStatus.Waiting);
-
-        await _sut.SetSongAsync(1, 5);
-
-        _undo.Verify(u => u.Capture(It.IsAny<int>(), It.IsAny<UndoActionKind>(),
-            It.IsAny<IReadOnlyList<QueueEntry>>(), It.IsAny<IReadOnlyList<int>>(), It.IsAny<bool>()), Times.Never);
-        _undo.Verify(u => u.Clear(It.IsAny<int>()), Times.Never);
-    }
-
     // [AC] REQ-QUEUE-34: a finished event refuses song changes
     [Fact]
     public async Task SetSongAsync_FinishedEvent_Fails()
@@ -122,21 +88,6 @@ public class QueueServiceSongTests
         Assert.False(success);
         Assert.Equal("The event is finished", message);
         Assert.Null(entry.SongId);
-    }
-
-    // [AC] REQ-QUEUE-36: the song stays on the Done entry; the next-round entry starts without a song
-    [Fact]
-    public async Task FinishedSinger_NextRoundEntry_HasNoSong_PreviousSongStaysOnDone()
-    {
-        var singing = Add(1, 0, QueueEntryStatus.Singing);
-        singing.SongId = 5;
-
-        await _sut.FinishSingerAsync(1);
-
-        Assert.Equal(QueueEntryStatus.Done, singing.Status);
-        Assert.Equal(5, singing.SongId);
-        var next = _all.Single(e => e.Id != 1);
-        Assert.Null(next.SongId);
     }
 
     // [AC] REQ-QUEUE-07a: a song can be set while the event is paused

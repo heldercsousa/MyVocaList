@@ -25,20 +25,6 @@ public class ArtistRepositoryTests : IAsyncLifetime
 
     // ── AddAsync / GetByIdAsync ───────────────────────────────────────────
 
-    [Fact]
-    public async Task AddAsync_ValidArtist_PersistedAndReturnedById()
-    {
-        var artist = MakeArtist("The Beatles");
-
-        await _repo.AddAsync(artist, CancellationToken.None);
-        await _db.SaveChangesAsync();
-
-        var found = await _repo.GetByIdAsync(artist.Id, CancellationToken.None);
-
-        Assert.NotNull(found);
-        Assert.Equal("The Beatles", found.Name);
-    }
-
     // ── GetPagedAsync ─────────────────────────────────────────────────────
 
     [Fact]
@@ -57,36 +43,32 @@ public class ArtistRepositoryTests : IAsyncLifetime
         Assert.Equal("ABBA", names[0]);
         Assert.Equal("Metallica", names[1]);
         Assert.Equal("The Rolling Stones", names[2]);
+
+        // Page 2 of size 2 over the same sort order holds only the last name
+        var (page2, total2) = await _repo.GetPagedAsync(2, 2, string.Empty, ct: CancellationToken.None);
+        Assert.Equal(3, total2);
+        Assert.Equal("The Rolling Stones", page2.Single().Name);
     }
 
-    [Fact]
-    public async Task GetPagedAsync_WithQuery_FiltersResults()
+    // Query variants: case-insensitive and accent-insensitive match, one hit each
+    [Theory]
+    [InlineData("beatl", "The Beatles")]
+    [InlineData("QUEEN", "Queen")]
+    [InlineData("bjork", "Björk")]
+    public async Task GetPagedAsync_QueryVariant_FindsOnlyThatArtist(string query, string expectedName)
     {
         _db.Set<Artist>().AddRange(
             MakeArtist("The Beatles"),
-            MakeArtist("ABBA"));
+            MakeArtist("ABBA"),
+            MakeArtist("Queen"),
+            MakeArtist("Björk"),
+            MakeArtist("Adele"));
         await _db.SaveChangesAsync();
 
-        var (items, totalCount) = await _repo.GetPagedAsync(1, 20, "beatl", ct: CancellationToken.None);
+        var (items, totalCount) = await _repo.GetPagedAsync(1, 20, query, ct: CancellationToken.None);
 
         Assert.Equal(1, totalCount);
-        Assert.Equal("The Beatles", items.Single().Name);
-    }
-
-    [Fact]
-    public async Task GetPagedAsync_Page2_SkipsFirstPage()
-    {
-        _db.Set<Artist>().AddRange(
-            MakeArtist("Artist A"),
-            MakeArtist("Artist B"),
-            MakeArtist("Artist C"));
-        await _db.SaveChangesAsync();
-
-        var (items, totalCount) = await _repo.GetPagedAsync(2, 2, string.Empty, ct: CancellationToken.None);
-
-        Assert.Equal(3, totalCount);
-        Assert.Single(items);
-        Assert.Equal("Artist C", items.Single().Name);
+        Assert.Equal(expectedName, items.Single().Name);
     }
 
     [Fact]
@@ -130,20 +112,6 @@ public class ArtistRepositoryTests : IAsyncLifetime
         Assert.Equal(1, items.Single().CatalogCount);
     }
 
-    // ── Case-insensitive search ───────────────────────────────────────────
-
-    [Fact]
-    public async Task GetPagedAsync_CaseInsensitive_FindsMatch()
-    {
-        _db.Set<Artist>().Add(MakeArtist("Queen"));
-        await _db.SaveChangesAsync();
-
-        var (items, totalCount) = await _repo.GetPagedAsync(1, 20, "QUEEN", ct: CancellationToken.None);
-
-        Assert.Equal(1, totalCount);
-        Assert.Equal("Queen", items.Single().Name);
-    }
-
     // ── SearchByNameAsync ─────────────────────────────────────────────────
 
     [Fact]
@@ -152,7 +120,10 @@ public class ArtistRepositoryTests : IAsyncLifetime
         _db.Set<Artist>().AddRange(
             MakeArtist("Radiohead"),
             MakeArtist("Rage Against the Machine"),
-            MakeArtist("ABBA"));
+            MakeArtist("ABBA"),
+            MakeArtist("Band A"),
+            MakeArtist("Band B"),
+            MakeArtist("Band C"));
         await _db.SaveChangesAsync();
 
         var results = await _repo.SearchByNameAsync("ra", 5, CancellationToken.None);
@@ -161,52 +132,25 @@ public class ArtistRepositoryTests : IAsyncLifetime
         Assert.Equal(2, names.Count);
         Assert.Contains("Radiohead", names);
         Assert.Contains("Rage Against the Machine", names);
-    }
 
-    [Fact]
-    public async Task SearchByNameAsync_RespectsMaxResults()
-    {
-        _db.Set<Artist>().AddRange(
-            MakeArtist("Band A"),
-            MakeArtist("Band B"),
-            MakeArtist("Band C"));
-        await _db.SaveChangesAsync();
-
-        var results = await _repo.SearchByNameAsync("band", 2, CancellationToken.None);
-
-        Assert.Equal(2, results.Count());
+        // The result count is capped by maxResults
+        var capped = await _repo.SearchByNameAsync("band", 2, CancellationToken.None);
+        Assert.Equal(2, capped.Count());
     }
 
     // ── ExistsByNameAsync ─────────────────────────────────────────────────
 
     [Fact]
-    public async Task ExistsByNameAsync_NewName_ReturnsFalse()
+    public async Task ExistsByNameAsync_CaseInsensitiveAndExcludeSelf()
     {
-        var result = await _repo.ExistsByNameAsync("NewArtist", CancellationToken.None);
-        Assert.False(result);
-    }
+        Assert.False(await _repo.ExistsByNameAsync("NewArtist", CancellationToken.None));
 
-    [Fact]
-    public async Task ExistsByNameAsync_ExistingName_ReturnsTrue()
-    {
-        _db.Set<Artist>().Add(MakeArtist("Nirvana"));
-        await _db.SaveChangesAsync();
-
-        var result = await _repo.ExistsByNameAsync("nirvana", CancellationToken.None);
-
-        Assert.True(result);
-    }
-
-    [Fact]
-    public async Task ExistsByNameAsync_ExcludeSelf_ReturnsFalse()
-    {
         var artist = MakeArtist("Nirvana");
         _db.Set<Artist>().Add(artist);
         await _db.SaveChangesAsync();
 
-        var result = await _repo.ExistsByNameAsync("nirvana", artist.Id, CancellationToken.None);
-
-        Assert.False(result);
+        Assert.True(await _repo.ExistsByNameAsync("nirvana", CancellationToken.None));
+        Assert.False(await _repo.ExistsByNameAsync("nirvana", artist.Id, CancellationToken.None));
     }
 
     // ── GetByExternalIdAsync ──────────────────────────────────────────────
@@ -226,13 +170,6 @@ public class ArtistRepositoryTests : IAsyncLifetime
         Assert.Equal("David Bowie", found.Name);
     }
 
-    [Fact]
-    public async Task GetByExternalIdAsync_UnknownId_ReturnsNull()
-    {
-        var found = await _repo.GetByExternalIdAsync("unknown-id", "musicbrainz", CancellationToken.None);
-        Assert.Null(found);
-    }
-
     // ── Unique name constraint ────────────────────────────────────────────
 
     [Fact]
@@ -241,27 +178,12 @@ public class ArtistRepositoryTests : IAsyncLifetime
         _db.Set<Artist>().Add(MakeArtist("Pink Floyd"));
         await _db.SaveChangesAsync();
 
-        _db.Set<Artist>().Add(MakeArtist("Pink Floyd"));
+        _db.Set<Artist>().Add(MakeArtist("PINK FLOYD"));
 
         await Assert.ThrowsAsync<DbUpdateException>(() => _db.SaveChangesAsync());
     }
 
     // ── UpdateAsync ───────────────────────────────────────────────────────
-
-    [Fact]
-    public async Task UpdateAsync_ChangeName_Persisted()
-    {
-        var artist = MakeArtist("Old Name");
-        _db.Set<Artist>().Add(artist);
-        await _db.SaveChangesAsync();
-
-        artist.Name = "New Name";
-        await _repo.UpdateAsync(artist, CancellationToken.None);
-        await _db.SaveChangesAsync();
-
-        var found = await _repo.GetByIdAsync(artist.Id, CancellationToken.None);
-        Assert.Equal("New Name", found.Name);
-    }
 
     [Fact]
     // [AC] BUG-018: UpdateAsync must work with detached instances from form submissions
@@ -295,6 +217,12 @@ public class ArtistRepositoryTests : IAsyncLifetime
         Assert.Null(exception);
         var found = await _db.Artists.AsNoTracking().FirstAsync(a => a.Id == artist.Id);
         Assert.Equal("Updated Name", found.Name);
+
+        // Assert 3 - a list query under a context that tracks everything must not track (BUG-018)
+        _db.ChangeTracker.Clear();
+        _db.ChangeTracker.QueryTrackingBehavior = QueryTrackingBehavior.TrackAll;
+        await _repo.GetPagedAsync(1, 20, string.Empty);
+        Assert.Empty(_db.ChangeTracker.Entries<Artist>());
     }
 
     // ── DeleteAsync ───────────────────────────────────────────────────────
@@ -302,8 +230,11 @@ public class ArtistRepositoryTests : IAsyncLifetime
     [Fact]
     public async Task DeleteAsync_ExistingArtist_Removed()
     {
+        // Deleting an artist removes the row and cascades to its songs
         var artist = MakeArtist("To Be Deleted");
         _db.Set<Artist>().Add(artist);
+        await _db.SaveChangesAsync();
+        _db.Set<Song>().Add(MakeSong(artist.Id, "Song One"));
         await _db.SaveChangesAsync();
 
         await _repo.DeleteAsync([artist.Id], CancellationToken.None);
@@ -311,21 +242,6 @@ public class ArtistRepositoryTests : IAsyncLifetime
 
         var found = await _repo.GetByIdAsync(artist.Id, CancellationToken.None);
         Assert.Null(found);
-    }
-
-    [Fact]
-    public async Task DeleteAsync_ArtistWithSongs_CascadeDeletesSongs()
-    {
-        var artist = MakeArtist("Artist With Songs");
-        _db.Set<Artist>().Add(artist);
-        await _db.SaveChangesAsync();
-
-        _db.Set<Song>().Add(MakeSong(artist.Id, "Song One"));
-        await _db.SaveChangesAsync();
-
-        await _repo.DeleteAsync([artist.Id], CancellationToken.None);
-        await _db.SaveChangesAsync();
-
         Assert.Equal(0, await _db.Set<Song>().CountAsync(s => s.ArtistId == artist.Id));
     }
 
@@ -346,50 +262,7 @@ public class ArtistRepositoryTests : IAsyncLifetime
         UpdatedAt = DateTime.UtcNow
     };
 
-    // ── Accent-insensitive search ─────────────────────────────────────────
-
-    [Fact]
-    public async Task GetPagedAsync_QueryWithoutAccents_FindsAccentedArtist()
-    {
-        _db.Set<Artist>().Add(MakeArtist("Björk"));
-        _db.Set<Artist>().Add(MakeArtist("Adele")); // should not match "bjork"
-        await _db.SaveChangesAsync();
-
-        var (items, totalCount) = await _repo.GetPagedAsync(1, 20, "bjork", ct: CancellationToken.None);
-
-        Assert.Equal(1, totalCount);
-        Assert.Equal("Björk", items.Single().Name);
-    }
-
     // ── BUG-018 Regression test ───────────────────────────────────────────
-
-    [Fact]
-    // [AC] BUG-018: GetPagedAsync must not add entities to the ChangeTracker
-    public async Task GetPagedAsync_ExplicitNoTracking_DoesNotPollutTracker_AndUpdateSucceeds()
-    {
-        // Override global NoTracking — simulates a context where the global setting is absent
-        _db.ChangeTracker.QueryTrackingBehavior = QueryTrackingBehavior.TrackAll;
-
-        // Arrange — seed
-        var artist = MakeArtist("Test Artist");
-        _db.Artists.Add(artist);
-        await _db.SaveChangesAsync();
-        _db.ChangeTracker.Clear();
-
-        // Act — list query (must not track despite TrackAll context setting)
-        await _repo.GetPagedAsync(1, 20, string.Empty);
-
-        // Assert 1 — explicit AsNoTracking on GetPagedAsync overrides context default
-        Assert.Empty(_db.ChangeTracker.Entries<Artist>());
-
-        // Assert 2 — update on the same entity Id succeeds with no tracking conflict
-        artist.Name = "Updated Name";
-        await _repo.UpdateAsync(artist, CancellationToken.None);
-        await _db.SaveChangesAsync();
-
-        var saved = await _db.Artists.AsNoTracking().FirstAsync(a => a.Id == artist.Id);
-        Assert.Equal("Updated Name", saved.Name);
-    }
 
     // ── GetByNamesCollatedAsync ──────────────────────────────────────────
 
@@ -405,13 +278,5 @@ public class ArtistRepositoryTests : IAsyncLifetime
         Assert.Equal(2, found.Count);
         Assert.Contains(found, a => a.Name == "cafe");
         Assert.Contains(found, a => a.Name == "Metallica");
-    }
-
-    [Fact]
-    // [AC] REQ-FORMUX-03: batch lookup with no matches returns empty (no exception)
-    public async Task GetByNamesCollatedAsync_NoMatches_ReturnsEmpty()
-    {
-        var found = await _repo.GetByNamesCollatedAsync(["Ghost"]);
-        Assert.Empty(found);
     }
 }

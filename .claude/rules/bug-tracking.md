@@ -10,7 +10,7 @@
 
 ### Regression-test requirement per severity `[HARD RULE]`
 
-A fix is not complete until its regression test has been seen to FAIL before and PASS after (`testing.md § Regression tests`).
+A fix is not complete until its regression test has been seen to FAIL before and PASS after (`testing.md § Regression tests`). It may be an existing test extended to cover the bug.
 
 | Severity | Regression test |
 |----------|-----------------|

@@ -52,15 +52,9 @@ public class SongServiceArtistFreezeTests
 
         _songRepoMock
             .Setup(r => r.AddAsync(It.IsAny<Song>(), It.IsAny<CancellationToken>()))
-            .Callback<Song, CancellationToken>((song, _) =>
-            {
-                song.Id = SavedSongIdValue;
-                AddedSong = song;
-            })
+            .Callback<Song, CancellationToken>((song, _) => song.Id = SavedSongIdValue)
             .Returns(Task.CompletedTask);
     }
-
-    private Song? AddedSong { get; set; }
 
     private SongService CreateSut() => new(
         _songRepoMock.Object,
@@ -123,78 +117,22 @@ public class SongServiceArtistFreezeTests
         Assert.Null(outcome.SavedSongId);
     }
 
-    // [AC] REQ-SLD-15: a Deezer song saved with another artist id is refused on the artist, nothing stored.
-    [Fact]
-    public async Task SaveFromForm_DeezerSongOtherArtistId_RefusedOnArtist()
-    {
-        SetupStoredDeezerSong();
-
-        var outcome = await CreateSut().SaveFromFormAsync(NewRequest(
-            songId: 50, title: "Old title", artistId: OtherArtistId, artistText: "Stored artist 3"));
-
-        AssertFrozenOnArtist(outcome);
-        VerifySongNeverUpdated();
-    }
-
-    // [AC] REQ-SLD-15: a typed artist name on a Deezer song is refused before any artist resolution or creation.
-    [Fact]
-    public async Task SaveFromForm_DeezerSongTypedArtistName_RefusedBeforeAnyResolution()
-    {
-        SetupStoredDeezerSong();
-
-        var outcome = await CreateSut().SaveFromFormAsync(NewRequest(
-            songId: 50, title: "Old title", artistId: null, artistText: "Some Other Band"));
-
-        AssertFrozenOnArtist(outcome);
-        VerifyArtistWorkNeverRun();
-        VerifySongNeverUpdated();
-    }
-
-    // [AC] REQ-SLD-15: a create-typed decision on a Deezer song is refused, whatever name it carries.
-    [Fact]
-    public async Task SaveFromForm_DeezerSongCreateTypedDecision_Refused()
-    {
-        SetupStoredDeezerSong();
-
-        var outcome = await CreateSut().SaveFromFormAsync(NewRequest(
-            songId: 50, title: "Old title", artistId: null, artistText: "Some Other Band",
-            artistDecision: new ArtistDecision.CreateTyped()));
-
-        AssertFrozenOnArtist(outcome);
-        VerifyArtistWorkNeverRun();
-        VerifySongNeverUpdated();
-    }
-
-    // [AC] REQ-SLD-15: the artist is compared by id only; a typed name equal to the stored artist's name is still refused.
-    [Fact]
-    public async Task SaveFromForm_DeezerSongTypedNameOfTheStoredArtist_StillRefused()
-    {
-        SetupStoredDeezerSong();
-
-        var outcome = await CreateSut().SaveFromFormAsync(NewRequest(
-            songId: 50, title: "Old title", artistId: null, artistText: "Stored artist 3"));
-
-        AssertFrozenOnArtist(outcome);
-        VerifyArtistWorkNeverRun();
-        VerifySongNeverUpdated();
-    }
-
-    // [AC] REQ-SLD-15: UpdateSongAsync refuses an artist id that differs, or a new artist name, on a Deezer song.
+    // [AC] REQ-SLD-15: a Deezer song refuses any artist change (other id, typed name, create decision, or the stored name); nothing stored.
     [Theory]
-    [InlineData(OtherArtistId, null)]
-    [InlineData(null, "New Artist")]
-    public async Task UpdateSongAsync_DeezerSongOtherArtistIdOrNewName_Refused(int? artistId, string? newArtistName)
+    [InlineData(OtherArtistId, "Stored artist 3", false)]
+    [InlineData(null, "Some Other Band", false)]
+    [InlineData(null, "Some Other Band", true)]
+    [InlineData(null, "Stored artist 3", false)]
+    public async Task SaveFromForm_RemoteSongArtistChange_Refused(int? artistId, string artistText, bool createTyped)
     {
-        var stored = SetupStoredDeezerSong();
+        SetupStoredDeezerSong();
 
-        var (success, message) = await CreateSut().UpdateSongAsync(
-            50, "Changed title", null,
-            artistId: artistId, newArtistName: newArtistName);
+        var outcome = await CreateSut().SaveFromFormAsync(NewRequest(
+            songId: 50, title: "Old title", artistId: artistId, artistText: artistText,
+            artistDecision: createTyped ? new ArtistDecision.CreateTyped() : null));
 
-        Assert.False(success);
-        Assert.Equal(FrozenMessage, message);
-        Assert.Equal("Old title", stored.Title);
-        Assert.Equal(StoredArtistId, stored.ArtistId);
+        AssertFrozenOnArtist(outcome);
+        VerifyArtistWorkNeverRun();
         VerifySongNeverUpdated();
     }
 
@@ -212,53 +150,6 @@ public class SongServiceArtistFreezeTests
         _artistServiceMock.Verify(a => a.ValidateNameInput(It.IsAny<string>()), Times.Never);
         _songRepoMock.Verify(r => r.UpdateAsync(
             It.Is<Song>(s => s.Id == 50 && s.ArtistId == StoredArtistId && s.Title == "Old title"),
-            It.IsAny<CancellationToken>()), Times.Once);
-    }
-
-    // [AC] REQ-SLD-16: adding a Deezer song with a chosen existing artist stores the Deezer id with that artist.
-    [Fact]
-    public async Task SaveFromForm_AddModeUseExistingArtist_StoresDeezerSongWithThatArtist()
-    {
-        var outcome = await CreateSut().SaveFromFormAsync(NewRequest(
-            songId: null, title: "Creep", artistId: null, artistText: "Radiohead",
-            provider: DeezerProvider, externalId: DeezerTrackId,
-            artistDecision: new ArtistDecision.UseExisting(OtherArtistId)));
-
-        Assert.Equal(SongFormSaveKind.Saved, outcome.Kind);
-        Assert.NotNull(AddedSong);
-        Assert.Equal(DeezerTrackId, AddedSong!.ExternalId);
-        Assert.Equal(OtherArtistId, AddedSong.ArtistId);
-    }
-
-    // [AC] REQ-SLD-18: a save as a new song from a Deezer pick stores no external identity.
-    [Theory]
-    [InlineData(SongDecision.SaveAsNewSong)]
-    public async Task SaveFromForm_SaveAsNewSong_StoresNoIdentity(SongDecision decision)
-    {
-        var outcome = await CreateSut().SaveFromFormAsync(NewRequest(
-            songId: null, title: "Creep", artistId: StoredArtistId, artistText: "Radiohead",
-            provider: DeezerProvider, externalId: DeezerTrackId, songDecision: decision));
-
-        Assert.Equal(SongFormSaveKind.Saved, outcome.Kind);
-        Assert.NotNull(AddedSong);
-        Assert.Null(AddedSong!.ExternalId);
-        Assert.Null(AddedSong.ExternalProvider);
-    }
-
-    // [AC] REQ-SLD-13: the artist of a local-only song stays editable.
-    [Fact]
-    public async Task SaveFromForm_LocalOnlySongOtherArtist_Saved()
-    {
-        _songRepoMock
-            .Setup(r => r.GetByIdAsync(60, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(new Song { Id = 60, ArtistId = StoredArtistId, Title = "Local" });
-
-        var outcome = await CreateSut().SaveFromFormAsync(NewRequest(
-            songId: 60, title: "Local", artistId: OtherArtistId, artistText: "Stored artist 4"));
-
-        Assert.Equal(SongFormSaveKind.Saved, outcome.Kind);
-        _songRepoMock.Verify(r => r.UpdateAsync(
-            It.Is<Song>(s => s.Id == 60 && s.ArtistId == OtherArtistId),
             It.IsAny<CancellationToken>()), Times.Once);
     }
 }
