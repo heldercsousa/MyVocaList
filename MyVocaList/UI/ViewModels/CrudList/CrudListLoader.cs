@@ -105,7 +105,7 @@ internal sealed class CrudListLoader<TItem>(ICrudListLoadHost<TItem> host, ILogg
     }
 
     /// <summary>
-    /// Fetches the next page and appends its rows; does nothing while another page loads or when there are no more rows.
+    /// Fetches the next page and appends its rows; only ends the refresh state while another load-more runs or when there are no more rows.
     /// Logs its own failure.
     /// </summary>
     public async Task LoadMoreAsync()
