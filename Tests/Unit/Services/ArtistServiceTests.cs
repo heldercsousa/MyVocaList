@@ -24,6 +24,7 @@ public class ArtistServiceTests
     {
         { string.Empty, false },
         { "   ", false },
+        { new string('x', 60), true },
         { new string('x', 61), false },
         { "The Beatles", true },
     };
@@ -39,15 +40,6 @@ public class ArtistServiceTests
         {
             Assert.NotEmpty(message);
         }
-    }
-
-    [Fact]
-    public void ValidateNameInput_MaxLength60_ReturnsTrue()
-    {
-        var sut = CreateSut();
-        var name = new string('x', 60);
-        var (isValid, _) = sut.ValidateNameInput(name);
-        Assert.True(isValid);
     }
 
     // ── GetCharacterCounterInfo ───────────────────────────────────────────

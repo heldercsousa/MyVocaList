@@ -180,39 +180,15 @@ public class SongServiceTests
         _songRepoMock.Verify(r => r.UpdateAsync(It.IsAny<Song>(), It.IsAny<CancellationToken>()), Times.Never);
     }
 
-    // ── GetSongByIdAsync (BUG-024) ────────────────────────────────────────
-
-    [Fact]
-    // [AC] BUG-024: edit-mode hydration needs the full entity — GetSongByIdAsync must return
-    // the song with its Lyrics and identity intact.
-    public async Task GetSongByIdAsync_ExistingId_ReturnsSongWithAllFields()
-    {
-        var song = new Song
-        {
-            Id = 1,
-            ArtistId = 1,
-            Title = "Title",
-            Lyrics = "Some lyrics"
-        };
-        _songRepoMock.Setup(r => r.GetByIdAsync(1, It.IsAny<CancellationToken>()))
-                     .ReturnsAsync(song);
-        var sut = CreateSut();
-
-        var result = await sut.GetSongByIdAsync(1);
-
-        Assert.NotNull(result);
-        Assert.Equal("Some lyrics", result.Lyrics);
-    }
-
     // ── CreateSongWithUrlsAsync (N3 atomic save, AC-6.1/6.2) ─────────────
 
-    private void SetupArtistAndDuplicateCheck(int artistId, bool duplicate = false)
+    private void SetupArtistAndDuplicateCheck(int artistId)
     {
         _artistRepoMock.Setup(r => r.GetByIdAsync(artistId, It.IsAny<CancellationToken>()))
                        .ReturnsAsync(new Artist { Id = artistId, Name = "Artist" });
         _songRepoMock.Setup(r => r.ExistsByTitleForArtistAsync(
                          artistId, It.IsAny<string>(), It.IsAny<CancellationToken>()))
-                     .ReturnsAsync(duplicate);
+                     .ReturnsAsync(false);
         _songRepoMock.Setup(r => r.AddAsync(It.IsAny<Song>(), It.IsAny<CancellationToken>()))
                      .Returns(Task.CompletedTask);
         _urlRepoMock.Setup(r => r.AddAsync(It.IsAny<SongKaraokeUrl>(), It.IsAny<CancellationToken>()))

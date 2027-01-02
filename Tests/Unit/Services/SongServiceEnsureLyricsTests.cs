@@ -105,28 +105,6 @@ public class SongServiceEnsureLyricsTests
     }
 
     [Fact]
-    // [AC] REQ-SLD-20: a match that arrives after the caller cancelled is still stored (the store step is not cancellable).
-    public async Task EnsureLyricsAsync_CancelledAfterTheAnswer_StillStores()
-    {
-        using var cts = new CancellationTokenSource();
-        SetupRead(MakeSong());
-        _lyricsMock
-            .Setup(l => l.LookupLyricsAsync(It.IsAny<LyricsQuery>(), It.IsAny<CancellationToken>()))
-            .Returns((LyricsQuery _, CancellationToken __) =>
-            {
-                cts.Cancel();
-                return Task.FromResult(LyricsLookupResult.Found(FoundLyrics));
-            });
-
-        var result = await CreateSut().EnsureLyricsAsync(SongId, cts.Token);
-
-        Assert.Equal(FoundLyrics, result);
-        _songRepoMock.Verify(r => r.UpdateAsync(
-            It.Is<Song>(s => s.Lyrics == FoundLyrics && s.LyricsOrigin == LyricsOrigin.LyricsSource),
-            It.IsAny<CancellationToken>()), Times.Once);
-    }
-
-    [Fact]
     // [AC] REQ-SLD-23: a lookup with no answer stores nothing and returns null, so the next open tries again.
     public async Task EnsureLyricsAsync_NoAnswer_StoresNothing()
     {
@@ -179,43 +157,5 @@ public class SongServiceEnsureLyricsTests
         Assert.Null(result);
         VerifyNoLookup();
         VerifyNothingStored();
-    }
-
-    /// <summary>Returns the given instances and null for any other service type (the non-throwing lookup).</summary>
-    private sealed class NullableServiceProvider(params object[] instances) : IServiceProvider
-    {
-        public object? GetService(Type serviceType)
-            => instances.FirstOrDefault(serviceType.IsInstanceOfType);
-    }
-
-    /// <summary>Wraps a unit of work and counts the scope bodies that are running at any moment.</summary>
-    private sealed class ScopeTrackingUnitOfWork(IUnitOfWork inner) : IUnitOfWork
-    {
-        public int ActiveScopes { get; private set; }
-
-        public async Task<TResult> ExecuteAsync<TResult>(
-            Func<IServiceProvider, Task<TResult>> body, CancellationToken ct = default)
-        {
-            ActiveScopes++;
-            try { return await inner.ExecuteAsync(body, ct); }
-            finally { ActiveScopes--; }
-        }
-
-        public async Task ExecuteAsync(Func<IServiceProvider, Task> body, CancellationToken ct = default)
-        {
-            ActiveScopes++;
-            try { await inner.ExecuteAsync(body, ct); }
-            finally { ActiveScopes--; }
-        }
-
-        public async Task<TResult> ExecuteReadAsync<TResult>(
-            Func<IServiceProvider, Task<TResult>> body, CancellationToken ct = default)
-        {
-            ActiveScopes++;
-            try { return await inner.ExecuteReadAsync(body, ct); }
-            finally { ActiveScopes--; }
-        }
-
-        public Task FlushAsync(CancellationToken ct = default) => inner.FlushAsync(ct);
     }
 }

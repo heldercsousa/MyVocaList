@@ -39,9 +39,6 @@ public class ArtistProfileServiceTests
         {"entities":{"Q1299":{"claims":{"P18":[{"mainsnak":{"datavalue":{"value":"The Beatles.jpg"}}}]},
          "descriptions":{"pt":{"value":"banda inglesa"},"en":{"value":"English band"}}}}}
         """;
-    private const string WdNoP18 = """
-        {"entities":{"Q1299":{"claims":{},"descriptions":{"en":{"value":"English band"}}}}}
-        """;
     private const string CommonsFull = """
         {"query":{"pages":{"1":{"imageinfo":[{"thumburl":"https://upload.wikimedia.org/thumb/500px-x.jpg","url":"https://upload.wikimedia.org/x.jpg",
          "extmetadata":{"Artist":{"value":"<a href=\"//x\">Jane Doe</a>"},"LicenseShortName":{"value":"CC BY-SA 4.0"},"LicenseUrl":{"value":"https://creativecommons.org/licenses/by-sa/4.0"}}}]}}}}
@@ -175,24 +172,13 @@ public class ArtistProfileServiceTests
         VerifyNothingWritten();
     }
 
-    [Fact]
-    public async Task LookupAndAdopt_HasPicture_NoRequest()
+    [Theory]
+    // [AC] REQ-WIKI-07, REQ-WIKI-10: only an artist with no picture and no declined photo is looked up
+    [InlineData("local:artists/user", false)]
+    [InlineData(null, true)]
+    public async Task LookupAndAdopt_HasPictureOrDeclined_NoRequest(string? imageUrl, bool declined)
     {
-        // [AC] REQ-WIKI-07: only an artist with no picture is looked up
-        Stored(imageUrl: "local:artists/user");
-
-        var result = await Create(Server()).LookupAndAdoptAsync(7);
-
-        Assert.Equal((true, "", (string?)null), result);
-        Assert.Empty(_requests);
-        _search.VerifyNoOtherCalls();
-    }
-
-    [Fact]
-    public async Task LookupAndAdopt_Declined_NoRequest()
-    {
-        // [AC] REQ-WIKI-10: a removed automatic photo is not fetched again
-        Stored(declined: true);
+        Stored(imageUrl: imageUrl, declined: declined);
 
         var result = await Create(Server()).LookupAndAdoptAsync(7);
 

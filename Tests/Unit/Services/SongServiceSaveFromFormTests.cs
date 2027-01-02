@@ -60,6 +60,7 @@ public class SongServiceSaveFromFormTests
     private const int SavedSongIdValue = 99;
     private const string DeezerProvider = "Deezer";
     private const string DeezerTrackId = "3135556";
+    private const string SongImage = "https://cdn.example.com/cover.jpg";
 
     private Song? AddedSong { get; set; }
 
@@ -85,13 +86,14 @@ public class SongServiceSaveFromFormTests
         string? provider = null,
         string? externalId = null,
         ArtistDecision? artistDecision = null,
-        SongDecision songDecision = SongDecision.None)
+        SongDecision songDecision = SongDecision.None,
+        string? imageUrl = null)
         => new(
             songId, title, Lyrics: null,
             artistId, artistText, provider, externalId,
             PendingUrls: [],
             artistDecision ?? new ArtistDecision.None(),
-            songDecision);
+            songDecision, imageUrl, null);
 
     private void SetupArtistResolution(ResolutionKind kind, int? exactId = null,
         params (int ArtistId, string Name, double Score)[] fuzzy)
@@ -327,8 +329,6 @@ public class SongServiceSaveFromFormTests
         AssertArtistNotFoundWritesNothing(outcome);
     }
 
-    // ── Rules 3-4: song decisions ─────────────────────────────────────────
-
     // ── Rule 5: write ─────────────────────────────────────────────────────
 
     [Fact]
@@ -457,12 +457,13 @@ public class SongServiceSaveFromFormTests
 
         var outcome = await CreateSut().SaveFromFormAsync(NewRequest(
             artistId: 7, provider: DeezerProvider, externalId: DeezerTrackId,
-            songDecision: SongDecision.SaveAsNewSong));
+            songDecision: SongDecision.SaveAsNewSong, imageUrl: SongImage));
 
         Assert.Equal(SongFormSaveKind.Saved, outcome.Kind);
         Assert.NotNull(AddedSong);
         Assert.Null(AddedSong!.ExternalProvider);
         Assert.Null(AddedSong.ExternalId);
+        Assert.Equal(SongImage, AddedSong.ImageUrl);
         _songRepoMock.Verify(r => r.AddAsync(It.IsAny<Song>(), It.IsAny<CancellationToken>()), Times.Once);
     }
 }

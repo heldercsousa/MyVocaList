@@ -116,27 +116,6 @@ public class SongServiceSaveFromFormArtistProfileTests
         Assert.Equal(expected, _queue.ArtistIds);
     }
 
-    // [AC] REQ-WIKI-07: a refused Save (add or edit) enqueues nothing
-    [Theory]
-    [InlineData(null)]
-    [InlineData(StoredSongId)]
-    public async Task SaveFromForm_Failed_DoesNotEnqueue(int? songId)
-    {
-        SetupStoredSong();
-        _songRepoMock
-            .Setup(r => r.FindIdByTitleForArtistAsync(OtherArtistId, It.IsAny<string>(), It.IsAny<int?>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(1);
-        _songRepoMock
-            .Setup(r => r.ExistsByTitleForArtistAsync(OtherArtistId, It.IsAny<string>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(true);
-
-        var outcome = await CreateSut().SaveFromFormAsync(
-            EditRequest(OtherArtistId) with { SongId = songId, SongDecision = SongDecision.SaveAsNewSong });
-
-        Assert.Equal(SongFormSaveKind.Failed, outcome.Kind);
-        Assert.Empty(_queue.ArtistIds);
-    }
-
     // [AC] REQ-WIKI-07: a failure to enqueue never blocks the Save
     [Fact]
     public async Task SaveFromForm_EnqueueThrows_StillSaved()

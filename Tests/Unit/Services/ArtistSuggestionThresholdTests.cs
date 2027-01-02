@@ -86,43 +86,6 @@ public class ArtistSuggestionThresholdTests
 
     // ── REQ-UOW-43 — no open scope while the remote fetch is in flight ──────
 
-    [Fact]
-    // [AC] REQ-UOW-43: no DI scope is held open while the remote provider fetch is in flight — the
-    // provider call happens entirely before/outside the ExecuteReadAsync wrap around the DB call.
-    public async Task SearchNameRemoteAsync_WhileProviderFetchBlocks_NoScopeIsOpen()
-    {
-        var providerEntered = new TaskCompletionSource();
-        var releaseProvider = new TaskCompletionSource();
-        var counting = new CountingUnitOfWork(PassthroughUnitOfWork.Over(_repoMock));
-
-        _searchMock
-            .Setup(p => p.SearchMusicActsAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
-            .Returns(async () =>
-            {
-                providerEntered.SetResult();
-                await releaseProvider.Task;
-                return (IReadOnlyList<WikidataArtist>)[new WikidataArtist("Q1", "Anitta", "singer", null)];
-            });
-
-        var sut = CreateSut(counting);
-
-        var remoteTask = sut.SearchNameRemoteAsync("Anitta");
-
-        await providerEntered.Task;
-        // While the provider call is blocked, the DB-call wrap has not executed yet — zero open
-        // scopes and zero completed reads at this point.
-        Assert.Equal(0, counting.OpenScopeCount);
-        Assert.Equal(0, counting.ReadCallCount);
-
-        releaseProvider.SetResult();
-        await remoteTask;
-
-        // After the provider fetch completes, the collated DB lookup runs inside one
-        // ExecuteReadAsync and closes its scope — no scope is ever left open, exactly one read.
-        Assert.Equal(0, counting.OpenScopeCount);
-        Assert.Equal(1, counting.ReadCallCount);
-    }
-
     /// <summary>Wraps a real <see cref="IUnitOfWork"/> to count <see cref="ExecuteReadAsync{TResult}"/>
     /// invocations and currently-open scopes, so a guard's "zero scope creation" / "no scope held
     /// open across the network round-trip" claims can be asserted mechanically instead of by

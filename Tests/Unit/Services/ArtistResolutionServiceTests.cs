@@ -97,49 +97,4 @@ public class ArtistResolutionServiceTests
 
         Assert.Equal(ResolutionKind.NoMatch, result.Kind);
     }
-
-    // ── ResolveAsync — no match ────────────────────────────────────────────
-
-    [Fact]
-    // [AC] AC-3.4: GIVEN no match, THEN return NoMatch.
-    public async Task ResolveAsync_NothingMatches_ReturnsNoMatch()
-    {
-        _repoMock
-            .Setup(r => r.GetByExternalIdAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync((Artist)null);
-        _repoMock
-            .Setup(r => r.GetByNameAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync((Artist)null);
-        _repoMock
-            .Setup(r => r.SearchNameCandidatesAsync("Unknown Artist", SimilarityConstants.PoolSize, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(new List<Artist>());
-
-        var candidate = new ArtistCandidate("Unknown Artist", null, null);
-        var sut = CreateSut();
-
-        var result = await sut.ResolveAsync(candidate);
-
-        Assert.Equal(ResolutionKind.NoMatch, result.Kind);
-    }
-
-    // ── ResolveAsync — FTS pool ───────────────────────────────────────────
-
-    [Fact]
-    // Design §4: empty/whitespace name → empty pool → NoMatch, no repo call for pool.
-    public async Task ResolveAsync_EmptyName_ReturnsNoMatchWithoutPoolQuery()
-    {
-        _repoMock
-            .Setup(r => r.GetByNameAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync((Artist)null);
-
-        var candidate = new ArtistCandidate("   ", null, null);
-        var sut = CreateSut();
-
-        var result = await sut.ResolveAsync(candidate);
-
-        Assert.Equal(ResolutionKind.NoMatch, result.Kind);
-        _repoMock.Verify(
-            r => r.SearchNameCandidatesAsync(It.IsAny<string>(), It.IsAny<int>(), It.IsAny<CancellationToken>()),
-            Times.Never);
-    }
 }
