@@ -5,9 +5,9 @@ Design approved by Helder on 2027-01-01.
 
 ## Part 1: ViewModel
 
-- [~] **1. Gap tests, then dead code** [SEQUENTIAL] · Risk: Low · Demo: six gaps covered; build passes without the timing code
-- [ ] **2. `SearchDebouncer`** [SEQUENTIAL] · Risk: Medium, cancellation · Demo: typing still runs one search
-- [ ] **3. `CrudListSelection`** [SEQUENTIAL] · Risk: Medium, order of changes · Demo: selection tests pass unmodified
+- [x] **1. Gap tests, then dead code** [SEQUENTIAL] · Risk: Low · Demo: six gaps covered; build passes without the timing code
+- [~] **2. `SearchDebouncer`** [SEQUENTIAL] · Risk: Medium, cancellation · Demo: typing still runs one search
+- [~] **3. `CrudListSelection`** [SEQUENTIAL] · Risk: Medium, order of changes · Demo: selection tests pass unmodified
 - [ ] **4. `CrudListDeleteConfirmation`** [SEQUENTIAL] · Risk: Medium, deletes data · Demo: one confirm, one delete
 - [ ] **5. `CrudListItemActions`** [SEQUENTIAL] · Risk: Medium, command refresh · Demo: menu and sheet tests pass unmodified
 - [ ] **6. `CrudListLoader`** [SEQUENTIAL] · Risk: High, concurrent loads (BUG-089) · Demo: stale-load tests pass unmodified
