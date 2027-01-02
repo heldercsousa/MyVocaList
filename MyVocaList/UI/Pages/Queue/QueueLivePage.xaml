@@ -22,13 +22,12 @@
     <ContentPage.Resources>
         <vm:EntryIsReadyRowConverter x:Key="IsFirstConv" />
         <vm:RowsHeightConverter x:Key="RowsHeightConv" />
-        <Style x:Key="ExtendedFab" TargetType="Border">
-            <Setter Property="BackgroundColor" Value="{StaticResource Primary}" />
+        <Style x:Key="ExtendedFab" TargetType="buttons:SfButton">
+            <Setter Property="Background" Value="{StaticResource PrimaryBrush}" />
             <Setter Property="StrokeThickness" Value="0" />
-            <Setter Property="StrokeShape" Value="RoundRectangle 16" />
+            <Setter Property="CornerRadius" Value="16" />
             <Setter Property="HeightRequest" Value="56" />
             <Setter Property="MinimumWidthRequest" Value="80" />
-            <Setter Property="Padding" Value="16,0" />
             <Setter Property="VisualStateManager.VisualStateGroups">
                 <VisualStateGroupList>
                     <VisualStateGroup x:Name="CommonStates">
@@ -212,18 +211,21 @@
             <ImageButton Grid.Column="1" Style="{StaticResource SfIconButton}" Source="person_add_outlined" VerticalOptions="Center"
                          SemanticProperties.Description="Add singer" ToolTipProperties.Text="Add singer"
                          Command="{Binding AddSingerCommand}" IsVisible="{Binding IsAddSingerVisible}" />
-            <!-- Extended FAB (MD3): icon + label, Primary container, CornerLarge. Border hosts the tap target because the label changes by state. -->
-            <Border Grid.Column="3" Style="{StaticResource ExtendedFab}" IsEnabled="{Binding IsPrimaryEnabled}"
-                    SemanticProperties.Description="{Binding PrimaryText}" SemanticProperties.Hint="Main action">
-                <Border.GestureRecognizers>
-                    <TapGestureRecognizer Command="{Binding PrimaryCommand}" />
-                </Border.GestureRecognizers>
-                <HorizontalStackLayout Spacing="8" VerticalOptions="Center">
-                    <Image Source="play_arrow_filled" WidthRequest="24" HeightRequest="24" VerticalOptions="Center"
-                           behaviors:IconTint.Color="{StaticResource OnPrimary}" />
-                    <Label Text="{Binding PrimaryText}" StyleClass="Label.Large" TextColor="{StaticResource OnPrimary}" VerticalOptions="Center" />
-                </HorizontalStackLayout>
-            </Border>
+            <!-- Extended FAB (MD3): icon + label, Primary container, CornerLarge. Icon and label are in Content because SfButton cannot tint an ImageSource. SfButton announces its own Text. -->
+            <buttons:SfButton Grid.Column="3" Style="{StaticResource ExtendedFab}" Text="{Binding PrimaryText}" ImageSource="{Binding PrimaryIcon}"
+                              Command="{Binding PrimaryCommand}" IsEnabled="{Binding IsPrimaryEnabled}">
+                <buttons:SfButton.Content>
+                    <DataTemplate>
+                        <HorizontalStackLayout Padding="16,0" Spacing="8" VerticalOptions="Center" HorizontalOptions="Center">
+                            <Image WidthRequest="24" HeightRequest="24" VerticalOptions="Center" AutomationProperties.IsInAccessibleTree="False"
+                                   Source="{Binding Source={RelativeSource AncestorType={x:Type buttons:SfButton}}, Path=ImageSource}"
+                                   behaviors:IconTint.Color="{StaticResource OnPrimary}" />
+                            <Label StyleClass="Label.Large" TextColor="{StaticResource OnPrimary}" VerticalOptions="Center" AutomationProperties.IsInAccessibleTree="False"
+                                   Text="{Binding Source={RelativeSource AncestorType={x:Type buttons:SfButton}}, Path=Text}" />
+                        </HorizontalStackLayout>
+                    </DataTemplate>
+                </buttons:SfButton.Content>
+            </buttons:SfButton>
         </Grid>
     </Grid>
 
@@ -245,6 +247,10 @@
                             NoSongCommand="{Binding SongPicker.NoSongCommand}"
                             DismissCommand="{Binding SongPicker.CloseCommand}" />
     <sheets:ReadyCheckSheet IsReadyCheckOpen="{Binding IsReadyCheckSheetOpen}"
+                            StartNowText="{Binding ReadyCheckStartText}"
+                            StartNowCommand="{Binding StartNowCommand}"
+                            MoveText="{Binding ReadyCheckMoveText}"
+                            IsMoveVisible="{Binding IsReadyCheckMoveVisible}"
                             MoveToEndCommand="{Binding MoveToEndCommand}"
                             DismissCommand="{Binding DismissReadyCheckCommand}" />
     <sheets:EndEventConfirmSheet IsQuestionOpen="{Binding IsEndEventSheetOpen}"

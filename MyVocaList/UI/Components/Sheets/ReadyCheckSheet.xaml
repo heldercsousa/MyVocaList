@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8" ?>
 <!--
-    Ready-check sheet (REQ-QUEUE-30, 30a): the next singer is not Ready; move them to the end of the next three or cancel.
-    The host sets IsReadyCheckOpen and the two commands (bindings by RelativeSource do not work inside a bottom sheet).
+    Ready-check sheet (REQ-QUEUE-30, 30a): the next singer is not Ready; start them by name, move them down or cancel.
+    The host sets IsReadyCheckOpen, the button texts and the commands (bindings by RelativeSource do not work inside a bottom sheet).
 -->
 <bottomsheet:SfBottomSheet xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
                            xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
@@ -23,12 +23,18 @@
             <Label Text="Next singer is not Ready"
                    Style="{StaticResource BottomSheetTitle}"
                    Margin="24,20,24,8" />
-            <Label Text="Move them to the end of the next three, or leave the queue as it is."
+            <Label Text="Choose how to continue."
                    StyleClass="Body.Large"
                    TextColor="{StaticResource OnSurface}"
                    Margin="24,0,24,16" />
             <BoxView Style="{StaticResource Divider}" />
-            <buttons:SfButton Text="Move to end of Next 3" HeightRequest="48"
+            <buttons:SfButton x:Name="startButton" HeightRequest="48"
+                              Style="{StaticResource SfFilledButton}"
+                              LineBreakMode="TailTruncation"
+                              Padding="16,0"
+                              Margin="24,12,24,0"
+                              Clicked="OnStartClicked" />
+            <buttons:SfButton x:Name="moveButton" HeightRequest="48"
                               Style="{StaticResource SfOutlinedButton}"
                               Margin="24,12,24,0"
                               Clicked="OnMoveClicked" />

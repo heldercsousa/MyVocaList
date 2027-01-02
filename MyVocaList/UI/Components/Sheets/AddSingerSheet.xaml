@@ -9,8 +9,7 @@
                            xmlns:buttons="clr-namespace:Syncfusion.Maui.Toolkit.Buttons;assembly=Syncfusion.Maui.Toolkit"
                            xmlns:textfields="clr-namespace:MyVocaList.UI.Components.TextFields"
                            x:Class="MyVocaList.UI.Components.Sheets.AddSingerSheet"
-                           AllowedState="All"
-                           HalfExpandedRatio="0.7"
+                           AllowedState="FullExpanded"
                            ContentPadding="0"
                            IsModal="True"
                            ShowGrabber="True"
@@ -35,6 +34,8 @@
                                   Grid.Column="1"
                                   Style="{StaticResource SfOutlinedButton}"
                                   IsVisible="False"
+                                  LineBreakMode="TailTruncation"
+                                  Padding="16,0"
                                   Clicked="OnAddTypedClicked" />
             </Grid>
             <!-- Error text sits above the field so a docked keyboard cannot hide it. -->

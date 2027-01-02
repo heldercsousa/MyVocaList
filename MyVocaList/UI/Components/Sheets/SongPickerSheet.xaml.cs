@@ -62,7 +62,7 @@ public partial class SongPickerSheet : SfBottomSheet
         {
             if (IsPickerOpen)
             {
-                State = SfSheetState.HalfExpanded;
+                State = SfSheetState.FullExpanded;
                 IsOpen = true;
             }
             else

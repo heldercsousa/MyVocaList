@@ -11,9 +11,6 @@ public partial class QueueLiveViewModel
     private ITimer? _displayTick;
     private DateTime? _frozenAt;
 
-    /// <summary>Raised when the next waiting singer is not Ready and the admin must decide; T-050 implements it.</summary>
-    partial void OnReadyDecisionNeeded(PromotionResult result, bool afterFinish);
-
     /// <summary>Raised when Change song is tapped; T-047b implements it.</summary>
     partial void OnChangeSongRequested(int entryId);
 
@@ -23,7 +20,6 @@ public partial class QueueLiveViewModel
     [ObservableProperty] private bool _isEmpty = true;
 
     public int? ReadyCheckCandidateEntryId { get; private set; }
-    public bool ReadyCheckAfterFinish { get; private set; }
     public int? SongPickerTargetEntryId { get; private set; }
 
     // Finish and Absent of the Now Singing entry are blocked while Paused (REQ-QUEUE-07a); the service still enforces it.
@@ -90,13 +86,15 @@ public partial class QueueLiveViewModel
             ? await _queueService.FinishSingerAsync(entry.EntryId)
             : await _queueService.MarkAbsentAsync(entry.EntryId);
 
-        if (!success) ShowFeedback(message);
-        else if (result is { Outcome: PromotionOutcome.NeedsReadyDecision } needs)
+        if (success && result is { Outcome: PromotionOutcome.NeedsReadyDecision } needs)
         {
-            ReadyCheckCandidateEntryId = needs.CandidateEntryId;
-            ReadyCheckAfterFinish = afterFinish;
-            OnReadyDecisionNeeded(needs, afterFinish);
+            _readyCheckOrigin = afterFinish ? ReadyCheckOrigin.Finish : ReadyCheckOrigin.Absent;
+            await RefreshAsync();
+            ShowReadyCheck(needs.CandidateEntryId);
+            return;
         }
+
+        if (!success) ShowFeedback(message);
         else if (!string.IsNullOrEmpty(result?.Message)) ShowFeedback(result.Message);
 
         await RefreshAsync();

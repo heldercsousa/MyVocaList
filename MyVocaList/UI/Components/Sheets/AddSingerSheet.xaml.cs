@@ -131,7 +131,7 @@ public partial class AddSingerSheet : SfBottomSheet
             if (IsAddSingerOpen)
             {
                 nameField.Text = TypedName;
-                State = SfSheetState.HalfExpanded;
+                State = SfSheetState.FullExpanded;
                 IsOpen = true;
             }
             else

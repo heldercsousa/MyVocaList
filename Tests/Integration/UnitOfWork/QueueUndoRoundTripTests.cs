@@ -196,6 +196,79 @@ public class QueueUndoRoundTripTests : IAsyncLifetime
         Assert.False(_undo.CanUndo(_eventId));
     }
 
+    // [AC] REQ-QUEUE-38b: Finish then "Start now" is one undo unit; the started entry returns to Waiting, not Ready
+    [Fact]
+    public async Task FinishThenStartNotReady_OneUndoRevertsBoth()
+    {
+        var singer = await SeedAsync(QueueEntryStatus.Singing, 0);
+        var next = await SeedAsync(QueueEntryStatus.Waiting, 0);
+        await SeedAsync(QueueEntryStatus.Waiting, 1);
+        var before = await RowsAsync();
+
+        await _queue.FinishSingerAsync(singer);
+        var (_, _, start) = await _queue.StartNotReadyAsync(next, extendsPrevious: true);
+        Assert.Equal(PromotionOutcome.Promoted, start!.Outcome);
+        var (success, _) = await _undo.UndoAsync(_eventId);
+
+        Assert.True(success);
+        Assert.Equal(before, await RowsAsync());
+        Assert.False(_undo.CanUndo(_eventId));
+    }
+
+    // [AC] REQ-QUEUE-38b: Absent of the Now Singing entry then "Start now" is one undo unit
+    [Fact]
+    public async Task AbsentThenStartNotReady_OneUndoRevertsBoth()
+    {
+        var singer = await SeedAsync(QueueEntryStatus.Singing, 0);
+        var next = await SeedAsync(QueueEntryStatus.Waiting, 0);
+        await SeedAsync(QueueEntryStatus.Waiting, 1);
+        var before = await RowsAsync();
+
+        await _queue.MarkAbsentAsync(singer);
+        var (_, _, start) = await _queue.StartNotReadyAsync(next, extendsPrevious: true);
+        Assert.Equal(PromotionOutcome.Promoted, start!.Outcome);
+        var (success, _) = await _undo.UndoAsync(_eventId);
+
+        Assert.True(success);
+        Assert.Equal(before, await RowsAsync());
+    }
+
+    // [AC] REQ-QUEUE-38b: Finish, move and "Start now" revert as one unit
+    [Fact]
+    public async Task FinishMoveThenStartNotReady_OneUndoRevertsAll()
+    {
+        var singer = await SeedAsync(QueueEntryStatus.Singing, 0);
+        var first = await SeedAsync(QueueEntryStatus.Waiting, 0);
+        var second = await SeedAsync(QueueEntryStatus.Waiting, 1);
+        await SeedAsync(QueueEntryStatus.Waiting, 2);
+        var before = await RowsAsync();
+
+        await _queue.FinishSingerAsync(singer);
+        await _queue.MoveToEndOfNext3Async(first, extendsPrevious: true);
+        var (_, _, start) = await _queue.StartNotReadyAsync(second, extendsPrevious: true);
+        Assert.Equal(PromotionOutcome.Promoted, start!.Outcome);
+        var (success, _) = await _undo.UndoAsync(_eventId);
+
+        Assert.True(success);
+        Assert.Equal(before, await RowsAsync());
+    }
+
+    // [AC] REQ-QUEUE-38b: "Start now" from the main button is a manual promotion and clears the undo target
+    [Fact]
+    public async Task StartNotReady_FromMainButton_ClearsUndoTarget()
+    {
+        var first = await SeedAsync(QueueEntryStatus.Waiting, 0);
+        await SeedAsync(QueueEntryStatus.Waiting, 1);
+        await _queue.MoveAsync(first, 1);
+        await _queue.MoveAsync(first, 0);
+        Assert.True(_undo.CanUndo(_eventId));
+
+        var (_, _, start) = await _queue.StartNotReadyAsync(first);
+
+        Assert.Equal(PromotionOutcome.Promoted, start!.Outcome);
+        Assert.False(_undo.CanUndo(_eventId));
+    }
+
     // [AC] REQ-QUEUE-39: Undo of a move does not overwrite a song set on the moved entry afterwards
     [Fact]
     public async Task UndoMove_AfterSongChangeOnMovedEntry_KeepsNewSong()
