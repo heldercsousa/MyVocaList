@@ -112,3 +112,10 @@ The first two are worth doing before the Q3 redesign, because they affect every 
 - The event times in the captures are off by three hours because of how the test data was created. That is not an app fault.
 - **Coming from the `guidelines-live-sources` work** (not in this build): Save moves to the top app bar of all forms (20), and the window resizes for the keyboard (BUG-105), which may help with 2. Check both again after the merge.
 - Sources: MD3 through Context7, from m3.material.io/components/extended-fab/guidelines and /components/toolbars/overview. Syncfusion options: see Q1 (`component-comparison.md`).
+
+## Recheck after the merge (2027-01-02, builds 0.3.0-alpha.0.364 and .371)
+
+- **Finding 2: mostly solved.** Both sheets rise with the keyboard; the typed text, the suggestions and the song results stay visible. Still open: in Add singer the open suggestion menu covers the sheet's title and Cancel.
+- **Finding 20: solved.** New Event has one Save, in the top bar.
+- **Finding 12: still there.** "No song" is cut off at the bottom edge when Choose a song opens.
+- **New:** after picking a song the keyboard stays open over the queue; the Queue row shows the raw text "MechanicalKaraoke"; the search box in Choose a song is a plain underline, unlike the other fields.
