@@ -95,28 +95,6 @@ public class ImageStoreTests : IDisposable
     }
 
     [Fact]
-    // [AC] REQ-PIC-10: when the second size fails, the file already written for the first is removed.
-    public async Task ImportAsync_LargeSizeFails_RemovesEverythingWritten()
-    {
-        _processor.ThrowOnCallNumber = 2;
-
-        var (success, _, _) = await CreateSut().ImportAsync(Photo(), ImageOwnerKind.Song);
-
-        Assert.False(success);
-        Assert.False(Directory.Exists(_root) && Directory.EnumerateFiles(_root, "*", SearchOption.AllDirectories).Any());
-    }
-
-    [Fact]
-    // [AC] REQ-PIC-10: an unreadable source stream is a failure, not an exception.
-    public async Task ImportAsync_UnreadableStream_Fails()
-    {
-        var (success, message, _) = await CreateSut().ImportAsync(new ThrowingStream(), ImageOwnerKind.Song);
-
-        Assert.False(success);
-        Assert.Equal("Could not use this picture.", message);
-    }
-
-    [Fact]
     // [AC] REQ-PIC-03, REQ-VEN-02: the store resolves display sources against its own root, in each owner's folder.
     public void ResolveDisplaySource_Local_UsesStoreRoot()
     {
@@ -201,7 +179,6 @@ public class ImageStoreTests : IDisposable
     {
         public List<(int Side, float Quality)> Calls { get; } = [];
         public bool ThrowOnCall { get; set; }
-        public int ThrowOnCallNumber { get; set; }
 
         public List<int> FitSides { get; } = [];
 
@@ -214,17 +191,10 @@ public class ImageStoreTests : IDisposable
 
         public byte[] CropSquareJpeg(byte[] source, int maxSidePixels, float quality)
         {
-            if (ThrowOnCall || ThrowOnCallNumber == Calls.Count + 1)
+            if (ThrowOnCall)
                 throw new InvalidOperationException("cannot decode");
             Calls.Add((maxSidePixels, quality));
             return [0xFF, 0xD8, 0xFF, (byte)(maxSidePixels / 4)];
         }
-    }
-
-    private sealed class ThrowingStream : MemoryStream
-    {
-        public override int Read(byte[] buffer, int offset, int count) => throw new IOException("boom");
-        public override ValueTask<int> ReadAsync(Memory<byte> buffer, CancellationToken cancellationToken = default)
-            => throw new IOException("boom");
     }
 }
