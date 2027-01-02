@@ -65,10 +65,11 @@ public class VenueServiceTests
 
     // ── GetCharacterCounterInfo ───────────────────────────────────────────────
 
-    // [AC] Counter threshold alignment (Form Validation Standard): the counter reports an error
-    // only when ValidateNameInput would reject the same length. 30 chars is valid, 61 is rejected.
+    // [AC] Counter threshold alignment (Form Validation Standard): the counter reports an error only when
+    // ValidateNameInput would reject the same length, so 30 and 60 characters (valid) show none and 61 (rejected) does.
     [Theory]
     [InlineData(30, false)]
+    [InlineData(60, false)]
     [InlineData(61, true)]
     public void GetCharacterCounterInfo_ErrorOnlyWhenValidatorWouldReject(int length, bool expectedError)
     {

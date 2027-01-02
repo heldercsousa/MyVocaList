@@ -21,22 +21,15 @@ public class VenueMapperTests
         Country = country
     };
 
-    [Fact]
-    public void ToListDto_PassesImageReferenceThrough()
+    // [AC] REQ-VEN-06: the list row carries the picture reference; a venue without a picture carries none (row shows the default image)
+    [Theory]
+    [InlineData(LocalImage)]
+    [InlineData(null)]
+    public void ToListDto_PassesImageReferenceThrough(string? imageUrl)
     {
-        // [AC] REQ-VEN-06: list row carries the venue picture reference
-        var dto = VenueMapper.ToListDto(NewVenue(imageUrl: LocalImage), 0);
+        var dto = VenueMapper.ToListDto(NewVenue(imageUrl: imageUrl), 0);
 
-        Assert.Equal(LocalImage, dto.ImageUrl);
-    }
-
-    [Fact]
-    public void ToListDto_NullImage_LeavesImageUrlNull()
-    {
-        // [AC] REQ-VEN-06: a venue without a picture carries no reference (row shows the default image)
-        var dto = VenueMapper.ToListDto(NewVenue(imageUrl: null), 0);
-
-        Assert.Null(dto.ImageUrl);
+        Assert.Equal(imageUrl, dto.ImageUrl);
     }
 
     [Fact]
