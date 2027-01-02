@@ -19,9 +19,9 @@ public class PersonServiceTests
 
     // ── GetCharacterCounterInfo ────────────────────────────────────────────────
 
+    // [AC] Counter threshold alignment (Form Validation Standard): the counter reports an error.
+    // It reports an error only when ValidateNameInput would reject the same length: 200 is valid, 201 is not.
     [Theory]
-    // [AC] Counter threshold alignment (Form Validation Standard): the counter reports an error
-    // only when ValidateNameInput would reject the same length. 200 chars is valid, 201 is an error.
     [InlineData(200, false)]
     [InlineData(201, true)]
     public void GetCharacterCounterInfo_ErrorOnlyAboveMaxLength(int length, bool expectedError)

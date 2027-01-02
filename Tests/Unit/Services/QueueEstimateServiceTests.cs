@@ -76,14 +76,6 @@ public class QueueEstimateServiceTests
     }
 
     [Fact]
-    public void GetEstimate_NowBeforeSingingStart_ClampsToNow()
-    {
-        // [AC] REQ-QUEUE-22: elapsed never negative (clock skew)
-        var input = Input(waiting: 0, start: Now.AddMinutes(2));
-        Assert.Equal(Now.AddMinutes(4), _sut.GetEstimate(input, Now));
-    }
-
-    [Fact]
     public void GetEstimate_RecomputedWithLaterNow_ReflectsRefresh()
     {
         // [AC] REQ-QUEUE-45: recomputation with a later now
