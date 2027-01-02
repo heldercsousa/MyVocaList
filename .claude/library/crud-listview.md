@@ -12,7 +12,7 @@ All CRUD list pages **must** use `CrudListView` as the page body. A page is a th
 |---|---|
 | Page XAML skeleton (title view, item templates, a page-level sheet) | `MyVocaList/UI/Pages/Venues/VenuesPage.xaml` |
 | BindableProperties and their defaults | `MyVocaList/UI/Components/CrudListView.xaml.cs` |
-| What the shell renders | `MyVocaList/UI/Components/CrudListView.xaml` |
+| What the shell renders | `MyVocaList/UI/Components/CrudListView.xaml`; its loading placeholder, the contents of its two sheets and the selection sync with the Syncfusion list are in `Lists/CrudList/` |
 | ViewModel contract and base class | `MyVocaList/UI/ViewModels/ICrudListViewModel.cs`, `CrudListViewModelBase.cs`; its jobs (loading, search delay, selection, delete confirmation, item actions) are in `CrudList/` |
 
 ### What CrudListView provides (do not reproduce in page XAML)

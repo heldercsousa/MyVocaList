@@ -6,7 +6,7 @@ The confirm sheet lives inside `CrudListView` (`MyVocaList/UI/Components/CrudLis
 
 ## Shimmer Skeleton
 
-Internal to `CrudListView` (`skeletonHost`, driven by `IsInitialLoading`); add no skeleton to list page XAML. Bones match the `ListItem` height. Trap: it uses stock `Border` bones because `SfShimmer` `CustomView` renders white.
+Internal to `CrudListView` (`MyVocaList/UI/Components/Lists/CrudList/CrudListSkeleton.xaml`, its `IsActive` bound to `IsInitialLoading`); add no skeleton to list page XAML. Bones match the `ListItem` height. Trap: it uses stock `Border` bones because `SfShimmer` `CustomView` renders white.
 
 ## DI Registration
 
