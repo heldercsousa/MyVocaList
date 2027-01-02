@@ -7,7 +7,6 @@ namespace MyVocaList.UI.ViewModels;
 public abstract partial class CrudListViewModelBase<TItem> : ViewModelBase, ICrudListViewModel
 {
     private int _currentPage;
-    private int _totalCount;
     private string _currentSearchQuery;
     private CancellationTokenSource _searchCts;
     private Func<Task> _pendingConfirmAction;
@@ -84,8 +83,6 @@ public abstract partial class CrudListViewModelBase<TItem> : ViewModelBase, ICru
     protected abstract Task NavigateToEditAsync(TItem item);
     protected abstract void RaiseEntityEmptyStateProperties();
 
-    protected virtual void OnAfterLoad(IReadOnlyList<TItem> items) { }
-
     public bool IsEmpty => !IsInitialLoading && Items.Count == 0;
     public virtual bool IsEmptyNoResults => IsEmpty && !string.IsNullOrWhiteSpace(SearchText);
     public bool CanDeleteSelected => SelectedCount > 0;
@@ -157,18 +154,11 @@ public abstract partial class CrudListViewModelBase<TItem> : ViewModelBase, ICru
 
     public async Task InitializeAsync()
     {
-        // PHASE2-INSTRUMENTATION: remove after page-load-frozen is closed.
-        var initSw = System.Diagnostics.Stopwatch.StartNew();
-
         // REQ-DLH-05: the first load and every later visit replace the rows, so both show the shimmer until the
         // new rows apply; REQ-DLH-01: the debug-only hold applies to each of them.
         var generation = BeginShimmeredLoad();
         await Task.Yield();
         await LoadFirstPageAsync(CancellationToken.None, generation);
-
-        // PHASE2-INSTRUMENTATION: remove after page-load-frozen is closed.
-        initSw.Stop();
-        _logger.LogInformation("[PageLoad] {ViewModel} initAsync={Ms}ms", GetType().Name, initSw.ElapsedMilliseconds);
     }
 
     /// <summary>
@@ -196,24 +186,18 @@ public abstract partial class CrudListViewModelBase<TItem> : ViewModelBase, ICru
             // projections) to the thread pool so the query never runs on the UI thread.
             // Re-evaluate when SQLite is replaced (INFRA_MSSQL); a truly async provider
             // does not need this offload.
-            // PHASE2-INSTRUMENTATION: remove after page-load-frozen is closed.
-            var fetchSw = System.Diagnostics.Stopwatch.StartNew();
             var (list, totalCount) = await Task.Run(async () =>
             {
                 var (itemsEnumerable, total) = await FetchPageAsync(
                     _currentPage, AppPagination.DefaultPageSize, _currentSearchQuery, cancellationToken);
                 return (itemsEnumerable.ToList(), total);
             }, cancellationToken);
-            fetchSw.Stop();
-            _logger.LogInformation("[PageLoad] {ViewModel} fetch={Ms}ms", GetType().Name, fetchSw.ElapsedMilliseconds);
-            // PHASE2-INSTRUMENTATION end
 
             await hold;
 
             // A superseded shimmered load (a newer search or reload started) applies nothing: the newest load owns the rows and the shimmer.
             if (cancellationToken.IsCancellationRequested || IsSuperseded(shimmerGeneration) || IsStaleQuery(queryGeneration)) return;
 
-            _totalCount = totalCount;
             var hasMore = totalCount > list.Count;
 
             RunOnUiThread(() =>
@@ -235,8 +219,6 @@ public abstract partial class CrudListViewModelBase<TItem> : ViewModelBase, ICru
                 NotifyEmptyStates();
             });
             applied = true;
-
-            OnAfterLoad(list);
         }
         catch (OperationCanceledException) { }
         finally
@@ -314,8 +296,7 @@ public abstract partial class CrudListViewModelBase<TItem> : ViewModelBase, ICru
                 return;
             }
 
-            _totalCount = totalCount;
-            var hasMore = (list.Count + Items.Count) < _totalCount;
+            var hasMore = (list.Count + Items.Count) < totalCount;
             _currentPage = loadingPage;
 
             RunOnUiThread(() =>
