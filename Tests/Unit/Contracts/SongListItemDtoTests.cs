@@ -1,4 +1,3 @@
-using MyVocaList.Contracts.DTOs.List;
 
 namespace MyVocaList.Tests.Unit.Contracts;
 

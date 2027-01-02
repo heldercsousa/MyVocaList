@@ -4,7 +4,6 @@ namespace MyVocaList.Tests.Unit.Domain;
 
 public class YouTubeLinkRulesTests
 {
-    private const string Id = "dQw4w9WgXcQ";
 
     // [AC] REQ-MSRC-06: the 11-character id is extracted from youtu.be, watch (with extra parameters), shorts, embed, m. and music. hosts and surrounding text; ids may contain '-' and '_'
     [Theory]
