@@ -9,7 +9,7 @@ namespace MyVocaList.Tests.Unit.Services;
 /// <summary>
 /// REQ-SLD-20, 22, 23, 29: <see cref="SongLyricsService.LookupLyricsAsync"/> tells a definite "no match" from
 /// "no answer". The provider and network status are Moq; the logger is <see cref="NullLogger{T}"/>.
-/// The bound test takes about 5 s, as <see cref="SongLyricsServiceTests"/> does.
+/// The bound test takes about 5 s.
 /// </summary>
 public class SongLyricsServiceLookupTests
 {
@@ -53,7 +53,7 @@ public class SongLyricsServiceLookupTests
             });
     }
 
-    // [AC] REQ-SLD-20: a usable answer is Found, with the text trimmed
+    // [AC] REQ-SLD-20: a usable answer is Found, with the text trimmed; text of exactly the length limit is kept
     [Fact]
     public async Task LookupLyricsAsync_Match_ReturnsFoundWithTrimmedLyrics()
     {
@@ -63,37 +63,26 @@ public class SongLyricsServiceLookupTests
         var result = await sut.LookupLyricsAsync(BareQuery);
 
         Assert.Equal(LyricsLookupResult.Found("Imagine all the people"), result);
+
+        var atLimit = new string('a', SearchConstants.LyricsMaxLength);
+        SetupAnswers(atLimit);
+
+        Assert.Equal(LyricsLookupResult.Found(atLimit), await sut.LookupLyricsAsync(BareQuery));
     }
 
-    // [AC] REQ-SLD-22: the source has no record for the song, so the lookup is a definite NoMatch
-    [Fact]
-    public async Task LookupLyricsAsync_ProviderHasNoRecord_ReturnsNoMatch()
+    public static TheoryData<string?> NoUsableTextAnswers => new()
     {
-        SetupAnswers((string?)null);
-        var sut = CreateSut();
+        null,
+        "  \n\t  ",
+        new string('a', SearchConstants.LyricsMaxLength + 1),
+    };
 
-        var result = await sut.LookupLyricsAsync(BareQuery);
-
-        Assert.Equal(LyricsLookupResult.NoMatch, result);
-    }
-
-    // [AC] REQ-SLD-22: blank lyrics from the source are a definite NoMatch
-    [Fact]
-    public async Task LookupLyricsAsync_BlankAnswer_ReturnsNoMatch()
+    // [AC] REQ-SLD-22: no record, blank lyrics or lyrics over the length limit are a definite NoMatch
+    [Theory]
+    [MemberData(nameof(NoUsableTextAnswers))]
+    public async Task LookupLyricsAsync_NoUsableText_ReturnsNoMatch(string? answer)
     {
-        SetupAnswers("  \n\t  ");
-        var sut = CreateSut();
-
-        var result = await sut.LookupLyricsAsync(BareQuery);
-
-        Assert.Equal(LyricsLookupResult.NoMatch, result);
-    }
-
-    // [AC] REQ-SLD-22: lyrics over the length limit are a definite NoMatch
-    [Fact]
-    public async Task LookupLyricsAsync_TextOverTheLimit_ReturnsNoMatch()
-    {
-        SetupAnswers(new string('a', SearchConstants.LyricsMaxLength + 1));
+        SetupAnswers(answer);
         var sut = CreateSut();
 
         var result = await sut.LookupLyricsAsync(BareQuery);
@@ -167,5 +156,42 @@ public class SongLyricsServiceLookupTests
         var sut = CreateSut();
 
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() => sut.LookupLyricsAsync(BareQuery, cts.Token));
+    }
+
+    // [AC] REQ-LYR-02: a blank title or artist starts no request and ends NoAnswer
+    [Theory]
+    [InlineData("", "John Lennon")]
+    [InlineData("   ", "John Lennon")]
+    [InlineData("Imagine", "")]
+    [InlineData("Imagine", "  ")]
+    public async Task LookupLyricsAsync_BlankTitleOrArtist_ReturnsNoAnswerWithoutProviderCall(string title, string artist)
+    {
+        var sut = CreateSut();
+
+        var result = await sut.LookupLyricsAsync(new LyricsQuery(title, artist, "Imagine", 183));
+
+        Assert.Equal(LyricsLookupResult.NoAnswer, result);
+        Assert.Empty(_calls);
+    }
+
+    // [AC] REQ-LYR-08: after a no-match on a query with album or duration, one second request carries title and artist only
+    [Theory]
+    [InlineData("Imagine", 183)]
+    [InlineData("Imagine", null)]
+    [InlineData(null, 183)]
+    public async Task LookupLyricsAsync_NoMatchWithAlbumOrDuration_SecondAttemptHasTitleAndArtistOnly(
+        string? album, int? duration)
+    {
+        SetupAnswers((string?)null, "Imagine all the people");
+        var sut = CreateSut();
+
+        var result = await sut.LookupLyricsAsync(new LyricsQuery("Imagine", "John Lennon", album, duration));
+
+        Assert.Equal(LyricsLookupResult.Found("Imagine all the people"), result);
+        Assert.Equal(2, _calls.Count);
+        Assert.Null(_calls[1].Query.AlbumTitle);
+        Assert.Null(_calls[1].Query.DurationSeconds);
+        Assert.Equal("Imagine", _calls[1].Query.Title);
+        Assert.Equal("John Lennon", _calls[1].Query.ArtistName);
     }
 }
