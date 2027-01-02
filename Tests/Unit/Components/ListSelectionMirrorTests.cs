@@ -13,6 +13,7 @@ public class ListSelectionMirrorTests
         var host = new FakeHost { IsSelecting = true };
         var source = new ObservableCollection<object>();
         var sut = new ListSelectionMirror(host);
+        host.ReportListChangesTo(sut);
         sut.Observe(source);
 
         source.Add("a");
@@ -24,6 +25,9 @@ public class ListSelectionMirrorTests
         source.Add("c");
 
         Assert.Empty(host.List);
+        // Filling the list is not a user change.
+        Assert.Equal(["a", "b", "c"], source);
+        Assert.Empty(host.ReportedCounts);
     }
 
     // [AC] REQ-CLSP-09: a tap on a row leaves the ViewModel with the same selection and count as the list.
@@ -56,7 +60,7 @@ public class ListSelectionMirrorTests
         var sut = new ListSelectionMirror(host);
         sut.Observe(source);
 
-        // Like SfListView: switching to None clears its selection and reports that as a selection change.
+        // A control that reports the clear on switching to None as a selection change: the guard protects against it.
         sut.RunGuarded(() =>
         {
             host.IsSelecting = false;
@@ -100,5 +104,10 @@ public class ListSelectionMirrorTests
         public bool IsSelecting { get; set; }
         public void RunOnView(Action action) => action();
         public void ReportSelectedCount() => ReportedCounts.Add(List.Count);
+
+        /// <summary>Like the list control, reports every change of its own selection to <paramref name="mirror"/>.</summary>
+        public void ReportListChangesTo(ListSelectionMirror mirror) =>
+            List.CollectionChanged += (_, e) =>
+                mirror.ApplyUserChange(e.OldItems ?? Array.Empty<object>(), e.NewItems ?? Array.Empty<object>());
     }
 }
