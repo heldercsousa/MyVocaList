@@ -10,6 +10,8 @@ public class CrudListViewBindingTests
 {
     private const string CrudListViewFile = "MyVocaList/UI/Components/CrudListView.xaml";
     private const string CrudListSkeletonFile = "MyVocaList/UI/Components/Lists/CrudList/CrudListSkeleton.xaml";
+    private const string CrudListConfirmPanelFile = "MyVocaList/UI/Components/Lists/CrudList/CrudListConfirmPanel.xaml";
+    private const string CrudListItemActionsPanelFile = "MyVocaList/UI/Components/Lists/CrudList/CrudListItemActionsPanel.xaml";
 
     // A {Binding ...} expression, nested braces included.
     private static readonly Regex BindingExpression =
@@ -22,6 +24,8 @@ public class CrudListViewBindingTests
     [Theory]
     [InlineData(CrudListViewFile, typeof(CrudListView))]
     [InlineData(CrudListSkeletonFile, typeof(CrudListSkeleton))]
+    [InlineData(CrudListConfirmPanelFile, typeof(CrudListConfirmPanel))]
+    [InlineData(CrudListItemActionsPanelFile, typeof(CrudListItemActionsPanel))]
     // [AC] REQ-CLSP-11: a binding that names a member that does not exist fails, naming the file and the member.
     public void Bindings_NameExistingMembers(string file, Type rootType)
     {
@@ -67,6 +71,11 @@ public class CrudListViewBindingTests
         {
             Assert.Contains(typeof(ICrudListViewModel), boundTypes);
             Assert.Contains(rootType, boundTypes);
+        }
+
+        if (file == CrudListItemActionsPanelFile)
+        {
+            Assert.Contains(typeof(ICrudListViewModel), boundTypes);
             Assert.Contains(typeof(SfButton), boundTypes);
         }
     }

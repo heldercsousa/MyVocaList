@@ -5,7 +5,6 @@
     xmlns:sflv="clr-namespace:Syncfusion.Maui.ListView;assembly=Syncfusion.Maui.ListView"
     xmlns:pulltorefresh="clr-namespace:Syncfusion.Maui.Toolkit.PullToRefresh;assembly=Syncfusion.Maui.Toolkit"
     xmlns:bottomsheet="clr-namespace:Syncfusion.Maui.Toolkit.BottomSheet;assembly=Syncfusion.Maui.Toolkit"
-    xmlns:buttons="clr-namespace:Syncfusion.Maui.Toolkit.Buttons;assembly=Syncfusion.Maui.Toolkit"
     xmlns:behaviors="clr-namespace:MyVocaList.UI.Behaviors"
     xmlns:appbars="clr-namespace:MyVocaList.UI.Components.AppBars"
     xmlns:toolbars="clr-namespace:MyVocaList.UI.Components.Toolbars"
@@ -47,30 +46,6 @@
                 </VisualStateGroupList>
             </Setter>
         </Style>
-
-        <!-- Sf copy of BottomSheetMenuItem (list layout, bodyLarge): leading icon tinted OnSurfaceVariant, OnSurface label.
-             Content is a DataTemplate reading ImageSource/Text from the ancestor SfButton (as SfFlyoutMenuButton). -->
-        <Style x:Key="SfBottomSheetMenuItem" TargetType="buttons:SfButton">
-            <Setter Property="Background" Value="{StaticResource TransparentBrush}" />
-            <Setter Property="HorizontalOptions" Value="Fill" />
-            <Setter Property="HeightRequest" Value="56" />
-            <Setter Property="Padding" Value="16,0" />
-            <Setter Property="CornerRadius" Value="0" />
-            <Setter Property="Content">
-                <Setter.Value>
-                    <DataTemplate>
-                        <HorizontalStackLayout Spacing="16" VerticalOptions="Center" HorizontalOptions="Start">
-                            <Image WidthRequest="24" HeightRequest="24" VerticalOptions="Center"
-                                   Source="{Binding Source={RelativeSource AncestorType={x:Type buttons:SfButton}}, Path=ImageSource, x:DataType=buttons:SfButton}"
-                                   behaviors:IconTint.Color="{StaticResource OnSurfaceVariant}" />
-                            <Label VerticalOptions="Center" FontSize="16"
-                                   TextColor="{StaticResource OnSurface}"
-                                   Text="{Binding Source={RelativeSource AncestorType={x:Type buttons:SfButton}}, Path=Text, x:DataType=buttons:SfButton}" />
-                        </HorizontalStackLayout>
-                    </DataTemplate>
-                </Setter.Value>
-            </Setter>
-        </Style>
     </ContentView.Resources>
 
     <!-- Confirm sheet (outer) > item actions sheet (inner) > whole layout (search, filters, list, toolbar, FAB).
@@ -93,21 +68,7 @@
             <SolidColorBrush Color="{StaticResource Surface}" />
         </bottomsheet:SfBottomSheet.Background>
         <bottomsheet:SfBottomSheet.BottomSheetContent>
-            <VerticalStackLayout>
-                <Label Text="{Binding ConfirmMessage}"
-                       StyleClass="Title.Medium"
-                       TextColor="{StaticResource OnSurface}"
-                       HorizontalTextAlignment="Center"
-                       Margin="24,20" />
-                <BoxView Style="{StaticResource Divider}" />
-                <buttons:SfButton Text="{Binding ConfirmActionText}"
-                                  Style="{StaticResource SfBottomSheetDestructiveAction}"
-                                  Command="{Binding ConfirmActionCommand}" />
-                <BoxView Style="{StaticResource Divider}" />
-                <buttons:SfButton Text="Cancel"
-                                  Style="{StaticResource SfBottomSheetCancelAction}"
-                                  Command="{Binding DismissConfirmCommand}" />
-            </VerticalStackLayout>
+            <crudList:CrudListConfirmPanel />
         </bottomsheet:SfBottomSheet.BottomSheetContent>
         <bottomsheet:SfBottomSheet.Content>
 
@@ -126,16 +87,7 @@
                     <SolidColorBrush Color="{StaticResource Surface}" />
                 </bottomsheet:SfBottomSheet.Background>
                 <bottomsheet:SfBottomSheet.BottomSheetContent>
-                    <VerticalStackLayout Padding="0,8">
-                        <buttons:SfButton Style="{StaticResource SfBottomSheetMenuItem}"
-                                          ImageSource="edit_outlined"
-                                          Text="Edit"
-                                          Command="{Binding EditItemCommand}" />
-                        <buttons:SfButton Style="{StaticResource SfBottomSheetMenuItem}"
-                                          ImageSource="delete_outlined"
-                                          Text="Delete"
-                                          Command="{Binding DeleteItemCommand}" />
-                    </VerticalStackLayout>
+                    <crudList:CrudListItemActionsPanel />
                 </bottomsheet:SfBottomSheet.BottomSheetContent>
                 <bottomsheet:SfBottomSheet.Content>
 

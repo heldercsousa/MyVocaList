@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentView
+    xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+    xmlns:buttons="clr-namespace:Syncfusion.Maui.Toolkit.Buttons;assembly=Syncfusion.Maui.Toolkit"
+    xmlns:behaviors="clr-namespace:MyVocaList.UI.Behaviors"
+    xmlns:vm="clr-namespace:MyVocaList.UI.ViewModels"
+    x:Class="MyVocaList.UI.Components.Lists.CrudList.CrudListItemActionsPanel"
+    x:DataType="vm:ICrudListViewModel">
+
+    <ContentView.Resources>
+        <!-- Sf copy of BottomSheetMenuItem (list layout, bodyLarge): leading icon tinted OnSurfaceVariant, OnSurface label.
+             Content is a DataTemplate reading ImageSource/Text from the ancestor SfButton (as SfFlyoutMenuButton). -->
+        <Style x:Key="SfBottomSheetMenuItem" TargetType="buttons:SfButton">
+            <Setter Property="Background" Value="{StaticResource TransparentBrush}" />
+            <Setter Property="HorizontalOptions" Value="Fill" />
+            <Setter Property="HeightRequest" Value="56" />
+            <Setter Property="Padding" Value="16,0" />
+            <Setter Property="CornerRadius" Value="0" />
+            <Setter Property="Content">
+                <Setter.Value>
+                    <DataTemplate>
+                        <HorizontalStackLayout Spacing="16" VerticalOptions="Center" HorizontalOptions="Start">
+                            <Image WidthRequest="24" HeightRequest="24" VerticalOptions="Center"
+                                   Source="{Binding Source={RelativeSource AncestorType={x:Type buttons:SfButton}}, Path=ImageSource, x:DataType=buttons:SfButton}"
+                                   behaviors:IconTint.Color="{StaticResource OnSurfaceVariant}" />
+                            <Label VerticalOptions="Center" FontSize="16"
+                                   TextColor="{StaticResource OnSurface}"
+                                   Text="{Binding Source={RelativeSource AncestorType={x:Type buttons:SfButton}}, Path=Text, x:DataType=buttons:SfButton}" />
+                        </HorizontalStackLayout>
+                    </DataTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </ContentView.Resources>
+
+    <VerticalStackLayout Padding="0,8">
+        <buttons:SfButton Style="{StaticResource SfBottomSheetMenuItem}"
+                          ImageSource="edit_outlined"
+                          Text="Edit"
+                          Command="{Binding EditItemCommand}" />
+        <buttons:SfButton Style="{StaticResource SfBottomSheetMenuItem}"
+                          ImageSource="delete_outlined"
+                          Text="Delete"
+                          Command="{Binding DeleteItemCommand}" />
+    </VerticalStackLayout>
+
+</ContentView>
