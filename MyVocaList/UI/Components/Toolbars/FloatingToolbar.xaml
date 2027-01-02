@@ -8,8 +8,7 @@
 
     <ContentView.Resources>
         <!-- MD3 icon button on the vibrant toolbar (PrimaryContainer).
-             The pressed background depends on the selected state and on an alpha-derived colour,
-             so the code-behind Pressed/Released handlers own it; no Pressed visual state here. -->
+             Press feedback is the platform's own ripple; no Pressed visual state here. -->
         <Style x:Key="SfToolbarIconButton" TargetType="ImageButton" BasedOn="{StaticResource SfIconButton}">
             <Setter Property="behaviors:IconTint.Color" Value="{StaticResource OnPrimaryContainer}" />
             <Setter Property="VerticalOptions" Value="Center" />

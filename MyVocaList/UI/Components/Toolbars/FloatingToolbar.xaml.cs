@@ -11,8 +11,6 @@ namespace MyVocaList.UI.Components.Toolbars;
 /// </remarks>
 public partial class FloatingToolbar : ContentView
 {
-    private const float PressedStateLayerOpacity = 0.10f;
-
     // ── Helpers ───────────────────────────────────────────────────────────────
 
     /// <summary>
@@ -41,39 +39,7 @@ public partial class FloatingToolbar : ContentView
     public FloatingToolbar()
     {
         InitializeComponent();
-
-        foreach (var button in new[] { action1Button, action2Button, action3Button, action4Button, action5Button })
-        {
-            button.Pressed += OnButtonPressed;
-            button.Released += OnButtonReleased;
-        }
     }
-
-    // Pressed state for every slot: an unselected button gets the OnPrimaryContainer state layer,
-    // a selected one gets SurfaceContainerHighest.
-    private void OnButtonPressed(object sender, EventArgs e)
-    {
-        if (sender is not ImageButton button)
-            return;
-
-        var isSelected = IsSelected(button);
-        var key = isSelected ? "SurfaceContainerHighest" : "OnPrimaryContainer";
-        if (Application.Current?.Resources.TryGetValue(key, out var value) == true)
-            button.BackgroundColor = isSelected ? (Color)value : ((Color)value).WithAlpha(PressedStateLayerOpacity);
-    }
-
-    private void OnButtonReleased(object sender, EventArgs e)
-    {
-        if (sender is ImageButton button)
-            ApplySelectedState(button, IsSelected(button));
-    }
-
-    private bool IsSelected(ImageButton button) =>
-        (button == action1Button && Action1IsSelected)
-        || (button == action2Button && Action2IsSelected)
-        || (button == action3Button && Action3IsSelected)
-        || (button == action4Button && Action4IsSelected)
-        || (button == action5Button && Action5IsSelected);
 
     // ══════════════════════════════════════════════════════════════════════════
     // Slot 1
@@ -115,7 +81,7 @@ public partial class FloatingToolbar : ContentView
 
     /// <summary>
     /// When true, applies the SurfaceContainer background and OnSurface icon color (MD3 toggle-tonal
-    /// selected state). Contrasts against the SecondaryContainer toolbar background.
+    /// selected state). Contrasts against the PrimaryContainer toolbar background.
     /// </summary>
     public bool Action1IsSelected
     {
