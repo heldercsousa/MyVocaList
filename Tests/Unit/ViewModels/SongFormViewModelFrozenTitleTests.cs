@@ -139,6 +139,9 @@ public class SongFormViewModelFrozenTitleTests
 
         Assert.True(sut.IsTitleFrozen);
         Assert.False(sut.IsTitleEditable);
+        // [AC] REQ-SLD-12: the Artist is plain text on the same state.
+        Assert.True(sut.IsArtistFrozen);
+        Assert.False(sut.IsArtistEditable);
     }
 
     // ── REQ-SLD-38: a frozen Title is saved as loaded ────────────────────
@@ -154,26 +157,17 @@ public class SongFormViewModelFrozenTitleTests
 
         sut.SongTitle = "Creep (Acoustic)";
         sut.SongTitle = "Creep";
+
+        // [AC] REQ-SLD-39: the Artist is editable and keeps its text after the Title is typed back.
+        Assert.False(sut.IsArtistFrozen);
+        Assert.True(sut.IsArtistEditable);
+        Assert.Equal("Radiohead", sut.ArtistSearchText);
+
         await SaveAsync(sut);
 
         var request = Assert.Single(_requests);
         Assert.Null(request.ExternalProvider);
         Assert.Null(request.ExternalId);
-    }
-
-    // [AC] REQ-SLD-39: typing the picked title back after a change leaves the Artist editable and keeps its text.
-    [Fact]
-    public async Task AddMode_TitleChangedThenTypedBack_ArtistIsEditableAndKeepsItsText()
-    {
-        var sut = CreateAddFormSut();
-        await sut.SelectTitleCommand.ExecuteAsync(Pick(RemoteDto()));
-
-        sut.SongTitle = "Creep (Acoustic)";
-        sut.SongTitle = "Creep";
-
-        Assert.False(sut.IsArtistFrozen);
-        Assert.True(sut.IsArtistEditable);
-        Assert.Equal("Radiohead", sut.ArtistSearchText);
     }
 
     // [AC] REQ-SLD-39: a changed Title keeps the lyrics outcome of the pick lookup (REQ-SLD-26).

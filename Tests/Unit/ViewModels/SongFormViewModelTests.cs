@@ -65,13 +65,13 @@ public class SongFormViewModelTests
     public SongFormViewModelTests() => SetupSearch([], [], []);
 
     private static SongSuggestionDto LocalDto(
-        int id, string title = "Creep", string artist = "Radiohead", int? artistId = 1) =>
-        new(id, title, artist, artistId, null, null, false, artist);
+        int id, string title = "Creep", string artist = "Radiohead", int? artistId = 1, string? album = null) =>
+        new(id, title, artist, artistId, null, null, false, artist, null, null, album);
 
     private static SongSuggestionDto RemoteDto(
         string title = "Creep", string artist = "Radiohead",
-        int? localArtistId = null, string? localArtistName = null, string externalId = "dz-1") =>
-        new(null, title, artist, localArtistId, externalId, "Deezer", true, localArtistName);
+        int? localArtistId = null, string? localArtistName = null, string externalId = "dz-1", string? album = null) =>
+        new(null, title, artist, localArtistId, externalId, "Deezer", true, localArtistName, null, null, album);
 
     private void SetupSearch(
         IReadOnlyList<SongSuggestionDto> local,
@@ -109,7 +109,7 @@ public class SongFormViewModelTests
     private static AutocompleteSuggestion Pick(SongSuggestionDto dto) =>
         new(dto.Title, string.Empty, dto);
 
-    // [AC] REQ-ART-07/08 (REQ-RMV-01): a title option shows the artist only; the trailing text is the source ("Library" local, "Apple Music" remote).
+    // [AC] REQ-ART-07/08 (REQ-RMV-01): a title option shows "artist · album" (album only when it adds information); the trailing text is the source.
     [Fact]
     public async Task TitleOption_SupportingAndTrailingText()
     {
@@ -120,6 +120,7 @@ public class SongFormViewModelTests
         Assert.Equal("Creep", local.Headline);
         Assert.Equal("Radiohead", local.SupportingText);
         Assert.Equal("Library", local.TrailingText);
+        Assert.DoesNotContain("library", local.SupportingText, StringComparison.OrdinalIgnoreCase);
 
         SetupSearch([], [], [RemoteDto("Creep", "Radiohead")]);
 
@@ -127,6 +128,22 @@ public class SongFormViewModelTests
         Assert.Equal("Creep", remote.Headline);
         Assert.Equal("Radiohead", remote.SupportingText);
         Assert.Equal("Apple Music", remote.TrailingText);   // REQ-ITS-12
+        Assert.DoesNotContain("Deezer", remote.SupportingText);
+
+        SetupSearch([], [], [RemoteDto("Commando", "Ramones", album: "Greatest Hits")]);
+        Assert.Equal("Ramones · Greatest Hits", Assert.Single(await SearchTitle(sut, "creep")).SupportingText);
+
+        SetupSearch([], [], [RemoteDto("Creep", "Radiohead", album: "CREEP")]);
+        Assert.Equal("Radiohead", Assert.Single(await SearchTitle(sut, "creep")).SupportingText);
+
+        SetupSearch([], [], [RemoteDto("Cafe", "Artist", album: "Café")]);
+        Assert.Equal("Artist · Café", Assert.Single(await SearchTitle(sut, "creep")).SupportingText);
+
+        SetupSearch([], [], [RemoteDto("Creep", "Radiohead", album: "   ")]);
+        Assert.Equal("Radiohead", Assert.Single(await SearchTitle(sut, "creep")).SupportingText);
+
+        SetupSearch([LocalDto(1, "Creep", "Radiohead", album: "Pablo Honey")], [], []);
+        Assert.Equal("Radiohead", Assert.Single(await SearchTitle(sut, "creep")).SupportingText);
     }
 
     // [AC] REQ-SFT-05: one row per song; local first, then promoted (local rows), then remote.

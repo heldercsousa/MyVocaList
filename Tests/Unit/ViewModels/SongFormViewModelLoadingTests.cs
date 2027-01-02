@@ -120,14 +120,19 @@ public class SongFormViewModelLoadingTests
 
     // ── REQ-SLD-34: a failed load closes the form with a message ─────────
 
-    // [AC] REQ-SLD-34: when loading the stored song throws, the form shows the message once, navigates back once,
-    // clears the loading flag, and neither saves nor looks up lyrics.
-    [Fact]
-    public async Task EditMode_LoadThrows_ShowsTheMessageAndNavigatesBack()
+    // [AC] REQ-SLD-34: when the stored song cannot be loaded (it throws, or it no longer exists), the form shows the
+    // message once, navigates back once, clears the loading flag, and neither saves nor looks up lyrics.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task EditMode_LoadFails_ShowsTheMessageAndNavigatesBack(bool loadThrows)
     {
         var songService = SongService();
-        songService.Setup(s => s.GetSongByIdAsync(LocalOnlySong().Id, It.IsAny<CancellationToken>()))
-            .ThrowsAsync(new InvalidOperationException("database unavailable"));
+        var load = songService.Setup(s => s.GetSongByIdAsync(LocalOnlySong().Id, It.IsAny<CancellationToken>()));
+        if (loadThrows)
+            load.ThrowsAsync(new InvalidOperationException("database unavailable"));
+        else
+            load.ReturnsAsync((Song?)null);
         var sut = CreateSut(songService);
 
         sut.SongIdRaw = LocalOnlySong().Id.ToString();
@@ -138,22 +143,5 @@ public class SongFormViewModelLoadingTests
         Assert.False(sut.IsSongLoading);
         songService.Verify(s => s.SaveFromFormAsync(It.IsAny<SongFormSaveRequest>(), It.IsAny<CancellationToken>()), Times.Never);
         songService.Verify(s => s.EnsureLyricsAsync(It.IsAny<int>(), It.IsAny<CancellationToken>()), Times.Never);
-    }
-
-    // [AC] REQ-SLD-34: when the stored song no longer exists, the form shows the message once and navigates back once.
-    [Fact]
-    public async Task EditMode_SongNotFound_ShowsTheMessageAndNavigatesBack()
-    {
-        var songService = SongService();
-        songService.Setup(s => s.GetSongByIdAsync(LocalOnlySong().Id, It.IsAny<CancellationToken>()))
-            .ReturnsAsync((Song?)null);
-        var sut = CreateSut(songService);
-
-        sut.SongIdRaw = LocalOnlySong().Id.ToString();
-        await WaitUntilAsync(() => _navigationMock.Invocations.Count > 0);
-
-        _snackbarMock.Verify(s => s.ShowErrorAsync(FailedLoadMessage), Times.Once);
-        _navigationMock.Verify(n => n.GoToAsync(".."), Times.Once);
-        Assert.False(sut.IsSongLoading);
     }
 }

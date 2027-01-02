@@ -147,19 +147,19 @@ public class SongFormViewModelPictureTests
     // ── REQ-PIC-13 / 16: size and hint ───────────────────────────────────
 
     [Fact]
-    public async Task ImageHintText_ArtistPictureShown_IsEmpty()
+    public async Task ImageHintText_OneShortLineWhenEmpty_IsEmptyWhenAnImageIsShown()
     {
-        // [AC] REQ-IMGH-01: with an image in the picture field (here the artist's) there is no helper line.
+        // [AC] REQ-IMGH-01: the helper text is one short line when no picture is shown, and empty when the artist's image is shown.
         var sut = CreateSut();
+        Assert.Equal("Tap to add a picture.", sut.ImageHintText);
+
         var changed = new List<string?>();
         sut.PropertyChanged += (_, e) => changed.Add(e.PropertyName);
-
         await sut.SelectTitleCommand.ExecuteAsync(Pick(RemoteDto(image: null, artistImage: ArtistPic)));
 
         Assert.Equal(string.Empty, sut.ImageHintText);
         Assert.Contains(nameof(sut.ImageHintText), changed);
     }
-
     [Fact]
     public async Task FormPicture_Sources_LargeAndThumbnailSizesOfTheReference()
     {
@@ -172,15 +172,6 @@ public class SongFormViewModelPictureTests
 
         Assert.Equal($"Large:{Uploaded}", sut.FormImageSource);
         Assert.Equal($"Thumbnail:{Uploaded}", sut.FormImageThumbnailSource);
-    }
-
-    [Fact]
-    public void ImageHintText_IsOneShortLine()
-    {
-        // [AC] REQ-IMGH-01: the helper text is one short line.
-        var sut = CreateSut();
-
-        Assert.Equal("Tap to add a picture.", sut.ImageHintText);
     }
 
     // ── REQ-PIC-19: an upload outlives picks ─────────────────────────────
@@ -514,92 +505,47 @@ public class SongFormViewModelPictureTests
         _profileMock.Setup(s => s.PreviewAsync(artistId, name, null, It.IsAny<CancellationToken>())).ReturnsAsync(picture);
 
     [Fact]
-    public async Task Preview_Picked_Shows()
+    public async Task Preview_ShowsForEveryWayAnArtistIsSet()
     {
-        // [AC] REQ-WIKI-13: a picked artist's photo shows before Save.
+        // [AC] REQ-WIKI-13: an artist's photo is previewed before Save however the artist was set.
         PreviewReturns(1, "Radiohead", Photo());
         var sut = CreateSut();
-
         sut.SelectArtistCommand.Execute(ArtistPick(1, "Radiohead"));
         await sut.ArtistPreviewTask;
-
         Assert.Equal(Commons, sut.FormDisplayImageSource);
         Assert.False(sut.HasFormImage);
-    }
 
-    [Fact]
-    public async Task Preview_TypedThenBlur_Shows()
-    {
-        // [AC] REQ-WIKI-13: a typed artist is previewed when the field loses focus.
         PreviewReturns(null, "Queen", Photo());
-        var sut = CreateSut();
-
+        sut = CreateSut();
         sut.ArtistSearchText = "Queen";
         sut.ArtistBlurredWithoutSelectionCommand.Execute(null);
         await sut.ArtistPreviewTask;
-
         Assert.Equal(Commons, sut.FormDisplayImageSource);
-    }
 
-    [Fact]
-    public async Task Preview_Shared_Shows()
-    {
-        // [AC] REQ-WIKI-13: an artist set by a shared link is previewed.
-        PreviewReturns(null, "Queen", Photo());
+        PreviewReturns(null, "Radiohead", Photo());
+        sut = CreateSut();
+        await sut.SelectTitleCommand.ExecuteAsync(Pick(RemoteDto(image: null, artistImage: null)));
+        await sut.ArtistPreviewTask;
+        Assert.Equal(Commons, sut.FormDisplayImageSource);
+
+        PreviewReturns(7, "Queen", Photo());
+        sut = CreateSut();
+        sut.ArtistIdRaw = "7";
+        sut.ArtistName = "Queen";
+        sut.InitializeArtistField();
+        await sut.ArtistPreviewTask;
+        Assert.Equal(Commons, sut.FormDisplayImageSource);
+
         _inboxMock.Setup(i => i.TakePending()).Returns("https://youtu.be/dQw4w9WgXcQ");
         _urlServiceMock.Setup(u => u.ExtractVideoId(It.IsAny<string>())).Returns("dQw4w9WgXcQ");
         _sharedVideoMock.Setup(s => s.PrefillAsync("dQw4w9WgXcQ", It.IsAny<CancellationToken>()))
             .ReturnsAsync(new VideoPrefill("Queen - Innuendo",
                 new SongSuggestionDto(null, "Innuendo", "Queen", null, null, null, false, null, null, null, null)));
-        var sut = CreateSut();
-
+        sut = CreateSut();
         await sut.ApplyPendingSharedLinkAsync();
         await sut.SharedPrefillTask;
         await sut.ArtistPreviewTask;
-
         Assert.Equal(Commons, sut.FormDisplayImageSource);
-    }
-
-    [Fact]
-    public async Task Preview_RemotePick_Shows()
-    {
-        // [AC] REQ-WIKI-13: the artist of a picked suggestion is previewed.
-        PreviewReturns(null, "Radiohead", Photo());
-        var sut = CreateSut();
-
-        await sut.SelectTitleCommand.ExecuteAsync(Pick(RemoteDto(image: null, artistImage: null)));
-        await sut.ArtistPreviewTask;
-
-        Assert.Equal(Commons, sut.FormDisplayImageSource);
-    }
-
-    [Fact]
-    public async Task Preview_PresetByNavigation_Shows()
-    {
-        // [AC] REQ-WIKI-13: an artist preset by navigation counts as set.
-        PreviewReturns(7, "Queen", Photo());
-        var sut = CreateSut();
-        sut.ArtistIdRaw = "7";
-        sut.ArtistName = "Queen";
-
-        sut.InitializeArtistField();
-        await sut.ArtistPreviewTask;
-
-        Assert.Equal(Commons, sut.FormDisplayImageSource);
-    }
-
-    [Fact]
-    public async Task Preview_UploadWins()
-    {
-        // [AC] REQ-WIKI-13: an uploaded picture is shown instead of any preview.
-        PreviewReturns(1, "Radiohead", Photo());
-        var sut = CreateSut();
-
-        await UploadAsync(sut);
-        sut.SelectArtistCommand.Execute(ArtistPick(1, "Radiohead"));
-        await sut.ArtistPreviewTask;
-
-        Assert.Equal(Uploaded, sut.FormDisplayImageSource);
     }
 
     [Fact]
@@ -668,7 +614,7 @@ public class SongFormViewModelPictureTests
     [Fact]
     public async Task Credit_SongPictureOrPlaceholder_Hidden()
     {
-        // [AC] REQ-WIKI-14: uploaded pictures and the placeholder show no credit.
+        // [AC] REQ-WIKI-14: uploaded pictures and the placeholder show no credit, and an upload wins over an artist preview.
         PreviewReturns(1, "Radiohead", Photo());
         var sut = CreateSut();
         Assert.False(sut.HasPhotoCredit);
@@ -681,5 +627,8 @@ public class SongFormViewModelPictureTests
 
         Assert.False(sut.HasPhotoCredit);
         Assert.False(sut.HasPhotoLicenseUrl);
+        sut.SelectArtistCommand.Execute(ArtistPick(1, "Radiohead"));
+        await sut.ArtistPreviewTask;
+        Assert.Equal(Uploaded, sut.FormDisplayImageSource);
     }
 }

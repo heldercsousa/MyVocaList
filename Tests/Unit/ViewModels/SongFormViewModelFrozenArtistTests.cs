@@ -120,47 +120,7 @@ public class SongFormViewModelFrozenArtistTests
 
     // ── REQ-SLD-12: the artist of a Deezer song is plain text ───────────
 
-    // [AC] REQ-SLD-12: after a Deezer pick the Artist is plain text: frozen, not editable.
-    [Fact]
-    public async Task DeezerPick_ArtistIsFrozen()
-    {
-        var sut = CreateAddFormSut();
-
-        await sut.SelectTitleCommand.ExecuteAsync(Pick(RemoteDto()));
-
-        Assert.True(sut.IsArtistFrozen);
-        Assert.False(sut.IsArtistEditable);
-    }
-
     // ── REQ-SLD-14: releasing the Deezer pick releases the artist ───────
-
-    // [AC] REQ-SLD-14: X on Title releases the artist: it becomes editable and keeps its text.
-    [Fact]
-    public async Task ClearTitle_AfterDeezerPick_ReleasesTheArtistAndKeepsItsText()
-    {
-        var sut = CreateAddFormSut();
-        await sut.SelectTitleCommand.ExecuteAsync(Pick(RemoteDto()));
-
-        sut.ClearTitleCommand.Execute(null);
-
-        Assert.False(sut.IsArtistFrozen);
-        Assert.True(sut.IsArtistEditable);
-        Assert.Equal("Radiohead", sut.ArtistSearchText);
-    }
-
-    // [AC] REQ-SLD-14: changing the Title text away from the picked title releases the artist and keeps its text.
-    [Fact]
-    public async Task TitleTextChanged_AfterDeezerPick_ReleasesTheArtistAndKeepsItsText()
-    {
-        var sut = CreateAddFormSut();
-        await sut.SelectTitleCommand.ExecuteAsync(Pick(RemoteDto()));
-
-        sut.SongTitle = "Creep (Acoustic)";
-
-        Assert.False(sut.IsArtistFrozen);
-        Assert.True(sut.IsArtistEditable);
-        Assert.Equal("Radiohead", sut.ArtistSearchText);
-    }
 
     // [AC] REQ-SLD-14: the page is told when the pick freezes the artist and when a release unfreezes it.
     [Fact]
@@ -181,11 +141,12 @@ public class SongFormViewModelFrozenArtistTests
     }
 
     // [AC] REQ-SLD-14: the form shows the artist as plain text exactly while a Save sends the Deezer identity.
+    // REQ-SLD-12: a Deezer pick freezes the artist; releasing it (X on Title or a changed Title) makes it editable again.
     [Theory]
-    [InlineData("pick")]
-    [InlineData("title changed")]
-    [InlineData("title cleared")]
-    public async Task FrozenState_MatchesWhetherSaveSendsTheIdentity(string scenario)
+    [InlineData("pick", true)]
+    [InlineData("title changed", false)]
+    [InlineData("title cleared", false)]
+    public async Task FrozenState_MatchesWhetherSaveSendsTheIdentity(string scenario, bool expectedFrozen)
     {
         var sut = CreateAddFormSut();
         await sut.SelectTitleCommand.ExecuteAsync(Pick(RemoteDto()));
@@ -195,10 +156,14 @@ public class SongFormViewModelFrozenArtistTests
             case "title cleared": sut.ClearTitleCommand.Execute(null); break;
         }
 
+        Assert.Equal(expectedFrozen, sut.IsArtistFrozen);
+        Assert.Equal(!expectedFrozen, sut.IsArtistEditable);
+        Assert.Equal("Radiohead", sut.ArtistSearchText);
+
         await SaveAsync(sut);
 
         var request = Assert.Single(_requests);
-        Assert.Equal(sut.IsArtistFrozen, request.ExternalId is not null);
+        Assert.Equal(expectedFrozen, request.ExternalId is not null);
     }
 
     // [AC] REQ-SLD-14: a pick that holds only one part of the Deezer identity is no identity: the Artist stays
@@ -219,20 +184,6 @@ public class SongFormViewModelFrozenArtistTests
         var request = Assert.Single(_requests);
         Assert.Null(request.ExternalProvider);
         Assert.Null(request.ExternalId);
-    }
-
-    // [AC] REQ-SLD-30: saving a Deezer song in edit mode sends the stored artist id, no artist text and no decision.
-    [Fact]
-    public async Task EditMode_DeezerSong_SaveSendsTheStoredArtistIdAndNoText()
-    {
-        var sut = await CreateEditSutAsync(DeezerSong(artistId: 7));
-
-        await SaveAsync(sut);
-
-        var request = Assert.Single(_requests);
-        Assert.Equal(7, request.ArtistId);
-        Assert.Null(request.ArtistText);
-        Assert.IsType<ArtistDecision.None>(request.ArtistDecision);
     }
 
     // [AC] REQ-SLD-30: a catalog query artist does not replace the stored artist of a Deezer song after the load.
@@ -264,25 +215,11 @@ public class SongFormViewModelFrozenArtistTests
 
         var request = Assert.Single(_requests);
         Assert.Equal(7, request.ArtistId);
+        Assert.Null(request.ArtistText);
+        Assert.IsType<ArtistDecision.None>(request.ArtistDecision);
         Assert.Equal("Bohemian Rhapsody", request.Title);
         Assert.Null(request.ExternalId);
         Assert.Null(request.ExternalProvider);
-    }
-
-    // [AC] REQ-SLD-12: in edit mode the Artist stays plain text until the stored song has loaded, so a Deezer song is never shown editable.
-    [Fact]
-    public async Task EditMode_BeforeTheSongHasLoaded_ArtistIsFrozen()
-    {
-        var load = new TaskCompletionSource<Song?>();
-        var songService = SaveService();
-        songService.Setup(s => s.GetSongByIdAsync(DeezerSong().Id, It.IsAny<CancellationToken>())).Returns(load.Task);
-        var sut = CreateSut(songService);
-
-        sut.SongIdRaw = DeezerSong().Id.ToString();
-        await Task.Yield();
-
-        Assert.True(sut.IsArtistFrozen);
-        Assert.False(sut.IsArtistEditable);
     }
 
     // [AC] REQ-SLD-13: once a local-only song has loaded in edit mode its Artist is editable, and the change is raised.
