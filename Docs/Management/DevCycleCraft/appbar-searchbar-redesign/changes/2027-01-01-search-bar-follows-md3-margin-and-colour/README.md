@@ -22,7 +22,8 @@ Helder, 2027-01-01: "About the decisions, always follow MD3 recommended patterns
 
 - **AC-1:** The search bar container is `SurfaceContainerHigh`, both at rest and when the list is scrolled.
 - **AC-2:** The horizontal margin is 24dp, and 12dp while the input has focus. It returns to 24dp when focus is lost. No animation.
-- **AC-3:** Height, pill shape, vertical margin, icon, text, clear button and search behaviour do not change.
+- **AC-3:** Height, pill shape, vertical margin, icon, text, clear button and filtering do not change.
+- **AC-4:** When a selection starts, or the keyboard's Search key is pressed, the field loses focus **and the keyboard closes**. Found on the phone (2027-01-02): the keyboard stayed open and covered the selection toolbar. Uses MAUI's `HideSoftInputAsync`.
 
 `IsElevated` no longer changes the colour of this bar. The bindable property stays, because `AppBarBase` and `CrudListView` still use it.
 

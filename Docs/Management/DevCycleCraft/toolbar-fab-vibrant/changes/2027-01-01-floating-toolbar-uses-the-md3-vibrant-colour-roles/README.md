@@ -22,7 +22,7 @@ Contrast with the current palette: icon on container 4.53:1 (3:1 needed for icon
 
 - **AC-1:** Container `PrimaryContainer`; unselected icons `OnPrimaryContainer`.
 - **AC-2:** Selected button stays `SurfaceContainer` with an `OnSurface` icon.
-- **AC-3:** A pressed unselected button shows an `OnPrimaryContainer` state layer at 10% opacity. A pressed selected button keeps today's `SurfaceContainerHighest`. The icon stays readable in both.
+- **AC-3:** A pressed button shows the platform's own press feedback (ripple on Android), and no colour is left after release. The icon stays readable. *Changed 2027-01-02:* the hand-made state layer stayed visible after release on the phone, and Android already draws a ripple, so the press handlers go.
 - **AC-4:** Sizes, slots, commands and TalkBack labels do not change.
 - **AC-5:** The comments in both files describe the real colours and layout.
 

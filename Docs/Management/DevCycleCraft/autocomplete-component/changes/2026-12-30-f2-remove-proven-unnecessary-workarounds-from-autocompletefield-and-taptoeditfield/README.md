@@ -52,3 +52,5 @@ Found with `git grep` and a Python scan of `MyVocaList/**/*.xaml|cs`.
 | `SongFormPage.xaml(.cs)` | two `AutocompleteField` in `TapToEditField` (Title, Artist) | Title/Artist may stay in editor state or lose focus after X; read-only state. | Tap-to-edit, pick, X, blur, error, large font. |
 
 > **Spec updated [2026-12-31]:** (1) `TapToEditField` no longer searches the visual tree, so it finds an `InputView`, an `AutocompleteField`, or an `InputView` set as the content of an `SfTextInputLayout`; deeper nesting is not found (no consumer uses it). (2) Outside Android the row height uses font scale 1; the removed measurement followed the platform text size, and iOS is not verified. (3) The read-only `Entry` uses the editor font size without system font scaling, so both states look the same.
+
+> **Spec updated [2027-01-02]:** the menu is at most 180dp high, two and a half rows, through Syncfusion's `MaxDropDownHeight` (default 400dp). Since BUG-105 was fixed, the window shrinks for the keyboard and a 400dp menu covered the Song title and Event venue fields on the phone. The half row shows that the menu scrolls.
