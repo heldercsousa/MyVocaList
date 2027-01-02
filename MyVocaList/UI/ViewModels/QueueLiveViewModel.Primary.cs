@@ -8,19 +8,26 @@ public partial class QueueLiveViewModel
 {
     private bool HasSung => DoneCount + AbsentCount > 0;
 
-    /// <summary>Label of the primary button for the current state.</summary>
-    public string PrimaryText => Status switch
+    /// <summary>Label and icon of the primary button, decided together so they cannot disagree.</summary>
+    private (string Text, string Icon) PrimaryFace => Status switch
     {
-        EventStatus.Created => "Start event",
-        EventStatus.Started or EventStatus.Paused when !IsEmpty => "Finish",
-        _ when HasSung => "Next singer",
-        _ => "Start singer"
+        EventStatus.Created => ("Start event", "play_arrow_filled"),
+        EventStatus.Paused => ("Resume", "play_arrow_filled"),
+        EventStatus.Started when !IsEmpty => ("Finish", "check_filled"),
+        _ when HasSung => ("Next singer", "mic_filled"),
+        _ => ("Start singer", "mic_filled")
     };
 
-    /// <summary>False while Paused or Finished, and while Started with nobody singing and nobody Waiting.</summary>
+    /// <summary>Label of the primary button for the current state.</summary>
+    public string PrimaryText => PrimaryFace.Text;
+
+    /// <summary>Icon of the primary button, matching <see cref="PrimaryText"/>.</summary>
+    public string PrimaryIcon => PrimaryFace.Icon;
+
+    /// <summary>False while Finished, and while Started with nobody singing and nobody Waiting.</summary>
     public bool IsPrimaryEnabled => Status switch
     {
-        EventStatus.Created => true,
+        EventStatus.Created or EventStatus.Paused => true,
         EventStatus.Started => !IsEmpty || WaitingCount > 0,
         _ => false
     };
@@ -36,12 +43,19 @@ public partial class QueueLiveViewModel
     private void RaisePrimaryChanged()
     {
         OnPropertyChanged(nameof(PrimaryText));
+        OnPropertyChanged(nameof(PrimaryIcon));
         OnPropertyChanged(nameof(IsPrimaryEnabled));
     }
 
     private async Task PrimaryAsync()
     {
         if (!IsPrimaryEnabled) return;
+
+        if (Status == EventStatus.Paused)
+        {
+            await ResumeCommand.ExecuteAsync(null);
+            return;
+        }
 
         if (Status == EventStatus.Created)
         {

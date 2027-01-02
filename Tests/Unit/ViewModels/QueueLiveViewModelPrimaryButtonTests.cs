@@ -31,20 +31,21 @@ public class QueueLiveViewModelPrimaryButtonTests
 
     [Theory]
     // [AC] REQ-QUEUE-41: the primary button label and enabled state follow the queue state.
-    [InlineData(EventStatus.Created, false, 0, 0, 0, "Start event", true)]
-    [InlineData(EventStatus.Started, true, 2, 0, 0, "Finish", true)]
-    [InlineData(EventStatus.Started, false, 2, 0, 0, "Start singer", true)]
-    [InlineData(EventStatus.Started, false, 2, 1, 0, "Next singer", true)]
-    [InlineData(EventStatus.Started, false, 0, 0, 0, "Start singer", false)]
-    [InlineData(EventStatus.Paused, false, 2, 0, 0, "Start singer", false)]
-    [InlineData(EventStatus.Paused, true, 2, 0, 0, "Finish", false)]
-    [InlineData(EventStatus.Finished, false, 0, 1, 0, "Next singer", false)]
-    public async Task PrimaryButton_StateDriven(EventStatus status, bool singing, int waiting, int done, int absent, string label, bool enabled)
+    [InlineData(EventStatus.Created, false, 0, 0, 0, "Start event", true, "play_arrow_filled")]
+    [InlineData(EventStatus.Started, true, 2, 0, 0, "Finish", true, "check_filled")]
+    [InlineData(EventStatus.Started, false, 2, 0, 0, "Start singer", true, "mic_filled")]
+    [InlineData(EventStatus.Started, false, 2, 1, 0, "Next singer", true, "mic_filled")]
+    [InlineData(EventStatus.Started, false, 0, 0, 0, "Start singer", false, "mic_filled")]
+    [InlineData(EventStatus.Paused, false, 2, 0, 0, "Resume", true, "play_arrow_filled")]
+    [InlineData(EventStatus.Paused, true, 2, 0, 0, "Resume", true, "play_arrow_filled")]
+    [InlineData(EventStatus.Finished, false, 0, 1, 0, "Next singer", false, "mic_filled")]
+    public async Task PrimaryButton_StateDriven(EventStatus status, bool singing, int waiting, int done, int absent, string label, bool enabled, string icon)
     {
         var sut = await OpenedAsync(status, singing, waiting, done, absent);
 
         Assert.Equal(label, sut.PrimaryText);
         Assert.Equal(enabled, sut.IsPrimaryEnabled);
+        Assert.Equal(icon, sut.PrimaryIcon);
     }
 
     [Fact]
@@ -86,6 +87,19 @@ public class QueueLiveViewModelPrimaryButtonTests
         await sut.PrimaryCommand.ExecuteAsync(null);
 
         Assert.Equal("Another event is running. End it first.", sut.FeedbackText);
+    }
+
+    [Fact]
+    // [AC] REQ-QUEUE-41: while Paused the main button resumes the event and does not finish the singer.
+    public async Task PrimaryButton_PausedWhileSinging_ResumesAndDoesNotFinish()
+    {
+        var sut = await OpenedAsync(EventStatus.Paused, true, 2, 0, 0);
+        _events.Setup(e => e.ResumeAsync(EventId, It.IsAny<CancellationToken>())).ReturnsAsync((true, "", (MyVocaList.Domain.Entities.Event?)null));
+
+        await sut.PrimaryCommand.ExecuteAsync(null);
+
+        _events.Verify(e => e.ResumeAsync(EventId, It.IsAny<CancellationToken>()), Times.Once);
+        _queue.Verify(q => q.FinishSingerAsync(It.IsAny<int>(), It.IsAny<CancellationToken>()), Times.Never);
     }
 
     private sealed class FixedTime(DateTime utcNow) : TimeProvider
