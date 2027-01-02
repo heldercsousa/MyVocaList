@@ -78,6 +78,19 @@ public class SharedVideoServiceTests
         Assert.Equal(new SharedVideoTarget(VideoId, 7, LinkAttached: false), target);
     }
 
+    // [AC] REQ-MSRC-29: no stored song with that title and artist -> add mode
+    [Fact]
+    public async Task ResolveTargetAsync_NoSameTitleAndArtist_AddMode()
+    {
+        _urls.Setup(u => u.FindSongIdByVideoIdAsync(VideoId, It.IsAny<CancellationToken>())).ReturnsAsync((int?)null);
+        OEmbedReturns("Michael Jackson - Billie Jean (Official Video)", "michaeljacksonVEVO");
+        StoredSongHolds("Billie Jean", "Michael Jackson", null);
+
+        var target = await CreateSut().ResolveTargetAsync($"https://youtu.be/{VideoId}");
+
+        Assert.Equal(new SharedVideoTarget(VideoId, null), target);
+    }
+
     // ── PrefillAsync (REQ-MSRC-25..28, 30) ────────────────────────────────
 
     // [AC] REQ-MSRC-25: oEmbed unavailable -> nothing to prefill

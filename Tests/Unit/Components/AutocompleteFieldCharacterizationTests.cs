@@ -15,6 +15,7 @@ namespace MyVocaList.Tests.Unit.Components;
 /// </summary>
 public class AutocompleteFieldCharacterizationTests
 {
+    private static readonly AutocompleteSuggestion First = new("Johnny Cash", "JC", null!);
     private static readonly MethodInfo SearchMethod = typeof(AutocompleteField).GetMethod(
         "SearchAsync", BindingFlags.NonPublic | BindingFlags.Instance)
         ?? throw new InvalidOperationException("AutocompleteField.SearchAsync not found");
@@ -45,5 +46,25 @@ public class AutocompleteFieldCharacterizationTests
         Assert.Null(result); // no options: the menu stays closed (REQ-ACF-31)
         Assert.True(clock.ElapsedMilliseconds >= SearchConstants.AutocompleteDebounceMilliseconds - 20,
             $"Expected at least the debounce delay, measured {clock.ElapsedMilliseconds} ms");
+    }
+
+    // [AC] REQ-ACF-13: a query shorter than the minimum never waits and never asks the option source.
+    [Fact]
+    public async Task Search_BelowMinimumLength_ReturnsNullWithoutAskingTheSource()
+    {
+        var calls = 0;
+        var field = new AutocompleteField(skipXamlInitForTests: true)
+        {
+            OptionSource = new MenuOptionSource((_, _) =>
+            {
+                calls++;
+                return Task.FromResult<IReadOnlyList<AutocompleteSuggestion>>([First]);
+            }),
+        };
+
+        var result = await Search(field, "j", CancellationToken.None);
+
+        Assert.Null(result);
+        Assert.Equal(0, calls);
     }
 }
