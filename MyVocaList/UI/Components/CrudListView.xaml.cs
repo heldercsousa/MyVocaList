@@ -1,4 +1,4 @@
-using System.Collections.Specialized;
+using MyVocaList.UI.Components.Lists.CrudList;
 using MyVocaList.UI.Components.Menus;
 using SfLoadMoreOption = Syncfusion.Maui.ListView.LoadMoreOption;
 using SfSelectionMode = Syncfusion.Maui.ListView.SelectionMode;
@@ -11,13 +11,8 @@ namespace MyVocaList.UI.Components;
 /// the FAB, the two bottom sheets and the shared overflow <see cref="Menu"/>. Pages pass entity-specific DataTemplates
 /// and commands via BindableProperties; shared commands are bound directly via the ICrudListViewModel BindingContext.
 /// </summary>
-public partial class CrudListView : ContentView, IMenuHost
+public partial class CrudListView : ContentView, IMenuHost, IListSelectionMirrorHost
 {
-    private const string SkeletonAnimationName = "CrudListViewSfSkeletonPulse";
-    private const uint SkeletonPulseLengthMs = 1400;
-    private const double SkeletonOpacityHigh = 1.0;
-    private const double SkeletonOpacityLow = 0.4;
-
     // -------------------------------------------------------------------------
     // BindableProperties (same names, types and defaults as CrudListView)
     // -------------------------------------------------------------------------
@@ -28,7 +23,7 @@ public partial class CrudListView : ContentView, IMenuHost
             typeof(CrudListView), null);
 
     /// <summary>
-    /// Selected-items collection. SfListView.SelectedItems is get-only, so it is mirrored both ways in code-behind.
+    /// Selected-items collection. SfListView.SelectedItems is get-only, so ListSelectionMirror mirrors it both ways.
     /// </summary>
     public static readonly BindableProperty SelectedItemsSourceProperty =
         BindableProperty.Create(nameof(SelectedItemsSource), typeof(System.Collections.IList),
@@ -202,11 +197,7 @@ public partial class CrudListView : ContentView, IMenuHost
 
     private MyVocaList.UI.ViewModels.ICrudListViewModel _viewModel;
 
-    /// <summary>The selected-items collection currently observed for changes (mirrored into SfListView.SelectedItems).</summary>
-    private INotifyCollectionChanged _observedSelection;
-
-    /// <summary>Re-entrancy guard for the two-way SelectedItems mirror.</summary>
-    private bool _syncingSelection;
+    private readonly ListSelectionMirror _selectionMirror;
 
     // -------------------------------------------------------------------------
     // IMenuHost
@@ -221,6 +212,7 @@ public partial class CrudListView : ContentView, IMenuHost
 
     public CrudListView()
     {
+        _selectionMirror = new ListSelectionMirror(this);
         InitializeComponent();
         ((Syncfusion.Maui.Core.IParallaxView)listView).Scrolling += OnListViewScrolling;
         BindingContextChanged += OnBindingContextChanged;
@@ -242,7 +234,6 @@ public partial class CrudListView : ContentView, IMenuHost
             _viewModel.PropertyChanged += OnViewModelPropertyChanged;
             ApplySelectionMode();
             ApplyLoadMoreOption();
-            ApplySkeletonPulse();
         }
     }
 
@@ -255,9 +246,6 @@ public partial class CrudListView : ContentView, IMenuHost
                 break;
             case nameof(MyVocaList.UI.ViewModels.ICrudListViewModel.HasMoreItems):
                 RunOnView(ApplyLoadMoreOption);
-                break;
-            case nameof(MyVocaList.UI.ViewModels.ICrudListViewModel.IsInitialLoading):
-                RunOnView(ApplySkeletonPulse);
                 break;
         }
     }
@@ -287,18 +275,10 @@ public partial class CrudListView : ContentView, IMenuHost
         if (listView.SelectionMode != mode)
         {
             // Switching to None clears the list selection; that must not write back into the ViewModel.
-            _syncingSelection = true;
-            try
-            {
-                listView.SelectionMode = mode;
-            }
-            finally
-            {
-                _syncingSelection = false;
-            }
+            _selectionMirror.RunGuarded(() => listView.SelectionMode = mode);
         }
 
-        SyncListSelectionFromSource();
+        _selectionMirror.SyncFromSource();
     }
 
     /// <summary>Load-more on scroll only while the ViewModel has more pages (<c>HasMoreItems</c>).</summary>
@@ -312,44 +292,11 @@ public partial class CrudListView : ContentView, IMenuHost
             : SfLoadMoreOption.None;
     }
 
-    /// <summary>Starts the skeleton opacity pulse while the initial load runs; stops it otherwise.</summary>
-    private void ApplySkeletonPulse()
-    {
-        if (skeletonBones == null)
-            return;
-
-        this.AbortAnimation(SkeletonAnimationName);
-        skeletonBones.Opacity = SkeletonOpacityHigh;
-
-        if (_viewModel?.IsInitialLoading != true)
-            return;
-
-        var pulse = new Animation
-        {
-            { 0, 0.5, new Animation(v => skeletonBones.Opacity = v, SkeletonOpacityHigh, SkeletonOpacityLow) },
-            { 0.5, 1, new Animation(v => skeletonBones.Opacity = v, SkeletonOpacityLow, SkeletonOpacityHigh) },
-        };
-        pulse.Commit(this, SkeletonAnimationName, length: SkeletonPulseLengthMs,
-            finished: (_, _) => skeletonBones.Opacity = SkeletonOpacityHigh,
-            repeat: () => _viewModel?.IsInitialLoading == true);
-    }
-
     // -------------------------------------------------------------------------
     // BindableProperty change handlers
     // -------------------------------------------------------------------------
 
-    private void OnSelectedItemsSourceChanged(System.Collections.IList newValue)
-    {
-        if (_observedSelection != null)
-            _observedSelection.CollectionChanged -= OnSelectedItemsSourceCollectionChanged;
-
-        _observedSelection = newValue as INotifyCollectionChanged;
-
-        if (_observedSelection != null)
-            _observedSelection.CollectionChanged += OnSelectedItemsSourceCollectionChanged;
-
-        SyncListSelectionFromSource();
-    }
+    private void OnSelectedItemsSourceChanged(System.Collections.IList newValue) => _selectionMirror.Observe(newValue);
 
     private void OnFilterContentChanged(View newView)
     {
@@ -364,71 +311,18 @@ public partial class CrudListView : ContentView, IMenuHost
     // SelectedItems mirror (SfListView.SelectedItems is get-only)
     // -------------------------------------------------------------------------
 
-    /// <summary>ViewModel selection changed (tap on a checkbox, select all, clear): mirror it into the list.</summary>
-    private void OnSelectedItemsSourceCollectionChanged(object sender, NotifyCollectionChangedEventArgs e)
-    {
-        if (_syncingSelection)
-            return;
+    System.Collections.IList IListSelectionMirrorHost.ListSelection => listView?.SelectedItems;
 
-        RunOnView(SyncListSelectionFromSource);
-    }
+    bool IListSelectionMirrorHost.IsSelecting => listView.SelectionMode != SfSelectionMode.None;
 
-    /// <summary>Replaces the list's SelectedItems with the ViewModel's selected items (only in selection mode).</summary>
-    private void SyncListSelectionFromSource()
-    {
-        if (listView == null)
-            return;
+    void IListSelectionMirrorHost.RunOnView(Action action) => RunOnView(action);
 
-        _syncingSelection = true;
-        try
-        {
-            var target = listView.SelectedItems;
-            target.Clear();
-
-            if (listView.SelectionMode == SfSelectionMode.None || SelectedItemsSource == null)
-                return;
-
-            foreach (var item in SelectedItemsSource)
-                target.Add(item);
-        }
-        finally
-        {
-            _syncingSelection = false;
-        }
-    }
-
-    /// <summary>
-    /// The list selection changed by a user tap in selection mode: apply it to the ViewModel collection, then report
-    /// the count. The count is read inside the dispatched action so a stale queued value cannot override the settled state.
-    /// </summary>
-    private void OnListViewSelectionChanged(object sender, Syncfusion.Maui.ListView.ItemSelectionChangedEventArgs e)
-    {
-        if (_syncingSelection)
-            return;
-
-        var source = SelectedItemsSource;
-        if (source != null)
-        {
-            _syncingSelection = true;
-            try
-            {
-                foreach (var removed in e.RemovedItems)
-                    source.Remove(removed);
-
-                foreach (var added in e.AddedItems)
-                {
-                    if (!source.Contains(added))
-                        source.Add(added);
-                }
-            }
-            finally
-            {
-                _syncingSelection = false;
-            }
-        }
-
+    // The count is read inside the dispatched action so a stale queued value cannot override the settled state.
+    void IListSelectionMirrorHost.ReportSelectedCount() =>
         Dispatcher.Dispatch(() => _viewModel?.OnSelectionChanged(listView.SelectedItems.Count));
-    }
+
+    private void OnListViewSelectionChanged(object sender, Syncfusion.Maui.ListView.ItemSelectionChangedEventArgs e) =>
+        _selectionMirror.ApplyUserChange(e.RemovedItems.ToArray(), e.AddedItems.ToArray());
 
     // -------------------------------------------------------------------------
     // SfListView event handlers

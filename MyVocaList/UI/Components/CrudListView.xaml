@@ -5,14 +5,17 @@
     xmlns:sflv="clr-namespace:Syncfusion.Maui.ListView;assembly=Syncfusion.Maui.ListView"
     xmlns:pulltorefresh="clr-namespace:Syncfusion.Maui.Toolkit.PullToRefresh;assembly=Syncfusion.Maui.Toolkit"
     xmlns:bottomsheet="clr-namespace:Syncfusion.Maui.Toolkit.BottomSheet;assembly=Syncfusion.Maui.Toolkit"
-    xmlns:buttons="clr-namespace:Syncfusion.Maui.Toolkit.Buttons;assembly=Syncfusion.Maui.Toolkit"
     xmlns:behaviors="clr-namespace:MyVocaList.UI.Behaviors"
     xmlns:appbars="clr-namespace:MyVocaList.UI.Components.AppBars"
     xmlns:toolbars="clr-namespace:MyVocaList.UI.Components.Toolbars"
     xmlns:menus="clr-namespace:MyVocaList.UI.Components.Menus"
     xmlns:states="clr-namespace:MyVocaList.UI.Components.States"
+    xmlns:crudList="clr-namespace:MyVocaList.UI.Components.Lists.CrudList"
+    xmlns:local="clr-namespace:MyVocaList.UI.Components"
+    xmlns:vm="clr-namespace:MyVocaList.UI.ViewModels"
     x:Class="MyVocaList.UI.Components.CrudListView"
-    x:Name="self">
+    x:Name="self"
+    x:DataType="vm:ICrudListViewModel">
 
     <ContentView.Resources>
         <!-- MD3 FAB (medium, 56x56, CornerRadius 16 = ShapeKeyTokens.CornerLarge), the app's FAB look:
@@ -43,30 +46,6 @@
                 </VisualStateGroupList>
             </Setter>
         </Style>
-
-        <!-- Sf copy of BottomSheetMenuItem (list layout, bodyLarge): leading icon tinted OnSurfaceVariant, OnSurface label.
-             Content is a DataTemplate reading ImageSource/Text from the ancestor SfButton (as SfFlyoutMenuButton). -->
-        <Style x:Key="SfBottomSheetMenuItem" TargetType="buttons:SfButton">
-            <Setter Property="Background" Value="{StaticResource TransparentBrush}" />
-            <Setter Property="HorizontalOptions" Value="Fill" />
-            <Setter Property="HeightRequest" Value="56" />
-            <Setter Property="Padding" Value="16,0" />
-            <Setter Property="CornerRadius" Value="0" />
-            <Setter Property="Content">
-                <Setter.Value>
-                    <DataTemplate>
-                        <HorizontalStackLayout Spacing="16" VerticalOptions="Center" HorizontalOptions="Start">
-                            <Image WidthRequest="24" HeightRequest="24" VerticalOptions="Center"
-                                   Source="{Binding Source={RelativeSource AncestorType={x:Type buttons:SfButton}}, Path=ImageSource}"
-                                   behaviors:IconTint.Color="{StaticResource OnSurfaceVariant}" />
-                            <Label VerticalOptions="Center" FontSize="16"
-                                   TextColor="{StaticResource OnSurface}"
-                                   Text="{Binding Source={RelativeSource AncestorType={x:Type buttons:SfButton}}, Path=Text}" />
-                        </HorizontalStackLayout>
-                    </DataTemplate>
-                </Setter.Value>
-            </Setter>
-        </Style>
     </ContentView.Resources>
 
     <!-- Confirm sheet (outer) > item actions sheet (inner) > whole layout (search, filters, list, toolbar, FAB).
@@ -89,21 +68,7 @@
             <SolidColorBrush Color="{StaticResource Surface}" />
         </bottomsheet:SfBottomSheet.Background>
         <bottomsheet:SfBottomSheet.BottomSheetContent>
-            <VerticalStackLayout>
-                <Label Text="{Binding ConfirmMessage}"
-                       StyleClass="Title.Medium"
-                       TextColor="{StaticResource OnSurface}"
-                       HorizontalTextAlignment="Center"
-                       Margin="24,20" />
-                <BoxView Style="{StaticResource Divider}" />
-                <buttons:SfButton Text="{Binding ConfirmActionText}"
-                                  Style="{StaticResource SfBottomSheetDestructiveAction}"
-                                  Command="{Binding ConfirmActionCommand}" />
-                <BoxView Style="{StaticResource Divider}" />
-                <buttons:SfButton Text="Cancel"
-                                  Style="{StaticResource SfBottomSheetCancelAction}"
-                                  Command="{Binding DismissConfirmCommand}" />
-            </VerticalStackLayout>
+            <crudList:CrudListConfirmPanel />
         </bottomsheet:SfBottomSheet.BottomSheetContent>
         <bottomsheet:SfBottomSheet.Content>
 
@@ -122,16 +87,7 @@
                     <SolidColorBrush Color="{StaticResource Surface}" />
                 </bottomsheet:SfBottomSheet.Background>
                 <bottomsheet:SfBottomSheet.BottomSheetContent>
-                    <VerticalStackLayout Padding="0,8">
-                        <buttons:SfButton Style="{StaticResource SfBottomSheetMenuItem}"
-                                          ImageSource="edit_outlined"
-                                          Text="Edit"
-                                          Command="{Binding EditItemCommand}" />
-                        <buttons:SfButton Style="{StaticResource SfBottomSheetMenuItem}"
-                                          ImageSource="delete_outlined"
-                                          Text="Delete"
-                                          Command="{Binding DeleteItemCommand}" />
-                    </VerticalStackLayout>
+                    <crudList:CrudListItemActionsPanel />
                 </bottomsheet:SfBottomSheet.BottomSheetContent>
                 <bottomsheet:SfBottomSheet.Content>
 
@@ -147,9 +103,9 @@
                         <!-- Row 0: persistent MD3 Search bar (standalone/docked) — REQ-SEARCHBAR-01/09 -->
                         <appbars:SearchBar x:Name="searchBar"
                                              Grid.Row="0"
-                                             SearchText="{Binding SearchText, Source={x:Reference self}, Mode=TwoWay}"
-                                             Placeholder="{Binding SearchPlaceholder, Source={x:Reference self}}"
-                                             IsElevated="{Binding IsSearchBarElevated, Source={x:Reference self}}" />
+                                             SearchText="{Binding SearchText, Source={x:Reference self}, x:DataType=local:CrudListView, Mode=TwoWay}"
+                                             Placeholder="{Binding SearchPlaceholder, Source={x:Reference self}, x:DataType=local:CrudListView}"
+                                             IsElevated="{Binding IsSearchBarElevated, Source={x:Reference self}, x:DataType=local:CrudListView}" />
 
                         <!-- Row 1: FilterContent slot — Content + visibility assigned in code-behind OnFilterContentChanged.
                              A ContentView host (not ContentPresenter): ContentPresenter only renders inside a ControlTemplate. -->
@@ -170,9 +126,9 @@
                                                            ProgressBackground="{StaticResource SurfaceContainerHighBrush}">
                                 <pulltorefresh:SfPullToRefresh.PullableContent>
                                     <sflv:SfListView x:Name="listView"
-                                                     ItemsSource="{Binding ItemsSource, Source={x:Reference self}}"
-                                                     ItemTemplate="{Binding ItemTemplate, Source={x:Reference self}}"
-                                                     SelectedItemTemplate="{Binding SelectedItemTemplate, Source={x:Reference self}}"
+                                                     ItemsSource="{Binding ItemsSource, Source={x:Reference self}, x:DataType=local:CrudListView}"
+                                                     ItemTemplate="{Binding ItemTemplate, Source={x:Reference self}, x:DataType=local:CrudListView}"
+                                                     SelectedItemTemplate="{Binding SelectedItemTemplate, Source={x:Reference self}, x:DataType=local:CrudListView}"
                                                      AutoFitMode="DynamicHeight"
                                                      SelectionMode="None"
                                                      SelectionGesture="Tap"
@@ -188,27 +144,13 @@
                                 </pulltorefresh:SfPullToRefresh.PullableContent>
                             </pulltorefresh:SfPullToRefresh>
 
-                            <!-- Loading skeleton: stock Border bones (SfShimmer CustomView renders white; this skeleton is custom-shaped,
-                                 so the design § Control mapping fallback applies). Opaque Surface overlay while IsInitialLoading;
-                                 the opacity pulse runs in code-behind. -->
-                            <Grid x:Name="skeletonHost"
-                                  BackgroundColor="{StaticResource Surface}"
-                                  IsVisible="{Binding IsInitialLoading}">
-                                <VerticalStackLayout x:Name="skeletonBones" Spacing="0" VerticalOptions="Start">
-                                    <Border StrokeThickness="0" HeightRequest="56" Margin="0,1" BackgroundColor="{StaticResource SurfaceContainerHighest}" />
-                                    <Border StrokeThickness="0" HeightRequest="56" Margin="0,1" BackgroundColor="{StaticResource SurfaceContainerHighest}" />
-                                    <Border StrokeThickness="0" HeightRequest="56" Margin="0,1" BackgroundColor="{StaticResource SurfaceContainerHighest}" />
-                                    <Border StrokeThickness="0" HeightRequest="56" Margin="0,1" BackgroundColor="{StaticResource SurfaceContainerHighest}" />
-                                    <Border StrokeThickness="0" HeightRequest="56" Margin="0,1" BackgroundColor="{StaticResource SurfaceContainerHighest}" />
-                                    <Border StrokeThickness="0" HeightRequest="56" Margin="0,1" BackgroundColor="{StaticResource SurfaceContainerHighest}" />
-                                </VerticalStackLayout>
-                            </Grid>
+                            <crudList:CrudListSkeleton IsActive="{Binding IsInitialLoading}" />
 
                             <!-- Empty state: no items of this entity type registered -->
                             <states:EmptyState
-                                Illustration="{Binding EmptyNoItemsIllustration, Source={x:Reference self}}"
-                                Headline="{Binding EmptyNoItemsHeadline, Source={x:Reference self}}"
-                                IsVisible="{Binding IsEmptyNoItems, Source={x:Reference self}}"
+                                Illustration="{Binding EmptyNoItemsIllustration, Source={x:Reference self}, x:DataType=local:CrudListView}"
+                                Headline="{Binding EmptyNoItemsHeadline, Source={x:Reference self}, x:DataType=local:CrudListView}"
+                                IsVisible="{Binding IsEmptyNoItems, Source={x:Reference self}, x:DataType=local:CrudListView}"
                                 Margin="32,32,32,88" />
 
                             <!-- Empty state: search returned no results — bound directly via ICrudListViewModel BindingContext -->
@@ -234,10 +176,10 @@
                                     Action2Command="{Binding DeleteSelectedCommand}"
                                     Action2Description="Delete selected" />
                                 <ImageButton Style="{StaticResource SfFab}"
-                                             Source="{Binding FabIcon, Source={x:Reference self}}"
+                                             Source="{Binding FabIcon, Source={x:Reference self}, x:DataType=local:CrudListView}"
                                              VerticalOptions="Center"
-                                             SemanticProperties.Description="{Binding FabDescription, Source={x:Reference self}}"
-                                             Command="{Binding FabCommand, Source={x:Reference self}}" />
+                                             SemanticProperties.Description="{Binding FabDescription, Source={x:Reference self}, x:DataType=local:CrudListView}"
+                                             Command="{Binding FabCommand, Source={x:Reference self}, x:DataType=local:CrudListView}" />
                             </HorizontalStackLayout>
 
                         </Grid>
