@@ -21,6 +21,7 @@ Any reusable custom UI component consumed by 2+ pages/views. Current set (non-ex
 | `AutocompleteField` | `UI/Components/TextFields/` |
 | `SearchInputField` | `UI/Components/TextFields/` |
 | `CrudListView` | `UI/Components/` |
+| `CrudListSkeleton`, `CrudListConfirmPanel`, `CrudListItemActionsPanel` (internal parts of `CrudListView`) | `UI/Components/Lists/CrudList/` |
 | `UnsavedChangesSheet` | `UI/Components/Sheets/` |
 | `SearchBar` | `UI/Components/AppBars/` |
 | `ListItemCheckbox` | `UI/Components/Lists/` |
@@ -39,7 +40,7 @@ Any reusable custom UI component consumed by 2+ pages/views. Current set (non-ex
 
 ### Usage contracts — shared components built for reuse anywhere
 
-**Count consumers transitively.** A component used by a single host view that 2+ pages consume is governed from creation. For example `Menu` sits inside `CrudListView`, which 4 pages use. Creating it needs no four gates, because there is no prior version, but every later change does. Each shared component built for reuse records its usage contract here:
+**Count consumers transitively.** A component used by a single host view that 2+ pages consume is governed from creation. For example `Menu` sits inside `CrudListView`, which 5 pages use. Creating it needs no four gates, because there is no prior version, but every later change does. Each shared component built for reuse records its usage contract here:
 
 | Component | Location | Consumers (2026-11-20) | Usage contract |
 |-----------|----------|------------------------|----------------|
