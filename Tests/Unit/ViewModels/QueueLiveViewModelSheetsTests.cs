@@ -88,4 +88,49 @@ public class QueueLiveViewModelSheetsTests
 
         _queue.Verify(q => q.GetSnapshotAsync(EventId, It.IsAny<DateTime>(), It.IsAny<CancellationToken>()), Times.Exactly(2));
     }
+
+    private async Task AssertBackClosesAsync(Action<QueueLiveViewModel> open, Func<QueueLiveViewModel, bool> isOpen)
+    {
+        var sut = await LoadedAsync(null, Row(1));
+        open(sut);
+        Assert.True(isOpen(sut));
+        _queue.Invocations.Clear();
+        _events.Invocations.Clear();
+
+        var handled = sut.HandleBack();
+
+        Assert.True(handled);
+        Assert.False(isOpen(sut));
+        _queue.VerifyNoOtherCalls();
+        _events.VerifyNoOtherCalls();
+    }
+
+    [Fact]
+    // [AC] REQ-QUEUE-17d: Back closes the Add-singer sheet and changes nothing else.
+    public Task HandleBack_AddSingerSheetOpen_ClosesItAndReturnsTrue() =>
+        AssertBackClosesAsync(s => s.AddSingerCommand.Execute(null), s => s.AddSingerSheet.IsOpen);
+
+    [Fact]
+    // [AC] REQ-QUEUE-17d: Back closes the Song-picker sheet and changes nothing else.
+    public Task HandleBack_SongPickerOpen_ClosesItAndReturnsTrue() =>
+        AssertBackClosesAsync(s => s.SongPicker.OpenFor(1), s => s.SongPicker.IsOpen);
+
+    [Fact]
+    // [AC] REQ-QUEUE-17d: Back closes the Ready-check sheet and changes nothing else.
+    public Task HandleBack_ReadyCheckSheetOpen_ClosesItAndReturnsTrue() =>
+        AssertBackClosesAsync(s => s.IsReadyCheckSheetOpen = true, s => s.IsReadyCheckSheetOpen);
+
+    [Fact]
+    // [AC] REQ-QUEUE-17d: Back closes the End-event question and changes nothing else.
+    public Task HandleBack_EndEventSheetOpen_ClosesItAndReturnsTrue() =>
+        AssertBackClosesAsync(s => s.IsEndEventSheetOpen = true, s => s.IsEndEventSheetOpen);
+
+    [Fact]
+    // [AC] REQ-QUEUE-17d: with no sheet open, Back is not handled and leaves the live screen.
+    public async Task HandleBack_NoSheetOpen_ReturnsFalse()
+    {
+        var sut = await LoadedAsync(null, Row(1));
+
+        Assert.False(sut.HandleBack());
+    }
 }
