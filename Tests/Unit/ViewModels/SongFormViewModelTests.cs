@@ -109,34 +109,24 @@ public class SongFormViewModelTests
     private static AutocompleteSuggestion Pick(SongSuggestionDto dto) =>
         new(dto.Title, string.Empty, dto);
 
-    // [AC] REQ-ART-07/08 (REQ-RMV-01): a local option shows the artist only; the source "Library" is the trailing text.
+    // [AC] REQ-ART-07/08 (REQ-RMV-01): a title option shows the artist only; the trailing text is the source ("Library" local, "Apple Music" remote).
     [Fact]
-    public async Task TitleOptionSource_LocalHit_SupportingTextIsArtistAndLibraryMarker()
+    public async Task TitleOption_SupportingAndTrailingText()
     {
         SetupSearch([LocalDto(1, "Creep", "Radiohead")], [], []);
         var sut = CreateAddFormSut();
 
-        var options = await SearchTitle(sut, "creep");
+        var local = Assert.Single(await SearchTitle(sut, "creep"));
+        Assert.Equal("Creep", local.Headline);
+        Assert.Equal("Radiohead", local.SupportingText);
+        Assert.Equal("Library", local.TrailingText);
 
-        var option = Assert.Single(options);
-        Assert.Equal("Creep", option.Headline);
-        Assert.Equal("Radiohead", option.SupportingText);
-        Assert.Equal("Library", option.TrailingText);
-    }
-
-    // [AC] REQ-ART-07/08 (REQ-RMV-01): a remote option shows the artist only; the source "Deezer" is the trailing text.
-    [Fact]
-    public async Task TitleOptionSource_RemoteHit_SupportingTextIsArtistAndMusicBrainz()
-    {
         SetupSearch([], [], [RemoteDto("Creep", "Radiohead")]);
-        var sut = CreateAddFormSut();
 
-        var options = await SearchTitle(sut, "creep");
-
-        var option = Assert.Single(options);
-        Assert.Equal("Creep", option.Headline);
-        Assert.Equal("Radiohead", option.SupportingText);
-        Assert.Equal("Apple Music", option.TrailingText);   // REQ-ITS-12
+        var remote = Assert.Single(await SearchTitle(sut, "creep"));
+        Assert.Equal("Creep", remote.Headline);
+        Assert.Equal("Radiohead", remote.SupportingText);
+        Assert.Equal("Apple Music", remote.TrailingText);   // REQ-ITS-12
     }
 
     // [AC] REQ-SFT-05: one row per song; local first, then promoted (local rows), then remote.
@@ -306,6 +296,7 @@ public class SongFormViewModelTests
         Assert.True(sut.IsArtistLocked);
         Assert.Equal("dz-99", sut.SelectedExternalId);
         Assert.Equal("Deezer", sut.SelectedProvider);
+        Assert.Null(sut.SelectedArtistId);   // provider artist with no local match is picked by name, no id
         // Explicit Never on the song-service writes and lookups; ShouldShowCharacterCounter (fired by
         // setting SongTitle) is incidental UI feedback, not a write, so it is deliberately not verified.
         songService.Verify(s => s.CreateSongAsync(It.IsAny<int>(), It.IsAny<string>(), It.IsAny<string?>(), It.IsAny<string?>(), It.IsAny<string?>(), It.IsAny<CancellationToken>()), Times.Never);
@@ -333,29 +324,46 @@ public class SongFormViewModelTests
         Assert.True(sut.IsArtistLocked);
     }
 
-    // [AC] REQ-SFT-13: a provider artist that is not local is picked by its name with no id (created on Save).
+    // [AC] REQ-ACREATE-14 (BUG-050/052/065): every programmatic change of ArtistSearchText closes the artist dropdown
+    // (remote pick, clear, suggestion select, edit-mode hydration, blur restore). REQ-SFT-12 covers the remote pick.
     [Fact]
-    public async Task SelectTitle_RemoteOptionArtistNotLocal_LocksTypedArtistWithNoId()
+    public async Task ProgrammaticArtistChange_ClosesDropdown()
     {
-        var sut = CreateAddFormSut();
+        var remotePick = CreateAddFormSut();
+        remotePick.IsArtistDropDownOpen = true;
+        await remotePick.SelectTitleCommand.ExecuteAsync(Pick(RemoteDto(localArtistId: 7, localArtistName: "Radiohead")));
+        Assert.False(remotePick.IsArtistDropDownOpen);
 
-        await sut.SelectTitleCommand.ExecuteAsync(Pick(RemoteDto("Creep", "Radiohead", localArtistId: null, localArtistName: null)));
+        var clear = CreateSut();
+        clear.SelectedArtistId = 7;
+        clear.SelectedArtistName = "Guns N' Roses";
+        clear.ArtistSearchText = "Guns N' Roses";
+        clear.IsArtistLocked = true;
+        clear.IsArtistDropDownOpen = true;
+        clear.ClearArtistCommand.Execute(null);
+        Assert.False(clear.IsArtistDropDownOpen);
 
-        Assert.Null(sut.SelectedArtistId);
-        Assert.Equal("Radiohead", sut.ArtistSearchText);
-        Assert.True(sut.IsArtistLocked);
-    }
+        var select = CreateSut();
+        var artist = new ArtistListItem(7, "Queen", string.Empty, 0);
+        select.IsArtistDropDownOpen = true;
+        select.SelectArtistCommand.Execute(new AutocompleteSuggestion("Queen", artist.CatalogCountText, artist));
+        Assert.False(select.IsArtistDropDownOpen);
 
-    // [AC] REQ-SFT-12: a remote pick closes the artist dropdown and empties its suggestions.
-    [Fact]
-    public async Task RemotePick_ClosesDropdowns()
-    {
-        var sut = CreateAddFormSut();
-        sut.IsArtistDropDownOpen = true;
+        var hydrate = CreateSut();
+        hydrate.ArtistIdRaw = "5";
+        hydrate.ArtistName = "Metallica";
+        hydrate.IsArtistDropDownOpen = true;
+        hydrate.InitializeArtistField();
+        Assert.False(hydrate.IsArtistDropDownOpen);
 
-        await sut.SelectTitleCommand.ExecuteAsync(Pick(RemoteDto(localArtistId: 7, localArtistName: "Radiohead")));
-
-        Assert.False(sut.IsArtistDropDownOpen);
+        var blur = CreateSut();
+        blur.SelectedArtistId = 7;
+        blur.SelectedArtistName = "Guns N' Roses";
+        blur.ArtistSearchText = "Guns N' Rose";
+        blur.IsArtistDropDownOpen = true;
+        blur.ArtistBlurredWithoutSelectionCommand.Execute(null);
+        Assert.Equal("Guns N' Roses", blur.ArtistSearchText);
+        Assert.False(blur.IsArtistDropDownOpen);
     }
 
     // [AC] REQ-SFT-14: X on Artist after a remote pick clears the pending identity and keeps Title (Q21).
@@ -390,11 +398,12 @@ public class SongFormViewModelTests
 
     // ── RemoveUrlAsync (edit mode) ─────────────────────────────────────────
 
-    // [AC] AC-1.5 — URL removal commits to DB immediately (before snackbar is shown)
+    // [AC] AC-1.5 — URL removal commits to DB before the snackbar; UNDO re-inserts the URL
     [Fact]
-    public async Task RemoveUrlAsync_ValidUrl_CommitsDeleteBeforeSnackbar()
+    public async Task RemoveUrlAsync_UndoTapped_ReAddsUrlToList()
     {
         var callOrder = new List<string>();
+        Func<Task>? undo = null;
 
         var urlService = new Mock<ISongKaraokeUrlService>();
         urlService.Setup(s => s.RemoveUrlAsync(It.IsAny<int>(), It.IsAny<string>(), It.IsAny<CancellationToken>()))
@@ -402,9 +411,16 @@ public class SongFormViewModelTests
                   .ReturnsAsync((true, string.Empty));
         urlService.Setup(s => s.GetUrlsForSongAsync(It.IsAny<int>(), It.IsAny<CancellationToken>()))
                   .ReturnsAsync([]);
+        var reAdded = MakeDto();
+        urlService.Setup(s => s.AddUrlAsync(It.IsAny<int>(), It.IsAny<string>(), It.IsAny<string?>(), It.IsAny<CancellationToken>()))
+                  .ReturnsAsync((true, string.Empty, reAdded));
         var snackbar = new Mock<ISnackbarComponent>();
         snackbar.Setup(s => s.ShowWithUndoAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<Func<Task>>()))
-                .Callback<string, string, Func<Task>>((_, _, _) => callOrder.Add("snackbar"))
+                .Callback<string, string, Func<Task>>((_, _, action) =>
+                {
+                    callOrder.Add("snackbar");
+                    undo = action;
+                })
                 .Returns(Task.CompletedTask);
 
         var sut = CreateSut(urlService: urlService, snackbar: snackbar);
@@ -417,35 +433,13 @@ public class SongFormViewModelTests
         await sut.RemoveUrlCommand.ExecuteAsync(dto);
 
         Assert.Equal(["remove", "snackbar"], callOrder);
-    }
+        Assert.DoesNotContain(sut.KaraokeUrls, u => u.VideoId == "abc123");
 
-    // [AC] AC-1.5 — UNDO re-inserts the URL
-    [Fact]
-    public async Task RemoveUrlAsync_UndoTapped_ReAddsUrlToList()
-    {
-        var urlService = new Mock<ISongKaraokeUrlService>();
-        urlService.Setup(s => s.RemoveUrlAsync(It.IsAny<int>(), It.IsAny<string>(), It.IsAny<CancellationToken>()))
-                  .ReturnsAsync((true, string.Empty));
-        urlService.Setup(s => s.GetUrlsForSongAsync(It.IsAny<int>(), It.IsAny<CancellationToken>()))
-                  .ReturnsAsync([]);
-        var reAdded = MakeDto();
-        urlService.Setup(s => s.AddUrlAsync(It.IsAny<int>(), It.IsAny<string>(), It.IsAny<string?>(), It.IsAny<CancellationToken>()))
-                  .ReturnsAsync((true, string.Empty, reAdded));
-        var snackbar = new Mock<ISnackbarComponent>();
-        snackbar.Setup(s => s.ShowWithUndoAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<Func<Task>>()))
-                .Callback<string, string, Func<Task>>((_, _, action) => action().GetAwaiter().GetResult())
-                .Returns(Task.CompletedTask);
-
-        var sut = CreateSut(urlService: urlService, snackbar: snackbar);
-        sut.SongIdRaw = "42";
-        await WaitUntilAsync(() => !sut.IsSongLoading);
-
-        var dto = MakeDto();
-        sut.KaraokeUrls.Add(dto);
-
-        await sut.RemoveUrlCommand.ExecuteAsync(dto);
+        Assert.NotNull(undo);
+        await undo();
 
         Assert.Contains(sut.KaraokeUrls, u => u.VideoId == "abc123");
+        urlService.Verify(s => s.AddUrlAsync(42, It.IsAny<string>(), It.IsAny<string?>(), It.IsAny<CancellationToken>()), Times.Once);
     }
 
     // [AC] AC-1.5 — Remove fails → show error, list unchanged
@@ -924,23 +918,6 @@ public class SongFormViewModelTests
         Assert.Equal(string.Empty, sut.ArtistSearchText);
     }
 
-    // [AC] REQ-ACREATE-15 (BUG-065): the clear (X) icon also sets ArtistSearchText programmatically
-    // (to empty) and must close the suggestion dropdown, same as every other programmatic assignment.
-    [Fact]
-    public void ClearArtist_ClosesDropdown()
-    {
-        var sut = CreateSut();
-        sut.SelectedArtistId = 7;
-        sut.SelectedArtistName = "Guns N' Roses";
-        sut.ArtistSearchText = "Guns N' Roses";
-        sut.IsArtistLocked = true;
-        sut.IsArtistDropDownOpen = true; // simulate the popup being open before the clear
-
-        sut.ClearArtistCommand.Execute(null);
-
-        Assert.False(sut.IsArtistDropDownOpen);
-    }
-
     // [AC] REQ-ACREATE-15: a deliberate clear must not be silently overwritten by the
     // restore-prior-selection branch on the next blur.
     [Fact]
@@ -998,53 +975,6 @@ public class SongFormViewModelTests
     // keystroke instead, causing BUG-065(b)/BUG-066). The real mechanism is the two-way bound
     // IsArtistDropDownOpen property (SongFormPage.xaml: AutoCompleteEdit.IsDropDownOpen) — every
     // site that sets ArtistSearchText programmatically also sets IsArtistDropDownOpen = false.
-
-    // [AC] REQ-ACREATE-12 (BUG-050/065): selecting a suggestion sets ArtistSearchText
-    // programmatically and must close the suggestion dropdown.
-    [Fact]
-    public void SelectArtist_ExistingSuggestion_ClosesDropdown()
-    {
-        var sut = CreateSut();
-        var artist = new ArtistListItem(7, "Queen", string.Empty, 0);
-        var suggestion = new AutocompleteSuggestion("Queen", artist.CatalogCountText, artist);
-        sut.IsArtistDropDownOpen = true; // simulate the popup being open before the select
-
-        sut.SelectArtistCommand.Execute(suggestion);
-
-        Assert.False(sut.IsArtistDropDownOpen);
-    }
-
-    // [AC] REQ-ACREATE-14 (BUG-052/065): edit-mode field hydration (InitializeArtistField) also
-    // sets ArtistSearchText programmatically and must close the suggestion dropdown.
-    [Fact]
-    public void InitializeArtistField_WithArtistId_ClosesDropdown()
-    {
-        var sut = CreateSut();
-        sut.ArtistIdRaw = "5";
-        sut.ArtistName = "Metallica";
-        sut.IsArtistDropDownOpen = true; // simulate the popup being open before hydration
-
-        sut.InitializeArtistField();
-
-        Assert.False(sut.IsArtistDropDownOpen);
-    }
-
-    // [AC] REQ-ACREATE-03 (BUG-065): blurring without a new selection restores the prior artist
-    // name into ArtistSearchText programmatically — this restore must also close the dropdown.
-    [Fact]
-    public void ArtistBlurredWithoutSelection_RestoresPriorSelection_ClosesDropdown()
-    {
-        var sut = CreateSut();
-        sut.SelectedArtistId = 7;
-        sut.SelectedArtistName = "Guns N' Roses";
-        sut.ArtistSearchText = "Guns N' Rose"; // user typed-then-blurred without selecting
-        sut.IsArtistDropDownOpen = true; // simulate the popup being open before blur
-
-        sut.ArtistBlurredWithoutSelectionCommand.Execute(null);
-
-        Assert.Equal("Guns N' Roses", sut.ArtistSearchText);
-        Assert.False(sut.IsArtistDropDownOpen);
-    }
 
 
     // ── BUG-009: buffered URLs ────────────────────────────────────────────
