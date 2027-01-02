@@ -59,11 +59,15 @@ public class CrudListBehaviourTests
         sut.LoadMoreCommand.Execute(null);
         await WaitUntil(() => !sut.IsRefreshing);
 
-        Assert.False(sut.IsRefreshing);
         Assert.Equal(["a", "b"], sut.ItemsList);
 
-        await Task.Delay(100); // lets the failed load release its in-progress flag
-        sut.LoadMoreCommand.Execute(null);
+        // The command is ignored until the failed load releases its in-progress flag, so it is repeated until the second
+        // request is seen. Extra calls request nothing: they are ignored while that request runs and once all rows are in.
+        await WaitUntil(() =>
+        {
+            sut.LoadMoreCommand.Execute(null);
+            return requestedPages.Count >= 2;
+        });
         await WaitUntil(() => sut.ItemsList.Count == 4);
 
         Assert.Equal([2, 2], requestedPages);
