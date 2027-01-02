@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using MyVocaList.Contracts.Enums;
 using MyVocaList.Infra;
 using MyVocaList.Infra.Repository;
 using MyVocaList.Tests.Infrastructure;
@@ -22,8 +23,6 @@ public class SongRepositoryTests : IAsyncLifetime
         await _db.DeleteTestDatabaseAsync();
         await _db.DisposeAsync();
     }
-
-    // ── AddAsync / GetByIdAsync ───────────────────────────────────────────
 
     // ── GetPagedAsync ─────────────────────────────────────────────────────
 
@@ -85,6 +84,27 @@ public class SongRepositoryTests : IAsyncLifetime
 
         Assert.NotNull(found);
         Assert.Equal("Light My Fire", found.Title);
+    }
+
+    // [AC] REQ-SLD-22: a saved lyrics origin reads back equal, and the column stores the enum name
+    [Theory]
+    [InlineData(LyricsOrigin.LyricsSource)]
+    [InlineData(LyricsOrigin.User)]
+    [InlineData(LyricsOrigin.NoneFound)]
+    public async Task LyricsOrigin_EachValueRoundTrips(LyricsOrigin origin)
+    {
+        var artist = await SeedArtistAsync("Metallica");
+        var song = MakeSong(artist.Id, "One");
+        song.LyricsOrigin = origin;
+        _db.Set<Song>().Add(song);
+        await _db.SaveChangesAsync();
+
+        var rawText = await _db.Database.SqlQueryRaw<string>("SELECT LyricsOrigin AS Value FROM Songs").SingleAsync();
+        _db.ChangeTracker.Clear();
+        var stored = await _repo.GetByIdAsync(song.Id, CancellationToken.None);
+
+        Assert.Equal(origin.ToString(), rawText);
+        Assert.Equal(origin, stored!.LyricsOrigin);
     }
 
     // ── DeleteAsync ───────────────────────────────────────────────────────
