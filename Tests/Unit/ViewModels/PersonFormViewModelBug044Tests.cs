@@ -50,5 +50,22 @@ public class PersonFormViewModelBug044Tests
         Assert.Contains("personBirthDay=15", navigatedRoute);
         Assert.Contains("personBirthMonth=3", navigatedRoute);
         Assert.DoesNotContain("personBirthday=", navigatedRoute);
+
+        // Second singer, no email and no birthday: the route still navigates, with those parameters empty.
+        var bare = new Person { Id = 8, FullName = "Ana Lima", BirthDay = null, BirthMonth = null, Email = null };
+        var bareSut = CreateSut();
+        string bareRoute = null;
+        _navigationMock.Setup(n => n.GoToAsync(It.IsAny<string>()))
+                       .Callback<string>(r => bareRoute = r)
+                       .Returns(Task.CompletedTask);
+
+        await bareSut.SuggestionSelectedCommand.ExecuteAsync(SuggestionFor(bare));
+
+        Assert.StartsWith($"../{Routes.PersonForm}?", bareRoute);
+        Assert.Contains("personId=8", bareRoute);
+        Assert.Contains($"personName={Uri.EscapeDataString(bare.FullName)}", bareRoute);
+        Assert.Contains("personBirthDay=&", bareRoute);
+        Assert.Contains("personBirthMonth=&", bareRoute);
+        Assert.EndsWith("personEmail=", bareRoute);
     }
 }

@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.IO;
 using CommunityToolkit.Mvvm.Messaging;
 using MyVocaList.Contracts.DTOs.Venues;
@@ -132,6 +133,32 @@ public class VenueFormViewModelProfileTests
         Assert.Equal("Brasil", sut.Country);
         Assert.Equal(-23.55, sut.Latitude);
         Assert.Equal(-46.65, sut.Longitude);
+    }
+
+    // [AC] REQ-VEN-24: the map picker route writes coordinates with a decimal point, even under pt-BR (decimal comma).
+    [Fact]
+    public async Task PickOnMap_UnderPortugueseBrazil_RouteCarriesDecimalPointCoordinates()
+    {
+        var previous = CultureInfo.CurrentCulture;
+        CultureInfo.CurrentCulture = new CultureInfo("pt-BR");
+        try
+        {
+            var navigation = new Mock<INavigationService>();
+            var sut = new VenueFormViewModel(_serviceMock.Object, _snackMock.Object, _loggerMock.Object,
+                _imageStoreMock.Object, _photoPickerMock.Object, _messenger,
+                _pictureLookupMock.Object, _fetcherMock.Object, navigation.Object);
+            StubEditVenue(new VenueEditDto(7, "Jazz Club", null, VenueAddress.Empty, -23.5, -46.6));
+            sut.VenueIdRaw = "7";
+
+            await sut.PickOnMapCommand.ExecuteAsync(null);
+
+            navigation.Verify(n => n.GoToAsync(It.Is<string>(route =>
+                route.Contains("lat=-23.5") && route.Contains("lon=-46.6"))), Times.Once);
+        }
+        finally
+        {
+            CultureInfo.CurrentCulture = previous;
+        }
     }
 
     [Fact]

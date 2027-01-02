@@ -52,6 +52,25 @@ public class SongServiceCatalogPropagationTests
         return await db.Songs.AsNoTracking().Where(s => s.Id == songId).Select(s => s.ArtistId).SingleAsync();
     }
 
+    // [AC] REQ-CATPROP-08: outside catalog mode the selected songs are deleted by id; the rest stay and the service reports the count.
+    [Fact]
+    public async Task DeleteSongsAsync_TwoOfThreeSongs_DeletesOnlySelectedAndReportsCount()
+    {
+        await using var host = UnitOfWorkTestHost.Create();
+        var artistId = await SeedArtistAsync(host, "Delete Artist");
+        var first = await CreateSongAsync(host, artistId, "Delete One");
+        var second = await CreateSongAsync(host, artistId, "Delete Two");
+        var kept = await CreateSongAsync(host, artistId, "Delete Kept");
+
+        var (success, message) = await host.Resolve<ISongService>().DeleteSongsAsync([first, second], CancellationToken.None);
+
+        Assert.True(success);
+        Assert.Equal("2 songs deleted", message);
+        await using var db = FreshContext(host);
+        var remaining = await db.Songs.AsNoTracking().Select(s => s.Id).ToListAsync();
+        Assert.Equal(new[] { kept }, remaining);
+    }
+
     private static SongFormSaveRequest AddRequest(int? artistId, string? artistText, string title)
         => new(null, title, Lyrics: null, artistId, artistText, ExternalProvider: null, ExternalId: null,
             PendingUrls: [], new ArtistDecision.None(), SongDecision.None);

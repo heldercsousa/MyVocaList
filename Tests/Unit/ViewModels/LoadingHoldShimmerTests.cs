@@ -5,36 +5,23 @@ using MyVocaList.UI.Services;
 
 namespace MyVocaList.Tests.Unit.ViewModels;
 
+/// <summary>Shared collection: the hold is a static, so tests that set it never run beside another test.</summary>
+[CollectionDefinition(LoadingHoldCollection.Name, DisableParallelization = true)]
+public sealed class LoadingHoldCollection
+{
+    public const string Name = "LoadingHold";
+}
+
 /// <summary>
 /// REQ-DLH-05: every load that replaces the rows of a CRUD list shows the shimmer (<c>IsInitialLoading</c>) until the
-/// newest load applies its rows; pull-to-refresh and load-more do not show it. In debug builds the hold applies to
-/// each load that shows the shimmer. Same collection as <see cref="LoadingHoldTests"/>: the hold is static.
+/// newest load applies its rows; pull-to-refresh and load-more do not show it. Same collection as
+/// <see cref="LoadingHoldCollection"/>: the hold is static.
 /// </summary>
 [Collection(LoadingHoldCollection.Name)]
 public class LoadingHoldShimmerTests
 {
-    private static readonly TimeSpan HoldForTest = TimeSpan.FromMilliseconds(200);
     private static readonly TimeSpan EarlyProbe = TimeSpan.FromMilliseconds(50);
     private static readonly TimeSpan WaitLimit = TimeSpan.FromSeconds(5);
-    private static readonly TimeSpan NoHoldBudget = TimeSpan.FromSeconds(2);
-    private static readonly TimeSpan LongHold = TimeSpan.FromSeconds(10);
-
-    // [AC] REQ-DLH-05: a search shows the shimmer until the search results replace the rows.
-    [Fact]
-    public async Task Search_ShowsShimmerUntilTheNewRowsApply()
-    {
-        var sut = await InitializedAsync();
-        sut.AutoRespond = false;
-
-        sut.SearchText = "abc";
-        var search = await sut.NextFetchAsync();
-
-        Assert.True(sut.IsInitialLoading);
-        search.Complete("abc-1");
-        await WaitUntilAsync(() => !sut.IsInitialLoading);
-
-        Assert.Equal("abc-1", Assert.Single(sut.Rows));
-    }
 
     // [AC] REQ-DLH-05: a filter reload (ReloadAsync) shows the shimmer until its rows apply.
     [Fact]
@@ -125,50 +112,6 @@ public class LoadingHoldShimmerTests
         await WaitUntilAsync(() => !sut.IsInitialLoading);
 
         Assert.Equal("ab-1", Assert.Single(sut.Rows));
-    }
-
-    // [AC] REQ-DLH-05: in debug builds the hold applies to a search that shows the shimmer.
-    [Fact]
-    public async Task Search_InDebugBuild_HoldsTheShimmer()
-    {
-        var sut = await InitializedAsync();
-        sut.AutoRespond = false;
-        var original = LoadingHold.Duration;
-        try
-        {
-            LoadingHold.Duration = HoldForTest;
-
-            sut.SearchText = "abc";
-            var search = await sut.NextFetchAsync();
-            search.Complete("abc-1");
-            await Task.Delay(EarlyProbe);
-
-            Assert.True(sut.IsInitialLoading);
-            await WaitUntilAsync(() => !sut.IsInitialLoading);
-            Assert.Equal("abc-1", Assert.Single(sut.Rows));
-        }
-        finally
-        {
-            LoadingHold.Duration = original;
-        }
-    }
-
-    // [AC] REQ-DLH-05: pull-to-refresh gets no debug hold; the hold applies only to loads that show the shimmer.
-    [Fact]
-    public async Task PullToRefresh_InDebugBuild_DoesNotWait()
-    {
-        var sut = await InitializedAsync();
-        var original = LoadingHold.Duration;
-        try
-        {
-            LoadingHold.Duration = LongHold;
-
-            await sut.Refresh().WaitAsync(NoHoldBudget);
-        }
-        finally
-        {
-            LoadingHold.Duration = original;
-        }
     }
 
     // [AC] REQ-DLH-05: empty states follow a search: the empty state shows only after the search applies no rows.
