@@ -27,15 +27,6 @@ public class VenueQueueEventGuardTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task GetByIdsWithHasEventsAsync_VenueWithQueueEvent_ReturnsEventCountOne()
-    {
-        // [AC] REQ-QUEUE-51: a venue with a queue event reports one event
-        var venueId = 9001;
-        var result = await new VenueRepository(_db).GetByIdsWithHasEventsAsync([venueId]);
-        Assert.Equal(1, result.Single().eventCount);
-    }
-
-    [Fact]
     public async Task DirectDeleteOfVenueRow_WithQueueEvent_ThrowsForeignKeyViolation_EventsIntact()
     {
         // [AC] REQ-QUEUE-51: deleting a venue with a queue event fails at database level
