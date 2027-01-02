@@ -1,4 +1,4 @@
-using CommunityToolkit.Mvvm.Messaging;
+﻿using CommunityToolkit.Mvvm.Messaging;
 using Moq;
 using MyVocaList.Domain.ServicesInterfaces;
 using MyVocaList.Services;
@@ -67,20 +67,6 @@ public class YouTubeSearchViewModelTests
         Assert.False(vm.AddCommand.CanExecute(null));
     }
 
-    // [AC] REQ-YTS-03: with a video open the bar offers "Add to song"; nothing is sent without the tap.
-    [Fact]
-    public void OnAddressChanged_NewVideo_OffersAddWithoutSending()
-    {
-        var vm = CreateViewModel();
-
-        vm.OnAddressChanged(VideoAddress);
-
-        Assert.True(vm.IsBarVisible);
-        Assert.Equal("Add to song", vm.AddButtonText);
-        Assert.True(vm.AddCommand.CanExecute(null));
-        Assert.Empty(_sent);
-    }
-
     // [AC] REQ-YTS-04: a linked or pending video shows "Added".
     [Fact]
     public void OnAddressChanged_LinkedVideo_ShowsAdded()
@@ -94,12 +80,18 @@ public class YouTubeSearchViewModelTests
         Assert.False(vm.AddCommand.CanExecute(null));
     }
 
+    // [AC] REQ-YTS-03: with a video open the bar offers "Add to song"; nothing is sent without the tap.
     // [AC] REQ-YTS-06: adding sends the id once, marks it added and keeps the page ready for more videos.
     [Fact]
     public void Add_SendsOneMessagePerVideo_AndShowsAdded()
     {
         var vm = CreateViewModel();
         vm.OnAddressChanged(VideoAddress);
+
+        Assert.True(vm.IsBarVisible);
+        Assert.Equal("Add to song", vm.AddButtonText);
+        Assert.True(vm.AddCommand.CanExecute(null));
+        Assert.Empty(_sent);
 
         vm.AddCommand.Execute(null);
         vm.AddCommand.Execute(null);

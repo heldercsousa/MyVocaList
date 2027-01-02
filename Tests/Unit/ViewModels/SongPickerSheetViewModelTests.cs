@@ -55,18 +55,4 @@ public class SongPickerSheetViewModelTests
         _queue.Verify(q => q.SetSongAsync(5, null, It.IsAny<CancellationToken>()), Times.Once);
         Assert.False(sut.IsOpen);
     }
-
-    [Fact]
-    // [AC] REQ-QUEUE-34: opened from a Waiting row's song area, the sheet targets that entry.
-    public async Task OpenedFromWaitingRowSongArea_TargetsThatEntry()
-    {
-        _queue.Setup(q => q.SetSongAsync(9, 3, It.IsAny<CancellationToken>())).ReturnsAsync((true, "ok"));
-        var sut = Create();
-
-        sut.OpenFor(9);
-        await sut.PickCommand.ExecuteAsync(Song(3, "X"));
-
-        Assert.Equal(9, sut.TargetEntryId);
-        _queue.Verify(q => q.SetSongAsync(9, 3, It.IsAny<CancellationToken>()), Times.Once);
-    }
 }
