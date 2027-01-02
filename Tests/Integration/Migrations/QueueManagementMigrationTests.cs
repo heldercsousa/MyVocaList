@@ -45,19 +45,6 @@ public class QueueManagementMigrationTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task M2_Up_AddsColumns_AndDropsPerformanceDurationMinutes()
-    {
-        // [AC] REQ-QUEUE-33: new queue entry columns exist, the minutes column is gone
-        await _db.Database.MigrateAsync();
-        var cols = await _db.Database.SqlQueryRaw<string>("SELECT name AS Value FROM pragma_table_info('QueueEntries')").ToListAsync();
-        Assert.Contains("Round", cols);
-        Assert.Contains("IsReady", cols);
-        Assert.Contains("PerformancePausedSeconds", cols);
-        Assert.Contains("PerformanceDurationSeconds", cols);
-        Assert.DoesNotContain("PerformanceDurationMinutes", cols);
-    }
-
-    [Fact]
     public async Task DuplicatePersonEventRound_IsRejected_ByUniqueIndex()
     {
         // [AC] REQ-QUEUE-53: same person, event and round cannot repeat

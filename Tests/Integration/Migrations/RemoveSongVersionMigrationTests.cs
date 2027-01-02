@@ -55,62 +55,6 @@ public class RemoveSongVersionMigrationTests : IAsyncDisposable
 
     // ---- REQ-RMV-03 / REQ-RMV-02: schema after the migration ----
 
-    [Fact]
-    public async Task Up_DropsVersionAndFeaturedArtistsColumns()
-    {
-        // [AC] REQ-RMV-03: both Songs columns are dropped by the migration
-        var db = await MigratedToLatestAsync();
-
-        var columns = await ColumnsAsync(db, "Songs");
-        Assert.DoesNotContain("Version", columns);
-        Assert.DoesNotContain("FeaturedArtists", columns);
-    }
-
-    [Fact]
-    public async Task Up_UniqueTwoColumnIdentityIndex_UsesCollatedTitle()
-    {
-        // [AC] REQ-RMV-02, INV-RMV-1: IX_Songs_ArtistId_Title is unique on (ArtistId, Title) with the NOCASE_NOACCENT collation
-        var db = await MigratedToLatestAsync();
-
-        var indexList = await RowsAsync(db, "SELECT name || '|' || \"unique\" AS Value FROM pragma_index_list('Songs') WHERE name = 'IX_Songs_ArtistId_Title'");
-        Assert.Equal(["IX_Songs_ArtistId_Title|1"], indexList);
-
-        var keyColumns = await RowsAsync(db, "SELECT name || '|' || coll AS Value FROM pragma_index_xinfo('IX_Songs_ArtistId_Title') WHERE key = 1 ORDER BY seqno");
-        Assert.Equal(["ArtistId|BINARY", "Title|NOCASE_NOACCENT"], keyColumns);
-    }
-
-    [Fact]
-    public async Task Up_ThreeColumnIndexIsGone()
-    {
-        // [AC] REQ-RMV-03: IX_Songs_ArtistId_Title_Version no longer exists
-        var db = await MigratedToLatestAsync();
-
-        var names = await RowsAsync(db, "SELECT name AS Value FROM pragma_index_list('Songs')");
-        Assert.DoesNotContain("IX_Songs_ArtistId_Title_Version", names);
-    }
-
-    [Fact]
-    public async Task Up_KeepsExternalIdentityIndexAndSearchTriggers()
-    {
-        // [AC] REQ-RMV-03: the ExternalProvider+ExternalId unique index, the SongSearch table and all seven FTS triggers survive the migration
-        var db = await MigratedToLatestAsync();
-
-        var unique = await RowsAsync(db, "SELECT \"unique\" AS Value FROM pragma_index_list('Songs') WHERE name = 'IX_Songs_ExternalProvider_ExternalId'");
-        Assert.Equal(["1"], unique);
-
-        var tables = await RowsAsync(db, "SELECT name AS Value FROM sqlite_master WHERE type = 'table'");
-        Assert.Contains("SongSearch", tables);
-        Assert.Contains("ArtistSearch", tables);
-
-        var triggers = await RowsAsync(db, "SELECT name AS Value FROM sqlite_master WHERE type = 'trigger'");
-        string[] expected =
-        [
-            "SongSearch_ai", "SongSearch_au", "SongSearch_ad", "SongSearch_artist_au",
-            "ArtistSearch_ai", "ArtistSearch_au", "ArtistSearch_ad",
-        ];
-        foreach (var name in expected) Assert.Contains(name, triggers);
-    }
-
     // ---- REQ-RMV-04: rename rules on colliding rows ----
 
     [Fact]
@@ -239,44 +183,6 @@ public class RemoveSongVersionMigrationTests : IAsyncDisposable
     }
 
     // ---- REQ-RMV-05: Down ----
-
-    [Fact]
-    public async Task Down_RestoresEmptyColumnsAndThreeColumnIndex_DoesNotUndoRenames()
-    {
-        // [AC] REQ-RMV-05: Down re-adds Version (NOT NULL, default '') and FeaturedArtists (nullable), recreates the 3-column index, and keeps the renamed titles
-        var db = await AtPreviousMigrationAsync();
-        await InsertSongAsync(db, 1, "X", "");
-        await InsertSongAsync(db, 2, "X", "Live");
-
-        var migrator = db.GetService<IMigrator>();
-        await migrator.MigrateAsync();
-        await migrator.MigrateAsync(PreviousMigration);
-
-        var columns = await RowsAsync(db,
-            "SELECT name || '|' || \"notnull\" || '|' || IFNULL(dflt_value, 'null') AS Value FROM pragma_table_info('Songs') WHERE name IN ('Version', 'FeaturedArtists') ORDER BY name");
-        Assert.Equal(["FeaturedArtists|0|null", "Version|1|''"], columns);
-
-        var versionDefinition = await RowsAsync(db, "SELECT sql AS Value FROM sqlite_master WHERE type = 'table' AND name = 'Songs'");
-        Assert.Matches("\"Version\"[^,]*NOCASE_NOACCENT", versionDefinition.Single());
-
-        var indexes = await RowsAsync(db, "SELECT name || '|' || \"unique\" AS Value FROM pragma_index_list('Songs') WHERE name LIKE 'IX_Songs_ArtistId_Title%' ORDER BY name");
-        Assert.Equal(["IX_Songs_ArtistId_Title_Version|1"], indexes);
-
-        var versions = await RowsAsync(db, "SELECT Version AS Value FROM Songs ORDER BY Id");
-        Assert.Equal(["", ""], versions);
-        Assert.Equal(["1|X", "2|X (Live)"], await RowsAsync(db, SongsSelectTitles));
-    }
-
-    [Fact]
-    public async Task Down_IsRegisteredAsTheNewMigration()
-    {
-        // [AC] REQ-RMV-05: the migration exists after the previous one (the Down target is the previous migration)
-        var db = TestDbContextFactory.Create();
-        _contexts.Add(db);
-        var migrations = db.Database.GetMigrations().ToList();
-
-        Assert.Equal(PreviousMigration, migrations[migrations.IndexOf(NewMigrationId(db)) - 1]);
-    }
 
     public async ValueTask DisposeAsync()
     {

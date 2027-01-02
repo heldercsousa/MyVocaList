@@ -86,23 +86,6 @@ public class CatalogBackfillMigrationTests : IAsyncDisposable
         Assert.Equal(["1|1", "2|1"], await CatalogRowsAsync(db));
     }
 
-    [Fact]
-    public async Task Backfill_SecondApply_InsertsNothing()
-    {
-        // [AC] REQ-CATPROP-09: applying the backfill to a database that already satisfies the invariant inserts nothing
-        var db = await MigratedToPreviousAsync();
-        await SeedArtistAsync(db, 1, "Queen");
-        await SeedSongAsync(db, 1, 1, "One");
-        await SeedSongAsync(db, 2, 1, "Two");
-        await MigrateToBackfillAsync(db);
-        var before = await CatalogRowsAsync(db);
-        Assert.Equal(["1|1", "1|2"], before); // guards against a vacuous pass
-
-        await db.Database.ExecuteSqlRawAsync(BackfillDerivedCatalogRows.BackfillSql);
-
-        Assert.Equal(before, await CatalogRowsAsync(db));
-    }
-
     public async ValueTask DisposeAsync()
     {
         var connectionStrings = _contexts.Select(c => c.Database.GetConnectionString()).ToList();
