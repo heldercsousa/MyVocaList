@@ -47,8 +47,8 @@ Every linked example exists.
 
 Sizes in bytes: C#, data and forms 29,525 → about 20,200; CRUD list 20,425 → 11,926; testing 16,601 → about 5,300.
 
-## For Helder
+## Answered (Helder, 2027-01-01: "always follow MD3 recommended patterns")
 
-1. **Confirm sheet height:** the guide said 0.28, the code uses 0.32. The number is no longer in the guide.
-2. **Save button:** the Artist, Person and Venue forms still have no Save item in the top app bar, against the rule.
-3. **Silent catches** outside the allowed cases: `OverlayService.cs`, `BackupService.cs`.
+1. **Confirm sheet height:** the code keeps 0.32. MD3 lists the height as "Variable", with an initial position of at most 50% of the screen.
+2. **Save button:** Save moves to the top app bar on all forms. Item `all-full-screen-forms-save-from-the-top-app-bar`.
+3. **Silent catches:** both now catch only the expected errors and log them.

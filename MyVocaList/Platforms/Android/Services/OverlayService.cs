@@ -3,6 +3,7 @@ using Android.OS;
 using Android.Provider;
 using Android.Views;
 using Android.Widget;
+using Microsoft.Extensions.Logging;
 using AColor = Android.Graphics.Color;
 using AFormat = Android.Graphics.Format;
 
@@ -11,13 +12,15 @@ namespace MyVocaList.Platforms.Android.Services;
 public class OverlayService : IOverlayService
 {
     private readonly Context _context;
+    private readonly ILogger<OverlayService> _logger;
     private IWindowManager? _windowManager;
     private TextView? _overlayView;
     private global::Android.Animation.AnimatorSet? _activeAnimation;
 
-    public OverlayService(Context context)
+    public OverlayService(Context context, ILogger<OverlayService> logger)
     {
         _context = context;
+        _logger = logger;
     }
 
     public bool IsPermissionGranted =>
@@ -90,7 +93,10 @@ public class OverlayService : IOverlayService
         {
             _windowManager.RemoveView(_overlayView);
         }
-        catch { /* view may already be detached */ }
+        catch (Java.Lang.IllegalArgumentException ex)
+        {
+            _logger.LogDebug(ex, "Overlay view was not attached when dismissing");
+        }
         _overlayView = null;
         _windowManager = null;
     }

@@ -1,12 +1,13 @@
 ---
 id: g7-ui-and-ux-toolkit
 title: G7 UI and UX toolkit
-status: 🟡 In Progress
+status: ✅ Done
 target: 2026-12-30
 section: DevCycleCraft
 parent: guidelines-live-sources
 goal: Add design critique, accessibility review and screen generation tools for our own app.
 gate: waits for G2 and G3; the Stitch key comes from Helder
+closed: 2027-01
 kind: change
 ---
 
@@ -34,7 +35,6 @@ A review of the Venues page exists; Stitch returns one screen in our colours onc
 - `/sln-ux-review` added.
 - `DESIGN.md` is generated from the XAML by `.claude/scripts/design_md.py`; Google's linter reports 0 errors and 0 warnings.
 
-**Open, both need Helder:**
+**Stitch (2027-01-01):** works with Helder's key. Test project "MCP connection test", one "Venues" screen with invented data, no quota information returned. Stitch rebuilt the palette from `primary` (for example `primary-container` became `#ffb1c0` instead of `#ff4c83`) and changed the font, so its output shows layout only.
 
-1. Stitch: create the key, set `STITCH_API_KEY`, remove `stitch` from `disabledMcpjsonServers`, then generate one test screen.
-2. Run `/sln-ux-review` on the Venues page with the phone connected.
+**First review (2027-01-01):** `/sln-ux-review` ran on the queue screens instead of Venues, with 27 ranked findings: `BusinessFeatures/queue-management/changes/2026-12-30-q2-ux-critique-of-the-queue-screens/ux-review.md`.

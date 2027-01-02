@@ -991,6 +991,7 @@ Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "backlog-archive", "backlog-
 		Docs\Management\backlog-archive\BACKLOG-ARCHIVE-2026-09.md = Docs\Management\backlog-archive\BACKLOG-ARCHIVE-2026-09.md
 		Docs\Management\backlog-archive\BACKLOG-ARCHIVE-2026-11.md = Docs\Management\backlog-archive\BACKLOG-ARCHIVE-2026-11.md
 		Docs\Management\backlog-archive\BACKLOG-ARCHIVE-2026-12.md = Docs\Management\backlog-archive\BACKLOG-ARCHIVE-2026-12.md
+		Docs\Management\backlog-archive\BACKLOG-ARCHIVE-2027-01.md = Docs\Management\backlog-archive\BACKLOG-ARCHIVE-2027-01.md
 	EndProjectSection
 EndProject
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Bugs", "Bugs", "{1AAD9972-3FB1-449D-B8DD-145C107CBD67}"
@@ -2611,6 +2612,35 @@ Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "2027-01-01-remove-productio
 		Docs\Management\DevCycleCraft\test-suite-reduction\changes\2027-01-01-remove-production-code-nobody-calls\README.md = Docs\Management\DevCycleCraft\test-suite-reduction\changes\2027-01-01-remove-production-code-nobody-calls\README.md
 	EndProjectSection
 EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "changes", "changes", "{5EFA9F81-B30C-57ED-A997-BFA621A1A895}"
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "2027-01-01-search-bar-follows-md3-margin-and-colour", "2027-01-01-search-bar-follows-md3-margin-and-colour", "{55AFCC81-577B-5D2B-88A2-3492EB6794B4}"
+	ProjectSection(SolutionItems) = preProject
+		Docs\Management\DevCycleCraft\appbar-searchbar-redesign\changes\2027-01-01-search-bar-follows-md3-margin-and-colour\README.md = Docs\Management\DevCycleCraft\appbar-searchbar-redesign\changes\2027-01-01-search-bar-follows-md3-margin-and-colour\README.md
+	EndProjectSection
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "changes", "changes", "{338F9B1F-8EEF-56EC-AA44-8AF887DDAEE0}"
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "2027-01-01-floating-toolbar-uses-the-md3-vibrant-colour-roles", "2027-01-01-floating-toolbar-uses-the-md3-vibrant-colour-roles", "{7E124824-DC49-5FFC-A66F-76CC664F7140}"
+	ProjectSection(SolutionItems) = preProject
+		Docs\Management\DevCycleCraft\toolbar-fab-vibrant\changes\2027-01-01-floating-toolbar-uses-the-md3-vibrant-colour-roles\README.md = Docs\Management\DevCycleCraft\toolbar-fab-vibrant\changes\2027-01-01-floating-toolbar-uses-the-md3-vibrant-colour-roles\README.md
+	EndProjectSection
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "2027-01-01-all-full-screen-forms-save-from-the-top-app-bar", "2027-01-01-all-full-screen-forms-save-from-the-top-app-bar", "{12DABF97-1CCF-57D8-8297-94C433EF2B54}"
+	ProjectSection(SolutionItems) = preProject
+		Docs\Management\DevCycleCraft\crud-form-action-pattern\changes\2027-01-01-all-full-screen-forms-save-from-the-top-app-bar\README.md = Docs\Management\DevCycleCraft\crud-form-action-pattern\changes\2027-01-01-all-full-screen-forms-save-from-the-top-app-bar\README.md
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "bugs", "bugs", "{24F8E504-1296-57AA-BE62-7CA8E73AB1F4}"
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "2027-01-02-BUG-117-queue-actions-sheet-can-offer-edit-and-delete-for-the-wrong-event-state", "2027-01-02-BUG-117-queue-actions-sheet-can-offer-edit-and-delete-for-the-wrong-event-state", "{EA8C21E0-B1EB-5EAB-AD62-5E56634AD096}"
+	ProjectSection(SolutionItems) = preProject
+		Docs\Management\DevCycleCraft\crud-list-deduplication\bugs\2027-01-02-BUG-117-queue-actions-sheet-can-offer-edit-and-delete-for-the-wrong-event-state\README.md = Docs\Management\DevCycleCraft\crud-list-deduplication\bugs\2027-01-02-BUG-117-queue-actions-sheet-can-offer-edit-and-delete-for-the-wrong-event-state\README.md
+	EndProjectSection
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "2027-01-02-BUG-118-pull-to-refresh-spinner-stays-on-when-the-refresh-fails", "2027-01-02-BUG-118-pull-to-refresh-spinner-stays-on-when-the-refresh-fails", "{AB3933B5-95BD-5264-A013-BC283346175D}"
+	ProjectSection(SolutionItems) = preProject
+		Docs\Management\DevCycleCraft\crud-list-deduplication\bugs\2027-01-02-BUG-118-pull-to-refresh-spinner-stays-on-when-the-refresh-fails\README.md = Docs\Management\DevCycleCraft\crud-list-deduplication\bugs\2027-01-02-BUG-118-pull-to-refresh-spinner-stays-on-when-the-refresh-fails\README.md
+	EndProjectSection
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -2909,7 +2939,7 @@ Global
 		{FA1234BC-0001-4000-8000-0000000000D4} = {FA1234BC-0001-4000-8000-000000000057}
 		{869E9F71-DCA1-5BA0-8A84-9E9A92158B93} = {FA1234BC-0001-4000-8000-000000000017}
 		{E30F7C02-8512-537A-B232-BA014D9F7900} = {869E9F71-DCA1-5BA0-8A84-9E9A92158B93}
-		{3F070FFB-AF89-5A81-8D43-D8DBF1C4C367} = {3F070FFB-AF89-5A81-8D43-D8DBF1C4C367}
+		{3F070FFB-AF89-5A81-8D43-D8DBF1C4C367} = {FA1234BC-0001-4000-8000-000000000017}
 		{FF926150-64BE-5936-9135-EFBFA4030A8A} = {3F070FFB-AF89-5A81-8D43-D8DBF1C4C367}
 		{EE6F7627-F31F-532A-920A-CC63ECD8B578} = {3F070FFB-AF89-5A81-8D43-D8DBF1C4C367}
 		{40CA6929-6744-5DC2-A694-CE8AF75E0BCD} = {C141C5C9-833C-4A26-96BF-3745A2DA1AD4}
@@ -3144,10 +3174,18 @@ Global
 		{FB90DD9E-BAC6-5C25-A7EC-02592038A9ED} = {1AAD9972-3FB1-449D-B8DD-145C107CBD67}
 		{04A360E7-4634-5DBF-A533-D66D96534FBE} = {FA1234BC-0001-4000-8000-000000000025}
 		{ED69E42F-6BF6-59D8-B172-D216FDB51A29} = {FA1234BC-0001-4000-8000-0000000000AC}
+		{5EFA9F81-B30C-57ED-A997-BFA621A1A895} = {FA1234BC-0001-4000-8000-000000000054}
+		{55AFCC81-577B-5D2B-88A2-3492EB6794B4} = {5EFA9F81-B30C-57ED-A997-BFA621A1A895}
+		{338F9B1F-8EEF-56EC-AA44-8AF887DDAEE0} = {A1B2C3D4-0001-4000-8000-000000000003}
+		{7E124824-DC49-5FFC-A66F-76CC664F7140} = {338F9B1F-8EEF-56EC-AA44-8AF887DDAEE0}
+		{12DABF97-1CCF-57D8-8297-94C433EF2B54} = {FA1234BC-0001-4000-8000-0000000000B8}
 		{143ECC71-D351-5CBC-BD62-012D5D03EC7D} = {0C4BA720-519E-4818-BD9B-34AC19E4FCD7}
 		{13DDE671-37B2-5F04-B78E-3022CD946088} = {143ECC71-D351-5CBC-BD62-012D5D03EC7D}
 		{6A35BD5E-545B-517C-8E34-C3C76694F3A5} = {13DDE671-37B2-5F04-B78E-3022CD946088}
 		{66F29A7B-FB4A-522C-941B-3F29039EC4EB} = {13DDE671-37B2-5F04-B78E-3022CD946088}
+		{24F8E504-1296-57AA-BE62-7CA8E73AB1F4} = {FA1234BC-0001-4000-8000-000000000019}
+		{EA8C21E0-B1EB-5EAB-AD62-5E56634AD096} = {24F8E504-1296-57AA-BE62-7CA8E73AB1F4}
+		{AB3933B5-95BD-5264-A013-BC283346175D} = {24F8E504-1296-57AA-BE62-7CA8E73AB1F4}
 	EndGlobalSection
 	GlobalSection(ExtensibilityGlobals) = postSolution
 		SolutionGuid = {7EE1A88B-B001-4EC7-99CB-CEB69F38571C}

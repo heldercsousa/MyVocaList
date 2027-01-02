@@ -30,14 +30,8 @@ Fresh-context spec reviewer. Read the spec with no prior context bias — verify
 
 ### SDD Structural Completeness
 
-- [ ] All 7 SDD elements present in the spec, or stated as not applicable:
-  1. **Inputs** — what data/events trigger the feature
-  2. **Outputs** — what the feature produces/returns
-  3. **Preconditions** — what must be true before the feature runs
-  4. **Postconditions/Invariants** — what is guaranteed to be true after
-  5. **Integration Contracts** — interfaces with other layers/services
-  6. **State Machines** — any stateful transitions described
-  7. **Edge Cases** — boundary conditions and error paths
+- [ ] `requirements.md` and `design.md` have every mandatory section of `.claude/library/spec-writing-guide.md` (read it first), and a state machine or integration contracts when the feature has them
+- [ ] Every flow states its trigger, its result, what must be true before it, and its error and boundary cases
 - [ ] "Out of Scope" section is present and non-empty
 - [ ] Domain Vocabulary defined for every domain term used in the spec
 

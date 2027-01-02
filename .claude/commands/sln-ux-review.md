@@ -39,5 +39,5 @@ Save as `ux-review.md` in the item folder, or in a new `changes/` item. Keep the
 ## 4. Redesign (only when asked)
 
 - Offer **three directions that differ in structure**, not in colour, each with its trade-off. Helder picks one.
-- Tools: Stitch MCP with `DESIGN.md` uploaded and invented data, or local HTML mockups captured with `playwright-cli`. Both are visual references. The screen is then built from Syncfusion controls, our styles and a spec.
+- Tools: Stitch MCP with `DESIGN.md` uploaded and invented data, or local HTML mockups captured with `playwright-cli`. Both are visual references. Stitch keeps our layout requests but not our values: it rebuilt the palette from `primary` and changed the font (test of 2027-01-01), so never copy its colours or type. The screen is then built from Syncfusion controls, our styles and a spec.
 - `DESIGN.md` is generated: refresh it with `python .claude/scripts/design_md.py`.

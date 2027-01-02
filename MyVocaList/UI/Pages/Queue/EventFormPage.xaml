@@ -93,15 +93,6 @@
                         </DataTrigger>
                     </Label.Triggers>
                 </Label>
-
-                <buttons:SfButton Style="{StaticResource SfFilledButton}" HeightRequest="48"
-                                  Text="Save"
-                                  HorizontalOptions="Fill"
-                                  Command="{Binding SaveCommand}" />
-                <buttons:SfButton Style="{StaticResource SfTextButton}" HeightRequest="48"
-                                  Text="Cancel"
-                                  HorizontalOptions="Fill"
-                                  Command="{Binding CancelCommand}" />
             </VerticalStackLayout>
         </ScrollView>
 
