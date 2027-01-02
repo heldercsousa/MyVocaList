@@ -24,10 +24,10 @@
 
 ### Checkpoint
 
-Updated on 2027-01-02. All cuts are done on `task/test-suite-reduction` (`9da037e1`). No test change is on `develop` yet.
+Updated on 2027-01-02. All cuts and checks are done on `task/test-suite-reduction` (`0e35dee7`). No test change is on `develop` yet.
 
-- **Running:** Stryker on `SongService`, `PersonService`, `QueueService*`, `SongResolutionService`, `SharedVideoService` and `VenueService`, with the reduced suite. Check each surviving planted bug against the original tests (`git show ba5319a2:<file>`).
-- **Then:** final coverage run, REQ-CLSP-08 row in the CRUD list split task-log (see below), final report, Helder's review, merge.
+- **Waiting for:** Helder's review, then the merge to `develop`.
+- **After the merge:** remove the worktrees and local branches `tsr-*` and `test-suite-reduction`.
 - **Files:** `README.md`, `tasks.md`, `removal-list.md` in this folder.
 
 ### Result
@@ -42,7 +42,7 @@ The "after" column includes the tests the CRUD list split added on 2027-01-02.
 
 ### Coverage comparison
 
-Measured before the last two merges: lines 86.1% to 84.3%, branches 67.7% to 65.3%. Every lost line outside the migrations was read. Most are rollback code, code nobody calls, titles and rare fallbacks. Five losses mattered and have a test again, each seen to fail on broken code:
+Final run: lines 86.1% to 84.4%, branches 67.7% to 65.8%. The suite runs in 26 s, before 59 s. Every lost line outside the migrations was read. Most are rollback code, code nobody calls, titles and rare fallbacks. Five losses mattered and have a test again, each seen to fail on broken code:
 
 | Behaviour | Test |
 |---|---|
@@ -55,6 +55,13 @@ Measured before the last two merges: lines 86.1% to 84.3%, branches 67.7% to 65.
 ### Old bugs brought back on purpose
 
 BUG-024, 055, 067, 085 and 088 were each broken again in a throwaway worktree. At least one remaining test failed every time. BUG-067, 085, 095 and 098 each keep a test on a real SQLite database.
+
+### Planted bugs (Stryker.NET)
+
+- Reduced suite, six services: 69% of 963 planted bugs caught (828 tried, 135 in code no test reaches).
+- The same run on the original suite was stopped by the system: memory was low. So there is no score to compare with.
+- Instead, the missed bugs a user could notice were compared with the checks in the removed tests, by reading. One was caught before and is missed now: filling an artist's picture after choosing an existing artist. The app no longer sends that picture, so no test came back.
+- Found on the way, and older than this work: no test notices when remove, mark absent or promote forgets to save the queue. Added to the follow-up on missing tests.
 
 ### Kept although listed
 
@@ -74,7 +81,7 @@ BUG-024, 055, 067, 085 and 088 were each broken again in a throwaway worktree. A
 
 ### For the CRUD list split
 
-`SearchText_RapidChanges_OnlyFetchesFinalQuery`, its evidence for REQ-CLSP-08, is merged into `CrudListStaleLoadTests.TypingFasterThanTheDebounce_KeepsTheShimmerOnUntilTheLastSearchApplies`. Update that row in its task-log when this branch is merged.
+`SearchText_RapidChanges_OnlyFetchesFinalQuery`, its evidence for REQ-CLSP-08, is merged into `CrudListStaleLoadTests.TypingFasterThanTheDebounce_KeepsTheShimmerOnUntilTheLastSearchApplies`. The branch updates that row in its task-log.
 
 ### Tests to watch
 
