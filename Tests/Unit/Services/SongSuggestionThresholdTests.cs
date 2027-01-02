@@ -61,47 +61,4 @@ public class SongSuggestionThresholdTests
     /// <summary>Test-only <see cref="IUnitOfWork"/> that counts scopes currently inside
     /// <see cref="ExecuteReadAsync{TResult}"/>, so a test can assert zero are open while a provider
     /// fetch blocks (REQ-UOW-43).</summary>
-    private sealed class ScopeTrackingUnitOfWork(ISongRepository songRepository, IArtistRepository artistRepository)
-        : IUnitOfWork
-    {
-        private readonly StubServiceProvider _serviceProvider = new(songRepository, artistRepository);
-
-        public int OpenScopes { get; private set; }
-
-        public Task<TResult> ExecuteAsync<TResult>(
-            Func<IServiceProvider, Task<TResult>> body, CancellationToken ct = default)
-            => body(_serviceProvider);
-
-        public Task ExecuteAsync(Func<IServiceProvider, Task> body, CancellationToken ct = default)
-            => body(_serviceProvider);
-
-        public async Task<TResult> ExecuteReadAsync<TResult>(
-            Func<IServiceProvider, Task<TResult>> body, CancellationToken ct = default)
-        {
-            OpenScopes++;
-            try
-            {
-                return await body(_serviceProvider);
-            }
-            finally
-            {
-                OpenScopes--;
-            }
-        }
-
-        public Task FlushAsync(CancellationToken ct = default) => Task.CompletedTask;
-
-        private sealed class StubServiceProvider(ISongRepository songRepository, IArtistRepository artistRepository)
-            : IServiceProvider
-        {
-            public object? GetService(Type serviceType)
-            {
-                if (serviceType == typeof(ISongRepository))
-                    return songRepository;
-                if (serviceType == typeof(IArtistRepository))
-                    return artistRepository;
-                return null;
-            }
-        }
-    }
 }

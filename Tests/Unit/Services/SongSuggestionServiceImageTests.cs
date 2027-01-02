@@ -84,17 +84,19 @@ public class SongSuggestionServiceImageTests
     }
 
     [Fact]
-    public async Task SearchTitleRemoteAsync_RemoteTitleOption_CarriesAlbumAndNoImage()
+    public async Task SearchTitleRemoteAsync_RemoteTitleOption_CarriesAlbumAndDurationAndNoImage()
     {
-        // [AC] REQ-WIKI-12: a remote title option keeps the album title and carries no provider image
+        // [AC] REQ-WIKI-12, REQ-LYR-01: a remote title option keeps the album and provider duration and carries no provider image
         SetupDeezer(new MusicSearchResultDto(
             "dz-1", "Deezer", "Radiohead", "Creep",
-            "https://dz/cover.jpg", "https://dz/artist.jpg", "Pablo Honey"));
+            "https://dz/cover.jpg", "https://dz/artist.jpg", "Pablo Honey", 215));
         var sut = CreateSut();
 
         var result = await sut.SearchTitleRemoteAsync("creep", []);
 
         var remote = Assert.Single(result.Remote);
+        Assert.True(remote.IsRemote);
+        Assert.Equal(215, remote.DurationSeconds);
         Assert.Null(remote.ImageUrl);
         Assert.Null(remote.ArtistImageUrl);
         Assert.Equal("Pablo Honey", remote.AlbumTitle);

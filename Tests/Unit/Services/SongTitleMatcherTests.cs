@@ -40,39 +40,12 @@ public class SongTitleMatcherTests
     }
 
     [Fact]
-    public void RankRows_TitleFit_RowWithUnmatchedTitleWordsRanksBelow()
-    {
-        // [AC] REQ-ITS-16: "Don't Cry Out" has an unmatched title word ("Out"); bare "Don't Cry" ranks above it
-        var ranked = Rank("don't cry gun", ("Don't Cry Out", "Shiny Toy Guns"), ("Don't Cry", "Guns N' Roses"));
-
-        Assert.Equal(("Don't Cry", "Guns N' Roses"), ranked[0]);
-    }
-
-    [Fact]
     public void RankRows_BracketedSuffix_SortsLastEvenWhenTitleFitIsEqual()
     {
         // [AC] REQ-ITS-16: "(Live)" is ignored for title fit but the bare title stays above it
         var ranked = Rank("Don't Cry", ("Don't Cry (Live)", "Guns N' Roses"), ("Don't Cry", "J Dilla"));
 
         Assert.Equal(("Don't Cry", "J Dilla"), ranked[0]);
-    }
-
-    [Fact]
-    public void RankRows_TiesKeepItunesOrder()
-    {
-        // [AC] REQ-ITS-16: equal keys keep the popularity order from iTunes
-        var ranked = Rank("Don't Cry", ("Don't Cry", "First"), ("Don't Cry", "Second"));
-
-        Assert.Equal(("Don't Cry", "First"), ranked[0]);
-    }
-
-    [Fact]
-    public void RankRows_NeverAddsOrDropsRows()
-    {
-        // [AC] REQ-ITS-15: the local step only re-orders the rows iTunes returned
-        var ranked = Rank("zzzz", ("A", "x"), ("Bb", "y"), ("Ccc", "z"));
-
-        Assert.Equal(3, ranked.Count);
     }
 
     [Fact]

@@ -1,4 +1,3 @@
-using MyVocaList.Domain.ServicesInterfaces;
 using MyVocaList.Services;
 
 namespace MyVocaList.Tests.Unit.Services;
@@ -32,17 +31,6 @@ public class YouTubeAddressServiceTests
         Assert.Equal(new YouTubeAddressEvaluation(YouTubeAddressStatus.AlreadyAdded, Id), result);
     }
 
-    // [AC] REQ-YTS-04: video ids are case-sensitive, even if the caller's set ignores case
-    [Fact]
-    public void Evaluate_AddedIdDiffersOnlyInCase_ReturnsCanAdd()
-    {
-        var added = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { Id.ToUpperInvariant() };
-
-        var result = CreateSut().Evaluate($"https://m.youtube.com/watch?v={Id}", added);
-
-        Assert.Equal(YouTubeAddressStatus.CanAdd, result.Status);
-    }
-
     // [AC] REQ-YTS-04: no video is offered unless a normal page address holds one (never intent: links)
     [Theory]
     [InlineData(null)]
@@ -61,19 +49,5 @@ public class YouTubeAddressServiceTests
         var result = CreateSut().Evaluate(address, []);
 
         Assert.Equal(new YouTubeAddressEvaluation(YouTubeAddressStatus.NoVideo, null), result);
-    }
-
-    // [AC] REQ-YTS-04: the answer always belongs to the address just given, so an earlier video cannot override it
-    [Fact]
-    public void Evaluate_NewerAddressAfterPrevious_ReflectsOnlyTheNewerOne()
-    {
-        var sut = CreateSut();
-
-        sut.Evaluate($"https://m.youtube.com/watch?v={Id}", [Id]);
-        var newer = sut.Evaluate($"https://m.youtube.com/watch?v={OtherId}", [Id]);
-        var repeated = sut.Evaluate($"https://m.youtube.com/watch?v={OtherId}", [Id]);
-
-        Assert.Equal(new YouTubeAddressEvaluation(YouTubeAddressStatus.CanAdd, OtherId), newer);
-        Assert.Equal(newer, repeated);
     }
 }

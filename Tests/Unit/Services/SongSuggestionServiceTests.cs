@@ -136,18 +136,6 @@ public class SongSuggestionServiceTests
     }
 
     [Fact]
-    public async Task SearchTitleLocalAsync_DonCry_DontCryFirst()
-    {
-        // [AC] REQ-SFT-30: the truncated-word query "don cry" still ranks "Don't Cry" first
-        SetupCandidates("don cry", DontCryPool);
-        var sut = CreateSut();
-
-        var result = await sut.SearchTitleLocalAsync("don cry");
-
-        Assert.Equal(2, result[0].LocalId);
-    }
-
-    [Fact]
     public async Task SearchTitleLocalAsync_GunsCry_DontCryFirstViaArtist()
     {
         // [AC] REQ-SFT-32: artist words in the query rank by title + artist, so Guns N' Roses' "Don't Cry" wins

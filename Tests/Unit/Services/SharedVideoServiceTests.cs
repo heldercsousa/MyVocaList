@@ -24,15 +24,9 @@ public class SharedVideoServiceTests
         _oEmbed.Object, _urls.Object, PassthroughUnitOfWork.Over(_urls, _songs),
         new Mock<ILogger<SharedVideoService>>().Object);
 
-    private static MusicSearchResultDto Recording(string title, string artist, string id = "rec-1")
-        => new(id, "MusicBrainz", artist, title);
-
     private void OEmbedReturns(string title, string? channel = null)
         => _oEmbed.Setup(o => o.GetVideoInfoAsync(VideoId, It.IsAny<CancellationToken>()))
             .ReturnsAsync(new YouTubeVideoInfo(title, "https://thumb", channel));
-
-    private void SearchReturns(string title, string? artistHint, params MusicSearchResultDto[] results)
-        => _provider.Setup(p => p.SearchSongsAsync(title, artistHint, It.IsAny<CancellationToken>())).ReturnsAsync(results);
 
     // ── ResolveTargetAsync (REQ-MSRC-11) ──────────────────────────────────
 
