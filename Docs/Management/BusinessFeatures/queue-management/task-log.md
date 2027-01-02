@@ -568,4 +568,63 @@ Debug build 0.3.0-alpha.0.352, run over the USB cable. Full detail: `Docs/DevEnv
   - BUG-116: PASS. After picking a stored singer, the reopened sheet took "bruno" letter by letter.
   - BUG-120: PASS. Box and label measure 4.54:1 against the row. A tap toggles the box. The accessibility tree has one item, "Ready, Not Ticked / Ticked, Check box".
 - The first version of BUG-120 gave the box two accessibility items: `SfCheckBox` announces its own text and state, and `AutomationProperties.ExcludedWithChildren` does not hide it. abafff61 removed our own description.
-- UNVERIFIED: the three fixes on the S23, and speech with TalkBack switched on.
+- Passed on the S23 later the same day (build 0.3.0-alpha.0.381). UNVERIFIED: speech with TalkBack switched on.
+
+## 10. 2027-01-02 findings 2, 4 and 16 of the Q2 review, main button of Q1 (T-065..T-068)
+
+**Status:** To Review
+**Completed:** 2027-01-02
+
+### Changed files
+- 1c219263 T-065
+  - `Domain/ServicesInterfaces/IQueueService.cs`
+  - `Services/QueueService.Promotion.cs`
+  - `Tests/Integration/UnitOfWork/QueueUndoRoundTripTests.cs`
+  - `Tests/Unit/Services/QueueServicePromotionTests.cs`
+- cfe29333 T-066
+  - `MyVocaList/UI/Components/Sheets/ReadyCheckSheet.xaml`
+  - `MyVocaList/UI/Components/Sheets/ReadyCheckSheet.xaml.cs`
+  - `MyVocaList/UI/Pages/Queue/QueueLivePage.xaml`
+  - `MyVocaList/UI/ViewModels/QueueLiveViewModel.NowSinging.cs`
+  - `MyVocaList/UI/ViewModels/QueueLiveViewModel.Primary.cs`
+  - `MyVocaList/UI/ViewModels/QueueLiveViewModel.ReadyCheck.cs`
+  - `Tests/Unit/ViewModels/QueueLiveViewModelReadyCheckTests.cs`
+- 7d5abf71 T-068
+  - `MyVocaList/UI/Components/Sheets/AddSingerSheet.xaml`
+  - `MyVocaList/UI/Components/Sheets/AddSingerSheet.xaml.cs`
+  - `MyVocaList/UI/Components/Sheets/SongPickerSheet.xaml`
+  - `MyVocaList/UI/Components/Sheets/SongPickerSheet.xaml.cs`
+- ad211737 T-067
+  - `MyVocaList/UI/Pages/Queue/QueueLivePage.xaml`
+  - `MyVocaList/UI/ViewModels/QueueLiveViewModel.Primary.cs`
+  - `Tests/Unit/ViewModels/QueueLiveViewModelPrimaryButtonTests.cs`
+- 8ce7beb5 two defects found on the S23
+  - `MyVocaList/UI/Components/Sheets/AddSingerSheet.xaml`
+  - `MyVocaList/UI/Pages/Queue/QueueLivePage.xaml`
+
+### AC traceability
+
+| AC | Criterion | Implementation | Test |
+|----|-----------|----------------|------|
+| REQ-QUEUE-30 | The sheet names the singer: Start, Move, Cancel; the move label follows the queue length | `QueueLiveViewModel.ReadyCheck.cs`, `ReadyCheckSheet.xaml` | `QueueLiveViewModelReadyCheckTests` |
+| REQ-QUEUE-30c | Start marks Ready and promotes in one operation, or changes nothing | `QueueService.StartNotReadyAsync` | `QueueServicePromotionTests` |
+| REQ-QUEUE-38b | One Undo reverts the finish and the start | `QueueService.StartNotReadyAsync` | `QueueServicePromotionTests`, `QueueUndoRoundTripTests`, `QueueLiveViewModelReadyCheckTests` |
+| REQ-QUEUE-17b, 41 | Main button resumes while Paused; icon and label match the state | `QueueLiveViewModel.Primary.cs`, `QueueLivePage.xaml` | `QueueLiveViewModelPrimaryButtonTests` |
+| REQ-QUEUE-25, 34 | Suggestions and song results have room below the field | `AddSingerSheet.xaml`, `SongPickerSheet.xaml` | Level C, markup only: device check below |
+
+### Verification evidence
+- RED seen before each change: T-065 13 failed, T-066 19 failed, T-067 9 failed; all green after.
+- Full suite with develop merged in: 1,825 passed, 0 failed. Android build: 0 errors.
+- S23, debug build 0.3.0-alpha.0.393, event QA_Event:
+  - Ready-check: PASS. "Start QA Cy now" started QA Cy. Move to 3rd twice brought the next singers up by name. A long name ends in an ellipsis.
+  - Undo: PASS. After Finish, two moves and a start, one Undo brought back the singer, the timer and the order.
+  - Main button: PASS. Next singer, Finish and Resume each show their own icon; Resume resumed the event.
+  - Add singer with three matches: PASS. The menu opens below the field; title and Cancel stay visible.
+  - Choose a song with the keyboard open: PASS. Three results fit above it. "No song" and Cancel are behind the keyboard until it closes.
+  - Found and fixed in 8ce7beb5: a long name was cut off in the Add button with no ellipsis; the main button was three items in the accessibility tree, now one.
+- No crash in the crash log.
+- UNVERIFIED: speech with TalkBack; "Move to end" and the hidden move button on a device (covered by unit tests).
+
+### Still open from the review
+- The keyboard stays open after adding a singer by typed name, as it does after picking a song.
+- On the first Up Next row, a name that wraps to two lines cuts off the song line below it.

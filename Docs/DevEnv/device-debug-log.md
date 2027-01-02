@@ -25,6 +25,15 @@ This log records each debugging session on Helder's own phone over USB, newest f
 - **Rest of UX review finding 2 (T-068):** reproduced. With "qa" typed and three matches, 155 px are free between the field and the keyboard, and the menu is 472 px high, so it opens above the field, over the title and Cancel.
 - No crash in `logcat`.
 
+### 2027-01-02, about 17:00-17:25 — Claude checks the queue tasks T-065 to T-068
+
+- **Connection:** the phone was connected by the USB cable.
+- **Build on the phone:** `0.3.0-alpha.0.393` (debug), installed over `.381`; installed again with the fixes of 8ce7beb5 under the same version number. The data was kept.
+- **Result:** pass; details in `queue-management/task-log.md` section 10. Two small defects were found, fixed and rechecked.
+- **Data:** the singer "QA Maria Aparecida dos Santos Albuquerque" was added to QA_Event, and QA Cy is now singing.
+- **Driving hint:** while a singer's timer runs, `uiautomator dump` fails and an old dump may be read instead. Use screenshots.
+- No crash in `logcat`.
+
 ### 2026-12-13, ending about 04:42 — Claude runs the pending share and unsaved-changes tests
 
 - **Connection:** the phone was connected by the USB cable.
