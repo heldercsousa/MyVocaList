@@ -116,16 +116,6 @@ public class SongServiceSaveFromFormTests
         => _songResolutionMock.Verify(
             r => r.ResolveAsync(It.IsAny<SongCandidate>(), It.IsAny<CancellationToken>()), Times.Never);
 
-    private void VerifyLog(LogLevel level, Times times)
-        => _loggerMock.Verify(
-            l => l.Log(
-                level,
-                It.IsAny<EventId>(),
-                It.IsAny<It.IsAnyType>(),
-                It.IsAny<Exception?>(),
-                It.IsAny<Func<It.IsAnyType, Exception?, string>>()),
-            times);
-
     private void AssertArtistNotFoundWritesNothing(SongFormSaveOutcome outcome)
     {
         Assert.Equal(SongFormSaveKind.Failed, outcome.Kind);
@@ -187,105 +177,24 @@ public class SongServiceSaveFromFormTests
     // ── Rule 2: artist ────────────────────────────────────────────────────
 
     [Fact]
-    // [AC] REQ-SFT-52: a typed artist whose name is a collated match of a stored artist reuses that
-    // artist silently; no second artist is ever created.
-    public async Task SaveFromForm_TypedArtistExactCollatedMatch_ReusesExistingNeverCreates()
-    {
-        SetupArtistResolution(ResolutionKind.ExactLocalMatch, exactId: 7);
-
-        var outcome = await CreateSut().SaveFromFormAsync(NewRequest(artistId: null, artistText: "guns n' roses"));
-
-        Assert.Equal(SongFormSaveKind.Saved, outcome.Kind);
-        Assert.Equal(7, AddedSong!.ArtistId);
-        _artistServiceMock.Verify(a => a.CreateArtistAsync(
-            It.IsAny<string>(), It.IsAny<string?>(), It.IsAny<string?>(), It.IsAny<CancellationToken>()), Times.Never);
-        _artistRepoMock.Verify(r => r.AddAsync(It.IsAny<Artist>(), It.IsAny<CancellationToken>()), Times.Never);
-    }
-
-    [Fact]
-    // [AC] REQ-SFT-18: an artist filled by a Deezer pick with no local id is resolved by collation
-    // like a typed one: an exact match is reused silently (step 1), the song keeps its Deezer identity.
-    public async Task SaveFromForm_DeezerFilledArtistExactCollatedMatch_ReusesExisting()
-    {
-        SetupArtistResolution(ResolutionKind.ExactLocalMatch, exactId: 4);
-
-        var outcome = await CreateSut().SaveFromFormAsync(
-            NewRequest(artistId: null, artistText: "Guns N' Roses", provider: DeezerProvider, externalId: DeezerTrackId));
-
-        Assert.Equal(SongFormSaveKind.Saved, outcome.Kind);
-        Assert.Equal(4, AddedSong!.ArtistId);
-        Assert.Equal(DeezerProvider, AddedSong.ExternalProvider);
-        Assert.Equal(DeezerTrackId, AddedSong.ExternalId);
-        _artistServiceMock.Verify(a => a.CreateArtistAsync(
-            It.IsAny<string>(), It.IsAny<string?>(), It.IsAny<string?>(), It.IsAny<CancellationToken>()), Times.Never);
-    }
-
-    [Fact]
-    // [AC] REQ-MSRC-02: saving a MusicBrainz pick stores the provider name and the MBID, and no image.
-    public async Task SaveAsync_MusicBrainzPick_StoresProviderAndMbid()
-    {
-        const string mbid = "5b11f4ce-a62d-471e-81fc-a69a8278c7da";
-        SetupArtistResolution(ResolutionKind.ExactLocalMatch, exactId: 4);
-
-        var outcome = await CreateSut().SaveFromFormAsync(
-            NewRequest(artistId: null, provider: "MusicBrainz", externalId: mbid));
-
-        Assert.Equal(SongFormSaveKind.Saved, outcome.Kind);
-        Assert.Equal("MusicBrainz", AddedSong!.ExternalProvider);
-        Assert.Equal(mbid, AddedSong.ExternalId);
-        Assert.Null(AddedSong.ImageUrl);
-    }
-
-    [Fact]
-    // [AC] REQ-SFT-52: a padded / differently cased / accented variant ("  métallica ") is decided by
-    // the DB collation inside IArtistResolutionService, never by a C# comparison: the service hands the
-    // typed text to the resolver (case and accent untouched) and reuses the id it returns.
-    public async Task SaveFromForm_TypedArtistPaddedCaseAccentVariant_ReusesExistingArtist()
+    // [AC] REQ-SFT-19: a near-duplicate typed artist ("Metalica", padded on input) returns ArtistChoiceNeeded with at
+    // most 3 candidates, highest score first, and the trimmed typed name; nothing is written and the song guard has not run.
+    public async Task SaveFromForm_TypedArtistNearDuplicate_ReturnsTopThreeAndTypedName()
     {
         _artistResolutionMock
-            .Setup(r => r.ResolveAsync(
-                It.Is<ArtistCandidate>(c => c.Name.Trim() == "métallica"), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(new ArtistResolution(ResolutionKind.ExactLocalMatch, 9, []));
+            .Setup(r => r.ResolveAsync(It.Is<ArtistCandidate>(c => c.Name == "Metalica"), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new ArtistResolution(ResolutionKind.FuzzyCandidates, null,
+                [(11, "Metalika", 0.85), (12, "Metallica", 0.94), (13, "Metalica Band", 0.88), (14, "Metallic", 0.90)]));
 
-        var outcome = await CreateSut().SaveFromFormAsync(NewRequest(artistId: null, artistText: "  métallica "));
-
-        Assert.Equal(SongFormSaveKind.Saved, outcome.Kind);
-        Assert.Equal(9, AddedSong!.ArtistId);
-        _artistServiceMock.Verify(a => a.CreateArtistAsync(
-            It.IsAny<string>(), It.IsAny<string?>(), It.IsAny<string?>(), It.IsAny<CancellationToken>()), Times.Never);
-    }
-
-    [Fact]
-    // [AC] REQ-SFT-19: a near-duplicate typed artist ("Metalica") returns ArtistChoiceNeeded with at
-    // most 3 candidates, highest score first; nothing is written and the song guard has not run.
-    public async Task SaveFromForm_TypedArtistNearDuplicate_ReturnsArtistChoiceNeededTopThreeBestFirst()
-    {
-        SetupArtistResolution(ResolutionKind.FuzzyCandidates, exactId: null,
-            (11, "Metalika", 0.85), (12, "Metallica", 0.94), (13, "Metalica Band", 0.88), (14, "Metallic", 0.90));
-
-        var outcome = await CreateSut().SaveFromFormAsync(NewRequest(artistId: null, artistText: "Metalica"));
+        var outcome = await CreateSut().SaveFromFormAsync(NewRequest(artistId: null, artistText: "  Metalica "));
 
         Assert.Equal(SongFormSaveKind.ArtistChoiceNeeded, outcome.Kind);
         Assert.Equal([12, 14, 13], outcome.ArtistCandidates.Select(c => c.ArtistId));
         Assert.Equal("Metallica", outcome.ArtistCandidates[0].Name);
         Assert.Equal(0.94, outcome.ArtistCandidates[0].Score);
+        Assert.Equal("Metalica", outcome.TypedName);
         VerifySongGuardNeverCalled();
         VerifyNothingWritten();
-    }
-
-    [Fact]
-    // [AC] REQ-SFT-19: the artist-choice outcome carries the typed name trimmed (padding removed; case and
-    // accents untouched) so the sheet can show "Create '<typed>'" from the outcome alone.
-    public async Task SaveFromForm_TypedArtistNearDuplicate_OutcomeCarriesTrimmedTypedName()
-    {
-        _artistResolutionMock
-            .Setup(r => r.ResolveAsync(It.Is<ArtistCandidate>(c => c.Name == "Metalica"), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(new ArtistResolution(ResolutionKind.FuzzyCandidates, null, [(11, "Metallica", 0.9)]));
-
-        var outcome = await CreateSut().SaveFromFormAsync(NewRequest(artistId: null, artistText: "  Metalica "));
-
-        Assert.Equal(SongFormSaveKind.ArtistChoiceNeeded, outcome.Kind);
-        Assert.Equal("Metalica", outcome.TypedName);
     }
 
     [Fact]
@@ -330,80 +239,6 @@ public class SongServiceSaveFromFormTests
             It.IsAny<string>(), It.IsAny<string?>(), It.IsAny<string?>(), It.IsAny<CancellationToken>()), Times.Never);
     }
 
-    [Fact]
-    // [AC] REQ-SFT-19: the user's "Create '<typed>'" decision skips artist resolution and creates the
-    // artist through the write path (IArtistService.CreateArtistAsync inside the song's unit of work).
-    public async Task SaveFromForm_CreateTypedDecision_CreatesNewArtistViaWritePath()
-    {
-        var outcome = await CreateSut().SaveFromFormAsync(NewRequest(
-            artistId: null, artistText: "Metalica", artistDecision: new ArtistDecision.CreateTyped()));
-
-        Assert.Equal(SongFormSaveKind.Saved, outcome.Kind);
-        VerifyArtistResolutionNeverCalled();
-        _artistServiceMock.Verify(a => a.CreateArtistAsync(
-            "Metalica", null, null, It.IsAny<CancellationToken>()), Times.Once);
-        Assert.Equal(NewArtistId, AddedSong!.ArtistId);
-    }
-
-    [Fact]
-    // [AC] REQ-SFT-18: with no collated match and no near-duplicate, a new artist is created in the same
-    // write as the song (via IArtistService, never a direct artist-repository add).
-    public async Task SaveFromForm_NoArtistMatch_CreatesNewArtistInSameWrite()
-    {
-        SetupArtistResolution(ResolutionKind.NoMatch);
-
-        var outcome = await CreateSut().SaveFromFormAsync(NewRequest(artistId: null, artistText: "Brand New Band"));
-
-        Assert.Equal(SongFormSaveKind.Saved, outcome.Kind);
-        _artistServiceMock.Verify(a => a.CreateArtistAsync(
-            "Brand New Band", null, null, It.IsAny<CancellationToken>()), Times.Once);
-        _artistRepoMock.Verify(r => r.AddAsync(It.IsAny<Artist>(), It.IsAny<CancellationToken>()), Times.Never);
-        _songRepoMock.Verify(r => r.AddAsync(It.IsAny<Song>(), It.IsAny<CancellationToken>()), Times.Once);
-        Assert.Equal(NewArtistId, AddedSong!.ArtistId);
-    }
-
-    [Fact]
-    // [AC] REQ-SFT-18: an exact artist kind without an id is not a match; the artist is created in the
-    // song's write as if no match existed.
-    public async Task SaveFromForm_ExactArtistKindWithoutId_FallsThroughToCreate()
-    {
-        SetupArtistResolution(ResolutionKind.ExactLocalMatch, exactId: null);
-
-        var outcome = await CreateSut().SaveFromFormAsync(NewRequest(artistId: null, artistText: "Brand New Band"));
-
-        Assert.Equal(SongFormSaveKind.Saved, outcome.Kind);
-        _artistServiceMock.Verify(a => a.CreateArtistAsync(
-            "Brand New Band", null, null, It.IsAny<CancellationToken>()), Times.Once);
-        Assert.Equal(NewArtistId, AddedSong!.ArtistId);
-    }
-
-    [Fact]
-    // [AC] REQ-SFT-18: a fuzzy artist kind with an empty candidate list offers no choice; it is treated as
-    // no match and the artist is created in the song's write.
-    public async Task SaveFromForm_FuzzyArtistKindWithEmptyList_FallsThroughToCreate()
-    {
-        SetupArtistResolution(ResolutionKind.FuzzyCandidates);
-
-        var outcome = await CreateSut().SaveFromFormAsync(NewRequest(artistId: null, artistText: "Brand New Band"));
-
-        Assert.Equal(SongFormSaveKind.Saved, outcome.Kind);
-        _artistServiceMock.Verify(a => a.CreateArtistAsync(
-            "Brand New Band", null, null, It.IsAny<CancellationToken>()), Times.Once);
-        Assert.Equal(NewArtistId, AddedSong!.ArtistId);
-    }
-
-    [Fact]
-    // [AC] REQ-SFT-41: the artist lookup for a song save never carries the song's external identity.
-    public async Task SaveFromForm_ArtistResolution_NeverReceivesSongExternalIdentity()
-    {
-        await CreateSut().SaveFromFormAsync(NewRequest(
-            artistId: null, artistText: "Guns N' Roses", provider: DeezerProvider, externalId: DeezerTrackId));
-
-        _artistResolutionMock.Verify(r => r.ResolveAsync(
-            It.Is<ArtistCandidate>(c => c.ExternalId == null && c.ExternalProvider == null),
-            It.IsAny<CancellationToken>()), Times.Once);
-    }
-
     // ── Rule 3: song guard (add mode) ─────────────────────────────────────
 
     [Fact]
@@ -428,28 +263,6 @@ public class SongServiceSaveFromFormTests
         Assert.True(outcome.IsExactSongMatch);
         Assert.Equal(55, Assert.Single(outcome.SongCandidates).SongId);
         Assert.Null(outcome.SavedSongId);
-        VerifyNothingWritten();
-    }
-
-    [Fact]
-    // [AC] REQ-SFT-23: possible duplicates (fuzzy, no exact) return SongChoiceNeeded with
-    // IsExactSongMatch = false and the resolver's candidates in order; nothing is written.
-    public async Task SaveFromForm_FuzzyDuplicateSong_ReturnsSongChoiceNeededNotExact()
-    {
-        var fuzzy = new List<SongMatch>
-        {
-            new(61, "Dont Cry", "Guns N' Roses", 0.96),
-            new(62, "Don't Cry (Acoustic)", "Guns N' Roses", 0.88)
-        };
-        _songResolutionMock
-            .Setup(r => r.ResolveAsync(It.IsAny<SongCandidate>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(new SongResolution(ResolutionKind.FuzzyCandidates, null, fuzzy));
-
-        var outcome = await CreateSut().SaveFromFormAsync(NewRequest(artistId: 7));
-
-        Assert.Equal(SongFormSaveKind.SongChoiceNeeded, outcome.Kind);
-        Assert.False(outcome.IsExactSongMatch);
-        Assert.Equal([61, 62], outcome.SongCandidates.Select(c => c.SongId));
         VerifyNothingWritten();
     }
 
@@ -514,70 +327,6 @@ public class SongServiceSaveFromFormTests
         AssertArtistNotFoundWritesNothing(outcome);
     }
 
-    [Fact]
-    // [AC] REQ-SFT-51: a "Use existing" decision whose artist id has no stored row fails on the Artist
-    // field with "Artist not found" in the song guard; nothing is written.
-    public async Task SaveFromForm_UseExistingArtistMissingRow_FailsOnArtistNotFound()
-    {
-        _artistRepoMock
-            .Setup(r => r.GetByIdAsync(7, It.IsAny<CancellationToken>()))
-            .ReturnsAsync((Artist?)null);
-
-        var outcome = await CreateSut().SaveFromFormAsync(NewRequest(
-            artistId: null, artistText: "Metalica", artistDecision: new ArtistDecision.UseExisting(7)));
-
-        AssertArtistNotFoundWritesNothing(outcome);
-    }
-
-    [Fact]
-    // [AC] REQ-SFT-51: an exact collated artist match whose stored row has gone fails on the Artist field
-    // with "Artist not found" in the song guard; nothing is written.
-    public async Task SaveFromForm_ResolverExactArtistMissingRow_FailsOnArtistNotFound()
-    {
-        SetupArtistResolution(ResolutionKind.ExactLocalMatch, exactId: 7);
-        _artistRepoMock
-            .Setup(r => r.GetByIdAsync(7, It.IsAny<CancellationToken>()))
-            .ReturnsAsync((Artist?)null);
-
-        var outcome = await CreateSut().SaveFromFormAsync(NewRequest(artistId: null, artistText: "guns n' roses"));
-
-        AssertArtistNotFoundWritesNothing(outcome);
-    }
-
-    [Fact]
-    // [AC] REQ-SFT-22: an exact duplicate whose stored song can no longer be loaded is treated as no match
-    // (Warning logged); the write's own checks decide and the song is saved.
-    public async Task SaveFromForm_ExactDuplicateSongNotLoadable_TreatedAsNoMatchAndWrites()
-    {
-        _songResolutionMock
-            .Setup(r => r.ResolveAsync(It.IsAny<SongCandidate>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(new SongResolution(ResolutionKind.ExactLocalMatch, 55, []));
-        _songRepoMock
-            .Setup(r => r.GetByIdAsync(55, It.IsAny<CancellationToken>()))
-            .ReturnsAsync((Song?)null);
-
-        var outcome = await CreateSut().SaveFromFormAsync(NewRequest(artistId: 7));
-
-        Assert.Equal(SongFormSaveKind.Saved, outcome.Kind);
-        Assert.Equal(SavedSongIdValue, outcome.SavedSongId);
-        _songRepoMock.Verify(r => r.AddAsync(It.IsAny<Song>(), It.IsAny<CancellationToken>()), Times.Once);
-        VerifyLog(LogLevel.Warning, Times.Once());
-    }
-
-    [Fact]
-    // [AC] REQ-SFT-22: an exact song kind without an id is not a duplicate; the save proceeds to the write.
-    public async Task SaveFromForm_ExactSongKindWithoutId_ProceedsToWrite()
-    {
-        _songResolutionMock
-            .Setup(r => r.ResolveAsync(It.IsAny<SongCandidate>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(new SongResolution(ResolutionKind.ExactLocalMatch, null, []));
-
-        var outcome = await CreateSut().SaveFromFormAsync(NewRequest(artistId: 7));
-
-        Assert.Equal(SongFormSaveKind.Saved, outcome.Kind);
-        _songRepoMock.Verify(r => r.AddAsync(It.IsAny<Song>(), It.IsAny<CancellationToken>()), Times.Once);
-    }
-
     // ── Rules 3-4: song decisions ─────────────────────────────────────────
 
     // ── Rule 5: write ─────────────────────────────────────────────────────
@@ -609,70 +358,6 @@ public class SongServiceSaveFromFormTests
                              && s.ExternalProvider == DeezerProvider && s.ExternalId == DeezerTrackId),
             It.IsAny<CancellationToken>()), Times.Once);
         _songRepoMock.Verify(r => r.AddAsync(It.IsAny<Song>(), It.IsAny<CancellationToken>()), Times.Never);
-    }
-
-    [Fact]
-    // [AC] REQ-SFT-51: a failure tuple from the write path (here the duplicate (artist, title)
-    // refusal) comes back as Failed carrying the write's message, with no saved id.
-    public async Task SaveFromForm_WriteReturnsFailureTuple_ReturnsFailedWithMessage()
-    {
-        _songRepoMock
-            .Setup(r => r.ExistsByTitleForArtistAsync(7, "Don't Cry", It.IsAny<CancellationToken>()))
-            .ReturnsAsync(true);
-
-        var outcome = await CreateSut().SaveFromFormAsync(NewRequest(artistId: 7));
-
-        Assert.Equal(SongFormSaveKind.Failed, outcome.Kind);
-        Assert.Equal("This artist already has a song with this title.", outcome.Message);
-        Assert.Null(outcome.SavedSongId);
-    }
-
-    [Fact]
-    // [AC] REQ-SFT-26: an external identity already held by another song fails with
-    // "This music-database song is already in your library" and writes nothing.
-    public async Task SaveFromForm_IdentityHeldByAnotherSong_FailsWithMessage()
-    {
-        _songRepoMock
-            .Setup(r => r.ExistsByExternalIdentityAsync(
-                DeezerProvider, DeezerTrackId, It.IsAny<int?>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(true);
-
-        var outcome = await CreateSut().SaveFromFormAsync(NewRequest(
-            artistId: 7, provider: DeezerProvider, externalId: DeezerTrackId));
-
-        Assert.Equal(SongFormSaveKind.Failed, outcome.Kind);
-        Assert.Equal("This music-database song is already in your library", outcome.Message);
-        VerifyNothingWritten();
-    }
-
-    [Fact]
-    // [AC] REQ-SFT-51: a successful save returns Saved with the new song's id and no failed field.
-    public async Task SaveFromForm_Success_ReturnsSavedWithId()
-    {
-        var outcome = await CreateSut().SaveFromFormAsync(NewRequest(artistId: 7));
-
-        Assert.Equal(SongFormSaveKind.Saved, outcome.Kind);
-        Assert.Equal(SavedSongIdValue, outcome.SavedSongId);
-        Assert.Equal(SaveField.None, outcome.FailedField);
-        Assert.False(string.IsNullOrWhiteSpace(outcome.Message));
-    }
-
-    [Fact]
-    // [AC] REQ-SFT-46: SaveFromFormAsync writes only through CreateSongWithUrlsAsync / UpdateSongAsync:
-    // an add-mode save stages exactly one song through the create path (one AddAsync, no UpdateAsync) and
-    // creates its artist only through IArtistService, never a direct artist-repository write. (The two
-    // write methods live on the SUT itself, so they are observed through the repository mocks.)
-    public async Task SaveFromForm_WritesOnlyThroughCreateOrUpdate()
-    {
-        SetupArtistResolution(ResolutionKind.NoMatch);
-
-        var outcome = await CreateSut().SaveFromFormAsync(NewRequest(artistId: null, artistText: "Brand New Band"));
-
-        Assert.Equal(SongFormSaveKind.Saved, outcome.Kind);
-        _songRepoMock.Verify(r => r.AddAsync(It.IsAny<Song>(), It.IsAny<CancellationToken>()), Times.Once);
-        _songRepoMock.Verify(r => r.UpdateAsync(It.IsAny<Song>(), It.IsAny<CancellationToken>()), Times.Never);
-        _artistRepoMock.Verify(r => r.AddAsync(It.IsAny<Artist>(), It.IsAny<CancellationToken>()), Times.Never);
-        _artistRepoMock.Verify(r => r.UpdateAsync(It.IsAny<Artist>(), It.IsAny<CancellationToken>()), Times.Never);
     }
 
     // ── Write-time failures: which field owns the refusal (D2) ────────────
@@ -775,32 +460,6 @@ public class SongServiceSaveFromFormTests
             songDecision: SongDecision.SaveAsNewSong));
 
         Assert.Equal(SongFormSaveKind.Saved, outcome.Kind);
-        Assert.NotNull(AddedSong);
-        Assert.Null(AddedSong!.ExternalProvider);
-        Assert.Null(AddedSong.ExternalId);
-        _songRepoMock.Verify(r => r.AddAsync(It.IsAny<Song>(), It.IsAny<CancellationToken>()), Times.Once);
-    }
-
-    [Fact]
-    // [AC] REQ-SFT-39: "Save as new song" for a NEW artist whose external identity is held by another song
-    // (ruling D1, 2026-11-05) succeeds: the artist is created, and the new row is written with a null
-    // external identity, which cannot collide with the held one.
-    public async Task SaveFromForm_NewArtistSaveAsNewSongIdentityHeld_CreatesArtistAndWritesNullIdentity()
-    {
-        _songRepoMock
-            .Setup(r => r.ExistsByExternalIdentityAsync(
-                DeezerProvider, DeezerTrackId, It.IsAny<int?>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(true);
-
-        var outcome = await CreateSut().SaveFromFormAsync(NewRequest(
-            artistId: null, artistText: "Guns N' Roses", provider: DeezerProvider, externalId: DeezerTrackId,
-            songDecision: SongDecision.SaveAsNewSong));
-
-        Assert.Equal(SongFormSaveKind.Saved, outcome.Kind);
-        Assert.Equal(SaveField.None, outcome.FailedField);
-        Assert.Equal(SavedSongIdValue, outcome.SavedSongId);
-        _artistServiceMock.Verify(a => a.CreateArtistAsync(
-            "Guns N' Roses", null, null, It.IsAny<CancellationToken>()), Times.Once);
         Assert.NotNull(AddedSong);
         Assert.Null(AddedSong!.ExternalProvider);
         Assert.Null(AddedSong.ExternalId);

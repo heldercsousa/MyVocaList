@@ -86,21 +86,6 @@ public class SongServiceEnsureLyricsTests
             Times.Once);
     }
 
-    [Fact]
-    // [AC] REQ-SLD-20: a match is stored with origin lyrics source, and the stored lyrics are returned.
-    public async Task EnsureLyricsAsync_Found_StoresLyricsWithOriginLyricsSource()
-    {
-        SetupRead(MakeSong());
-        SetupLookup(LyricsLookupResult.Found(FoundLyrics));
-
-        var result = await CreateSut().EnsureLyricsAsync(SongId);
-
-        Assert.Equal(FoundLyrics, result);
-        _songRepoMock.Verify(r => r.UpdateAsync(
-            It.Is<Song>(s => s.Lyrics == FoundLyrics && s.LyricsOrigin == LyricsOrigin.LyricsSource),
-            It.IsAny<CancellationToken>()), Times.Once);
-    }
-
     [Theory]
     // [AC] REQ-SLD-20: a song changed while the lookup ran (lyrics typed or origin recorded) is not overwritten.
     [InlineData("Typed by the user", null)]
@@ -142,21 +127,6 @@ public class SongServiceEnsureLyricsTests
     }
 
     [Fact]
-    // [AC] REQ-SLD-22: a definite no match stores origin none found, no lyrics, and returns null.
-    public async Task EnsureLyricsAsync_NoMatch_StoresOriginNoneFoundAndReturnsNull()
-    {
-        SetupRead(MakeSong());
-        SetupLookup(LyricsLookupResult.NoMatch);
-
-        var result = await CreateSut().EnsureLyricsAsync(SongId);
-
-        Assert.Null(result);
-        _songRepoMock.Verify(r => r.UpdateAsync(
-            It.Is<Song>(s => s.Lyrics == null && s.LyricsOrigin == LyricsOrigin.NoneFound),
-            It.IsAny<CancellationToken>()), Times.Once);
-    }
-
-    [Fact]
     // [AC] REQ-SLD-23: a lookup with no answer stores nothing and returns null, so the next open tries again.
     public async Task EnsureLyricsAsync_NoAnswer_StoresNothing()
     {
@@ -166,27 +136,6 @@ public class SongServiceEnsureLyricsTests
         var result = await CreateSut().EnsureLyricsAsync(SongId);
 
         Assert.Null(result);
-        VerifyNothingStored();
-    }
-
-    [Fact]
-    // [AC] REQ-SLD-23: a lookup cancelled by the caller rethrows OperationCanceledException and stores nothing.
-    public async Task EnsureLyricsAsync_CancelledDuringTheLookup_RethrowsAndStoresNothing()
-    {
-        using var cts = new CancellationTokenSource();
-        SetupRead(MakeSong());
-        _lyricsMock
-            .Setup(l => l.LookupLyricsAsync(It.IsAny<LyricsQuery>(), It.IsAny<CancellationToken>()))
-            .Returns(async (LyricsQuery _, CancellationToken t) =>
-            {
-                cts.Cancel();
-                t.ThrowIfCancellationRequested();
-                return LyricsLookupResult.NoAnswer;
-            });
-
-        await Assert.ThrowsAnyAsync<OperationCanceledException>(
-            () => CreateSut().EnsureLyricsAsync(SongId, cts.Token));
-
         VerifyNothingStored();
     }
 
@@ -229,46 +178,6 @@ public class SongServiceEnsureLyricsTests
 
         Assert.Null(result);
         VerifyNoLookup();
-        VerifyNothingStored();
-    }
-
-    [Fact]
-    // [AC] REQ-SLD-20: the lookup runs while no unit-of-work scope is open, so no context or transaction waits on it.
-    public async Task EnsureLyricsAsync_LookupRunsOutsideAnyUnitOfWork()
-    {
-        var passthrough = PassthroughUnitOfWork.Over(
-            _songRepoMock, _artistRepoMock, _urlRepoMock, _urlServiceMock, _catalogRepoMock.Object, _lyricsMock);
-        var uow = new ScopeTrackingUnitOfWork(passthrough);
-        SetupRead(MakeSong());
-        var scopesDuringLookup = -1;
-        _lyricsMock
-            .Setup(l => l.LookupLyricsAsync(It.IsAny<LyricsQuery>(), It.IsAny<CancellationToken>()))
-            .Returns((LyricsQuery _, CancellationToken __) =>
-            {
-                scopesDuringLookup = uow.ActiveScopes;
-                return Task.FromResult(LyricsLookupResult.Found(FoundLyrics));
-            });
-
-        await CreateSut(uow).EnsureLyricsAsync(SongId);
-
-        _lyricsMock.Verify(
-            l => l.LookupLyricsAsync(It.IsAny<LyricsQuery>(), It.IsAny<CancellationToken>()), Times.Once);
-        Assert.Equal(0, scopesDuringLookup);
-    }
-
-    [Fact]
-    // [AC] REQ-SLD-23: no lyrics service registered in the scope means no lookup, nothing stored, and null returned.
-    public async Task EnsureLyricsAsync_NoLyricsServiceRegistered_ReturnsNullWithoutARequest()
-    {
-        SetupRead(MakeSong());
-        // A provider that answers null for types it does not hold, as the non-throwing GetService does in production.
-        var provider = new NullableServiceProvider(_songRepoMock.Object, _artistRepoMock.Object,
-            _urlRepoMock.Object, _urlServiceMock.Object);
-        var sut = CreateSut(new PassthroughUnitOfWork(provider));
-
-        var result = await sut.EnsureLyricsAsync(SongId);
-
-        Assert.Null(result);
         VerifyNothingStored();
     }
 

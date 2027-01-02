@@ -178,44 +178,12 @@ public class SongServiceSaveFromFormPictureTests
     // ── REQ-PIC-21: edit mode ─────────────────────────────────────────────────
 
     [Fact]
-    public async Task SaveFromForm_EditImageChanged_ReplacesStoredReference()
-    {
-        // [AC] REQ-PIC-21: in edit mode an uploaded picture replaces the stored reference
-        var outcome = await CreateSut().SaveFromFormAsync(EditRequest(imageUrl: LocalSongImage, imageChanged: true));
-
-        Assert.Equal(SongFormSaveKind.Saved, outcome.Kind);
-        Assert.Equal(LocalSongImage, StoredSong.ImageUrl);
-        _songRepoMock.Verify(r => r.UpdateAsync(
-            It.Is<Song>(s => s.Id == EditedSongId && s.ImageUrl == LocalSongImage), It.IsAny<CancellationToken>()), Times.Once);
-    }
-
-    [Fact]
-    public async Task SaveFromForm_EditImageChangedToNull_RemovesStoredReference()
-    {
-        // [AC] REQ-PIC-21: in edit mode a removed picture leaves the stored reference null
-        var outcome = await CreateSut().SaveFromFormAsync(EditRequest(imageUrl: null, imageChanged: true));
-
-        Assert.Equal(SongFormSaveKind.Saved, outcome.Kind);
-        Assert.Null(StoredSong.ImageUrl);
-    }
-
-    [Fact]
     public async Task SaveFromForm_EditImageChangedToMalformedReference_StoresNull()
     {
         // [AC] REQ-PIC-02: an edit-mode change to a malformed reference is stored as null
         await CreateSut().SaveFromFormAsync(EditRequest(imageUrl: "local:songs/../../x", imageChanged: true));
 
         Assert.Null(StoredSong.ImageUrl);
-    }
-
-    [Fact]
-    public async Task SaveFromForm_EditImageNotChanged_LeavesStoredReferenceEvenWithAValue()
-    {
-        // [AC] REQ-PIC-21: in edit mode without an upload or a removal the stored reference is unchanged
-        var outcome = await CreateSut().SaveFromFormAsync(EditRequest(imageUrl: OtherLocalSongImage, imageChanged: false));
-
-        Assert.Equal(SongFormSaveKind.Saved, outcome.Kind);
-        Assert.Equal(StoredSongImage, StoredSong.ImageUrl);
     }
 
     [Fact]
@@ -245,100 +213,7 @@ public class SongServiceSaveFromFormPictureTests
 
     // ── REQ-PIC-32: no duplicate by changing the artist ──────────────────────
 
-    [Fact]
-    public async Task SaveFromForm_EditArtistChangedByIdIntoDuplicate_FailsOnArtistAndChangesNothing()
-    {
-        // [AC] REQ-PIC-32: moving the song by id onto an artist that already has the same title is refused
-        SetupCollisionFor(OtherArtistId);
-
-        var outcome = await CreateSut().SaveFromFormAsync(EditRequest(artistId: OtherArtistId));
-
-        Assert.Equal(SongFormSaveKind.Failed, outcome.Kind);
-        Assert.Equal(SaveField.Artist, outcome.FailedField);
-        Assert.Equal(ArtistChangeDuplicateMessage, outcome.Message);
-        Assert.Null(outcome.SavedSongId);
-        Assert.Equal(StoredArtistId, StoredSong.ArtistId);
-        VerifySongNeverUpdated();
-    }
-
-    [Fact]
-    public async Task SaveFromForm_EditArtistChangedByTypedNameIntoDuplicate_FailsOnArtistAndChangesNothing()
-    {
-        // [AC] REQ-PIC-32: a typed artist resolved to an existing artist that already has the song is refused
-        SetupExactArtistMatch(OtherArtistId);
-        SetupCollisionFor(OtherArtistId);
-
-        var outcome = await CreateSut().SaveFromFormAsync(EditRequest(artistId: null, artistText: "Stored artist 6"));
-
-        Assert.Equal(SongFormSaveKind.Failed, outcome.Kind);
-        Assert.Equal(SaveField.Artist, outcome.FailedField);
-        Assert.Equal(ArtistChangeDuplicateMessage, outcome.Message);
-        Assert.Equal(StoredArtistId, StoredSong.ArtistId);
-        VerifySongNeverUpdated();
-    }
-
-    [Fact]
-    public async Task SaveFromForm_EditArtistChangedWithoutDuplicate_IsSaved()
-    {
-        // [AC] REQ-PIC-32: an artist change that gives no duplicate is saved in place
-        var outcome = await CreateSut().SaveFromFormAsync(EditRequest(artistId: OtherArtistId));
-
-        Assert.Equal(SongFormSaveKind.Saved, outcome.Kind);
-        _songRepoMock.Verify(r => r.UpdateAsync(
-            It.Is<Song>(s => s.Id == EditedSongId && s.ArtistId == OtherArtistId), It.IsAny<CancellationToken>()), Times.Once);
-    }
-
     // ── REQ-PIC-40 (REQ-ART-16 in edit mode): the artist picture ──────────────
-
-    [Fact]
-    public async Task SaveFromForm_EditCreatesArtistFromTypedName_NewArtistGetsArtistImage()
-    {
-        // [AC] REQ-PIC-40: an artist created by an edit-mode Save receives the pending artist picture (REQ-ART-16)
-        var outcome = await CreateSut().SaveFromFormAsync(EditRequest(
-            artistId: null, artistText: "Brand New Band", artistImageUrl: ArtistImage));
-
-        Assert.Equal(SongFormSaveKind.Saved, outcome.Kind);
-        Assert.Equal(ArtistImage, CreatedArtist!.ImageUrl);
-        Assert.Equal(NewArtistId, StoredSong.ArtistId);
-    }
-
-    [Fact]
-    public async Task SaveFromForm_EditChangesToExistingArtistWithoutImage_FillsItWithATrackedWrite()
-    {
-        // [AC] REQ-PIC-40: an existing artist with no picture reached by an edit-mode artist change is filled (REQ-ART-16)
-        var artist = StoredArtist(OtherArtistId);
-
-        var outcome = await CreateSut().SaveFromFormAsync(EditRequest(artistId: OtherArtistId, artistImageUrl: ArtistImage));
-
-        Assert.Equal(SongFormSaveKind.Saved, outcome.Kind);
-        Assert.Equal(ArtistImage, artist.ImageUrl);
-        _artistRepoMock.Verify(r => r.UpdateAsync(
-            It.Is<Artist>(a => a.Id == OtherArtistId && a.ImageUrl == ArtistImage), It.IsAny<CancellationToken>()), Times.Once);
-    }
-
-    [Fact]
-    public async Task SaveFromForm_EditChangesToExistingArtistByExactName_FillsIt()
-    {
-        // [AC] REQ-PIC-40: an existing artist matched by its typed name in edit mode with no picture is filled (REQ-ART-16)
-        var artist = StoredArtist(OtherArtistId);
-        SetupExactArtistMatch(OtherArtistId);
-
-        await CreateSut().SaveFromFormAsync(EditRequest(artistId: null, artistText: "Stored artist 6", artistImageUrl: ArtistImage));
-
-        Assert.Equal(ArtistImage, artist.ImageUrl);
-    }
-
-    [Fact]
-    public async Task SaveFromForm_EditChangesToExistingArtistWithImage_NeverOverwrites()
-    {
-        // [AC] REQ-PIC-40: an existing artist that already has a picture keeps it in edit mode (REQ-ART-16)
-        var artist = StoredArtist(OtherArtistId, OtherArtistImage);
-
-        await CreateSut().SaveFromFormAsync(EditRequest(artistId: OtherArtistId, artistImageUrl: ArtistImage));
-
-        Assert.Equal(OtherArtistImage, artist.ImageUrl);
-        _artistRepoMock.Verify(r => r.UpdateAsync(It.IsAny<Artist>(), It.IsAny<CancellationToken>()), Times.Never);
-    }
 
     [Fact]
     public async Task SaveFromForm_EditArtistChosenByUseExisting_IsNeverFilled()

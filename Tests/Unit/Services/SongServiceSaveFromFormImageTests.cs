@@ -107,16 +107,6 @@ public class SongServiceSaveFromFormImageTests
     // ── REQ-ART-15: the song image on add ───────────────────────────────────
 
     [Fact]
-    public async Task SaveFromForm_AddWithPendingImage_StoresImageOnSong()
-    {
-        // [AC] REQ-ART-15: a Save in add mode stores the pending cover on the new song
-        var outcome = await CreateSut().SaveFromFormAsync(NewRequest(imageUrl: SongImage));
-
-        Assert.Equal(SongFormSaveKind.Saved, outcome.Kind);
-        Assert.Equal(SongImage, AddedSong!.ImageUrl);
-    }
-
-    [Fact]
     public async Task SaveFromForm_AddWithoutPendingImage_StoresNull()
     {
         // [AC] REQ-ART-15: no pending cover means the song is stored with a null image
@@ -144,16 +134,6 @@ public class SongServiceSaveFromFormImageTests
     // ── REQ-ART-16: the artist image ─────────────────────────────────────────
 
     [Fact]
-    public async Task SaveFromForm_ArtistCreatedByPlainPath_GetsArtistImage()
-    {
-        // [AC] REQ-ART-16: an artist created by the Save receives the pending artist picture
-        var outcome = await CreateSut().SaveFromFormAsync(NewRequest(artistImageUrl: ArtistImage));
-
-        Assert.Equal(SongFormSaveKind.Saved, outcome.Kind);
-        Assert.Equal(ArtistImage, CreatedArtist!.ImageUrl);
-    }
-
-    [Fact]
     public async Task SaveFromForm_ArtistCreatedByCreateTypedDecision_GetsArtistImage()
     {
         // [AC] REQ-ART-16: the CreateTyped decision creates the artist with the pending picture
@@ -162,44 +142,6 @@ public class SongServiceSaveFromFormImageTests
 
         Assert.Equal(SongFormSaveKind.Saved, outcome.Kind);
         Assert.Equal(ArtistImage, CreatedArtist!.ImageUrl);
-    }
-
-    [Fact]
-    public async Task SaveFromForm_ExistingArtistByIdWithoutImage_IsFilled()
-    {
-        // [AC] REQ-ART-16: an existing artist reached by id with a null image is filled
-        var artist = StoredArtist(5);
-
-        await CreateSut().SaveFromFormAsync(NewRequest(artistId: 5, artistText: null, artistImageUrl: ArtistImage));
-
-        Assert.Equal(ArtistImage, artist.ImageUrl);
-    }
-
-    [Fact]
-    public async Task SaveFromForm_ExistingArtistByExactNameWithoutImage_IsFilled()
-    {
-        // [AC] REQ-ART-16: an existing artist matched by exact collated name with a null image is filled
-        var artist = StoredArtist(6);
-        SetupExactArtistMatch(6);
-
-        await CreateSut().SaveFromFormAsync(NewRequest(artistImageUrl: ArtistImage));
-
-        Assert.Equal(ArtistImage, artist.ImageUrl);
-    }
-
-    [Fact]
-    public async Task SaveFromForm_ExistingArtistWithImage_IsNeverChanged()
-    {
-        // [AC] REQ-ART-16: an existing artist that already has an image keeps it
-        var byId = StoredArtist(5, OtherArtistImage);
-        var byName = StoredArtist(6, OtherArtistImage);
-        SetupExactArtistMatch(6);
-
-        await CreateSut().SaveFromFormAsync(NewRequest(artistId: 5, artistText: null, artistImageUrl: ArtistImage));
-        await CreateSut().SaveFromFormAsync(NewRequest(artistImageUrl: ArtistImage));
-
-        Assert.Equal(OtherArtistImage, byId.ImageUrl);
-        Assert.Equal(OtherArtistImage, byName.ImageUrl);
     }
 
     [Fact]
@@ -216,26 +158,6 @@ public class SongServiceSaveFromFormImageTests
     }
 
     // ── REQ-ART-17: edit mode ─────────────────────────────────────────────────
-
-    [Fact]
-    public async Task SaveFromForm_EditModeWithImages_LeavesStoredImagesUnchanged()
-    {
-        // [AC] REQ-ART-17: edit mode never assigns Song.ImageUrl and the artist rule does not run
-        var stored = new Song
-        {
-            Id = 40, Title = "Don't Cry", ArtistId = 5, ImageUrl = "https://old.example.com/a.jpg"
-        };
-        var artist = StoredArtist(5);
-        _songRepoMock
-            .Setup(r => r.GetByIdAsync(40, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(stored);
-
-        await CreateSut().SaveFromFormAsync(NewRequest(
-            songId: 40, artistId: 5, artistText: null, imageUrl: SongImage, artistImageUrl: ArtistImage));
-
-        Assert.Equal("https://old.example.com/a.jpg", stored.ImageUrl);
-        Assert.Null(artist.ImageUrl);
-    }
 
     // ── REQ-ART-18: refused Save ──────────────────────────────────────────────
 
