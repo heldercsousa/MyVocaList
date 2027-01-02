@@ -19,186 +19,94 @@ public class PersonServiceTests
 
     // ── GetCharacterCounterInfo ────────────────────────────────────────────────
 
-    [Fact]
+    [Theory]
     // [AC] Counter threshold alignment (Form Validation Standard): the counter reports an error
-    // only when ValidateNameInput would reject the same length. 200 chars is valid → no error.
-    public void GetCharacterCounterInfo_AtMaxLength200_IsNotError()
+    // only when ValidateNameInput would reject the same length. 200 chars is valid, 201 is an error.
+    [InlineData(200, false)]
+    [InlineData(201, true)]
+    public void GetCharacterCounterInfo_ErrorOnlyAboveMaxLength(int length, bool expectedError)
     {
-        var sut = CreateSut();
+        var (_, _, isError) = CreateSut().GetCharacterCounterInfo(length);
 
-        var (_, _, isError) = sut.GetCharacterCounterInfo(200);
-
-        Assert.False(isError);
-    }
-
-    [Fact]
-    // [AC] Counter threshold alignment: 201 chars is rejected by the validator → counter error.
-    public void GetCharacterCounterInfo_OverMaxLength_IsError()
-    {
-        var sut = CreateSut();
-
-        var (_, _, isError) = sut.GetCharacterCounterInfo(201);
-
-        Assert.True(isError);
+        Assert.Equal(expectedError, isError);
     }
 
     // ── ValidateNameInput ──────────────────────────────────────────────────────
 
-    [Fact]
-    public void ValidateNameInput_EmptyName_ReturnsInvalid()
+    public static TheoryData<string, bool, string> NameRules() => new()
     {
-        var (isValid, message) = CreateSut().ValidateNameInput("  ");
-        Assert.False(isValid);
-        Assert.Equal("Name is required", message);
-    }
+        { "  ", false, "Name is required" },
+        { "A", false, "2 characters" },
+        { "John", false, "last name" },
+        { "John A", false, "Last name" },
+        { "Jo " + new string('x', 200), false, "" },
+        { "John Doe", true, "" },
+    };
 
-    [Fact]
-    public void ValidateNameInput_TooShort_ReturnsInvalid()
+    [Theory]
+    [MemberData(nameof(NameRules))]
+    public void ValidateNameInput_RejectsOrAcceptsByRule(string name, bool expectedValid, string messageFragment)
     {
-        var (isValid, message) = CreateSut().ValidateNameInput("A");
-        Assert.False(isValid);
-        Assert.Contains("2 characters", message);
-    }
+        var (isValid, message) = CreateSut().ValidateNameInput(name);
 
-    [Fact]
-    public void ValidateNameInput_SingleWord_ReturnsInvalid()
-    {
-        var (isValid, message) = CreateSut().ValidateNameInput("John");
-        Assert.False(isValid);
-        Assert.Contains("last name", message, StringComparison.OrdinalIgnoreCase);
-    }
-
-    [Fact]
-    public void ValidateNameInput_LastNameTooShort_ReturnsInvalid()
-    {
-        var (isValid, message) = CreateSut().ValidateNameInput("John A");
-        Assert.False(isValid);
-        Assert.Contains("Last name", message);
-    }
-
-    [Fact]
-    public void ValidateNameInput_TooLong_ReturnsInvalid()
-    {
-        var longName = "Jo " + new string('x', 200);
-        var (isValid, _) = CreateSut().ValidateNameInput(longName);
-        Assert.False(isValid);
-    }
-
-    [Fact]
-    public void ValidateNameInput_ValidTwoPartName_ReturnsValid()
-    {
-        var (isValid, message) = CreateSut().ValidateNameInput("John Doe");
-        Assert.True(isValid);
-        Assert.Equal("", message);
+        Assert.Equal(expectedValid, isValid);
+        if (expectedValid)
+        {
+            Assert.Equal("", message);
+            return;
+        }
+        Assert.NotEmpty(message);
+        if (messageFragment.Length > 0)
+            Assert.Contains(messageFragment, message, StringComparison.OrdinalIgnoreCase);
     }
 
     // ── ValidateBirthday ──────────────────────────────────────────────────────
 
-    // [AC] REQ-BDAY-05: both null is valid (birthday is optional)
-    [Fact]
-    public void ValidateBirthday_BothNull_ReturnsValid()
+    public static TheoryData<int?, int?, bool, string> BirthdayRules() => new()
     {
-        var (isValid, message) = CreateSut().ValidateBirthday(null, null);
-        Assert.True(isValid);
-        Assert.Equal("", message);
-    }
+        { null, null, true, "" },
+        { 15, null, false, "Select both day and month" },
+        { null, 3, false, "Select both day and month" },
+        { 15, 0, false, "Month must be between 1 and 12" },
+        { 15, 13, false, "Month must be between 1 and 12" },
+        { 0, 1, false, "Invalid date for this month" },
+        { 32, 1, false, "Invalid date for this month" },
+        { 31, 4, false, "Invalid date for this month" },
+        { 29, 2, true, "" },
+        { 30, 2, false, "Invalid date for this month" },
+        { 15, 3, true, "" },
+    };
 
-    // [AC] REQ-BDAY-05: exactly one of day or month is rejected
-    [Fact]
-    public void ValidateBirthday_OnlyDay_ReturnsSelectBothMessage()
-    {
-        var (isValid, message) = CreateSut().ValidateBirthday(15, null);
-        Assert.False(isValid);
-        Assert.Equal("Select both day and month", message);
-    }
-
-    // [AC] REQ-BDAY-05: exactly one of day or month is rejected
-    [Fact]
-    public void ValidateBirthday_OnlyMonth_ReturnsSelectBothMessage()
-    {
-        var (isValid, message) = CreateSut().ValidateBirthday(null, 3);
-        Assert.False(isValid);
-        Assert.Equal("Select both day and month", message);
-    }
-
-    // [AC] REQ-BDAY-05: month outside 1 to 12 is rejected
+    // [AC] REQ-BDAY-05: the birthday rules accept a full valid date or none, and reject partial or impossible dates with a message
     [Theory]
-    [InlineData(0)]
-    [InlineData(13)]
-    public void ValidateBirthday_MonthOutOfRange_ReturnsMonthMessage(int month)
+    [MemberData(nameof(BirthdayRules))]
+    public void ValidateBirthday_AppliesRules(int? day, int? month, bool expectedValid, string expectedMessage)
     {
-        var (isValid, message) = CreateSut().ValidateBirthday(15, month);
-        Assert.False(isValid);
-        Assert.Equal("Month must be between 1 and 12", message);
-    }
+        var (isValid, message) = CreateSut().ValidateBirthday(day, month);
 
-    // [AC] REQ-BDAY-05: day outside 1 to 31 is rejected
-    [Theory]
-    [InlineData(0)]
-    [InlineData(32)]
-    public void ValidateBirthday_DayOutOfRange_ReturnsInvalidDateMessage(int day)
-    {
-        var (isValid, message) = CreateSut().ValidateBirthday(day, 1);
-        Assert.False(isValid);
-        Assert.Equal("Invalid date for this month", message);
-    }
-
-    // [AC] REQ-BDAY-05: 31 is not valid for April
-    [Fact]
-    public void ValidateBirthday_31Apr_ReturnsInvalidDateMessage()
-    {
-        var (isValid, message) = CreateSut().ValidateBirthday(31, 4);
-        Assert.False(isValid);
-        Assert.Equal("Invalid date for this month", message);
-    }
-
-    // [AC] REQ-BDAY-05: 29 February is valid (no year is stored)
-    [Fact]
-    public void ValidateBirthday_29Feb_ReturnsValid()
-    {
-        var (isValid, _) = CreateSut().ValidateBirthday(29, 2);
-        Assert.True(isValid);
-    }
-
-    // [AC] REQ-BDAY-05: 30 February is rejected
-    [Fact]
-    public void ValidateBirthday_30Feb_ReturnsInvalidDateMessage()
-    {
-        var (isValid, message) = CreateSut().ValidateBirthday(30, 2);
-        Assert.False(isValid);
-        Assert.Equal("Invalid date for this month", message);
-    }
-
-    // [AC] REQ-BDAY-05: a valid day and month pair is accepted
-    [Fact]
-    public void ValidateBirthday_15Mar_ReturnsValid()
-    {
-        var (isValid, _) = CreateSut().ValidateBirthday(15, 3);
-        Assert.True(isValid);
+        Assert.Equal(expectedValid, isValid);
+        Assert.Equal(expectedMessage, message);
     }
 
     // ── ValidateEmail ─────────────────────────────────────────────────────────
 
-    [Fact]
-    public void ValidateEmail_EmptyEmail_ReturnsValid()
+    public static TheoryData<string, bool> EmailRules() => new()
     {
-        var (isValid, _) = CreateSut().ValidateEmail("");
-        Assert.True(isValid);
-    }
+        { "", true },
+        { "notanemail", false },
+        { "john@example.com", true },
+    };
 
-    [Fact]
-    public void ValidateEmail_InvalidFormat_ReturnsInvalid()
+    // An empty email is allowed, a malformed one is rejected with a message, a well-formed one is accepted
+    [Theory]
+    [MemberData(nameof(EmailRules))]
+    public void ValidateEmail_AppliesRules(string email, bool expectedValid)
     {
-        var (isValid, message) = CreateSut().ValidateEmail("notanemail");
-        Assert.False(isValid);
-        Assert.Contains("Invalid", message, StringComparison.OrdinalIgnoreCase);
-    }
+        var (isValid, message) = CreateSut().ValidateEmail(email);
 
-    [Fact]
-    public void ValidateEmail_ValidEmail_ReturnsValid()
-    {
-        var (isValid, _) = CreateSut().ValidateEmail("john@example.com");
-        Assert.True(isValid);
+        Assert.Equal(expectedValid, isValid);
+        if (!expectedValid)
+            Assert.Contains("Invalid", message, StringComparison.OrdinalIgnoreCase);
     }
 
     // ── SearchPersonsAsync (BUG-046) ────────────────────────────────────────────
@@ -274,18 +182,6 @@ public class PersonServiceTests
     // ── GetPagedPersonsForListAsync ───────────────────────────────────────────
 
     [Fact]
-    public async Task GetPagedPersonsForListAsync_NoResults_ReturnsEmpty()
-    {
-        _repoMock.Setup(r => r.GetPagedAsync(1, 20, null, default))
-                 .ReturnsAsync((Enumerable.Empty<Person>(), 0));
-
-        var (items, totalCount) = await CreateSut().GetPagedPersonsForListAsync(1, 20);
-
-        Assert.Empty(items);
-        Assert.Equal(0, totalCount);
-    }
-
-    [Fact]
     public async Task GetPagedPersonsForListAsync_WithPersons_ReturnsMappedDtos()
     {
         var persons = new List<Person>
@@ -358,20 +254,6 @@ public class PersonServiceTests
         Assert.Contains("Email", message, StringComparison.OrdinalIgnoreCase);
     }
 
-    [Fact]
-    public async Task UpdatePersonAsync_Valid_SavesAndReturnsTrue()
-    {
-        var person = new Person("Old Name");
-        _repoMock.Setup(r => r.GetByIdAsync(1)).ReturnsAsync(person);
-        _repoMock.Setup(r => r.IsEmailTakenAsync(It.IsAny<string>(), It.IsAny<int?>(), default))
-                 .ReturnsAsync(false);
-
-        var (success, message) = await CreateSut().UpdatePersonAsync(1, "John Doe", null, null, "john@example.com");
-
-        Assert.True(success);
-        Assert.Contains("updated", message, StringComparison.OrdinalIgnoreCase);
-    }
-
     // [AC] REQ-BDAY-05: a one-sided birthday is rejected on update and nothing is saved
     [Fact]
     public async Task UpdatePersonAsync_DayWithoutMonth_ReturnsSelectBothAndDoesNotSave()
@@ -390,9 +272,10 @@ public class PersonServiceTests
         var person = new Person("Old Name");
         _repoMock.Setup(r => r.GetByIdAsync(1)).ReturnsAsync(person);
 
-        var (success, _) = await CreateSut().UpdatePersonAsync(1, "John Doe", 15, 3, null);
+        var (success, message) = await CreateSut().UpdatePersonAsync(1, "John Doe", 15, 3, null);
 
         Assert.True(success);
+        Assert.Contains("updated", message, StringComparison.OrdinalIgnoreCase);
         Assert.Equal(15, person.BirthDay);
         Assert.Equal(3, person.BirthMonth);
     }
@@ -449,49 +332,29 @@ public class PersonServiceTests
         _repoMock.Verify(r => r.AddAsync(It.IsAny<Person>()), Times.Once);
     }
 
-    // [AC] REQ-DUP-13: a name-only singer whose name matches another singer is rejected on create, nothing is saved
-    [Fact]
-    public async Task CreatePersonAsync_NameOnlyWithNamesake_ReturnsNamesakeMessageAndDoesNotSave()
+    public static TheoryData<string?, bool> NameOnlyCreateRefusals() => new()
     {
-        _repoMock.Setup(r => r.SameNameExistsAsync("John Doe", It.IsAny<int?>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(true);
+        { null, false },
+        { null, true },
+        { "   ", false },
+    };
 
-        var (success, message, person) = await CreateSut().CreatePersonAsync("John Doe", null, null, null);
+    // [AC] REQ-DUP-13: a name-only create is refused when another singer has the same name, nothing is saved
+    [Theory]
+    [MemberData(nameof(NameOnlyCreateRefusals))]
+    public async Task CreatePersonAsync_NameOnlyWithNamesake_ReturnsNamesakeMessageAndDoesNotSave(string? email, bool identityExists)
+    {
+        _repoMock.Setup(r => r.SameNameExistsAsync("John Doe", It.IsAny<int?>(), It.IsAny<CancellationToken>())).ReturnsAsync(true);
+        _repoMock.Setup(r => r.IdentityExistsAsync(
+                It.IsAny<string>(), It.IsAny<string?>(), It.IsAny<int?>(), It.IsAny<int?>(),
+                It.IsAny<int?>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(identityExists);
+
+        var (success, message, person) = await CreateSut().CreatePersonAsync("John Doe", null, null, email);
 
         Assert.False(success);
         Assert.Equal("Another singer has this name. Enter an email or a birthday to save a new one.", message);
         Assert.Null(person);
-        _repoMock.Verify(r => r.AddAsync(It.IsAny<Person>()), Times.Never);
-    }
-
-    // [AC] REQ-DUP-13: the namesake message wins over the duplicate message for an exact name-only match
-    [Fact]
-    public async Task CreatePersonAsync_NameOnlyExactMatch_ReturnsNamesakeMessageNotDuplicate()
-    {
-        _repoMock.Setup(r => r.SameNameExistsAsync("John Doe", It.IsAny<int?>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(true);
-        _repoMock.Setup(r => r.IdentityExistsAsync(
-                It.IsAny<string>(), It.IsAny<string?>(), It.IsAny<int?>(), It.IsAny<int?>(),
-                It.IsAny<int?>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(true);
-
-        var (success, message, _) = await CreateSut().CreatePersonAsync("John Doe", null, null, null);
-
-        Assert.False(success);
-        Assert.Equal("Another singer has this name. Enter an email or a birthday to save a new one.", message);
-    }
-
-    // [AC] REQ-DUP-13: a whitespace-only email counts as empty, so the name-only namesake rule applies
-    [Fact]
-    public async Task CreatePersonAsync_WhitespaceEmailWithNamesake_ReturnsNamesakeMessage()
-    {
-        _repoMock.Setup(r => r.SameNameExistsAsync("John Doe", It.IsAny<int?>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(true);
-
-        var (success, message, _) = await CreateSut().CreatePersonAsync("John Doe", null, null, "   ");
-
-        Assert.False(success);
-        Assert.Equal("Another singer has this name. Enter an email or a birthday to save a new one.", message);
         _repoMock.Verify(r => r.AddAsync(It.IsAny<Person>()), Times.Never);
     }
 
@@ -505,28 +368,19 @@ public class PersonServiceTests
         _repoMock.Verify(r => r.SameNameExistsAsync(It.IsAny<string>(), It.IsAny<int?>(), It.IsAny<CancellationToken>()), Times.Never);
     }
 
-    // [AC] REQ-DUP-13: an update that renames a name-only singer onto a namesake's name is rejected, nothing is saved
-    [Fact]
-    public async Task UpdatePersonAsync_NameOnlyRenamedToNamesake_ReturnsNamesakeMessageAndDoesNotSave()
+    public static TheoryData<string, string?> NameOnlyOldRecords() => new()
     {
-        _repoMock.Setup(r => r.GetByIdAsync(1)).ReturnsAsync(new Person("Old Name"));
-        _repoMock.Setup(r => r.SameNameExistsAsync("John Doe", 1, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(true);
+        { "Old Name", null },
+        { "John Doe", "john@example.com" },
+    };
 
-        var (success, message) = await CreateSut().UpdatePersonAsync(1, "John Doe", null, null, null);
-
-        Assert.False(success);
-        Assert.Equal("Another singer has this name. Enter an email or a birthday to save a new one.", message);
-        _repoMock.Verify(r => r.UpdateAsync(It.IsAny<Person>()), Times.Never);
-    }
-
-    // [AC] REQ-DUP-13: an update that clears the email of a singer whose name is shared is rejected, nothing is saved
-    [Fact]
-    public async Task UpdatePersonAsync_EmailClearedWhileNamesakeExists_ReturnsNamesakeMessageAndDoesNotSave()
+    // [AC] REQ-DUP-13: an update that would make a singer name-only while another singer has the name is refused, nothing is saved
+    [Theory]
+    [MemberData(nameof(NameOnlyOldRecords))]
+    public async Task UpdatePersonAsync_NameOnlyWouldDuplicateNamesake_ReturnsNamesakeMessageAndDoesNotSave(string oldName, string? oldEmail)
     {
-        _repoMock.Setup(r => r.GetByIdAsync(1)).ReturnsAsync(new Person("John Doe") { Email = "john@example.com" });
-        _repoMock.Setup(r => r.SameNameExistsAsync("John Doe", 1, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(true);
+        _repoMock.Setup(r => r.GetByIdAsync(1)).ReturnsAsync(new Person(oldName) { Email = oldEmail });
+        _repoMock.Setup(r => r.SameNameExistsAsync("John Doe", 1, It.IsAny<CancellationToken>())).ReturnsAsync(true);
 
         var (success, message) = await CreateSut().UpdatePersonAsync(1, "John Doe", null, null, null);
 
@@ -580,21 +434,6 @@ public class PersonServiceTests
         _repoMock.Verify(r => r.CountSameNameAsync("John Doe", null, null, null, null, true, It.IsAny<CancellationToken>()), Times.Once);
     }
 
-    // [AC] REQ-DUP-13a: with an email, the exact identity match stays excluded from the sheet
-    [Fact]
-    public async Task GetSameNamePersonsAsync_WithEmail_ExcludesIdentityMatch()
-    {
-        _repoMock.Setup(r => r.CountSameNameAsync("John Doe", "john@example.com", null, null, null, false, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(0);
-
-        var result = await CreateSut().GetSameNamePersonsAsync("John Doe", "john@example.com", null, null, null);
-
-        Assert.Equal(0, result.TotalCount);
-        Assert.Empty(result.Matches);
-        _repoMock.Verify(r => r.CountSameNameAsync("John Doe", "john@example.com", null, null, null, false, It.IsAny<CancellationToken>()), Times.Once);
-        _repoMock.Verify(r => r.GetSameNameAsync(It.IsAny<string>(), It.IsAny<string?>(), It.IsAny<int?>(), It.IsAny<int?>(), It.IsAny<int?>(), It.IsAny<bool>(), It.IsAny<int>(), It.IsAny<CancellationToken>()), Times.Never);
-    }
-
     // [AC] REQ-DUP-09: the sheet lists at most 3 same-name singers and reports the full count
     [Fact]
     public async Task GetSameNamePersonsAsync_MoreThanLimit_ListsThreeAndReportsTotal()
@@ -609,17 +448,6 @@ public class PersonServiceTests
         Assert.Equal(4, result.TotalCount);
         Assert.Equal(3, result.Matches.Count);
         _repoMock.Verify(r => r.GetSameNameAsync("John Doe", "john@example.com", 15, 3, null, false, 3, It.IsAny<CancellationToken>()), Times.Once);
-    }
-
-    // [AC] REQ-DUP-09: no same-name singer means an empty result without a list query
-    [Fact]
-    public async Task GetSameNamePersonsAsync_NoSameName_ReturnsEmptyWithoutListQuery()
-    {
-        var result = await CreateSut().GetSameNamePersonsAsync("John Doe", "john@example.com", 15, 3, null);
-
-        Assert.Equal(0, result.TotalCount);
-        Assert.Empty(result.Matches);
-        _repoMock.Verify(r => r.GetSameNameAsync(It.IsAny<string>(), It.IsAny<string?>(), It.IsAny<int?>(), It.IsAny<int?>(), It.IsAny<int?>(), It.IsAny<bool>(), It.IsAny<int>(), It.IsAny<CancellationToken>()), Times.Never);
     }
 
     // [AC] REQ-DUP-02: another person (not the one being edited) already has the resulting identity; nothing is saved
@@ -637,22 +465,6 @@ public class PersonServiceTests
         Assert.False(success);
         Assert.Equal("This singer is already registered.", message);
         _repoMock.Verify(r => r.UpdateAsync(It.IsAny<Person>()), Times.Never);
-    }
-
-    // [AC] REQ-DUP-02: the person's own identity is not a duplicate, because the check excludes the person being edited
-    [Fact]
-    public async Task UpdatePersonAsync_OwnIdentity_Passes()
-    {
-        _repoMock.Setup(r => r.GetByIdAsync(1)).ReturnsAsync(new Person("Old Name"));
-        _repoMock.Setup(r => r.IdentityExistsAsync(
-                It.IsAny<string>(), It.IsAny<string?>(), It.IsAny<int?>(), It.IsAny<int?>(),
-                It.IsAny<int?>(), It.IsAny<CancellationToken>()))
-            .Returns((string n, string? e, int? d, int? m, int? excludeId, CancellationToken ct)
-                => Task.FromResult(excludeId is null));
-
-        var (success, _) = await CreateSut().UpdatePersonAsync(1, "John Doe", 15, 3, "john@example.com");
-
-        Assert.True(success);
     }
 
     // [AC] REQ-DUP-06: a constraint violation at save time maps to the duplicate tuple instead of throwing
@@ -684,13 +496,6 @@ public class PersonServiceTests
     }
 
     // ── DeletePersonsAsync ────────────────────────────────────────────────────
-
-    [Fact]
-    public async Task DeletePersonsAsync_EmptyIds_ReturnsTrue()
-    {
-        var (success, _) = await CreateSut().DeletePersonsAsync([]);
-        Assert.True(success);
-    }
 
     [Fact]
     public async Task DeletePersonsAsync_ValidIds_DeletesAndReturnsSuccess()

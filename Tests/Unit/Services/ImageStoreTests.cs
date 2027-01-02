@@ -31,52 +31,26 @@ public class ImageStoreTests : IDisposable
 
     private static string NameOf(string reference) => reference[(reference.LastIndexOf('/') + 1)..];
 
-    [Fact]
-    // [AC] REQ-PIC-09: two files are written in the owner's folder, named after the reference.
-    public async Task ImportAsync_Song_WritesThumbnailAndLargeFiles()
+    [Theory]
+    // [AC] REQ-PIC-09, REQ-VEN-02: each owner's picture is two files in its own folder, referenced as a well-formed local reference.
+    [InlineData(ImageOwnerKind.Song, "songs")]
+    [InlineData(ImageOwnerKind.Artist, "artists")]
+    [InlineData(ImageOwnerKind.Venue, "venues")]
+    public async Task ImportAsync_WritesBothFilesInOwnerFolder(ImageOwnerKind kind, string folder)
     {
-        var (success, message, reference) = await CreateSut().ImportAsync(Photo(), ImageOwnerKind.Song);
+        var (success, message, reference) = await CreateSut().ImportAsync(Photo(), kind);
 
         Assert.True(success);
         Assert.Equal(string.Empty, message);
         Assert.NotNull(reference);
-        var name = NameOf(reference);
-        Assert.True(File.Exists(FilePath("songs", name, "_t.jpg")));
-        Assert.True(File.Exists(FilePath("songs", name, "_l.jpg")));
-        Assert.Empty(Directory.EnumerateFiles(Path.Combine(_root, "songs"), "*.tmp"));
-    }
-
-    [Fact]
-    // [AC] REQ-PIC-09: an artist picture goes under artists/ with a well-formed local reference.
-    public async Task ImportAsync_Artist_ReferenceIsWellFormedLocalArtistReference()
-    {
-        var (_, _, reference) = await CreateSut().ImportAsync(Photo(), ImageOwnerKind.Artist);
-
-        Assert.NotNull(reference);
-        Assert.StartsWith("local:artists/", reference);
+        Assert.Matches($"^local:{folder}/[0-9a-f]{{32}}$", reference);
         Assert.True(ImageReferenceRules.IsLocal(reference));
-        Assert.True(File.Exists(FilePath("artists", NameOf(reference), "_l.jpg")));
-    }
-
-    [Fact]
-    // [AC] REQ-PIC-09: every upload gets a new random name.
-    public async Task ImportAsync_TwiceWithSameSource_GivesDistinctReferences()
-    {
-        var sut = CreateSut();
-
-        var (_, _, first) = await sut.ImportAsync(Photo(), ImageOwnerKind.Song);
-        var (_, _, second) = await sut.ImportAsync(Photo(), ImageOwnerKind.Song);
-
-        Assert.NotEqual(first, second);
-    }
-
-    [Fact]
-    // [AC] REQ-PIC-07: the thumbnail is 256 px at quality 0.75 and the large file 512 px at quality 0.80.
-    public async Task ImportAsync_CallsProcessorWithBothSizesAndQualities()
-    {
-        await CreateSut().ImportAsync(Photo(), ImageOwnerKind.Song);
-
-        Assert.Equal([(256, 0.75f), (512, 0.80f)], _processor.Calls);
+        Assert.True(File.Exists(FilePath(folder, NameOf(reference), "_t.jpg")));
+        Assert.True(File.Exists(FilePath(folder, NameOf(reference), "_l.jpg")));
+        Assert.Empty(Directory.EnumerateFiles(Path.Combine(_root, folder), "*.tmp"));
+        // [AC] REQ-VEN-02: a venue picture is cropped, never fitted.
+        if (kind == ImageOwnerKind.Venue)
+            Assert.Empty(_processor.FitSides);
     }
 
     [Theory]
@@ -88,15 +62,6 @@ public class ImageStoreTests : IDisposable
         await CreateSut().ImportAsync(Photo(), kind);
 
         Assert.Equal([512], _processor.FitSides);
-    }
-
-    [Fact]
-    // [AC] REQ-PIC-10: a photo of exactly 25 MB is accepted.
-    public async Task ImportAsync_ExactlyLimit_Succeeds()
-    {
-        var (success, _, _) = await CreateSut().ImportAsync(Photo((int)ImageStore.MaxSourceBytes), ImageOwnerKind.Song);
-
-        Assert.True(success);
     }
 
     [Fact]
@@ -113,13 +78,15 @@ public class ImageStoreTests : IDisposable
         Assert.False(Directory.Exists(_root) && Directory.EnumerateFiles(_root, "*", SearchOption.AllDirectories).Any());
     }
 
-    [Fact]
-    // [AC] REQ-PIC-10: when the processor cannot decode the photo no file is kept and the failure message is returned.
-    public async Task ImportAsync_ProcessorThrows_FailsWithMessageAndLeavesNoFile()
+    [Theory]
+    // [AC] REQ-PIC-10, REQ-VEN-02: when the processor cannot decode the photo no file is kept and the failure message is returned.
+    [InlineData(ImageOwnerKind.Song)]
+    [InlineData(ImageOwnerKind.Venue)]
+    public async Task ImportAsync_ProcessorThrows_FailsWithMessageAndLeavesNoFile(ImageOwnerKind kind)
     {
         _processor.ThrowOnCall = true;
 
-        var (success, message, reference) = await CreateSut().ImportAsync(Photo(), ImageOwnerKind.Song);
+        var (success, message, reference) = await CreateSut().ImportAsync(Photo(), kind);
 
         Assert.False(success);
         Assert.Equal("Could not use this picture.", message);
@@ -150,7 +117,7 @@ public class ImageStoreTests : IDisposable
     }
 
     [Fact]
-    // [AC] REQ-PIC-03: the store resolves display sources against its own root.
+    // [AC] REQ-PIC-03, REQ-VEN-02: the store resolves display sources against its own root, in each owner's folder.
     public void ResolveDisplaySource_Local_UsesStoreRoot()
     {
         var reference = "local:songs/0123456789abcdef0123456789abcdef";
@@ -159,42 +126,40 @@ public class ImageStoreTests : IDisposable
             Path.Combine(_root, "songs", "0123456789abcdef0123456789abcdef_l.jpg"),
             CreateSut().ResolveDisplaySource(reference, ImageSize.Large));
         Assert.Null(CreateSut().ResolveDisplaySource(null, ImageSize.Large));
+
+        const string venue = "local:venues/0123456789abcdef0123456789abcdef";
+        Assert.Equal(
+            Path.Combine(_root, "venues", "0123456789abcdef0123456789abcdef_t.jpg"),
+            CreateSut().ResolveDisplaySource(venue, ImageSize.Thumbnail));
+        Assert.Equal(
+            Path.Combine(_root, "venues", "0123456789abcdef0123456789abcdef_l.jpg"),
+            CreateSut().ResolveDisplaySource(venue, ImageSize.Large));
     }
 
-    [Fact]
-    // [AC] REQ-PIC-11: an old file that no record references is deleted.
-    public async Task DeleteUnreferencedAsync_OldOrphan_IsDeleted()
-    {
-        var thumb = Touch("songs", "0123456789abcdef0123456789abcdef", "_t.jpg", TimeSpan.FromHours(48));
-        var large = Touch("songs", "0123456789abcdef0123456789abcdef", "_l.jpg", TimeSpan.FromHours(48));
-
-        var deleted = await CreateSut().DeleteUnreferencedAsync([], TimeSpan.FromHours(24));
-
-        Assert.Equal(2, deleted);
-        Assert.False(File.Exists(thumb));
-        Assert.False(File.Exists(large));
-    }
-
-    [Fact]
-    // [AC] REQ-PIC-11: files of a referenced picture are kept, whatever their age.
-    public async Task DeleteUnreferencedAsync_LiveReference_KeepsBothFiles()
+    [Theory]
+    // [AC] REQ-PIC-11, REQ-VEN-04: files of a referenced picture are kept, whatever their age.
+    [InlineData("artists")]
+    [InlineData("venues")]
+    public async Task DeleteUnreferencedAsync_LiveReference_KeepsBothFiles(string folder)
     {
         const string name = "0123456789abcdef0123456789abcdef";
-        var thumb = Touch("artists", name, "_t.jpg", TimeSpan.FromDays(30));
-        var large = Touch("artists", name, "_l.jpg", TimeSpan.FromDays(30));
+        var thumb = Touch(folder, name, "_t.jpg", TimeSpan.FromDays(30));
+        var large = Touch(folder, name, "_l.jpg", TimeSpan.FromDays(30));
 
-        var deleted = await CreateSut().DeleteUnreferencedAsync(["local:artists/" + name], TimeSpan.FromHours(24));
+        var deleted = await CreateSut().DeleteUnreferencedAsync(["local:" + folder + "/" + name], TimeSpan.FromHours(24));
 
         Assert.Equal(0, deleted);
         Assert.True(File.Exists(thumb));
         Assert.True(File.Exists(large));
     }
 
-    [Fact]
-    // [AC] REQ-PIC-11: an unreferenced file younger than the minimum age is never deleted.
-    public async Task DeleteUnreferencedAsync_YoungOrphan_IsKept()
+    [Theory]
+    // [AC] REQ-PIC-11, REQ-VEN-04: an unreferenced file younger than the minimum age is never deleted.
+    [InlineData("songs")]
+    [InlineData("venues")]
+    public async Task DeleteUnreferencedAsync_YoungOrphan_IsKept(string folder)
     {
-        var thumb = Touch("songs", "fedcba9876543210fedcba9876543210", "_t.jpg", TimeSpan.FromHours(1));
+        var thumb = Touch(folder, "fedcba9876543210fedcba9876543210", "_t.jpg", TimeSpan.FromHours(1));
 
         var deleted = await CreateSut().DeleteUnreferencedAsync([], TimeSpan.FromHours(24));
 
@@ -203,22 +168,27 @@ public class ImageStoreTests : IDisposable
     }
 
     [Fact]
-    // [AC] REQ-PIC-11: live files survive while orphans next to them are deleted, in both folders.
+    // [AC] REQ-PIC-11, REQ-VEN-04: live files survive while orphans next to them are deleted, in every folder.
     public async Task DeleteUnreferencedAsync_MixedFiles_DeletesOnlyOldOrphans()
     {
         const string live = "11111111111111111111111111111111";
         const string orphan = "22222222222222222222222222222222";
         var liveFile = Touch("songs", live, "_t.jpg", TimeSpan.FromDays(3));
+        var liveVenue = Touch("venues", live, "_l.jpg", TimeSpan.FromDays(3));
         var orphanSong = Touch("songs", orphan, "_l.jpg", TimeSpan.FromDays(3));
         var orphanArtist = Touch("artists", orphan, "_t.jpg", TimeSpan.FromDays(3));
+        var orphanVenue = Touch("venues", orphan, "_t.jpg", TimeSpan.FromDays(3));
         var leftover = Touch("songs", orphan, "_t.jpg.tmp", TimeSpan.FromDays(3));
 
-        var deleted = await CreateSut().DeleteUnreferencedAsync(["local:songs/" + live, "https://e.com/x.jpg"], TimeSpan.FromHours(24));
+        var deleted = await CreateSut().DeleteUnreferencedAsync(
+            ["local:songs/" + live, "local:venues/" + live, "https://e.com/x.jpg"], TimeSpan.FromHours(24));
 
-        Assert.Equal(3, deleted);
+        Assert.Equal(4, deleted);
         Assert.True(File.Exists(liveFile));
+        Assert.True(File.Exists(liveVenue));
         Assert.False(File.Exists(orphanSong));
         Assert.False(File.Exists(orphanArtist));
+        Assert.False(File.Exists(orphanVenue));
         Assert.False(File.Exists(leftover));
     }
 

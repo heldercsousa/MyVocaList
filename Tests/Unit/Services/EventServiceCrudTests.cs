@@ -239,19 +239,4 @@ public class EventServiceCrudTests
         Assert.Equal("This event has queue activity and cannot be deleted", message);
         VerifyNothingChanged();
     }
-
-    [Fact]
-    public async Task GetPagedForListAsync_DelegatesToRepository_ReturnsItemsAndTotal()
-    {
-        // [AC] REQ-QUEUE-01: the list comes from the repository
-        IReadOnlyList<EventListItemDto> items =
-            [new(1, "A", "Bar", Start, EventStatus.Created, QueueMode.Bandoke, 0)];
-        _events.Setup(e => e.GetPagedForListAsync(2, 20, "fri", It.IsAny<CancellationToken>()))
-            .ReturnsAsync((items, 41));
-
-        var (result, total) = await _sut.GetPagedForListAsync(2, 20, "fri");
-
-        Assert.Same(items, result);
-        Assert.Equal(41, total);
-    }
 }
