@@ -130,9 +130,12 @@ public class PersonFormViewModelUnsavedChangesTests
         _navigation.Verify(n => n.GoToAsync(".."), Times.Once);
     }
 
-    // [AC] REQ-GUARD-04: Cancel on a changed form asks before leaving
-    [Fact]
-    public async Task Cancel_ChangedForm_AsksAndStaysUntilAnswered()
+    // [AC] REQ-GUARD-04: Cancel on a changed form asks and waits for the answer
+    // [AC] REQ-GUARD-05: Keep editing stays with the values intact, Discard leaves
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Cancel_ChangedForm_AsksAndFollowsTheAnswer(bool discard)
     {
         var sut = OpenEdit();
         sut.PersonName = "Jane Doe";
@@ -142,20 +145,6 @@ public class PersonFormViewModelUnsavedChangesTests
         Assert.True(sut.IsLeaveSheetVisible);
         _navigation.Verify(n => n.GoToAsync(It.IsAny<string>()), Times.Never);
 
-        sut.KeepEditingCommand.Execute(null);
-        await cancel;
-    }
-
-    // [AC] REQ-GUARD-05: Keep editing stays with the values intact, Discard leaves
-    [Theory]
-    [InlineData(true)]
-    [InlineData(false)]
-    public async Task Cancel_ChangedForm_FollowsTheAnswer(bool discard)
-    {
-        var sut = OpenEdit();
-        sut.PersonName = "Jane Doe";
-
-        var cancel = sut.CancelCommand.ExecuteAsync(null);
         if (discard) sut.LeaveFormCommand.Execute(null); else sut.KeepEditingCommand.Execute(null);
         await cancel;
 

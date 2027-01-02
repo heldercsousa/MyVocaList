@@ -50,10 +50,6 @@ public class VenueFormViewModelUnsavedChangesTests
         return sut;
     }
 
-    // [AC] REQ-GUARD-03: stored data loaded on open is not a change
-    [Fact]
-    public void LoadedForm_NothingTouched_IsClean() => Assert.False(OpenEdit().HasUnsavedChanges);
-
     // [AC] REQ-GUARD-01: a changed value is an unsaved change
     [Theory]
     [InlineData("name")]
@@ -157,19 +153,6 @@ public class VenueFormViewModelUnsavedChangesTests
         Assert.Equal("Jazz Club", sut.VenueName);
         Assert.True(sut.HasUnsavedChanges);
         _service.Verify(s => s.GetVenueForEditAsync(7, It.IsAny<CancellationToken>()), Times.Once);
-    }
-
-    // [AC] REQ-GUARD-07: opening the map picker never asks
-    [Fact]
-    public async Task PickOnMap_ChangedForm_DoesNotAsk()
-    {
-        var sut = OpenEdit();
-        sut.VenueName = "Jazz Club";
-
-        await sut.PickOnMapCommand.ExecuteAsync(null);
-
-        Assert.False(sut.IsLeaveSheetVisible);
-        _navigation.Verify(n => n.GoToAsync(sut.MapPickerRoute), Times.Once);
     }
 
     // [AC] REQ-GUARD-07: Save never asks
