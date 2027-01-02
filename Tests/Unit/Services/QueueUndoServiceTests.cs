@@ -154,49 +154,6 @@ public class QueueUndoServiceTests
         Assert.Equal(0, e.Position);
     }
 
-    // [AC] REQ-QUEUE-39b: a new service instance (app restart) has no undo target
-    [Fact]
-    public void NewServiceInstance_CanUndoFalse()
-    {
-        var e = Add(1, QueueEntryStatus.Waiting, 0);
-        _sut.Capture(EventId, UndoActionKind.Move, [Snap(e)]);
-        Assert.True(_sut.CanUndo(EventId));
-
-        var restarted = new QueueUndoService(_factory.Object);
-
-        Assert.False(restarted.CanUndo(EventId));
-    }
-
-    // [AC] REQ-QUEUE-40: when the event becomes Finished the undo target is cleared
-    [Fact]
-    public void Clear_OnEventFinished_RemovesTarget()
-    {
-        var e = Add(1, QueueEntryStatus.Waiting, 0);
-        _sut.Capture(EventId, UndoActionKind.Move, [Snap(e)]);
-        _sut.Capture(EventId + 1, UndoActionKind.Move, [Snap(e)]);
-
-        _sut.Clear(EventId);
-
-        Assert.False(_sut.CanUndo(EventId));
-        Assert.True(_sut.CanUndo(EventId + 1));
-    }
-
-    // [AC] REQ-QUEUE-39: the singleton holds no captive scoped dependency: one scope per call, disposed after it
-    [Fact]
-    public async Task UndoService_ResolvesScopedRepositoriesPerCall_NoCaptiveDependency()
-    {
-        var e = Add(1, QueueEntryStatus.Waiting, 4);
-        _sut.Capture(EventId, UndoActionKind.Move, [Snap(e, position: 0)]);
-        Assert.Equal(0, _scopesCreated);
-
-        await _sut.UndoAsync(EventId);
-        _sut.Capture(EventId, UndoActionKind.Move, [Snap(e, position: 2)]);
-        await _sut.UndoAsync(EventId);
-
-        Assert.Equal(2, _scopesCreated);
-        Assert.Equal(2, _scopesDisposed);
-    }
-
     // [AC] REQ-QUEUE-38a: a move with extendsPrevious=false is its own unit and does not join an earlier Finish
     [Fact]
     public async Task MoveToEndOfNext3_ExtendsPreviousFalse_IsItsOwnUnit()

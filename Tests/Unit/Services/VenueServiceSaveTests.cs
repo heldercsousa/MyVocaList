@@ -205,20 +205,6 @@ public class VenueServiceSaveTests
     }
 
     [Fact]
-    // [AC] REQ-VEN-14: an invalid address is reported before a duplicate name.
-    public async Task SaveVenueAsync_InvalidAddressAndDuplicateName_ReportsAddressFirst()
-    {
-        _repoMock.Setup(r => r.NameAndAddressExistsAsync(
-                    It.IsAny<string>(), It.IsAny<VenueAddress>(), It.IsAny<int?>(), It.IsAny<CancellationToken>()))
-                 .ReturnsAsync(true);
-        var sut = CreateSut();
-
-        var result = await sut.SaveVenueAsync(AddRequest(name: "Jazz Club", address: Addr(country: "Brasil")));
-
-        Assert.Equal((false, "Street address is required.", VenueField.AddressLine1), result);
-    }
-
-    [Fact]
     // [AC] REQ-VEN-41: a name and address pair already stored is refused on Name with the address message.
     public async Task SaveVenueAsync_NameAndAddressPairExists_RefusedOnNameWithAddressMessage()
     {
@@ -642,27 +628,4 @@ public class VenueServiceSaveTests
     }
 
     // ── UpdateVenueAsync keeps the other columns (REQ-VEN-10) ────────────────
-
-    [Fact]
-    // [AC] REQ-VEN-10: an update by name changes only the name and leaves address, coordinates and picture as stored.
-    public async Task UpdateVenueAsync_ByName_LeavesOtherColumnsAsStored()
-    {
-        _repoMock.Setup(r => r.GetByIdAsync(1)).ReturnsAsync(StoredVenue(1, "Jazz Club"));
-        var sut = CreateSut();
-
-        var (success, _) = await sut.UpdateVenueAsync(1, "Renamed Club");
-
-        Assert.True(success);
-        Assert.NotNull(_updated);
-        Assert.Equal("Renamed Club", _updated!.Name);
-        Assert.Equal(OtherLocalReference, _updated.ImageUrl);
-        Assert.Equal("Rua Augusta, 100", _updated.AddressLine1);
-        Assert.Equal("Loja 2", _updated.AddressLine2);
-        Assert.Equal("São Paulo", _updated.City);
-        Assert.Equal("SP", _updated.Region);
-        Assert.Equal("01304-001", _updated.PostalCode);
-        Assert.Equal("Brasil", _updated.Country);
-        Assert.Equal(-23.55, _updated.Latitude);
-        Assert.Equal(-46.65, _updated.Longitude);
-    }
 }

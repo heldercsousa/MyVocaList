@@ -49,21 +49,14 @@ public class VenueMapperTests
         Assert.Equal("Main Street 1, Springfield", dto.AddressSummary);
     }
 
-    [Fact]
-    public void ToListDto_PartialAddress_SkipsBlankPart()
+    // [AC] REQ-VEN-18: a blank part is skipped, the other part is shown alone; a venue with no usable part shows no supporting text
+    [Theory]
+    [InlineData(null, "Springfield", "Springfield")]
+    [InlineData("", "   ", null)]
+    public void ToListDto_AddressSummary_SkipsBlankParts_NullWhenAllBlank(string? line1, string? city, string? expected)
     {
-        // [AC] REQ-VEN-18: a blank part is skipped, the other part is shown alone
-        var dto = VenueMapper.ToListDto(NewVenue(line1: null, city: "Springfield", country: "USA"), 0);
+        var dto = VenueMapper.ToListDto(NewVenue(line1: line1, city: city, country: "USA"), 0);
 
-        Assert.Equal("Springfield", dto.AddressSummary);
-    }
-
-    [Fact]
-    public void ToListDto_EmptyAddress_SummaryIsNull()
-    {
-        // [AC] REQ-VEN-18: a venue with an empty address shows no supporting text
-        var dto = VenueMapper.ToListDto(NewVenue(line1: "", line2: "   ", city: " ", region: null), 0);
-
-        Assert.Null(dto.AddressSummary);
+        Assert.Equal(expected, dto.AddressSummary);
     }
 }
