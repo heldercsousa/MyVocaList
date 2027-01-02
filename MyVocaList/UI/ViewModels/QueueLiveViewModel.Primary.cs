@@ -59,9 +59,10 @@ public partial class QueueLiveViewModel
             if (!success) ShowFeedback(message);
             else if (result is { Outcome: PromotionOutcome.NeedsReadyDecision } needs)
             {
-                ReadyCheckCandidateEntryId = needs.CandidateEntryId;
-                ReadyCheckAfterFinish = false;
-                OnReadyDecisionNeeded(needs, false);
+                _readyCheckOrigin = ReadyCheckOrigin.MainButton;
+                await RefreshAsync();
+                ShowReadyCheck(needs.CandidateEntryId);
+                return;
             }
             else if (!string.IsNullOrEmpty(result?.Message)) ShowFeedback(result.Message);
         }

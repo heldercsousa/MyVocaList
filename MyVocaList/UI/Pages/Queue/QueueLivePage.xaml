@@ -245,6 +245,10 @@
                             NoSongCommand="{Binding SongPicker.NoSongCommand}"
                             DismissCommand="{Binding SongPicker.CloseCommand}" />
     <sheets:ReadyCheckSheet IsReadyCheckOpen="{Binding IsReadyCheckSheetOpen}"
+                            StartNowText="{Binding ReadyCheckStartText}"
+                            StartNowCommand="{Binding StartNowCommand}"
+                            MoveText="{Binding ReadyCheckMoveText}"
+                            IsMoveVisible="{Binding IsReadyCheckMoveVisible}"
                             MoveToEndCommand="{Binding MoveToEndCommand}"
                             DismissCommand="{Binding DismissReadyCheckCommand}" />
     <sheets:EndEventConfirmSheet IsQuestionOpen="{Binding IsEndEventSheetOpen}"
