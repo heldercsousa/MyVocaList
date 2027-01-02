@@ -1,5 +1,6 @@
 using System.Text.RegularExpressions;
 using MyVocaList.Tests.Infrastructure;
+using MyVocaList.UI.Components.Lists.CrudList;
 using Syncfusion.Maui.Toolkit.Buttons;
 
 namespace MyVocaList.Tests.Architecture;
@@ -8,22 +9,33 @@ namespace MyVocaList.Tests.Architecture;
 public class CrudListViewBindingTests
 {
     private const string CrudListViewFile = "MyVocaList/UI/Components/CrudListView.xaml";
+    private const string CrudListSkeletonFile = "MyVocaList/UI/Components/Lists/CrudList/CrudListSkeleton.xaml";
 
     // A {Binding ...} expression, nested braces included.
     private static readonly Regex BindingExpression =
         new(@"\{Binding\b((?>[^{}]+|\{(?<open>)|\}(?<-open>))*)(?(open)(?!))\}");
 
+    private static readonly Regex XamlComment = new("<!--.*?-->", RegexOptions.Singleline);
+
+    private static readonly Regex BindingWord = new(@"\b(Template)?Binding\b");
+
     [Theory]
     [InlineData(CrudListViewFile, typeof(CrudListView))]
+    [InlineData(CrudListSkeletonFile, typeof(CrudListSkeleton))]
     // [AC] REQ-CLSP-11: a binding that names a member that does not exist fails, naming the file and the member.
     public void Bindings_NameExistingMembers(string file, Type rootType)
     {
         var repoRoot = Path.GetDirectoryName(TestSourcePaths.LocateSource("MyVocaList.sln"))!;
-        var xaml = File.ReadAllText(Path.Combine(repoRoot, file));
+        var xaml = XamlComment.Replace(File.ReadAllText(Path.Combine(repoRoot, file)), string.Empty);
         var boundTypes = new HashSet<Type>();
         var missing = new List<string>();
 
-        foreach (System.Text.RegularExpressions.Match match in BindingExpression.Matches(xaml))
+        var matches = BindingExpression.Matches(xaml);
+
+        // A binding written in a form the reader cannot read must fail, not be skipped.
+        Assert.Equal(BindingWord.Count(xaml), matches.Count);
+
+        foreach (System.Text.RegularExpressions.Match match in matches)
         {
             var arguments = match.Groups[1].Value.Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
             var path = arguments.FirstOrDefault(a => !a.Contains('='))

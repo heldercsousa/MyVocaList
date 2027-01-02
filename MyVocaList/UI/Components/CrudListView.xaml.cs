@@ -13,11 +13,6 @@ namespace MyVocaList.UI.Components;
 /// </summary>
 public partial class CrudListView : ContentView, IMenuHost, IListSelectionMirrorHost
 {
-    private const string SkeletonAnimationName = "CrudListViewSfSkeletonPulse";
-    private const uint SkeletonPulseLengthMs = 1400;
-    private const double SkeletonOpacityHigh = 1.0;
-    private const double SkeletonOpacityLow = 0.4;
-
     // -------------------------------------------------------------------------
     // BindableProperties (same names, types and defaults as CrudListView)
     // -------------------------------------------------------------------------
@@ -239,7 +234,6 @@ public partial class CrudListView : ContentView, IMenuHost, IListSelectionMirror
             _viewModel.PropertyChanged += OnViewModelPropertyChanged;
             ApplySelectionMode();
             ApplyLoadMoreOption();
-            ApplySkeletonPulse();
         }
     }
 
@@ -252,9 +246,6 @@ public partial class CrudListView : ContentView, IMenuHost, IListSelectionMirror
                 break;
             case nameof(MyVocaList.UI.ViewModels.ICrudListViewModel.HasMoreItems):
                 RunOnView(ApplyLoadMoreOption);
-                break;
-            case nameof(MyVocaList.UI.ViewModels.ICrudListViewModel.IsInitialLoading):
-                RunOnView(ApplySkeletonPulse);
                 break;
         }
     }
@@ -299,28 +290,6 @@ public partial class CrudListView : ContentView, IMenuHost, IListSelectionMirror
         listView.LoadMoreOption = _viewModel?.HasMoreItems == true
             ? SfLoadMoreOption.AutoOnScroll
             : SfLoadMoreOption.None;
-    }
-
-    /// <summary>Starts the skeleton opacity pulse while the initial load runs; stops it otherwise.</summary>
-    private void ApplySkeletonPulse()
-    {
-        if (skeletonBones == null)
-            return;
-
-        this.AbortAnimation(SkeletonAnimationName);
-        skeletonBones.Opacity = SkeletonOpacityHigh;
-
-        if (_viewModel?.IsInitialLoading != true)
-            return;
-
-        var pulse = new Animation
-        {
-            { 0, 0.5, new Animation(v => skeletonBones.Opacity = v, SkeletonOpacityHigh, SkeletonOpacityLow) },
-            { 0.5, 1, new Animation(v => skeletonBones.Opacity = v, SkeletonOpacityLow, SkeletonOpacityHigh) },
-        };
-        pulse.Commit(this, SkeletonAnimationName, length: SkeletonPulseLengthMs,
-            finished: (_, _) => skeletonBones.Opacity = SkeletonOpacityHigh,
-            repeat: () => _viewModel?.IsInitialLoading == true);
     }
 
     // -------------------------------------------------------------------------

@@ -11,6 +11,7 @@
     xmlns:toolbars="clr-namespace:MyVocaList.UI.Components.Toolbars"
     xmlns:menus="clr-namespace:MyVocaList.UI.Components.Menus"
     xmlns:states="clr-namespace:MyVocaList.UI.Components.States"
+    xmlns:crudList="clr-namespace:MyVocaList.UI.Components.Lists.CrudList"
     xmlns:local="clr-namespace:MyVocaList.UI.Components"
     xmlns:vm="clr-namespace:MyVocaList.UI.ViewModels"
     x:Class="MyVocaList.UI.Components.CrudListView"
@@ -191,21 +192,7 @@
                                 </pulltorefresh:SfPullToRefresh.PullableContent>
                             </pulltorefresh:SfPullToRefresh>
 
-                            <!-- Loading skeleton: stock Border bones (SfShimmer CustomView renders white; this skeleton is custom-shaped,
-                                 so the design § Control mapping fallback applies). Opaque Surface overlay while IsInitialLoading;
-                                 the opacity pulse runs in code-behind. -->
-                            <Grid x:Name="skeletonHost"
-                                  BackgroundColor="{StaticResource Surface}"
-                                  IsVisible="{Binding IsInitialLoading}">
-                                <VerticalStackLayout x:Name="skeletonBones" Spacing="0" VerticalOptions="Start">
-                                    <Border StrokeThickness="0" HeightRequest="56" Margin="0,1" BackgroundColor="{StaticResource SurfaceContainerHighest}" />
-                                    <Border StrokeThickness="0" HeightRequest="56" Margin="0,1" BackgroundColor="{StaticResource SurfaceContainerHighest}" />
-                                    <Border StrokeThickness="0" HeightRequest="56" Margin="0,1" BackgroundColor="{StaticResource SurfaceContainerHighest}" />
-                                    <Border StrokeThickness="0" HeightRequest="56" Margin="0,1" BackgroundColor="{StaticResource SurfaceContainerHighest}" />
-                                    <Border StrokeThickness="0" HeightRequest="56" Margin="0,1" BackgroundColor="{StaticResource SurfaceContainerHighest}" />
-                                    <Border StrokeThickness="0" HeightRequest="56" Margin="0,1" BackgroundColor="{StaticResource SurfaceContainerHighest}" />
-                                </VerticalStackLayout>
-                            </Grid>
+                            <crudList:CrudListSkeleton IsActive="{Binding IsInitialLoading}" />
 
                             <!-- Empty state: no items of this entity type registered -->
                             <states:EmptyState
