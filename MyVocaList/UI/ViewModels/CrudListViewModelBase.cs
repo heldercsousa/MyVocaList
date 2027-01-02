@@ -6,13 +6,15 @@ using MyVocaList.UI.ViewModels.CrudList;
 namespace MyVocaList.UI.ViewModels;
 
 public abstract partial class CrudListViewModelBase<TItem> : ViewModelBase, ICrudListViewModel,
-    ICrudListSelectionHost<TItem>, ICrudListDeleteHost<TItem>
+    ICrudListSelectionHost<TItem>, ICrudListDeleteHost<TItem>,
+    ICrudListItemActionsHost<TItem>
 {
     private int _currentPage;
     private string _currentSearchQuery;
     private readonly SearchDebouncer _searchDebouncer;
     private readonly CrudListSelection<TItem> _selection;
     private readonly CrudListDeleteConfirmation<TItem> _deleteConfirmation;
+    private readonly CrudListItemActions<TItem> _itemActions;
     private volatile bool _isLoading;
     // Bumped (on the UI thread) by every load that shows the shimmer; only the newest one may end it (REQ-DLH-05).
     private int _loadGeneration;
@@ -46,7 +48,7 @@ public abstract partial class CrudListViewModelBase<TItem> : ViewModelBase, ICru
     private IReadOnlyList<ItemMenuAction> _itemMenuActions;
 
     /// <summary>The item the item actions sheet or the item overflow menu acts on; <c>default</c> when both are closed.</summary>
-    protected TItem ItemActionsTarget { get; private set; }
+    protected TItem ItemActionsTarget => _itemActions.Target;
 
     /// <summary>Page-specific overflow menu items. Built once, on first read, by <see cref="BuildItemMenuActions"/>.</summary>
     public IReadOnlyList<ItemMenuAction> ItemMenuActions => _itemMenuActions ??= BuildItemMenuActions();
@@ -81,6 +83,15 @@ public abstract partial class CrudListViewModelBase<TItem> : ViewModelBase, ICru
     string ICrudListDeleteHost<TItem>.BuildDeleteConfirmMessage(IList<TItem> items) => BuildDeleteConfirmMessage(items);
     Task ICrudListDeleteHost<TItem>.ExecuteDeleteAsync(IEnumerable<TItem> items) => ExecuteDeleteAsync(items);
     void ICrudListDeleteHost<TItem>.ClearSelection() => _selection.Clear();
+
+    void ICrudListItemActionsHost<TItem>.NotifyItemCommandsCanExecute()
+    {
+        EditItemCommand.NotifyCanExecuteChanged();
+        DeleteItemCommand.NotifyCanExecuteChanged();
+    }
+
+    Task ICrudListItemActionsHost<TItem>.EditFromMenuAsync(TItem item) => EditFromMenuAsync(item);
+    void ICrudListItemActionsHost<TItem>.RequestDelete(IList<TItem> items) => _deleteConfirmation.Request(items);
 
     protected abstract Task<(IEnumerable<TItem> items, int totalCount)> FetchPageAsync(
         int page, int pageSize, string query, CancellationToken ct);
@@ -121,6 +132,7 @@ public abstract partial class CrudListViewModelBase<TItem> : ViewModelBase, ICru
         _searchDebouncer = new SearchDebouncer(SearchConstants.AutocompleteDebounceMilliseconds, logger);
         _selection = new CrudListSelection<TItem>(this);
         _deleteConfirmation = new CrudListDeleteConfirmation<TItem>(this);
+        _itemActions = new CrudListItemActions<TItem>(this); // before the commands that read ItemActionsTarget
         _appBarNavigationCommand = new Command(() => { });
         RefreshCommand = new AsyncRelayCommand(RefreshAsync);
         LoadMoreCommand = new RelayCommand(() => _ = LoadMoreAsync());
@@ -131,12 +143,12 @@ public abstract partial class CrudListViewModelBase<TItem> : ViewModelBase, ICru
         ItemTapCommand = new AsyncRelayCommand<object>(OnItemTappedAsync);
         ItemLongPressCommand = new RelayCommand<object>(OnItemLongPressed);
         ToggleItemSelectionCommand = new RelayCommand<object>(ToggleItemSelection);
-        EditItemCommand = new AsyncRelayCommand(EditItemAsync, () => ItemActionsTarget is null || CanEditItem(ItemActionsTarget));
-        DeleteItemCommand = new RelayCommand(DeleteItem, () => ItemActionsTarget is null || CanDeleteItem(ItemActionsTarget));
-        DismissItemActionsCommand = new RelayCommand(CloseItemActions);
+        EditItemCommand = new AsyncRelayCommand(_itemActions.EditAsync, () => ItemActionsTarget is null || CanEditItem(ItemActionsTarget));
+        DeleteItemCommand = new RelayCommand(_itemActions.Delete, () => ItemActionsTarget is null || CanDeleteItem(ItemActionsTarget));
+        DismissItemActionsCommand = new RelayCommand(_itemActions.Close);
         OpenItemMenuCommand = new RelayCommand<object>(OpenItemMenu);
-        DismissItemMenuCommand = new RelayCommand(CloseItemActions);
-        ExecuteItemMenuActionCommand = new AsyncRelayCommand<ItemMenuAction>(ExecuteItemMenuActionAsync);
+        DismissItemMenuCommand = new RelayCommand(_itemActions.Close);
+        ExecuteItemMenuActionCommand = new AsyncRelayCommand<ItemMenuAction>(_itemActions.ExecuteAsync);
     }
 
     // TwoWay write-back from the popup (outside tap, own close) and VM-driven closes both land here.
@@ -144,7 +156,7 @@ public abstract partial class CrudListViewModelBase<TItem> : ViewModelBase, ICru
     partial void OnIsItemMenuOpenChanged(bool value)
     {
         if (!value)
-            ItemActionsTarget = default;
+            _itemActions.ClearTarget();
     }
 
     partial void OnSearchTextChanged(string value)
@@ -348,13 +360,13 @@ public abstract partial class CrudListViewModelBase<TItem> : ViewModelBase, ICru
     {
         if (IsItemMenuOpen)
         {
-            CloseItemActions();
+            _itemActions.Close();
             return true;
         }
 
         if (ItemActionsSheetState != SheetState.Hidden)
         {
-            CloseItemActions();
+            _itemActions.Close();
             return true;
         }
 
@@ -378,7 +390,7 @@ public abstract partial class CrudListViewModelBase<TItem> : ViewModelBase, ICru
         // With the menu open, a tap only dismisses it (no scrim; the tap may reach the row beneath) (REQ-OVFM-15).
         if (IsItemMenuOpen)
         {
-            CloseItemActions();
+            _itemActions.Close();
             return Task.CompletedTask;
         }
 
@@ -393,7 +405,7 @@ public abstract partial class CrudListViewModelBase<TItem> : ViewModelBase, ICru
         // With the menu open, a long-press only dismisses it; it must not start selection (REQ-OVFM-16).
         if (IsItemMenuOpen)
         {
-            CloseItemActions();
+            _itemActions.Close();
             return;
         }
 
@@ -402,7 +414,7 @@ public abstract partial class CrudListViewModelBase<TItem> : ViewModelBase, ICru
         if (!IsSelectionMode)
             _selection.Begin(item);
         else
-            OpenItemActions(item);
+            _itemActions.OpenSheet(item);
     }
 
     private void ToggleItemSelection(object parameter)
@@ -412,43 +424,11 @@ public abstract partial class CrudListViewModelBase<TItem> : ViewModelBase, ICru
         _selection.Toggle(item);
     }
 
-    private void OpenItemActions(TItem item)
-    {
-        ItemActionsTarget = item;
-        ItemActionsSheetState = SheetState.HalfExpanded;
-    }
-
     private void OpenItemMenu(object parameter)
     {
         if (IsSelectionMode || parameter is not TItem item) return;
 
-        ItemActionsTarget = item;
-        EditItemCommand.NotifyCanExecuteChanged();
-        DeleteItemCommand.NotifyCanExecuteChanged();
-        IsItemMenuOpen = true;
-    }
-
-    private void CloseItemActions()
-    {
-        ItemActionsSheetState = SheetState.Hidden;
-        IsItemMenuOpen = false;
-        ItemActionsTarget = default;
-    }
-
-    private async Task ExecuteItemMenuActionAsync(ItemMenuAction action)
-    {
-        var target = ItemActionsTarget;
-        CloseItemActions();
-        if (target is not null && action is not null)
-            await action.Execute(target);
-    }
-
-    private async Task EditItemAsync()
-    {
-        var target = ItemActionsTarget;
-        CloseItemActions();
-        if (target is not null)
-            await EditFromMenuAsync(target);
+        _itemActions.OpenMenu(item);
     }
 
     /// <summary>Whether the row menu offers Edit for the item. Default true; override to gate per item.</summary>
@@ -459,14 +439,6 @@ public abstract partial class CrudListViewModelBase<TItem> : ViewModelBase, ICru
 
     /// <summary>Action behind the row menu Edit entry. Defaults to the row-tap navigation.</summary>
     protected virtual Task EditFromMenuAsync(TItem item) => NavigateToEditAsync(item);
-
-    private void DeleteItem()
-    {
-        var target = ItemActionsTarget;
-        CloseItemActions();
-        if (target is not null)
-            _deleteConfirmation.Request([target]);
-    }
 
     private void NotifyEmptyStates()
     {
