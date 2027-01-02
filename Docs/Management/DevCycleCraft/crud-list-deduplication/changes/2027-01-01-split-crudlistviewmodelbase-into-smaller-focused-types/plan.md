@@ -200,6 +200,8 @@ Starts after task 7 and after the other session's `SearchBar` and `FloatingToolb
 
 1. Move the content of each `BottomSheetContent` unchanged, with `x:DataType` for `ICrudListViewModel`. The `SfBottomSheetMenuItem`
    style moves to the item actions panel, with its two `SfButton` bindings. The `SfBottomSheet` elements, their ratios and their nesting stay in `CrudListView`.
+   The binding test's check that an `SfButton` binding was found moves with those bindings: it is asserted on the item actions panel,
+   together with the ViewModel kind. `CrudListView.xaml` keeps the other two kinds.
 2. Build after each file. Then the full suite and the Android build with `--no-incremental`, checked as in task 8 step 4.
 3. Commit: `refactor: move the CRUD list sheet contents to their own panels`.
 

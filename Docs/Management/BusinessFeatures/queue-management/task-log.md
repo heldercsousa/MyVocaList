@@ -536,3 +536,36 @@ Debug build 0.3.0-alpha.0.352, run over the USB cable. Full detail: `Docs/DevEnv
   - The "More options" toolbar button is 40×48. It is the platform toolbar's own button, so a fix needs the shared toolbar style or `SmallAppBar`, a governed change awaiting Helder.
   - The expander chevron is 40 dp wide inside a 48 dp header.
 - Level C, UI-only; no automated test.
+
+## 9. 2027-01-02 critical findings of the Q2 review (BUG-116, BUG-119, BUG-120)
+
+**Status:** To Review
+**Completed:** 2027-01-02
+
+### Changed files
+- c6971c22 BUG-119
+  - `MyVocaList/UI/Pages/Queue/QueueLivePage.xaml.cs`
+  - `MyVocaList/UI/ViewModels/QueueLiveViewModel.Sheets.cs`
+  - `Tests/Unit/ViewModels/QueueLiveViewModelSheetsTests.cs`
+- d25c760e BUG-116
+  - `MyVocaList/UI/Components/Sheets/AddSingerSheet.xaml`
+- 2eeaa4a2 and abafff61 BUG-120
+  - `MyVocaList/UI/Pages/Queue/QueueLivePage.xaml`
+
+### AC traceability
+
+| AC | Criterion | Implementation | Test |
+|----|-----------|----------------|------|
+| REQ-QUEUE-17d | Back closes the open sheet and stays; with no sheet it leaves | `QueueLiveViewModel.HandleBack`, `QueueLivePage.OnBackButtonPressed` | `QueueLiveViewModelSheetsTests.HandleBack_*` (5 tests) |
+| REQ-QUEUE-29 | Ready `SfCheckBox` on Next 1 | `QueueLivePage.xaml`, `NextRowTemplate` | Level C, markup only: device check below |
+| REQ-ACF-29 (BUG-116) | `IsPickLockEnabled="False"` keeps the field open for typing | `AddSingerSheet.xaml` | Level C, markup only: device check below |
+
+### Verification evidence
+- BUG-119: RED seen with a stub (4 failed), then green.
+- Full suite on the branch with develop merged in: 2,812 passed, 0 failed. Android build: 0 errors.
+- Checked on an emulator (Pixel 5, API 36), because the S23 was locked. Builds 0.3.0-alpha.0.379 and, for the last Ready check, 0.3.0-alpha.0.381:
+  - BUG-119: PASS. Back closed Add singer, Choose a song, Ready-check and End event, and the live screen stayed. With no sheet open, Back left the screen.
+  - BUG-116: PASS. After picking a stored singer, the reopened sheet took "bruno" letter by letter.
+  - BUG-120: PASS. Box and label measure 4.54:1 against the row. A tap toggles the box. The accessibility tree has one item, "Ready, Not Ticked / Ticked, Check box".
+- The first version of BUG-120 gave the box two accessibility items: `SfCheckBox` announces its own text and state, and `AutomationProperties.ExcludedWithChildren` does not hide it. abafff61 removed our own description.
+- UNVERIFIED: the three fixes on the S23, and speech with TalkBack switched on.

@@ -46,6 +46,7 @@
             <textfields:AutocompleteField x:Name="nameField"
                                           LabelText="Singer name"
                                           PlaceholderText="Search or type a name..."
+                                          IsPickLockEnabled="False"
                                           Margin="24,0,24,8" />
         </VerticalStackLayout>
         </ScrollView>

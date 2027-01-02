@@ -1,12 +1,13 @@
 ---
 id: BUG-116
 title: Add singer field locks after the first letter when the sheet is reopened
-status: 💡 Pending
+status: ✅ Done
 severity: Major
 target: 2026-12-31
 section: BusinessFeatures
 parent: queue-management
 goal: The Add singer sheet always reopens ready for typing. Today, after one singer was picked, the next opening locks the field after one letter until X is tapped.
+closed: 2027-01
 kind: bug
 ---
 

@@ -136,3 +136,14 @@ Galaxy S23 Ultra over the USB cable; Claude drove the app over adb. Builds 0.3.0
 - **Found and fixed during the session:** the suggestion menu covered the field after the keyboard fix; the keyboard covered the selection toolbar; a pressed colour stayed on the toolbar buttons.
 - **Data:** the app database was restored to its state of 2027-01-01 21:45. The phone had been used in between, so entries made in the app after that time were lost; the app's automatic backup of 01:18 may still hold them.
 - **Driving hint:** `keyevent 66` is a hardware Enter: it moves the focus and greys the list. Tap the on-screen key instead. Swipes that start in the top 100 px open the notification shade.
+
+### 2027-01-02, about 02:35 to 02:55 — recheck of the Q2 findings
+
+Galaxy S23 Ultra over the USB cable, debug build 0.3.0-alpha.0.371; Claude drove the app over adb.
+
+- **Result:** `queue-management/changes/2026-12-30-q2-ux-critique-of-the-queue-screens/README.md § Recheck`. Findings 2 and 20 are resolved; BUG-116, BUG-119 and BUG-120 were seen.
+- **Data:** the singer "QA Ben" was added to the test event "QA_Event". Nothing else was changed.
+
+### 2027-01-02, about 04:13 — install only (BUG-116, BUG-119, BUG-120)
+
+Galaxy S23 Ultra over the USB cable, debug build 0.3.0-alpha.0.379 installed over .371. The phone was locked, so nothing was checked on it. The checks ran on an emulator instead: `queue-management/task-log.md` section 9.

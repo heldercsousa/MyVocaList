@@ -24,24 +24,64 @@
 
 ### Checkpoint
 
-Running on 2027-01-02. Nothing is merged to `develop`.
+Updated on 2027-01-02. All cuts and checks are done on `task/test-suite-reduction` (`0e35dee7`). No test change is on `develop` yet.
 
-- **Areas A, B, C:** done, leftovers cleared, merged into `task/test-suite-reduction`.
-- **Area D:** song, venue and backup repositories done (`task/tsr-d3`). Still open: artist and singer repositories plus migrations (`task/tsr-d2`), venue and undo service tests (`task/tsr-d`).
-- **Six refused files:** Helder approved the commit on 2027-01-02, now `bfc26183` on `task/tsr-d`.
-- **Next:** merge `tsr-d2` and `tsr-d`, compare removed tests with `removal-list.md`, then T4 (Stryker before and after on `Services`, branch coverage for view models, break BUG-024, 055, 067, 085 and 088 on purpose).
-- **T3e** waits for part 1 of the CRUD list split on `develop`.
-- **Reading the list:** `!` and `KEEP ONLY` mean delete, even without an equal survivor. Several ACs in one test is fine.
+- **Waiting for:** Helder's review, then the merge to `develop`.
+- **After the merge:** remove the worktrees and local branches `tsr-*` and `test-suite-reduction`.
 - **Files:** `README.md`, `tasks.md`, `removal-list.md` in this folder.
+
+### Result
+
+| | Before | After |
+|---|---|---|
+| Test methods | 2,358 | 1,125 |
+| Cases run | 2,797 | 1,790 |
+| Lines under `Tests/` | 47,213 | 31,043 |
+
+The "after" column includes the tests the CRUD list split added on 2027-01-02.
+
+### Coverage comparison
+
+Final run: lines 86.1% to 84.4%, branches 67.7% to 65.8%. The suite runs in 26 s, before 59 s. Every lost line outside the migrations was read. Most are rollback code, code nobody calls, titles and rare fallbacks. Five losses mattered and have a test again, each seen to fail on broken code:
+
+| Behaviour | Test |
+|---|---|
+| Shared video whose song is not in the library | `ResolveTargetAsync_NoSameTitleAndArtist_AddMode` |
+| Deleting songs from the list | `DeleteSongsAsync_TwoOfThreeSongs_DeletesOnlySelectedAndReportsCount` |
+| Map coordinates under pt-BR | `PickOnMap_UnderPortugueseBrazil_RouteCarriesDecimalPointCoordinates` |
+| Suggested singer without email and birthday | `SuggestionSelected_ReplacesFormAndCarriesBirthday` |
+| Text too short to search | `Search_BelowMinimumLength_ReturnsNullWithoutAskingTheSource` |
+
+### Old bugs brought back on purpose
+
+BUG-024, 055, 067, 085 and 088 were each broken again in a throwaway worktree. At least one remaining test failed every time. BUG-067, 085, 095 and 098 each keep a test on a real SQLite database.
+
+### Planted bugs (Stryker.NET)
+
+- Reduced suite, six services: 69% of 963 planted bugs caught (828 tried, 135 in code no test reaches).
+- The same run on the original suite was stopped by the system: memory was low. So there is no score to compare with.
+- Instead, the missed bugs a user could notice were compared with the checks in the removed tests, by reading. One was caught before and is missed now: filling an artist's picture after choosing an existing artist. The app no longer sends that picture, so no test came back.
+- Found on the way, and older than this work: no test notices when remove, mark absent or promote forgets to save the queue. Added to the follow-up on missing tests.
 
 ### Kept although listed
 
 | Test | Reason |
 |---|---|
-| `SharedVideoServiceTests.PrefillAsync_OnlyNoise_EmptyTitle` | Its survivor does not prove the same thing |
-| `PersonFormViewModelUnsavedChangesTests.ConfirmLeave_ThroughInterface_ReturnsTheAnswer` | Its survivor does not prove the same thing |
-| `SongRepositoryTests.DeleteAsync_MultipleSongs_AllRemoved` | No other test deletes several songs at once |
+| `SharedVideoServiceTests.PrefillAsync_OnlyNoise_EmptyTitle` | Runs the real service path for a title with no name left |
+| `PersonFormViewModelUnsavedChangesTests.ConfirmLeave_ThroughInterface_ReturnsTheAnswer` | Goes through the interface the app uses to ask a form |
+| `SongRepositoryTests.DeleteAsync_MultipleSongs_AllRemoved` | Kept before the service test for deleting songs existed |
 | `SongRepositoryArtistTrigramTests.SearchTitleCandidatesForArtistAsync_RespectsArtistScopeAndTake` | No other test proves the limit |
+| `PersonServiceTests.UpdatePersonAsync_InvalidName_ReturnsFalse` | Only test that an edit checks the name |
+| `PersonServiceTests.UpdatePersonAsync_NameOnlyRenameWithoutOtherNamesake_Saves` | Proves the singer is not its own duplicate. Caught BUG-088 |
+| `PersonServiceTests.DeletePersonsAsync_ValidIds_DeletesAndReturnsSuccess` | Only test that deletes two singers at once |
+| `ImageStoreTests.ResolveDisplaySource_Local_UsesStoreRoot` | Proves the store uses its own folder |
+| `NominatimGeocodingProviderTests.SearchAsync_ElementWithUnparsableCoordinates_IsSkipped` | Its survivor covers reverse lookup, not search |
+| `CrudListViewModelBaseTests.EditItem_FromMenu_ClosesMenuAndNavigatesToTarget` | Its survivor covers the sheet, not the menu |
+| `CrudListViewModelBaseTests.DismissItemMenu_ClosesMenuWithoutSideEffects` | Uses another entry point than its survivor |
+
+### For the CRUD list split
+
+`SearchText_RapidChanges_OnlyFetchesFinalQuery`, its evidence for REQ-CLSP-08, is merged into `CrudListStaleLoadTests.TypingFasterThanTheDebounce_KeepsTheShimmerOnUntilTheLastSearchApplies`. The branch updates that row in its task-log.
 
 ### Tests to watch
 

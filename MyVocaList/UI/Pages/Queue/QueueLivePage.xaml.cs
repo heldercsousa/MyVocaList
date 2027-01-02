@@ -44,6 +44,9 @@ public partial class QueueLivePage : ContentPage
         await _viewModel.LoadAsync(_viewModel.EventId);
     }
 
+    protected override bool OnBackButtonPressed()
+        => _viewModel.HandleBack() || base.OnBackButtonPressed();
+
     protected override void OnDisappearing()
     {
         base.OnDisappearing();
