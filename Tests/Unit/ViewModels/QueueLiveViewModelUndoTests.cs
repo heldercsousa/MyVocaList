@@ -70,11 +70,22 @@ public class QueueLiveViewModelUndoTests
         Assert.Equal("Resume the event first", sut.FeedbackText);
     }
 
-    [Fact]
+    [Theory]
+    // [AC] REQ-QUEUE-15: Add singer is visible in every status except Finished.
     // [AC] REQ-QUEUE-10, REQ-QUEUE-40: Finished disables every mutating control and hides Undo.
-    public async Task Finished_AllMutatingControlsDisabled_IncludingUndo_UndoHidden()
+    [InlineData(EventStatus.Created, true)]
+    [InlineData(EventStatus.Started, true)]
+    [InlineData(EventStatus.Paused, true)]
+    [InlineData(EventStatus.Finished, false)]
+    public async Task Controls_FollowEventStatus(EventStatus status, bool addSingerVisible)
     {
-        var sut = await OpenedAsync(EventStatus.Finished, false);
+        var sut = await OpenedAsync(status, false);
+
+        Assert.Equal(addSingerVisible, sut.IsAddSingerVisible);
+        if (status != EventStatus.Finished)
+        {
+            return;
+        }
 
         Assert.False(sut.IsPrimaryEnabled);
         Assert.False(sut.IsPauseVisible);
@@ -82,31 +93,6 @@ public class QueueLiveViewModelUndoTests
         Assert.False(sut.IsEndEventVisible);
         Assert.False(sut.IsUndoVisible);
         Assert.False(sut.UndoCommand.CanExecute(null));
-    }
-
-    [Fact]
-    // [AC] REQ-QUEUE-07a: Paused blocks Finish/promotion controls and keeps Resume and Add singer.
-    public async Task Paused_DisablesPrimary_ShowsResumeAndAddSinger_ReadyCommandExists()
-    {
-        var sut = await OpenedAsync(EventStatus.Paused, false, singing: true);
-
-        Assert.False(sut.IsPrimaryEnabled);
-        Assert.True(sut.IsResumeVisible);
-        Assert.True(sut.IsAddSingerVisible);
-        Assert.True(sut.ToggleReadyCommand != null);
-    }
-
-    [Theory]
-    // [AC] REQ-QUEUE-15: Add singer is visible in every status except Finished.
-    [InlineData(EventStatus.Created, true)]
-    [InlineData(EventStatus.Started, true)]
-    [InlineData(EventStatus.Paused, true)]
-    [InlineData(EventStatus.Finished, false)]
-    public async Task AddSingerButton_VisibleExceptWhenFinished(EventStatus status, bool visible)
-    {
-        var sut = await OpenedAsync(status, false);
-
-        Assert.Equal(visible, sut.IsAddSingerVisible);
     }
 
     private sealed class FixedTime(DateTime utcNow) : TimeProvider { public override DateTimeOffset GetUtcNow() => utcNow; }

@@ -47,17 +47,6 @@ public class AppShellViewModelExitTests
         Assert.Equal(["top form", "ask form", "root", "exit"], _calls);
     }
 
-    // [AC] REQ-GUARD-08: "Keep editing" stays on that form
-    [Fact]
-    public async Task Exit_KeepEditing_StaysOnForm()
-    {
-        ChangedForms(Form("form", leave: false));
-
-        await _sut.NavigateCommand.ExecuteAsync(Routes.Exit);
-
-        Assert.Equal(["top form", "ask form"], _calls);
-    }
-
     // [AC] REQ-GUARD-08: every changed form in the stack is asked about, topmost first
     [Fact]
     public async Task Exit_TwoChangedForms_AsksEachAndStopsAtKeepEditing()

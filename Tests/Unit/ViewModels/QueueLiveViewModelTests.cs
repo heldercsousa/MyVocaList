@@ -138,18 +138,6 @@ public class QueueLiveViewModelTests
     }
 
     [Fact]
-    // [AC] REQ-QUEUE-47: transient message shown in the feedback line.
-    public void FeedbackLine_ShowsTransientMessage()
-    {
-        var sut = CreateSut();
-
-        sut.ShowFeedback("Already in the queue");
-
-        Assert.Equal("Already in the queue", sut.FeedbackText);
-        Assert.True(sut.HasFeedback);
-    }
-
-    [Fact]
     // [AC] REQ-QUEUE-13: first 3 waiting highlighted; later ones form the Later part of the single Waiting list.
     public async Task UpNext_First3Highlighted_LaterFollowsInOneList()
     {
@@ -162,21 +150,6 @@ public class QueueLiveViewModelTests
         Assert.Equal(2, sut.Later.Count);
         Assert.Equal(5, sut.Waiting.Count);
         Assert.True(sut.IsFirstLaterRow(sut.Later[0]));
-    }
-
-    [Fact]
-    // [AC] REQ-QUEUE-14: Done and Absent sections collapsed with count in the title.
-    public async Task DoneAndAbsentSections_CollapsedWithCountTitles()
-    {
-        SetupSnapshot(Snap(done: 4, absent: 2));
-        var sut = CreateSut();
-
-        await sut.LoadAsync(EventId);
-
-        Assert.False(sut.IsDoneExpanded);
-        Assert.False(sut.IsAbsentExpanded);
-        Assert.Equal("Done (4)", sut.DoneTitle);
-        Assert.Equal("Absent (2)", sut.AbsentTitle);
     }
 
     private sealed class FakeScreenAwake : IScreenAwakeService

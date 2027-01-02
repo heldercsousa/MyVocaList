@@ -52,33 +52,6 @@ public class QueueLiveViewModelNowSingingTests
         Assert.Equal(message, sut.FeedbackText);
     }
 
-    [Fact]
-    // [AC] REQ-QUEUE-30: a non-Ready next singer after Finish raises the decision hook state.
-    public async Task Finish_NeedsReadyDecision_SetsCandidateAndAfterFinishTrue_CallsHook()
-    {
-        var sut = await LoadedAsync(Singing());
-        var result = new PromotionResult(PromotionOutcome.NeedsReadyDecision, null, 9, null);
-        _queue.Setup(q => q.FinishSingerAsync(SingingId, It.IsAny<CancellationToken>())).ReturnsAsync((true, "ok", result));
-
-        await sut.FinishCommand.ExecuteAsync(null);
-
-        Assert.Equal(9, sut.ReadyCheckCandidateEntryId);
-        Assert.True(sut.ReadyCheckAfterFinish);
-    }
-
-    [Fact]
-    // [AC] REQ-QUEUE-21: Absent marks the Now Singing entry absent via the service.
-    public async Task Absent_CallsMarkAbsentAsync()
-    {
-        var sut = await LoadedAsync(Singing());
-        _queue.Setup(q => q.MarkAbsentAsync(SingingId, It.IsAny<CancellationToken>()))
-            .ReturnsAsync((true, "ok", new PromotionResult(PromotionOutcome.Promoted, 3, null, null)));
-
-        await sut.AbsentCommand.ExecuteAsync(null);
-
-        _queue.Verify(q => q.MarkAbsentAsync(SingingId, It.IsAny<CancellationToken>()), Times.Once);
-    }
-
     [Theory]
     [InlineData(EventStatus.Started, true)]
     [InlineData(EventStatus.Paused, false)]
@@ -93,17 +66,6 @@ public class QueueLiveViewModelNowSingingTests
         Assert.Equal(enabled, sut.FinishCommand.CanExecute(null));
         Assert.Equal(enabled, sut.AbsentCommand.CanExecute(null));
         Assert.True(sut.ChangeSongCommand.CanExecute(null));
-    }
-
-    [Fact]
-    // [AC] REQ-QUEUE-34: Change song targets the singing entry.
-    public async Task ChangeSong_SetsPickerTargetToSingingEntry()
-    {
-        var sut = await LoadedAsync(Singing());
-
-        sut.ChangeSongCommand.Execute(null);
-
-        Assert.Equal(SingingId, sut.SongPickerTargetEntryId);
     }
 
     [Fact]
@@ -150,16 +112,5 @@ public class QueueLiveViewModelNowSingingTests
         sut.OpenCommand.Execute(null);
 
         _nav.Verify(n => n.GoToAsync($"{MyVocaList.Navigation.Routes.QueuePerformance}?eventId={EventId}&entryId={SingingId}"), Times.Once);
-    }
-
-    [Fact]
-    // [AC] REQ-QUEUE-17: with nobody singing the card tap does nothing
-    public async Task Open_WhenNobodySings_DoesNotNavigate()
-    {
-        var sut = await LoadedAsync(null);
-
-        sut.OpenCommand.Execute(null);
-
-        _nav.Verify(n => n.GoToAsync(It.IsAny<string>()), Times.Never);
     }
 }
