@@ -67,4 +67,4 @@ Errors found in our files:
 
 ## Status (2026-12-31)
 
-G1 to G6, G8 and F1 are done. F2 and F3 are merged and checked on the emulator; both wait for Helder's phone check, including TalkBack. G7 waits for the Stitch key and the first `/sln-ux-review`. Q1 to Q3 start in a fresh session.
+G1 to G8 and F1 to F3 are done. F2 and F3 passed the phone check on 2027-01-02; TalkBack speech and iOS were not checked. Stitch works, for layout ideas only. The first `/sln-ux-review` covered the queue screens (Q2); no other screen has been reviewed yet.
