@@ -5,11 +5,13 @@ using MyVocaList.UI.ViewModels.CrudList;
 
 namespace MyVocaList.UI.ViewModels;
 
-public abstract partial class CrudListViewModelBase<TItem> : ViewModelBase, ICrudListViewModel
+public abstract partial class CrudListViewModelBase<TItem> : ViewModelBase, ICrudListViewModel,
+    ICrudListSelectionHost<TItem>
 {
     private int _currentPage;
     private string _currentSearchQuery;
     private readonly SearchDebouncer _searchDebouncer;
+    private readonly CrudListSelection<TItem> _selection;
     private Func<Task> _pendingConfirmAction;
     private volatile bool _isLoading;
     // Bumped (on the UI thread) by every load that shows the shimmer; only the newest one may end it (REQ-DLH-05).
@@ -72,6 +74,10 @@ public abstract partial class CrudListViewModelBase<TItem> : ViewModelBase, ICru
     protected abstract ObservableRangeCollection<TItem> Items { get; }
     protected abstract ObservableRangeCollection<TItem> SelectedItems { get; }
 
+    ObservableRangeCollection<TItem> ICrudListSelectionHost<TItem>.Items => Items;
+    ObservableRangeCollection<TItem> ICrudListSelectionHost<TItem>.SelectedItems => SelectedItems;
+    void ICrudListSelectionHost<TItem>.RunOnUiThread(Action action) => RunOnUiThread(action);
+
     protected abstract Task<(IEnumerable<TItem> items, int totalCount)> FetchPageAsync(
         int page, int pageSize, string query, CancellationToken ct);
 
@@ -109,11 +115,12 @@ public abstract partial class CrudListViewModelBase<TItem> : ViewModelBase, ICru
     {
         _logger = logger;
         _searchDebouncer = new SearchDebouncer(SearchConstants.AutocompleteDebounceMilliseconds, logger);
+        _selection = new CrudListSelection<TItem>(this);
         _appBarNavigationCommand = new Command(() => { });
         RefreshCommand = new AsyncRelayCommand(RefreshAsync);
         LoadMoreCommand = new RelayCommand(() => _ = LoadMoreAsync());
         DeleteSelectedCommand = new RelayCommand(() => RequestDelete(SelectedItems.ToList()), () => CanDeleteSelected);
-        SelectAllCommand = new RelayCommand(ToggleSelectAll);
+        SelectAllCommand = new RelayCommand(_selection.ToggleAll);
         ConfirmActionCommand = new AsyncRelayCommand(ExecuteConfirmActionAsync);
         DismissConfirmCommand = new RelayCommand(DismissConfirmSheet);
         ItemTapCommand = new AsyncRelayCommand<object>(OnItemTappedAsync);
@@ -213,10 +220,7 @@ public abstract partial class CrudListViewModelBase<TItem> : ViewModelBase, ICru
                 Items.ReplaceRange(list);
                 HasMoreItems = hasMore;
                 if (SelectedItems.Count > 0)
-                {
-                    SelectedItems.ClearRange();
-                    SelectedCount = 0;
-                }
+                    _selection.Clear();
                 // REQ-DLH-05: the newest shimmered load ends the shimmer in the same block that applies its rows.
                 if (shimmerGeneration.HasValue && shimmerGeneration.Value == CurrentLoadGeneration)
                     IsInitialLoading = false;
@@ -337,11 +341,7 @@ public abstract partial class CrudListViewModelBase<TItem> : ViewModelBase, ICru
         _pendingConfirmAction = async () =>
         {
             await ExecuteDeleteAsync(items);
-            RunOnUiThread(() =>
-            {
-                SelectedItems.ClearRange();
-                SelectedCount = 0;
-            });
+            _selection.Clear();
         };
         ConfirmSheetState = SheetState.HalfExpanded;
     }
@@ -361,25 +361,6 @@ public abstract partial class CrudListViewModelBase<TItem> : ViewModelBase, ICru
     {
         ConfirmSheetState = SheetState.Hidden;
         _pendingConfirmAction = null;
-    }
-
-    private void ToggleSelectAll()
-    {
-        if (IsAllSelected)
-        {
-            RunOnUiThread(() =>
-            {
-                SelectedItems.ClearRange();
-                SelectedCount = 0;
-            });
-            return;
-        }
-        if (Items.Count == 0) return;
-        RunOnUiThread(() =>
-        {
-            SelectedItems.ReplaceRange([.. Items]);
-            SelectedCount = Items.Count;
-        });
     }
 
     /// <inheritdoc />
@@ -411,11 +392,7 @@ public abstract partial class CrudListViewModelBase<TItem> : ViewModelBase, ICru
 
         if (IsSelectionMode)
         {
-            RunOnUiThread(() =>
-            {
-                SelectedItems.ClearRange();
-                SelectedCount = 0;
-            });
+            _selection.Clear();
             return true;
         }
 
@@ -449,7 +426,7 @@ public abstract partial class CrudListViewModelBase<TItem> : ViewModelBase, ICru
         if (parameter is not TItem item) return;
 
         if (!IsSelectionMode)
-            BeginSelection(item);
+            _selection.Begin(item);
         else
             OpenItemActions(item);
     }
@@ -458,29 +435,7 @@ public abstract partial class CrudListViewModelBase<TItem> : ViewModelBase, ICru
     {
         if (parameter is not TItem item) return;
 
-        if (!IsSelectionMode)
-        {
-            BeginSelection(item);
-            return;
-        }
-
-        RunOnUiThread(() =>
-        {
-            if (!SelectedItems.Remove(item))
-                SelectedItems.Add(item);
-            SelectedCount = SelectedItems.Count;
-        });
-    }
-
-    private void BeginSelection(TItem item)
-    {
-        // Set first so the view switches selection to Multiple before the item is added.
-        IsSelectionMode = true;
-        RunOnUiThread(() =>
-        {
-            SelectedItems.ReplaceRange([item]);
-            SelectedCount = 1;
-        });
+        _selection.Toggle(item);
     }
 
     private void OpenItemActions(TItem item)
