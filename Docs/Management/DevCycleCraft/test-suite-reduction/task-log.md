@@ -24,12 +24,26 @@
 
 ### Checkpoint
 
-Paused on 2027-01-01, usage limit reached. Nothing is merged to `develop`.
+Running on 2027-01-02. Nothing is merged to `develop`.
 
-- **Base:** `task/test-suite-reduction` (rules `a1198093`, Stryker guide `5c19aa7c`). Areas are on `task/tsr-a` to `task/tsr-d`, worktrees `.claude/worktrees/tsr-a` to `tsr-d`. Every commit there passed the full suite.
-- **First:** run `git status` and `git log` in each worktree. Uncommitted edits are work in progress, not rubbish.
-- **Area A left:** rest of the song form merges, unit of work files. **Area B left:** forms, components, domain, architecture. **Area C left:** kept tests the list deletes, providers, lyrics, suggestions, integration. **Area D left:** rest of the unit services, places, repositories, migrations.
-- **Area D is blocked:** auto mode refused the commit of six tested files (queue, venue, what's new). Helder decides.
+- **Areas A, B, C:** done, leftovers cleared, merged into `task/test-suite-reduction`.
+- **Area D:** song, venue and backup repositories done (`task/tsr-d3`). Still open: artist and singer repositories plus migrations (`task/tsr-d2`), venue and undo service tests (`task/tsr-d`).
+- **Six refused files:** Helder approved the commit on 2027-01-02, now `bfc26183` on `task/tsr-d`.
+- **Next:** merge `tsr-d2` and `tsr-d`, compare removed tests with `removal-list.md`, then T4 (Stryker before and after on `Services`, branch coverage for view models, break BUG-024, 055, 067, 085 and 088 on purpose).
+- **T3e** waits for part 1 of the CRUD list split on `develop`.
 - **Reading the list:** `!` and `KEEP ONLY` mean delete, even without an equal survivor. Several ACs in one test is fine.
-- **Then:** compare removed tests with `removal-list.md` per branch, merge the four branches, T4 (Stryker before and after, branch coverage, break BUG-024, 055, 067, 085 and 088 on purpose). T3e waits for the CRUD list split.
 - **Files:** `README.md`, `tasks.md`, `removal-list.md` in this folder.
+
+### Kept although listed
+
+| Test | Reason |
+|---|---|
+| `SharedVideoServiceTests.PrefillAsync_OnlyNoise_EmptyTitle` | Its survivor does not prove the same thing |
+| `PersonFormViewModelUnsavedChangesTests.ConfirmLeave_ThroughInterface_ReturnsTheAnswer` | Its survivor does not prove the same thing |
+| `SongRepositoryTests.DeleteAsync_MultipleSongs_AllRemoved` | No other test deletes several songs at once |
+| `SongRepositoryArtistTrigramTests.SearchTitleCandidatesForArtistAsync_RespectsArtistScopeAndTake` | No other test proves the limit |
+
+### Tests to watch
+
+- `LyricsPlaceholder_ReadsLookingWhilePending_IdleOtherwise_AndIsNotifiedAtBothEnds` failed once, then passed nine runs. Cause unknown.
+- One more full run in area D had a single failure that passed on rerun. The test name was not recorded.
