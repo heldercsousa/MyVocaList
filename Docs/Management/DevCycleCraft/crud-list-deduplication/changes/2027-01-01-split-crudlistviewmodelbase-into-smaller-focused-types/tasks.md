@@ -10,8 +10,8 @@ Design approved by Helder on 2027-01-01.
 - [x] **3. `CrudListSelection`** [SEQUENTIAL] · Risk: Medium, order of changes · Demo: selection tests pass unmodified
 - [x] **4. `CrudListDeleteConfirmation`** [SEQUENTIAL] · Risk: Medium, deletes data · Demo: one confirm, one delete
 - [x] **5. `CrudListItemActions`** [SEQUENTIAL] · Risk: Medium, command refresh · Demo: menu and sheet tests pass unmodified
-- [~] **6. `CrudListLoader`** [SEQUENTIAL] · Risk: High, concurrent loads (BUG-089) · Demo: stale-load tests pass unmodified
-- [ ] **7. Close part 1** [SEQUENTIAL] · Risk: Medium · Demo: the five lists work on the emulator; merged to `develop`
+- [x] **6. `CrudListLoader`** [SEQUENTIAL] · Risk: High, concurrent loads (BUG-089) · Demo: stale-load tests pass unmodified
+- [~] **7. Close part 1** [SEQUENTIAL] · Risk: Medium · Demo: the five lists work on the emulator; merged to `develop`
 
 ## Part 2: View (governed component)
 
