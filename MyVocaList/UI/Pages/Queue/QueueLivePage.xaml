@@ -57,8 +57,7 @@
                         <Label Text="{Binding SongTitle, TargetNullValue='No song'}" StyleClass="Body.Medium" TextColor="{StaticResource OnSecondaryContainer}" VerticalOptions="Center" />
                     </Grid>
                 </VerticalStackLayout>
-                <!-- SfCheckBox has no Command: a tap target of at least 48x48 hosts a non-interactive checkbox (REQ-QUEUE-29).
-                     The host carries the spoken name and state; the inert checkbox is kept out of the accessibility tree. -->
+                <!-- SfCheckBox has no Command: a tap target of at least 48x48 hosts a non-interactive checkbox (REQ-QUEUE-29). SfCheckBox announces its own text and state. -->
                 <Grid Grid.Column="2" MinimumWidthRequest="48" HeightRequest="48" VerticalOptions="Center"
                       IsEnabled="{Binding Source={RelativeSource AncestorType={x:Type vm:QueueLiveViewModel}}, Path=IsRowInteractive}">
                     <Grid.IsVisible>
@@ -67,20 +66,11 @@
                             <Binding Source="{RelativeSource AncestorType={x:Type vm:QueueLiveViewModel}}" Path="ReadyCheckboxEntryId" />
                         </MultiBinding>
                     </Grid.IsVisible>
-                    <Grid.Triggers>
-                        <DataTrigger TargetType="Grid" Binding="{Binding IsReady}" Value="False">
-                            <Setter Property="SemanticProperties.Description" Value="Ready, not ticked" />
-                        </DataTrigger>
-                        <DataTrigger TargetType="Grid" Binding="{Binding IsReady}" Value="True">
-                            <Setter Property="SemanticProperties.Description" Value="Ready, ticked" />
-                        </DataTrigger>
-                    </Grid.Triggers>
                     <Grid.GestureRecognizers>
                         <TapGestureRecognizer Command="{Binding Source={RelativeSource AncestorType={x:Type vm:QueueLiveViewModel}}, Path=ToggleReadyCommand}"
                                               CommandParameter="{Binding .}" />
                     </Grid.GestureRecognizers>
                     <sfbuttons:SfCheckBox MinimumWidthRequest="48" HeightRequest="48" HorizontalOptions="Center" VerticalOptions="Center" InputTransparent="True"
-                                          AutomationProperties.ExcludedWithChildren="True"
                                           Text="Ready" TextColor="{StaticResource OnSecondaryContainer}"
                                           CheckedColor="{StaticResource OnSecondaryContainer}" UncheckedColor="{StaticResource OnSecondaryContainer}"
                                           TickColor="{StaticResource SecondaryContainer}"
