@@ -46,6 +46,9 @@ public partial class SearchBar : AppBarBase
     {
         InitializeComponent();
 
+        // The keyboard's Search key ends typing.
+        searchEdit.Completed += (_, _) => ClearSearchFocus();
+
         // Focus is raised by the inner Entry; it does not bubble up to SearchInputField.
         if (searchEdit.Content is VisualElement entry)
         {
@@ -56,12 +59,15 @@ public partial class SearchBar : AppBarBase
 
     // ── AppBarBase implementation ──────────────────────────────────────────
 
-    /// <summary>Drops keyboard focus from the search entry (used when a selection starts).</summary>
+    /// <summary>Drops focus from the search entry and closes the keyboard (selection start, Search key).</summary>
     public void ClearSearchFocus()
     {
         searchEdit.Unfocus();
-        if (searchEdit.Content is VisualElement entry)
+        if (searchEdit.Content is Entry entry)
+        {
+            _ = entry.HideSoftInputAsync(CancellationToken.None);
             entry.Unfocus();
+        }
     }
 
     private void SetHorizontalMargin(double horizontal) =>
