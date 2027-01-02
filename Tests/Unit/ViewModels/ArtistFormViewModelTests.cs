@@ -42,52 +42,6 @@ public class ArtistFormViewModelTests
 
     // ── Blur validation (ValidateNameCommand) ────────────────────────────────
 
-    [Fact]
-    // [AC] R8: A pristine field the user only tabbed through must not show a blur error.
-    public void ValidateNameCommand_PristineField_DoesNotSetError()
-    {
-        var sut = CreateSut();
-        sut.CompleteHydration();   // ArtistName never edited → not dirty
-
-        sut.ValidateNameCommand.Execute(null);
-
-        Assert.False(sut.NameHasError);
-        Assert.Empty(sut.NameErrorText);
-        _serviceMock.Verify(s => s.ValidateNameInput(It.IsAny<string>()), Times.Never);
-    }
-
-    [Fact]
-    // [AC] R1: On blur, a dirty invalid field surfaces an inline error.
-    public void ValidateNameCommand_DirtyInvalidField_SetsError()
-    {
-        var sut = CreateSut();
-        sut.CompleteHydration();
-        var longName = new string('x', 61);   // a real edit — dirties the field
-        sut.ArtistName = longName;
-        _serviceMock.Setup(s => s.ValidateNameInput(longName))
-                    .Returns((false, "Name is too long. Maximum 60 characters."));
-
-        sut.ValidateNameCommand.Execute(null);
-
-        Assert.True(sut.NameHasError);
-        Assert.Equal("Name is too long. Maximum 60 characters.", sut.NameErrorText);
-    }
-
-    [Fact]
-    // [AC] R1: On blur, a dirty valid field shows no error.
-    public void ValidateNameCommand_DirtyValidField_NoError()
-    {
-        var sut = CreateSut();
-        sut.CompleteHydration();
-        sut.ArtistName = "The Beatles";
-        _serviceMock.Setup(s => s.ValidateNameInput("The Beatles")).Returns((true, ""));
-
-        sut.ValidateNameCommand.Execute(null);
-
-        Assert.False(sut.NameHasError);
-        Assert.Empty(sut.NameErrorText);
-    }
-
     // ── Keystroke behaviour ───────────────────────────────────────────────────
 
     [Fact]
@@ -116,32 +70,17 @@ public class ArtistFormViewModelTests
         sut.ValidateNameCommand.Execute(null);   // put the field into error
         Assert.True(sut.NameHasError);
 
+        _serviceMock.Setup(s => s.ValidateNameInput(""))
+                    .Returns((false, "Artist name is required"));
+        sut.ArtistName = "";   // still invalid: the error stays and its message updates
+        Assert.True(sut.NameHasError);
+        Assert.Equal("Artist name is required", sut.NameErrorText);
+
         _serviceMock.Setup(s => s.ValidateNameInput("The Beatles")).Returns((true, ""));
         sut.ArtistName = "The Beatles";   // keystroke fixes the value
 
         Assert.False(sut.NameHasError);
         Assert.Empty(sut.NameErrorText);
-    }
-
-    [Fact]
-    // [AC] R2: While in error and still invalid, a keystroke keeps the error and updates the message.
-    public void OnArtistNameChanged_WhileInError_StillInvalid_KeepsError()
-    {
-        var sut = CreateSut();
-        sut.CompleteHydration();
-        var longName = new string('x', 61);
-        _serviceMock.Setup(s => s.ValidateNameInput(longName))
-                    .Returns((false, "Name is too long. Maximum 60 characters."));
-        sut.ArtistName = longName;
-        sut.ValidateNameCommand.Execute(null);
-        Assert.True(sut.NameHasError);
-
-        _serviceMock.Setup(s => s.ValidateNameInput(""))
-                    .Returns((false, "Artist name is required"));
-        sut.ArtistName = "";   // still invalid
-
-        Assert.True(sut.NameHasError);
-        Assert.Equal("Artist name is required", sut.NameErrorText);
     }
 
     // ── Edit-mode hydration guard ─────────────────────────────────────────────
@@ -180,25 +119,6 @@ public class ArtistFormViewModelTests
         _serviceMock.Verify(
             s => s.CreateArtistAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<CancellationToken>()),
             Times.Never);
-    }
-
-    [Fact]
-    // [AC] R4: Save with a valid name calls the service create.
-    public async Task SaveCommand_ValidName_CallsCreate()
-    {
-        var sut = CreateSut();
-        sut.CompleteHydration();
-        sut.ArtistName = "The Beatles";
-        _serviceMock.Setup(s => s.ValidateNameInput("The Beatles")).Returns((true, ""));
-        _serviceMock.Setup(s => s.CreateArtistAsync("The Beatles", It.IsAny<string>(), It.IsAny<string>(), It.IsAny<CancellationToken>()))
-                    .ReturnsAsync((true, "Artist 'The Beatles' created successfully", new Artist { Name = "The Beatles" }));
-
-        await sut.SaveCommand.ExecuteAsync(null);
-
-        Assert.False(sut.NameHasError);
-        _serviceMock.Verify(
-            s => s.CreateArtistAsync("The Beatles", It.IsAny<string>(), It.IsAny<string>(), It.IsAny<CancellationToken>()),
-            Times.Once);
     }
 
     [Fact]
@@ -249,21 +169,6 @@ public class ArtistFormViewModelTests
 
     // ── Character counter — counts the same (trimmed) string the validator checks ─
 
-    [Fact]
-    // [AC] Counter threshold alignment: the counter must count the trimmed string, exactly what
-    // ValidateNameInput checks — trailing whitespace must not inflate the count.
-    public void OnArtistNameChanged_TrailingWhitespace_CounterUsesTrimmedLength()
-    {
-        var sut = CreateSut();
-        sut.CompleteHydration();
-        var name = new string('x', 49) + "      ";   // 49 trimmed, 55 untrimmed
-
-        sut.ArtistName = name;
-
-        _serviceMock.Verify(s => s.ShouldShowCharacterCounter(49), Times.Once);
-        _serviceMock.Verify(s => s.ShouldShowCharacterCounter(55), Times.Never);
-    }
-
     // ── Name search (Task 6.2: REQ-SFT-47…50, REQ-SFT-06, REQ-SFT-09) ──────────
     // Notes are the Artist-form wording approved under Q18 (REQ-SFT-47) and the Song-form unavailable
     // text, verbatim (REQ-SFT-47 note). Thresholds and dedup are owned by ArtistSuggestionService (6.1)
@@ -306,34 +211,26 @@ public class ArtistFormViewModelTests
 
     // ── Option source: local first, then Deezer ────────────────────────────────
 
-    [Fact]
-    // [AC] REQ-SFT-47: local artist options come first ("In your library"), then Deezer options ("Deezer").
-    public async Task NameOptionSource_LocalThenRemote_LocalRowsFirstWithSupportingText()
+    [Theory]
+    [InlineData("British rock band", "Wikidata · British rock band")]
+    [InlineData(null, "Wikidata")]
+    // [AC] REQ-SFT-47: local artist options come first ("In your library"), then remote rows.
+    // [AC] REQ-WIKI-04: a remote row is labelled "Wikidata" with its description.
+    public async Task NameOptionSource_LocalFirst_WithSupportingText(string? description, string expected)
     {
         var sut = CreateAddFormSut();
         SetupNameSearch("metallica",
             new[] { LocalArtist(5, "Metallica") },
-            RemoteResult(RemoteSearchStatus.Ok, RemoteArtist("Metallica Tribute")));
+            RemoteResult(RemoteSearchStatus.Ok, WikidataArtistRow("Metallica Tribute", description)));
 
         var options = await sut.NameOptionSource.SearchAsync("metallica", CancellationToken.None);
 
         Assert.Collection(options,
             o => { Assert.Equal("Metallica", o.Headline); Assert.Equal("In your library", o.SupportingText); },
-            o => { Assert.Equal("Metallica Tribute", o.Headline); Assert.Equal("Wikidata", o.SupportingText); });
+            o => { Assert.Equal("Metallica Tribute", o.Headline); Assert.Equal(expected, o.SupportingText); });
     }
 
     // ── Local pick opens the artist ────────────────────────────────────────────
-
-    [Fact]
-    // [AC] REQ-SFT-48: picking a local artist navigates to that artist's edit form, replacing the add form.
-    public async Task SelectName_LocalPick_NavigatesToArtistEditFormReplacingAddForm()
-    {
-        var sut = CreateAddFormSut();
-
-        await sut.SelectNameCommand.ExecuteAsync(Pick(LocalArtist(5, "Metallica")));
-
-        _navigationMock.Verify(n => n.GoToAsync($"../{Routes.ArtistForm}?artistId=5&artistName=Metallica"), Times.Once);
-    }
 
     [Fact]
     // [AC] REQ-SFT-48: the local artist name in the route is URI-escaped.
@@ -347,16 +244,7 @@ public class ArtistFormViewModelTests
         _navigationMock.Verify(
             n => n.GoToAsync($"../{Routes.ArtistForm}?artistId=7&artistName={Uri.EscapeDataString(name)}"),
             Times.Once);
-    }
-
-    [Fact]
-    // [AC] REQ-SFT-48: a local pick only navigates; it does not fill Name or create anything.
-    public async Task SelectName_LocalPick_DoesNotFillNameOrCreate()
-    {
-        var sut = CreateAddFormSut();
-
-        await sut.SelectNameCommand.ExecuteAsync(Pick(LocalArtist(5, "Metallica")));
-
+        // [AC] REQ-SFT-48: a local pick only navigates; it does not fill Name or create anything.
         Assert.Equal(string.Empty, sut.ArtistName);
         Assert.False(sut.IsNameLocked);
         _serviceMock.Verify(
@@ -367,69 +255,29 @@ public class ArtistFormViewModelTests
     // ── Deezer pick fills the name only ────────────────────────────────────────
 
     [Fact]
-    // [AC] REQ-SFT-49: picking a Deezer artist fills Name with the provider's name and locks it; nothing navigates.
-    public async Task SelectName_DeezerPick_FillsNameAndLocksWithoutNavigating()
+    // [AC] REQ-SFT-49: picking a Deezer artist fills Name and locks it, nothing navigates; X on Name
+    // empties the picked name, unlocks the field and clears the note (REQ-SFT-06).
+    public async Task RemotePick_LocksName_ClearEmptiesAll()
     {
         var sut = CreateAddFormSut();
+        SetupNameSearch("metallica", NoRows(), RemoteResult(RemoteSearchStatus.Unavailable));
+        await sut.NameOptionSource.SearchAsync("metallica", CancellationToken.None);
+        Assert.Equal(UnavailableNote, sut.NameSupportingText);
 
         await sut.SelectNameCommand.ExecuteAsync(Pick(RemoteArtist("Metallica Tribute")));
 
         Assert.Equal("Metallica Tribute", sut.ArtistName);
         Assert.True(sut.IsNameLocked);
         _navigationMock.Verify(n => n.GoToAsync(It.IsAny<string>()), Times.Never);
-    }
-
-    [Fact]
-    // [AC] REQ-MSRC-03 (supersedes REQ-SFT-49): a picked remote artist's id and provider are stored on Save.
-    public async Task SelectName_DeezerPickThenSave_CreatesWithPickedExternalIdentity()
-    {
-        var sut = CreateAddFormSut();
-        await sut.SelectNameCommand.ExecuteAsync(Pick(RemoteArtist("Metallica Tribute", externalId: "dz-9")));
-        _serviceMock.Setup(s => s.ValidateNameInput("Metallica Tribute")).Returns((true, ""));
-        _serviceMock
-            .Setup(s => s.CreateArtistAsync("Metallica Tribute", "dz-9", It.IsAny<string?>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync((true, "Artist 'Metallica Tribute' created successfully", new Artist { Name = "Metallica Tribute" }));
-
-        await sut.SaveCommand.ExecuteAsync(null);
-
-        _serviceMock.Verify(
-            s => s.CreateArtistAsync("Metallica Tribute", "dz-9", It.IsAny<string?>(), It.IsAny<CancellationToken>()),
-            Times.Once);
-    }
-
-    [Fact]
-    // [AC] REQ-SFT-49: X on Name empties the picked name and unlocks the field.
-    public async Task ClearName_AfterDeezerPick_EmptiesNameAndUnlocks()
-    {
-        var sut = CreateAddFormSut();
-        await sut.SelectNameCommand.ExecuteAsync(Pick(RemoteArtist("Metallica Tribute")));
 
         sut.ClearNameCommand.Execute(null);
 
         Assert.Equal(string.Empty, sut.ArtistName);
         Assert.False(sut.IsNameLocked);
+        Assert.Equal(string.Empty, sut.NameSupportingText);
     }
 
     // ── Edit mode: no search, rename unchanged ─────────────────────────────────
-
-    [Fact]
-    // [AC] REQ-SFT-47: in edit mode Name is not a search field (IsNameSearchEnabled is false).
-    public void IsNameSearchEnabled_EditMode_IsFalse()
-    {
-        var sut = CreateSut();
-        sut.ArtistId = 5;
-
-        Assert.False(sut.IsNameSearchEnabled);
-    }
-
-    [Fact]
-    // [AC] REQ-SFT-47: in add mode Name is the search field (IsNameSearchEnabled is true).
-    public void IsNameSearchEnabled_AddMode_IsTrue()
-    {
-        var sut = CreateSut();
-
-        Assert.True(sut.IsNameSearchEnabled);
-    }
 
     [Fact]
     // [AC] REQ-SFT-47: in edit mode the Name option source issues no search and returns no options.
@@ -445,57 +293,21 @@ public class ArtistFormViewModelTests
         _suggestionsMock.Verify(s => s.SearchNameRemoteAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Never);
     }
 
-    [Fact]
-    // [AC] REQ-SFT-47: in edit mode Name stays editable (rename unchanged): Save updates the artist.
-    public async Task SaveCommand_EditModeRename_CallsUpdate()
-    {
-        var sut = CreateAddFormSut();
-        sut.ArtistId = 5;
-        sut.ArtistName = "Metallica Live";
-        _serviceMock.Setup(s => s.ValidateNameInput("Metallica Live")).Returns((true, ""));
-        _serviceMock
-            .Setup(s => s.UpdateArtistAsync(5, "Metallica Live", It.IsAny<CancellationToken>()))
-            .ReturnsAsync((true, "Artist updated"));
-
-        await sut.SaveCommand.ExecuteAsync(null);
-
-        _serviceMock.Verify(s => s.UpdateArtistAsync(5, "Metallica Live", It.IsAny<CancellationToken>()), Times.Once);
-    }
-
     // ── NameSupportingText from the remote status ──────────────────────────────
 
-    [Fact]
-    // [AC] REQ-SFT-47: Offline status sets NameSupportingText to the artist offline note (Q18 wording).
-    public async Task NameOptionSource_StatusOffline_SetsArtistOfflineNote()
+    [Theory]
+    [InlineData(RemoteSearchStatus.Offline, ArtistOfflineNote)]
+    [InlineData(RemoteSearchStatus.Unavailable, UnavailableNote)]
+    // [AC] REQ-SFT-47: Offline sets the artist offline note (Q18 wording); Unavailable sets the unavailable
+    // note (Song-form text, verbatim). [AC] REQ-SFT-06: an Ok status (including zero results) clears the note.
+    public async Task NameOptionSource_Status_SetsNote(RemoteSearchStatus status, string expectedNote)
     {
         var sut = CreateAddFormSut();
-        SetupNameSearch("metallica", NoRows(), RemoteResult(RemoteSearchStatus.Offline));
+        SetupNameSearch("metallica", NoRows(), RemoteResult(status));
 
         await sut.NameOptionSource.SearchAsync("metallica", CancellationToken.None);
 
-        Assert.Equal(ArtistOfflineNote, sut.NameSupportingText);
-    }
-
-    [Fact]
-    // [AC] REQ-SFT-47: Unavailable status sets NameSupportingText to the unavailable note (Song-form text, verbatim).
-    public async Task NameOptionSource_StatusUnavailable_SetsUnavailableNote()
-    {
-        var sut = CreateAddFormSut();
-        SetupNameSearch("metallica", NoRows(), RemoteResult(RemoteSearchStatus.Unavailable));
-
-        await sut.NameOptionSource.SearchAsync("metallica", CancellationToken.None);
-
-        Assert.Equal(UnavailableNote, sut.NameSupportingText);
-    }
-
-    [Fact]
-    // [AC] REQ-SFT-06: an Ok status (including zero results) clears the note.
-    public async Task NameOptionSource_OfflineThenOk_ClearsNote()
-    {
-        var sut = CreateAddFormSut();
-        SetupNameSearch("metallica", NoRows(), RemoteResult(RemoteSearchStatus.Offline));
-        await sut.NameOptionSource.SearchAsync("metallica", CancellationToken.None);
-        Assert.Equal(ArtistOfflineNote, sut.NameSupportingText);
+        Assert.Equal(expectedNote, sut.NameSupportingText);
 
         SetupNameSearch("metallica", NoRows(), RemoteResult(RemoteSearchStatus.Ok));
         await sut.NameOptionSource.SearchAsync("metallica", CancellationToken.None);
@@ -517,34 +329,7 @@ public class ArtistFormViewModelTests
         Assert.Equal(ArtistOfflineNote, sut.NameSupportingText);
     }
 
-    [Fact]
-    // [AC] REQ-SFT-06: emptying Name (X on Name) clears the note.
-    public async Task ClearName_ClearsNameSupportingText()
-    {
-        var sut = CreateAddFormSut();
-        SetupNameSearch("metallica", NoRows(), RemoteResult(RemoteSearchStatus.Unavailable));
-        await sut.NameOptionSource.SearchAsync("metallica", CancellationToken.None);
-        Assert.Equal(UnavailableNote, sut.NameSupportingText);
-
-        sut.ClearNameCommand.Execute(null);
-
-        Assert.Equal(string.Empty, sut.NameSupportingText);
-    }
-
     // ── Cancellation (latest query wins) ───────────────────────────────────────
-
-    [Fact]
-    // [AC] REQ-SFT-09: the caller's CancellationToken is forwarded to the remote call.
-    public async Task NameOptionSource_ForwardsCancellationTokenToRemote()
-    {
-        var sut = CreateAddFormSut();
-        using var cts = new CancellationTokenSource();
-        SetupNameSearch("metallica", NoRows(), RemoteResult(RemoteSearchStatus.Ok));
-
-        await sut.NameOptionSource.SearchAsync("metallica", cts.Token);
-
-        _suggestionsMock.Verify(s => s.SearchNameRemoteAsync("metallica", cts.Token), Times.Once);
-    }
 
     [Fact]
     // [AC] REQ-SFT-09: a cancelled (stale) query throws and never touches NameSupportingText.
@@ -566,20 +351,6 @@ public class ArtistFormViewModelTests
     private static ArtistSuggestionDto WikidataArtistRow(string name, string? description) =>
         new(null, name, "Q15862", ProviderNames.Wikidata, true, Description: description);
 
-    [Theory]
-    [InlineData("British rock band", "Wikidata · British rock band")]
-    [InlineData(null, "Wikidata")]
-    // [AC] REQ-WIKI-04: a remote row is labelled "Wikidata" with its description.
-    public async Task SupportingText_Wikidata(string? description, string expected)
-    {
-        var sut = CreateAddFormSut();
-        SetupNameSearch("queen", NoRows(), RemoteResult(RemoteSearchStatus.Ok, WikidataArtistRow("Queen", description)));
-
-        var options = await sut.NameOptionSource.SearchAsync("queen", CancellationToken.None);
-
-        Assert.Equal(expected, Assert.Single(options).SupportingText);
-    }
-
     private async Task<ArtistFormViewModel> PickQueenAsync()
     {
         var sut = CreateAddFormSut();
@@ -593,7 +364,8 @@ public class ArtistFormViewModelTests
 
     [Fact]
     // [AC] REQ-WIKI-05: a picked Wikidata artist saved with the name unchanged stores that Wikidata ID.
-    public async Task Save_PickedNameUnchanged_StoresWikidataId()
+    // [AC] REQ-WIKI-07: a Save that creates the artist asks for the photo lookup.
+    public async Task Save_PickedName_StoresIdAndStartsPhotoLookup()
     {
         var sut = await PickQueenAsync();
         sut.ArtistName = " Queen ";
@@ -602,6 +374,7 @@ public class ArtistFormViewModelTests
 
         _serviceMock.Verify(
             s => s.CreateArtistAsync("Queen", "Q15862", ProviderNames.Wikidata, It.IsAny<CancellationToken>()), Times.Once);
+        _lookupMock.Verify(q => q.Enqueue(42), Times.Once);
     }
 
     [Fact]
@@ -622,17 +395,6 @@ public class ArtistFormViewModelTests
 
     private const string ProfileMessage = "Could not load the artist profile. Showing your saved data.";
     private const string Photo = "local:artists/0123456789abcdef0123456789abcdef";
-
-    [Fact]
-    // [AC] REQ-WIKI-07: a Save that creates the artist asks for the photo lookup.
-    public async Task Save_Add_Enqueues()
-    {
-        var sut = await PickQueenAsync();
-
-        await sut.SaveCommand.ExecuteAsync(null);
-
-        _lookupMock.Verify(q => q.Enqueue(42), Times.Once);
-    }
 
     /// <summary>Artist 5 as stored; each read returns the next picture, then the last one again.</summary>
     private void StoredArtist(params string?[] imagePerRead)
@@ -693,20 +455,5 @@ public class ArtistFormViewModelTests
         OpenEditForm();
 
         _snackMock.Verify(s => s.ShowErrorAsync(ProfileMessage), Times.Once);
-    }
-
-    [Fact]
-    // [AC] REQ-WIKI-09: the artist page description comes from the stored artist, whatever its identity.
-    public void Open_Description_UsesProfileForArtist()
-    {
-        StoredArtist(Photo);
-        _profileMock.Setup(p => p.GetProfileForArtistAsync(5, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(new ArtistProfileDto(null, null, null, "British rock band", "Q15862"));
-
-        var sut = OpenEditForm();
-
-        Assert.Equal("British rock band", sut.ProfileDescription);
-        Assert.True(sut.HasProfileDescription);
-        _snackMock.Verify(s => s.ShowErrorAsync(It.IsAny<string>()), Times.Never);
     }
 }

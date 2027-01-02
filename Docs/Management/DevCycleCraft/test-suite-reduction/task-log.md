@@ -24,10 +24,10 @@
 
 ### Checkpoint
 
-Updated on 2027-01-02. All cuts and checks are done on `task/test-suite-reduction` (`0e35dee7`). No test change is on `develop` yet.
+Done. Helder approved the merge on 2027-01-02 and it is on `develop` (`c5b04d91`).
 
-- **Waiting for:** Helder's review, then the merge to `develop`.
-- **After the merge:** remove the worktrees and local branches `tsr-*` and `test-suite-reduction`.
+- **Checked on the merged code:** 1,795 cases pass, 0 fail. The branch and `develop` hold the same code.
+- **Counts at the merge:** 1,130 test methods. The table below was measured just before three queue fixes on `develop` added 5 more.
 - **Files:** `README.md`, `tasks.md`, `removal-list.md` in this folder.
 
 ### Result

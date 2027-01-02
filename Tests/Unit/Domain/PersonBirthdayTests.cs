@@ -1,52 +1,19 @@
-using MyVocaList.Domain.Entity;
 
 namespace MyVocaList.Tests.Unit.Domain;
 
 public class PersonBirthdayTests
 {
-    // [AC] REQ-BDAY-10: birthday renders as "(15 Mar)" — day number plus English three-letter month
-    [Fact]
-    public void GetDisplayIdentifier_BirthdayWithoutEmail_RendersDayAndAbbreviatedMonth()
+    // [AC] REQ-BDAY-10: the identifier is the email (lower-cased) when set, else the birthday as "(day Mon)" with no zero-padding, else empty
+    [Theory]
+    [InlineData(null, 15, 3, "(15 Mar)")]
+    [InlineData(null, 5, 12, "(5 Dec)")]
+    [InlineData("John@Example.com", 15, 3, "john@example.com")]
+    [InlineData(null, null, null, "")]
+    public void GetDisplayIdentifier_EmailThenBirthdayThenEmpty(string? email, int? day, int? month, string expected)
     {
-        var person = new Person("John Doe") { BirthDay = 15, BirthMonth = 3 };
+        var person = new Person("John Doe") { Email = email, BirthDay = day, BirthMonth = month, Id = 7 };
 
-        Assert.Equal("(15 Mar)", person.GetDisplayIdentifier());
-    }
-
-    // [AC] REQ-BDAY-10: single-digit day is not zero-padded
-    [Fact]
-    public void GetDisplayIdentifier_SingleDigitDay_IsNotPadded()
-    {
-        var person = new Person("John Doe") { BirthDay = 5, BirthMonth = 12 };
-
-        Assert.Equal("(5 Dec)", person.GetDisplayIdentifier());
-    }
-
-    // [AC] REQ-BDAY-10: priority order (email, birthday, ID) is unchanged
-    [Fact]
-    public void GetDisplayIdentifier_EmailAndBirthday_EmailWins()
-    {
-        var person = new Person("John Doe") { Email = "John@Example.com", BirthDay = 15, BirthMonth = 3 };
-
-        Assert.Equal("john@example.com", person.GetDisplayIdentifier());
-    }
-
-    // [AC] REQ-DUP-15: no email and no birthday shows no identifier
-    [Fact]
-    public void GetDisplayIdentifier_NoEmailNoBirthday_ReturnsEmpty()
-    {
-        var person = new Person("John Doe") { Id = 7 };
-
-        Assert.Equal(string.Empty, person.GetDisplayIdentifier());
-    }
-
-    // [AC] REQ-DUP-15: no email and no birthday shows no identifier
-    [Fact]
-    public void GetDisplayName_NoEmailNoBirthday_ReturnsFullNameOnly()
-    {
-        var person = new Person("John Doe") { Id = 7 };
-
-        Assert.Equal("John Doe", person.GetDisplayName());
+        Assert.Equal(expected, person.GetDisplayIdentifier());
     }
 
     // [AC] REQ-BDAY-02: day counts per month — February allows 29, 30-day months stop at 30

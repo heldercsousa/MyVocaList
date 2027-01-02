@@ -48,22 +48,18 @@ public class QueuePerformanceViewModelTests
         _nav.Verify(n => n.GoToAsync($"{Routes.YouTubePlayer}?v=abc123XYZ_-"), Times.Once);
     }
 
-    [Fact]
-    // [AC] REQ-QUEUE-17a: no song in Mechanical Karaoke shows "No video".
-    public async Task Mechanical_NoSong_ShowsNoVideo()
+    [Theory]
+    // [AC] REQ-QUEUE-17a: no video or no song shows the fallback text, opens nothing and leaves the lyrics area hidden.
+    [InlineData(QueueMode.MechanicalKaraoke, null, "No video")]
+    [InlineData(QueueMode.MechanicalKaraoke, 5, "No video")]
+    [InlineData(QueueMode.Bandoke, null, "No song selected")]
+    public async Task MissingSongOrVideo_ShowsMessage(QueueMode mode, int? songId, string expected)
     {
-        var sut = await LoadedAsync(QueueMode.MechanicalKaraoke, null);
-        Assert.Equal("No video", sut.FallbackText);
-        Assert.False(sut.HasVideo);
-    }
-
-    [Fact]
-    // [AC] REQ-QUEUE-17a: a song without a video shows "No video" and opens nothing.
-    public async Task Mechanical_SongWithoutVideo_ShowsNoVideo()
-    {
-        var sut = await LoadedAsync(QueueMode.MechanicalKaraoke, 5, null);
+        var sut = await LoadedAsync(mode, songId);
         await sut.OpenVideoCommand.ExecuteAsync(null);
-        Assert.Equal("No video", sut.FallbackText);
+        Assert.Equal(expected, sut.FallbackText);
+        Assert.False(sut.HasVideo);
+        Assert.False(sut.ShowLyricsArea);
         _nav.Verify(n => n.GoToAsync(It.IsAny<string>()), Times.Never);
     }
 
@@ -77,15 +73,6 @@ public class QueuePerformanceViewModelTests
         Assert.Equal("Song A - Artist A", sut.SongText);
         Assert.False(sut.HasVideo);
         _entries.Verify(r => r.PickVideoIdAsync(It.IsAny<int>(), It.IsAny<CancellationToken>()), Times.Never);
-    }
-
-    [Fact]
-    // [AC] REQ-QUEUE-17a: no song in Bandoke shows "No song selected".
-    public async Task Bandoke_NoSong_ShowsNoSongSelected()
-    {
-        var sut = await LoadedAsync(QueueMode.Bandoke, null);
-        Assert.Equal("No song selected", sut.FallbackText);
-        Assert.False(sut.ShowLyricsArea);
     }
 
     [Fact]
@@ -126,28 +113,6 @@ public class QueuePerformanceViewModelTests
         Assert.Equal(enabled, sut.FinishCommand.CanExecute(null));
         Assert.Equal(enabled, sut.AbsentCommand.CanExecute(null));
         Assert.True(sut.ChangeSongCommand.CanExecute(null));
-    }
-
-    [Fact]
-    // [AC] REQ-QUEUE-17: returning restores the live screen without any mutating service call.
-    public async Task Return_DoesNotAlterState()
-    {
-        var sut = await LoadedAsync(QueueMode.MechanicalKaraoke, 5, "abc123XYZ_-");
-        await sut.ReturnCommand.ExecuteAsync(null);
-        _nav.Verify(n => n.GoBackAsync(), Times.Once);
-        _queue.Verify(q => q.FinishSingerAsync(It.IsAny<int>(), It.IsAny<CancellationToken>()), Times.Never);
-        _queue.Verify(q => q.MarkAbsentAsync(It.IsAny<int>(), It.IsAny<CancellationToken>()), Times.Never);
-        _queue.Verify(q => q.SetSongAsync(It.IsAny<int>(), It.IsAny<int?>(), It.IsAny<CancellationToken>()), Times.Never);
-    }
-
-    [Fact]
-    // [AC] REQ-QUEUE-54: the queue only reads; the repository is strict and only PickVideoIdAsync is set up.
-    public async Task QueueNeverUpdatesPlayCount()
-    {
-        var sut = await LoadedAsync(QueueMode.MechanicalKaraoke, 5, "abc123XYZ_-");
-        await sut.OpenVideoCommand.ExecuteAsync(null);
-        _entries.Verify(r => r.PickVideoIdAsync(5, It.IsAny<CancellationToken>()), Times.Once);
-        _entries.VerifyNoOtherCalls();
     }
 
     [Theory]

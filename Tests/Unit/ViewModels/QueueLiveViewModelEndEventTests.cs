@@ -27,8 +27,8 @@ public class QueueLiveViewModelEndEventTests
     }
 
     [Fact]
-    // [AC] REQ-QUEUE-09: confirming the End event sheet finishes the event and refreshes.
-    public async Task EndEvent_Confirmed_CallsFinishAsync_ThenReadOnly()
+    // [AC] REQ-QUEUE-09: confirming the End event sheet finishes the event and refreshes; REQ-QUEUE-40: it clears the undo target.
+    public async Task EndEvent_Confirmed()
     {
         var sut = await LoadedAsync();
         _events.Setup(e => e.FinishAsync(EventId, It.IsAny<CancellationToken>())).ReturnsAsync((true, "ok", (Event?)null));
@@ -40,48 +40,12 @@ public class QueueLiveViewModelEndEventTests
         _events.Verify(e => e.FinishAsync(EventId, It.IsAny<CancellationToken>()), Times.Once);
         _queue.Verify(q => q.GetSnapshotAsync(EventId, It.IsAny<DateTime>(), It.IsAny<CancellationToken>()), Times.Exactly(2));
         Assert.False(sut.IsEndEventSheetOpen);
-    }
-
-    [Fact]
-    // [AC] REQ-QUEUE-40: ending the event clears the undo target
-    public async Task EndEvent_Confirmed_ClearsUndoTarget()
-    {
-        var sut = await LoadedAsync();
-        _events.Setup(e => e.FinishAsync(EventId, It.IsAny<CancellationToken>())).ReturnsAsync((true, "ok", (Event?)null));
-
-        await sut.ConfirmEndEventCommand.ExecuteAsync(null);
-
         _undo.Verify(u => u.Clear(EventId), Times.Once);
     }
 
     [Fact]
-    // [AC] REQ-QUEUE-40: a refused end leaves the undo target alone
-    public async Task EndEvent_Refused_DoesNotClearUndoTarget()
-    {
-        var sut = await LoadedAsync();
-        _events.Setup(e => e.FinishAsync(EventId, It.IsAny<CancellationToken>())).ReturnsAsync((false, "no", (Event?)null));
-
-        await sut.ConfirmEndEventCommand.ExecuteAsync(null);
-
-        _undo.Verify(u => u.Clear(It.IsAny<int>()), Times.Never);
-    }
-
-    [Fact]
-    // [AC] REQ-QUEUE-09: dismissing the sheet ends nothing.
-    public async Task EndEvent_Cancelled_NoCall()
-    {
-        var sut = await LoadedAsync();
-
-        sut.EndEventCommand.Execute(null);
-        sut.CancelEndEventCommand.Execute(null);
-
-        _events.Verify(e => e.FinishAsync(It.IsAny<int>(), It.IsAny<CancellationToken>()), Times.Never);
-        Assert.False(sut.IsEndEventSheetOpen);
-    }
-
-    [Fact]
-    // [AC] REQ-QUEUE-09: a service refusal is shown through the feedback line; the sheet still closes.
-    public async Task EndEvent_Refused_ShowsRefusalMessage_AndClosesSheet()
+    // [AC] REQ-QUEUE-40: a refused end leaves the undo target alone; REQ-QUEUE-09: the refusal is shown and the sheet closes.
+    public async Task EndEvent_Refused()
     {
         var sut = await LoadedAsync();
         _events.Setup(e => e.FinishAsync(EventId, It.IsAny<CancellationToken>())).ReturnsAsync((false, "Cannot end event", (Event?)null));
@@ -89,6 +53,7 @@ public class QueueLiveViewModelEndEventTests
         sut.EndEventCommand.Execute(null);
         await sut.ConfirmEndEventCommand.ExecuteAsync(null);
 
+        _undo.Verify(u => u.Clear(It.IsAny<int>()), Times.Never);
         Assert.Equal("Cannot end event", sut.FeedbackText);
         Assert.False(sut.IsEndEventSheetOpen);
     }

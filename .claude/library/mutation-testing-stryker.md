@@ -13,30 +13,29 @@ Use mutation testing to detect tests that pass even when the production code is 
 
 > Do NOT run Stryker on every commit — it is slow (minutes to hours). Run it as a periodic quality gate, not a CI gate.
 
-## Setup (one-time, global .NET tool)
+## Setup
 
-```bash
-dotnet tool install -g dotnet-stryker
-```
+Pinned as a local tool in `dotnet-tools.json`: run `dotnet tool restore` once per checkout.
 
 ## Running
 
 ```bash
-# From solution root — targets Services project, reports to TestResults/
-dotnet stryker --project MyVocaList.Services/MyVocaList.Services.csproj \
-               --test-project Tests/MyVocaList.Tests.csproj \
-               --reporter html \
-               --output TestResults/Stryker
+# From Tests/. --project takes a file name, not a path.
+dotnet stryker --project MyVocaList.Services.csproj --mutate "**/SongResolutionService.cs" \
+               --reporter json --reporter html --output <folder outside the repo>
 ```
 
-Open `TestResults/Stryker/reports/mutation-report.html` to review surviving mutants.
+- Works for `Services`. The MAUI project cannot be analysed, so view models are checked with branch coverage instead (`dotnet test --collect:"XPlat Code Coverage"`).
+- Start-up takes about 10 minutes, even for one file. Use a quiet machine: other builds cause timeouts and retries.
+- **Finding useless tests:** add `--disable-bail`. The report then lists every test that catches each planted bug; a test that catches none is a candidate for removal. It is slower.
+- **Checking a test cut:** run the same files before and after. A planted bug caught before and missed after means a test must come back.
 
 ## Interpreting results
 
 | Outcome | Meaning | Action |
 |---------|---------|--------|
 | **Killed** | A test caught this mutation | Good |
-| **Survived** | No test failed for this mutation | Test gap — write a test that kills it |
+| **Survived** | No test failed for this mutation | Possible test gap — decide in the triage below |
 | **No coverage** | No test exercises this code at all | Test gap or Level C code — classify and decide |
 | **Timeout** | Mutation caused an infinite loop | May indicate a logic bug in the code |
 
@@ -48,12 +47,12 @@ Open `TestResults/Stryker/reports/mutation-report.html` to review surviving muta
 | Repositories (Level B methods) | 60% |
 | ViewModels (Level A state transitions) | 70% |
 
-> These are minimums, not targets. Aim higher when the effort is justified by risk.
+> Guides, not goals. Do not add tests only to raise the score.
 
 ## Surviving mutant triage
 
 For each surviving mutant, decide:
-1. **Write a killing test** — the mutant exposes a real gap; write a test that fails for this mutation
+1. **Extend or write a test** — only when a user would notice the bug (`testing.md § Keep the suite small`)
 2. **Exclude the mutant** — the mutation is semantically equivalent (e.g., `i++` vs `i += 1`); add to `.stryker-config.json` excludes with a comment explaining why
 3. **Reclassify code as Level C** — if the surviving mutant is in trivial plumbing, record the decision in the task-log
 
@@ -65,8 +64,8 @@ Create `.stryker-config.json` at solution root when exclusions are needed:
 {
   "stryker-config": {
     "mutate": [
-      "MyVocaList.Services/**/*.cs",
-      "!MyVocaList.Services/GlobalUsings.cs"
+      "**/*.cs",
+      "!**/GlobalUsings.cs"
     ],
     "excluded-mutations": ["StringLiteral"]
   }

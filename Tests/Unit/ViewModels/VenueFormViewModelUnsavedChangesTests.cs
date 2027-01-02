@@ -50,10 +50,6 @@ public class VenueFormViewModelUnsavedChangesTests
         return sut;
     }
 
-    // [AC] REQ-GUARD-03: stored data loaded on open is not a change
-    [Fact]
-    public void LoadedForm_NothingTouched_IsClean() => Assert.False(OpenEdit().HasUnsavedChanges);
-
     // [AC] REQ-GUARD-01: a changed value is an unsaved change
     [Theory]
     [InlineData("name")]
@@ -77,17 +73,6 @@ public class VenueFormViewModelUnsavedChangesTests
             case "postalCode": sut.PostalCode = "13000"; break;
             default: sut.Country = "Chile"; break;
         }
-
-        Assert.True(sut.HasUnsavedChanges);
-    }
-
-    // [AC] REQ-GUARD-01: a chosen picture is an unsaved change
-    [Fact]
-    public async Task LoadedForm_PicturePicked_IsUnsaved()
-    {
-        var sut = OpenEdit();
-
-        await sut.PickImageCommand.ExecuteAsync(null);
 
         Assert.True(sut.HasUnsavedChanges);
     }
@@ -132,17 +117,6 @@ public class VenueFormViewModelUnsavedChangesTests
         Assert.False(sut.HasUnsavedChanges);
     }
 
-    // [AC] REQ-GUARD-01: a location picked on the map is an unsaved change
-    [Fact]
-    public void LoadedForm_PlacePickedOnMap_IsUnsaved()
-    {
-        var sut = OpenEdit();
-
-        _messenger.Send(new VenuePlacePickedMessage(Place));
-
-        Assert.True(sut.HasUnsavedChanges);
-    }
-
     // [AC] REQ-GUARD-03: the route values applied again on return from the map picker neither overwrite nor reset
     [Fact]
     public void ReturnFromMapPicker_RouteReapplied_KeepsEditsAndBaseline()
@@ -157,19 +131,6 @@ public class VenueFormViewModelUnsavedChangesTests
         Assert.Equal("Jazz Club", sut.VenueName);
         Assert.True(sut.HasUnsavedChanges);
         _service.Verify(s => s.GetVenueForEditAsync(7, It.IsAny<CancellationToken>()), Times.Once);
-    }
-
-    // [AC] REQ-GUARD-07: opening the map picker never asks
-    [Fact]
-    public async Task PickOnMap_ChangedForm_DoesNotAsk()
-    {
-        var sut = OpenEdit();
-        sut.VenueName = "Jazz Club";
-
-        await sut.PickOnMapCommand.ExecuteAsync(null);
-
-        Assert.False(sut.IsLeaveSheetVisible);
-        _navigation.Verify(n => n.GoToAsync(sut.MapPickerRoute), Times.Once);
     }
 
     // [AC] REQ-GUARD-07: Save never asks

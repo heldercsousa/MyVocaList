@@ -187,17 +187,6 @@ public class NominatimGeocodingProviderTests
         Assert.Equal("Good", record.Name);
     }
 
-    [Fact]
-    public async Task SearchAsync_EmptyArray_ReturnsEmptyList()
-    {
-        // [AC] REQ-VEN-27: a search with no match answers an empty list, not null and not an error
-        var (provider, _) = Create(_ => Json("[]"));
-
-        var result = await provider.SearchAsync("zzzzzz", "en-US", 5);
-
-        Assert.Empty(result);
-    }
-
     [Theory]
     [InlineData(HttpStatusCode.InternalServerError)]
     [InlineData(HttpStatusCode.TooManyRequests)]
@@ -208,28 +197,5 @@ public class NominatimGeocodingProviderTests
         var (provider, _) = Create(_ => Json("{}", status));
 
         await Assert.ThrowsAsync<HttpRequestException>(() => provider.ReverseAsync(1.0, 2.0, "en-US"));
-    }
-
-    [Theory]
-    [InlineData(HttpStatusCode.InternalServerError)]
-    [InlineData(HttpStatusCode.TooManyRequests)]
-    [InlineData(HttpStatusCode.Forbidden)]
-    public async Task SearchAsync_NonSuccessStatus_ThrowsHttpRequestException(HttpStatusCode status)
-    {
-        // [AC] REQ-VEN-28: a search lookup with a non-200 status throws HttpRequestException so the service can show "unavailable"
-        var (provider, _) = Create(_ => Json("[]", status));
-
-        await Assert.ThrowsAsync<HttpRequestException>(() => provider.SearchAsync("bar", "en-US", 5));
-    }
-
-    [Fact]
-    public async Task ReverseAsync_CallerCancelled_PropagatesOperationCanceled()
-    {
-        // [AC] REQ-VEN-28: caller cancellation propagates as OperationCanceledException and is not reported as a failure
-        var (provider, _) = Create(_ => Json(BrahmaReverseBody));
-        using var cts = new CancellationTokenSource();
-        await cts.CancelAsync();
-
-        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => provider.ReverseAsync(1.0, 2.0, "en-US", cts.Token));
     }
 }

@@ -9,54 +9,33 @@ public class MusicActRulesTests
         string id, string label, string? description = "British rock band", string? matchedAlias = null)
         => new(id, label, description, matchedAlias);
 
-    // [AC] REQ-WIKI-04: Remote artist suggestions are music acts, recognised by their description.
+    // [AC] REQ-WIKI-04: Remote artist suggestions are music acts, recognised by their description; a release or track is not; the words match whole words only; no description is not a music act.
     [Theory]
-    [InlineData("British rock band")]
-    [InlineData("American singer")]
-    [InlineData("Brazilian musician")]
-    [InlineData("South Korean boy group")]
-    [InlineData("French electronic music duo")]
-    [InlineData("American jazz trio")]
-    [InlineData("Swedish pop quartet")]
-    [InlineData("American rapper")]
-    [InlineData("Canadian songwriter")]
-    [InlineData("German composer")]
-    [InlineData("Austrian orchestra")]
-    [InlineData("early music ensemble")]
-    [InlineData("American Singer-Songwriter")]
-    public void IsMusicAct_MusicWord_True(string description)
+    [InlineData("British rock band", true)]
+    [InlineData("American singer", true)]
+    [InlineData("Brazilian musician", true)]
+    [InlineData("South Korean boy group", true)]
+    [InlineData("French electronic music duo", true)]
+    [InlineData("American jazz trio", true)]
+    [InlineData("Swedish pop quartet", true)]
+    [InlineData("American rapper", true)]
+    [InlineData("Canadian songwriter", true)]
+    [InlineData("German composer", true)]
+    [InlineData("Austrian orchestra", true)]
+    [InlineData("early music ensemble", true)]
+    [InlineData("American Singer-Songwriter", true)]
+    [InlineData("album by the band X", false)]
+    [InlineData("discography of an American singer", false)]
+    [InlineData("song by a British band", false)]
+    [InlineData("Single by the rapper Y", false)]
+    [InlineData("groupie", false)]
+    [InlineData("bandit", false)]
+    [InlineData("husband of a queen", false)]
+    [InlineData(null, false)]
+    [InlineData("", false)]
+    public void IsMusicAct_ByWholeWordDescription(string? description, bool expected)
     {
-        Assert.True(MusicActRules.IsMusicAct(description));
-    }
-
-    // [AC] REQ-WIKI-04: A description naming a release or a track is not a music act.
-    [Theory]
-    [InlineData("album by the band X")]
-    [InlineData("discography of an American singer")]
-    [InlineData("song by a British band")]
-    [InlineData("Single by the rapper Y")]
-    public void IsMusicAct_ExcludedWord_False(string description)
-    {
-        Assert.False(MusicActRules.IsMusicAct(description));
-    }
-
-    // [AC] REQ-WIKI-04: The music act words match whole words only.
-    [Theory]
-    [InlineData("groupie")]
-    [InlineData("bandit")]
-    [InlineData("husband of a queen")]
-    public void IsMusicAct_PartOfWord_False(string description)
-    {
-        Assert.False(MusicActRules.IsMusicAct(description));
-    }
-
-    // [AC] REQ-WIKI-04: A result without a description is not a music act.
-    [Theory]
-    [InlineData(null)]
-    [InlineData("")]
-    public void IsMusicAct_NullOrEmpty_False(string? description)
-    {
-        Assert.False(MusicActRules.IsMusicAct(description));
+        Assert.Equal(expected, MusicActRules.IsMusicAct(description));
     }
 
     // [AC] REQ-WIKI-09: The automatic match is the first music act whose label equals the name ignoring case.
@@ -79,15 +58,6 @@ public class MusicActRulesTests
         var match = MusicActRules.AutomaticMatch("madonna", candidates);
 
         Assert.Equal("Q1", match?.Id);
-    }
-
-    // [AC] REQ-WIKI-09: No candidate with an equal label or alias means no match.
-    [Fact]
-    public void AutomaticMatch_NoEqualName_Null()
-    {
-        WikidataArtist[] candidates = [Candidate("Q1", "Queens", matchedAlias: "Queen B")];
-
-        Assert.Null(MusicActRules.AutomaticMatch("Queen", candidates));
     }
 
     // [AC] REQ-WIKI-09: Only music acts can be the automatic match.

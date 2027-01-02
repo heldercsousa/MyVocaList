@@ -57,15 +57,21 @@ Statuses: 💡 Pending → 📋 Spec → 🗺️ Plan → 🟢 Ready → 🟡 In
 <!-- BACKLOG:GENERATED:BEGIN dev-cycle-craft -->
 | Target | Activity | Status |
 |--------|----------|--------|
-| 2027-01-01 | **Test suite reduction** | 🟡 In Progress |
-| 2027-01-01 | ↳ Remove production code nobody calls | 💡 Pending |
-| 2027-01-01 | ↳ Tests for risky behaviour that has none | 💡 Pending |
 | — | Large-volume data stress test (1–2 year seed) | 💡 Pending |
 | — | Play Store + Samsung Galaxy Store pre-submission compliance | 💡 Pending |
 | 2026-11-22 | ↳ Early-version notice in the app inviting feedback and suggestions | 💡 Pending |
 | — | Full pre-release mobile testing checklist (all categories) | 💡 Pending |
 | 2026-12-31 | ↳ Typing an option's exact text and pressing Enter skips the pick | 💡 Pending |
 | 2027-01-01 | ↳ Split the shared CRUD list code (CrudListViewModelBase and CrudListView) into smaller focused types | 🟡 In Progress |
+| 2027-01-01 | ↳ Remove production code nobody calls | 💡 Pending |
+| 2027-01-01 | ↳ Tests for risky behaviour that has none | 💡 Pending |
+| 2027-01-02 | **UX and UI review of the whole app** | 💡 Pending |
+| 2027-01-02 | ↳ R1 Review navigation and consistency across the app | 💡 Pending |
+| 2027-01-02 | ↳ R2 Review the list screens | 💡 Pending |
+| 2027-01-02 | ↳ R3 Review the form screens | 💡 Pending |
+| 2027-01-02 | ↳ R4 Review the secondary screens | 💡 Pending |
+| 2027-01-02 | ↳ R5 Review accessibility across the app | 💡 Pending |
+| 2027-01-02 | ↳ R6 Rank all findings and propose the next steps | 💡 Pending |
 | 2027-01-02 | ↳ Queue actions sheet can offer Edit and Delete for the wrong event state | 💡 Pending |
 | 2027-01-02 | ↳ Pull-to-refresh spinner stays on when the refresh fails | 💡 Pending |
 | 2027-01-02 | ↳ FloatingToolbar: remove the unused action slots | 💡 Pending |

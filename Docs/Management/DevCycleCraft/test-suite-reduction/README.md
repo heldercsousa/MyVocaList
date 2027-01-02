@@ -1,13 +1,14 @@
 ---
 id: test-suite-reduction
-title: "**Test suite reduction**"
-status: "🟡 In Progress"
+title: **Test suite reduction**
+status: ✅ Done
 target: 2027-01-01
 section: DevCycleCraft
-kind: feature
-order: 177
-goal: "Cut the oversized test suite by about half, keeping every test that catches a real bug. Change the rules that made it grow so it does not grow back."
+goal: Cut the oversized test suite by about half, keeping every test that catches a real bug. Change the rules that made it grow so it does not grow back.
 pointer: DevCycleCraft/test-suite-reduction/
+closed: 2027-01
+order: 177
+kind: feature
 ---
 
 # Test suite reduction

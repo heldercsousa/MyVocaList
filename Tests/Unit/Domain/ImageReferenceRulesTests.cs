@@ -7,6 +7,7 @@ public class ImageReferenceRulesTests
     private const string SongName = "0123456789abcdef0123456789abcdef";
     private const string SongRef = "local:songs/" + SongName;
     private const string ArtistRef = "local:artists/" + SongName;
+    private const string VenueRef = "local:venues/" + SongName;
     private const string DeezerUrl = "https://cdn-images.dzcdn.net/images/cover/abc123/250x250-000000-80-0-0.jpg";
     private static readonly string Root = Path.Combine(Path.GetTempPath(), "images-root");
 
@@ -20,13 +21,6 @@ public class ImageReferenceRulesTests
     [InlineData(10000, 5, 512, 1)]
     public void FitWithin_KeepsTheAspectRatioInsideTheBox(int width, int height, int expectedWidth, int expectedHeight)
         => Assert.Equal((expectedWidth, expectedHeight), ImageReferenceRules.FitWithin(width, height, 512));
-
-    [Theory]
-    [InlineData(SongRef)]
-    [InlineData(ArtistRef)]
-    // [AC] REQ-PIC-01: a well-formed local reference is recognised.
-    public void IsLocal_WellFormed_ReturnsTrue(string reference)
-        => Assert.True(ImageReferenceRules.IsLocal(reference));
 
     [Theory]
     [InlineData(null)]
@@ -52,75 +46,48 @@ public class ImageReferenceRulesTests
         => Assert.False(ImageReferenceRules.IsLocal(reference));
 
     [Theory]
-    [InlineData(SongRef)]
-    [InlineData(ArtistRef)]
-    // [AC] REQ-PIC-02: a well-formed local reference is kept unchanged.
-    public void Normalize_LocalReference_IsKept(string reference)
-        => Assert.Equal(reference, ImageReferenceRules.Normalize(reference));
-
-    [Fact]
-    // [AC] REQ-PIC-02: an https image URL still goes through the URL rules (trimmed).
-    public void Normalize_HttpsUrl_DelegatesToImageUrlRules()
-        => Assert.Equal(DeezerUrl, ImageReferenceRules.Normalize("  " + DeezerUrl + " "));
+    [InlineData(SongRef, SongRef)]
+    [InlineData(ArtistRef, ArtistRef)]
+    [InlineData(VenueRef, VenueRef)]
+    [InlineData("  " + DeezerUrl + " ", DeezerUrl)]
+    [InlineData("local:songs/../../x", null)]
+    [InlineData("local:songs/short", null)]
+    [InlineData("http://e.com/a.jpg", null)]
+    [InlineData("local:venues/../../x", null)]
+    [InlineData("local:venues/0123456789ABCDEF0123456789ABCDEF", null)]
+    [InlineData("local:venues/0123456789abcdef0123456789abcde", null)]
+    [InlineData("local:venues/0123456789abcdef0123456789abcdef0", null)]
+    [InlineData("local:people/0123456789abcdef0123456789abcdef", null)]
+    [InlineData("", null)]
+    [InlineData(null, null)]
+    // [AC] REQ-PIC-02: a well-formed local reference or image URL is kept (URL trimmed); anything else is stored as null.
+    public void Normalize_KeepsValidReferenceOrUrl_AndNullsTheRest(string? value, string? expected)
+        => Assert.Equal(expected, ImageReferenceRules.Normalize(value));
 
     [Theory]
-    [InlineData("local:songs/../../x")]
-    [InlineData("local:songs/short")]
-    [InlineData("http://e.com/a.jpg")]
-    [InlineData("")]
-    [InlineData(null)]
-    // [AC] REQ-PIC-02: a value that is neither an image URL nor a well-formed local reference is stored as null.
-    public void Normalize_Invalid_ReturnsNull(string? value)
-        => Assert.Null(ImageReferenceRules.Normalize(value));
-
-    [Fact]
-    // [AC] REQ-PIC-09: a song reference is local:songs/<id:N>.
-    public void CreateLocal_Song_UsesSongsFolderAndLowercaseHex()
+    [InlineData(ImageOwnerKind.Song, "songs")]
+    [InlineData(ImageOwnerKind.Artist, "artists")]
+    [InlineData(ImageOwnerKind.Venue, "venues")]
+    // [AC] REQ-PIC-09: a reference is local:<owner folder>/<id:N>, and the result is a well-formed local reference.
+    public void CreateLocal_UsesOwnerFolderAndLowercaseHex(ImageOwnerKind kind, string folder)
     {
         var id = Guid.NewGuid();
-        var reference = ImageReferenceRules.CreateLocal(ImageOwnerKind.Song, id);
+        var reference = ImageReferenceRules.CreateLocal(kind, id);
 
-        Assert.Equal("local:songs/" + id.ToString("N"), reference);
+        Assert.Equal("local:" + folder + "/" + id.ToString("N"), reference);
         Assert.True(ImageReferenceRules.IsLocal(reference));
     }
 
-    [Fact]
-    // [AC] REQ-PIC-09: an artist reference is local:artists/<id:N>.
-    public void CreateLocal_Artist_UsesArtistsFolder()
-    {
-        var id = Guid.NewGuid();
-        var reference = ImageReferenceRules.CreateLocal(ImageOwnerKind.Artist, id);
-
-        Assert.Equal("local:artists/" + id.ToString("N"), reference);
-        Assert.True(ImageReferenceRules.IsLocal(reference));
-    }
-
-    [Fact]
-    // [AC] REQ-PIC-03: a local reference shows the thumbnail file.
-    public void ToDisplaySource_LocalThumbnail_IsThumbnailFilePath()
+    [Theory]
+    [InlineData(SongRef, ImageSize.Thumbnail, "songs", "_t.jpg")]
+    [InlineData(ArtistRef, ImageSize.Large, "artists", "_l.jpg")]
+    [InlineData(VenueRef, ImageSize.Thumbnail, "venues", "_t.jpg")]
+    [InlineData(VenueRef, ImageSize.Large, "venues", "_l.jpg")]
+    // [AC] REQ-PIC-03: a local reference shows the thumbnail or large file in the folder of its owner.
+    public void ToDisplaySource_LocalReference_IsFileInOwnerFolder(string reference, ImageSize size, string folder, string suffix)
         => Assert.Equal(
-            Path.Combine(Root, "songs", SongName + "_t.jpg"),
-            ImageReferenceRules.ToDisplaySource(SongRef, ImageSize.Thumbnail, Root));
-
-    [Fact]
-    // [AC] REQ-PIC-03: a local reference shows the large file for the large size.
-    public void ToDisplaySource_LocalLarge_IsLargeFilePath()
-        => Assert.Equal(
-            Path.Combine(Root, "artists", SongName + "_l.jpg"),
-            ImageReferenceRules.ToDisplaySource(ArtistRef, ImageSize.Large, Root));
-
-    [Fact]
-    // [AC] REQ-MSRC-01: a MusicBrainz pick carries no image, so no reference exists and nothing is displayed.
-    public void ImageReferenceRules_MusicBrainzSong_HasNoStoredImage()
-    {
-        Assert.Null(ImageReferenceRules.Normalize(null));
-        Assert.Null(ImageReferenceRules.ToDisplaySource(null, ImageSize.Large, Root));
-    }
-
-    [Fact]
-    // [AC] REQ-MSRC-01: a stored URL is never rewritten for the large size (the Deezer size-segment rewrite is gone).
-    public void ToDisplaySource_UrlWithSizeSegmentLarge_IsUnchanged()
-        => Assert.Equal(DeezerUrl, ImageReferenceRules.ToDisplaySource(DeezerUrl, ImageSize.Large, Root));
+            Path.Combine(Root, folder, SongName + suffix),
+            ImageReferenceRules.ToDisplaySource(reference, size, Root));
 
     [Theory]
     [InlineData(ImageSize.Thumbnail)]
@@ -140,15 +107,17 @@ public class ImageReferenceRulesTests
     public void ToDisplaySource_NullOrInvalid_ReturnsNull(string? reference)
         => Assert.Null(ImageReferenceRules.ToDisplaySource(reference, ImageSize.Large, Root));
 
-    [Fact]
-    // [AC] REQ-PIC-03: both file paths of a local reference are derived from the images root.
-    public void TryGetLocalFiles_WellFormed_ReturnsBothPaths()
+    [Theory]
+    [InlineData(SongRef, "songs")]
+    [InlineData(VenueRef, "venues")]
+    // [AC] REQ-PIC-03: both file paths of a local reference are derived from the images root, in the folder of its owner.
+    public void TryGetLocalFiles_WellFormed_ReturnsBothPaths(string reference, string folder)
     {
-        var ok = ImageReferenceRules.TryGetLocalFiles(SongRef, Root, out var thumbnail, out var large);
+        var ok = ImageReferenceRules.TryGetLocalFiles(reference, Root, out var thumbnail, out var large);
 
         Assert.True(ok);
-        Assert.Equal(Path.Combine(Root, "songs", SongName + "_t.jpg"), thumbnail);
-        Assert.Equal(Path.Combine(Root, "songs", SongName + "_l.jpg"), large);
+        Assert.Equal(Path.Combine(Root, folder, SongName + "_t.jpg"), thumbnail);
+        Assert.Equal(Path.Combine(Root, folder, SongName + "_l.jpg"), large);
     }
 
     [Theory]
@@ -167,10 +136,7 @@ public class ImageReferenceRulesTests
     }
 
     [Fact]
-    // [AC] REQ-PIC-07: target sizes are 256 and 512 px.
-    public void Pixels_AreThumbnail256AndLarge512()
-    {
-        Assert.Equal(256, ImageReferenceRules.ThumbnailPixels);
-        Assert.Equal(512, ImageReferenceRules.LargePixels);
-    }
+    // [AC] REQ-VEN-03: the image store can read the list of valid folders (songs, artists, venues).
+    public void Folders_ContainsSongsArtistsAndVenues()
+        => Assert.Equal(new[] { "songs", "artists", "venues" }, ImageReferenceRules.Folders);
 }

@@ -67,6 +67,8 @@ For each AC in `requirements.md`, confirm:
 
 A passing test suite with unmapped ACs is not verified; it is untested.
 
+- [ ] 🟡 **Test growth:** state test lines added and production lines added. Above 1.5 to 1, explain why or merge tests (`testing.md § Keep the suite small`).
+
 ### 7. Spec Conformance
 - [ ] 🟡 **Diff scope:** Does the diff touch only the files this task was scoped to? Extra files: are they incidental (formatting) or material (undeclared feature)?
 - [ ] 🔴 **Intent alignment:** Does the code embody `design.md` intent, not a simpler interpretation? Example of intent drift: spec says "sort by relevance"; agent implemented alphabetical.
@@ -81,7 +83,7 @@ A passing test suite with unmapped ACs is not verified; it is untested.
   - [ ] 🟢 No — refactor/optimization only (confirm: no new behavior)
 - [ ] 🔴 Read `requirements.md` acceptance criteria — each criterion has a corresponding test or implementation path *(See §9 AC Traceability)*
 - [ ] 🔴 Read `design.md` — service interface signatures match design; no behaviors in design are absent from implementation *(See §6 for interface signature check)*
-- [ ] 🔴 Validation rules documented in the spec (name length, required fields, uniqueness) are enforced in the Service layer with a corresponding service unit test
+- [ ] 🔴 Validation rules documented in the spec (name length, required fields, uniqueness) are enforced in the Service layer and proven once, at the cheapest layer that runs the real rule
 - [ ] 🔴 No acceptance criteria are unmapped (if any, mark as `blocked: spec gap` not `To Review`)
 - [ ] 🔴 If implementation differs from spec: spec is updated through change control (documented in commit message), NOT silently changed in code *(See §6 Spec Consistency)*
 
@@ -96,7 +98,7 @@ A passing test suite with unmapped ACs is not verified; it is untested.
 If spec drift is found: update the spec files in the same commit as the code. Never leave specs out of sync with working code.
 
 ### 11. Drift Categories (silent divergence checks)
-- [ ] 🔴 **Behavioral contracts:** every validation rule in the spec (name length, uniqueness, required fields) has a corresponding branch in the service + a unit test for the failure path
+- [ ] 🔴 **Behavioral contracts:** every validation rule in the spec (name length, uniqueness, required fields) has a corresponding branch in the service and a test of the failure path, as a row of an existing test where possible
 - [ ] 🟡 **Permission/security rules:** access gates documented in `design.md` exist in the service
 - [ ] 🟡 **Suppression audit:** any `#pragma warning disable`, `// ReSharper disable`, or `[SuppressMessage]` added in this task has a comment explaining why and is logged in `.claude/exception-registry.md`
 - [ ] 🟡 **Scope conflict check:** if this task and another recent task both touch the same domain entity (e.g., Venue, Singer, Queue), verify the changes compose without silent incompatibility (interface change + caller change in sync)

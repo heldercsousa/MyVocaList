@@ -14,6 +14,17 @@ This log records each debugging session on Helder's own phone over USB, newest f
 
 ## Sessions
 
+### 2027-01-02, about 16:30-16:35 — Claude checks BUG-116, BUG-119 and BUG-120
+
+- **Connection:** the phone was connected by the USB cable.
+- **Build on the phone:** `0.3.0-alpha.0.381` (debug), installed over `.379`; the data was kept.
+- **Method:** Claude drove the app with `adb shell input`, `uiautomator dump` and screenshots, on the test event QA_Event. Nothing in the queue changed.
+- **BUG-116:** pass. After a pick in Add singer, the reopened field is empty and takes typing.
+- **BUG-119:** pass. Back closes the Ready-check sheet and stays on the event. In Add singer, Back closes the keyboard, then the sheet, then the page.
+- **BUG-120:** pass. The Ready box and its label are clearly visible, and the box appears once in the accessibility tree. TalkBack speech was not tested.
+- **Rest of UX review finding 2 (T-068):** reproduced. With "qa" typed and three matches, 155 px are free between the field and the keyboard, and the menu is 472 px high, so it opens above the field, over the title and Cancel.
+- No crash in `logcat`.
+
 ### 2026-12-13, ending about 04:42 — Claude runs the pending share and unsaved-changes tests
 
 - **Connection:** the phone was connected by the USB cable.

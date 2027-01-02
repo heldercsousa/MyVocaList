@@ -40,72 +40,28 @@ public class PersonBirthDayMonthMigrationTests : IAsyncDisposable
             .ToListAsync();
 
     [Fact]
-    public async Task Migration_SlashAndCompactFormats_ConvertToDayAndMonth()
+    public async Task Migration_BirthdayFormats_ConvertToDayAndMonthOrNull()
     {
-        // [AC] REQ-BDAY-08: DD/MM and DDMM values are converted into BirthDay and BirthMonth
+        // [AC] REQ-BDAY-08: DD/MM and DDMM convert into BirthDay and BirthMonth; malformed, invalid-for-month and empty values become null; 29/02 is kept
         var db = await MigratedToPreviousAsync();
         await SeedPersonAsync(db, 1, "15/03");
         await SeedPersonAsync(db, 2, "1503");
+        await SeedPersonAsync(db, 3, "ab/cd");
+        await SeedPersonAsync(db, 4, "45/13");
+        await SeedPersonAsync(db, 5, "30/02");
+        await SeedPersonAsync(db, 6, "31/04");
+        await SeedPersonAsync(db, 7, null);
+        await SeedPersonAsync(db, 8, "29/02");
 
         await db.GetService<IMigrator>().MigrateAsync();
 
-        Assert.Equal(["1|15|3", "2|15|3"], await ConvertedRowsAsync(db));
-    }
+        Assert.Equal(
+            ["1|15|3", "2|15|3", "3|-|-", "4|-|-", "5|-|-", "6|-|-", "7|-|-", "8|29|2"],
+            await ConvertedRowsAsync(db));
 
-    [Fact]
-    public async Task Migration_MalformedAndInvalidValues_BecomeNull()
-    {
-        // [AC] REQ-BDAY-08: values that are not DD/MM or DDMM, or not a valid date for their month, become null in both columns
-        var db = await MigratedToPreviousAsync();
-        await SeedPersonAsync(db, 1, "ab/cd");
-        await SeedPersonAsync(db, 2, "45/13");
-        await SeedPersonAsync(db, 3, "30/02");
-        await SeedPersonAsync(db, 4, "31/04");
-        await SeedPersonAsync(db, 5, null);
-
-        await db.GetService<IMigrator>().MigrateAsync();
-
-        Assert.Equal(["1|-|-", "2|-|-", "3|-|-", "4|-|-", "5|-|-"], await ConvertedRowsAsync(db));
-    }
-
-    [Fact]
-    public async Task Migration_Feb29_IsKept()
-    {
-        // [AC] REQ-BDAY-08: 29/02 is a valid birthday (no year is stored), so it survives the conversion
-        var db = await MigratedToPreviousAsync();
-        await SeedPersonAsync(db, 1, "29/02");
-
-        await db.GetService<IMigrator>().MigrateAsync();
-
-        Assert.Equal(["1|29|2"], await ConvertedRowsAsync(db));
-    }
-
-    [Fact]
-    public async Task Migration_DropsOldColumnAndIndex()
-    {
-        // [AC] REQ-BDAY-07: the BirthdayDayMonth column and its IX_Persons_Name_Birthday index are removed
-        var db = await MigratedToPreviousAsync();
-
-        await db.GetService<IMigrator>().MigrateAsync();
-
-        var columns = await db.Database.SqlQueryRaw<string>("SELECT name AS Value FROM pragma_table_info('People')").ToListAsync();
-        Assert.DoesNotContain("BirthdayDayMonth", columns);
-        Assert.Contains("BirthDay", columns);
-        Assert.Contains("BirthMonth", columns);
-        var indexes = await db.Database.SqlQueryRaw<string>("SELECT name AS Value FROM sqlite_master WHERE type = 'index' AND tbl_name = 'People'").ToListAsync();
-        Assert.DoesNotContain("IX_Persons_Name_Birthday", indexes);
-    }
-
-    [Fact]
-    public async Task Migration_CheckConstraint_RejectsDayWithoutMonth()
-    {
-        // [AC] REQ-BDAY-07: the CHECK constraint is in place after the migration
-        var db = await MigratedToPreviousAsync();
-        await db.GetService<IMigrator>().MigrateAsync();
-
+        // The CHECK constraint (REQ-BDAY-07) is in place after the migration: a day without a month is rejected
         var act = () => db.Database.ExecuteSqlRawAsync(
             $"INSERT INTO People (FullName, BirthDay, BirthMonth, Participations, Absences) VALUES ('X', 15, NULL, 0, 0)");
-
         await Assert.ThrowsAsync<SqliteException>(act);
     }
 

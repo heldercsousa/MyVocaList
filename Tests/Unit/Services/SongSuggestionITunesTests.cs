@@ -58,42 +58,18 @@ public class SongSuggestionITunesTests
     }
 
     [Fact]
-    public async Task SearchTitleRemoteAsync_TypoQuery_RanksDontCryFirstDespiteItunesOrder()
+    public async Task SearchTitleRemoteAsync_ITunesRow_CarriesNoIdentityAndNoImage()
     {
-        // [AC] REQ-ITS-16: "Don't crie" ranks the "Don't Cry" row above the earlier "Dance Floor" row
+        // [AC] REQ-ITS-10, REQ-WIKI-12: no iTunes id or provider is stored, and online rows show the placeholder, never iTunes art
         _itunesMock.Setup(p => p.SearchSongsAsync(It.IsAny<string>(), null, It.IsAny<CancellationToken>()))
-            .ReturnsAsync([Row("1", "Band A", "Dance Floor"), Row("2", "Guns N' Roses", "Don't Cry"), Row("3", "Band C", "Dance Hall")]);
-
-        var result = await CreateSut().SearchTitleRemoteAsync("Don't crie", []);
-
-        Assert.Equal("Don't Cry", result.Remote[0].Title);
-    }
-
-    [Fact]
-    public async Task SearchTitleRemoteAsync_ITunesRow_CarriesNoExternalIdentity()
-    {
-        // [AC] REQ-ITS-10: no iTunes id or provider is stored; the row is remote with no external identity
-        _itunesMock.Setup(p => p.SearchSongsAsync(It.IsAny<string>(), null, It.IsAny<CancellationToken>()))
-            .ReturnsAsync([Row("1440803", "Guns N' Roses", "Don't Cry"), Row("2", "x", "y")]);
+            .ReturnsAsync([Row("1440803", "Guns N' Roses", "Don't Cry") with { ImageUrl = "https://is1-ssl.mzstatic.com/a.jpg" },
+                Row("2", "x", "y"), Row("3", "z", "w")]);
 
         var result = await CreateSut().SearchTitleRemoteAsync("dont cry", []);
 
         var row = result.Remote.First(r => r.Title == "Don't Cry");
         Assert.Null(row.ExternalId);
         Assert.Null(row.ExternalProvider);
-    }
-
-    [Fact]
-    public async Task SearchTitleRemoteAsync_ITunesRow_HasNoImage()
-    {
-        // [AC] REQ-WIKI-12: online title suggestion rows show the placeholder, never iTunes art
-        _itunesMock.Setup(p => p.SearchSongsAsync(It.IsAny<string>(), null, It.IsAny<CancellationToken>()))
-            .ReturnsAsync([Row("1", "Guns N' Roses", "Don't Cry") with { ImageUrl = "https://is1-ssl.mzstatic.com/a.jpg" },
-                Row("2", "x", "y"), Row("3", "z", "w")]);
-
-        var result = await CreateSut().SearchTitleRemoteAsync("dont cry", []);
-
-        var row = result.Remote.First(r => r.Title == "Don't Cry");
         Assert.Null(row.ImageUrl);
         Assert.Null(row.ArtistImageUrl);
         Assert.Null(row.RowImageUrl);

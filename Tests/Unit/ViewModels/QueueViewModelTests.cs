@@ -19,24 +19,6 @@ public class QueueViewModelTests
         _eventService.Setup(s => s.GetPagedForListAsync(It.IsAny<int>(), It.IsAny<int>(), It.IsAny<string?>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync((rows.ToList() as IReadOnlyList<EventListItemDto>, rows.Length));
 
-    [Theory]
-    [InlineData(EventStatus.Created, true)]
-    [InlineData(EventStatus.Started, false)]
-    [InlineData(EventStatus.Paused, false)]
-    [InlineData(EventStatus.Finished, false)]
-    // [AC] REQ-QUEUE-02a: Edit is offered only while the event is Created.
-    public void IsEditVisible_OnlyForCreated(EventStatus status, bool expected) =>
-        Assert.Equal(expected, QueueViewModel.IsEditVisible(Row(status: status)));
-
-    [Theory]
-    [InlineData(EventStatus.Created, 0, true)]
-    [InlineData(EventStatus.Created, 3, false)]
-    [InlineData(EventStatus.Started, 0, false)]
-    [InlineData(EventStatus.Finished, 0, false)]
-    // [AC] REQ-QUEUE-04d: Delete is offered only for a Created event with no entries.
-    public void IsDeleteVisible_OnlyCreatedWithZeroEntries(EventStatus status, int entries, bool expected) =>
-        Assert.Equal(expected, QueueViewModel.IsDeleteVisible(Row(status: status, entries: entries)));
-
     [Fact]
     // [AC] REQ-QUEUE-04: a confirmed delete calls DeleteAsync and reloads the list.
     public async Task Delete_Confirmed_CallsDeleteAsync_AndReloads()
@@ -84,33 +66,6 @@ public class QueueViewModelTests
         await sut.ItemTapCommand.ExecuteAsync(row);
 
         _navigation.Verify(n => n.GoToAsync($"{Routes.QueueLive}?eventId=5"), Times.Once);
-    }
-
-    [Fact]
-    // [AC] REQ-QUEUE-01: the list loads through the CRUD list base, off the UI thread, with the shimmer flag.
-    public async Task Load_UsesCrudListBaseOffUiThread_ShimmerFlag()
-    {
-        var original = SynchronizationContext.Current;
-        var uiContext = new SingleThreadContext();
-        SynchronizationContext? contextDuringFetch = null;
-        _eventService.Setup(s => s.GetPagedForListAsync(It.IsAny<int>(), It.IsAny<int>(), It.IsAny<string?>(), It.IsAny<CancellationToken>()))
-            .Callback(() => contextDuringFetch = SynchronizationContext.Current)
-            .ReturnsAsync((new List<EventListItemDto> { Row() } as IReadOnlyList<EventListItemDto>, 1));
-        var sut = CreateSut();
-        Assert.True(sut.IsInitialLoading);
-
-        try
-        {
-            SynchronizationContext.SetSynchronizationContext(uiContext);
-            var init = sut.InitializeAsync();
-            SynchronizationContext.SetSynchronizationContext(original);
-            await init.WaitAsync(TimeSpan.FromSeconds(5));
-        }
-        finally { SynchronizationContext.SetSynchronizationContext(original); }
-
-        Assert.False(sut.IsInitialLoading);
-        Assert.Single(sut.Events);
-        Assert.NotSame(uiContext, contextDuringFetch);
     }
 
     private sealed class SingleThreadContext : SynchronizationContext { }

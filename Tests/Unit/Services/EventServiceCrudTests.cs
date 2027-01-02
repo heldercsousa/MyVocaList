@@ -57,28 +57,6 @@ public class EventServiceCrudTests
         _events.Verify(e => e.AddAsync(It.IsAny<Event>(), It.IsAny<CancellationToken>()), Times.Once);
     }
 
-    [Fact]
-    public async Task CreateAsync_EmptyName_Fails_NameIsRequired()
-    {
-        // [AC] REQ-QUEUE-02: name is required
-        var (success, message, _) = await _sut.CreateAsync(Input(name: "  "));
-
-        Assert.False(success);
-        Assert.Equal("Name is required", message);
-        VerifyNothingChanged();
-    }
-
-    [Fact]
-    public async Task CreateAsync_NameOf101Chars_Fails_Max100()
-    {
-        // [AC] REQ-QUEUE-02: name at most 100 characters
-        var (success, message, _) = await _sut.CreateAsync(Input(name: new string('a', 101)));
-
-        Assert.False(success);
-        Assert.Equal("Name must be 100 characters or fewer", message);
-        VerifyNothingChanged();
-    }
-
     [Theory]
     [InlineData(0)]
     [InlineData(-1)]
@@ -104,39 +82,6 @@ public class EventServiceCrudTests
         Assert.False(success);
         Assert.Equal("Select a venue", message);
         _venues.Verify(v => v.GetByIdAsync(It.Is<int>(i => i <= 0)), Times.Never);
-        VerifyNothingChanged();
-    }
-
-    [Fact]
-    public async Task CreateAsync_UnknownVenue_Fails_SelectAVenue()
-    {
-        // [AC] REQ-QUEUE-02: venue must exist
-        var (success, message, _) = await _sut.CreateAsync(Input(venueId: 99));
-
-        Assert.False(success);
-        Assert.Equal("Select a venue", message);
-        VerifyNothingChanged();
-    }
-
-    [Fact]
-    public async Task CreateAsync_EndBefore15Minutes_Fails()
-    {
-        // [AC] REQ-QUEUE-02: end at least 15 minutes after start
-        var (success, message, _) = await _sut.CreateAsync(Input(end: Start.AddMinutes(14)));
-
-        Assert.False(success);
-        Assert.Equal("End must be 15 minutes to 24 hours after start", message);
-        VerifyNothingChanged();
-    }
-
-    [Fact]
-    public async Task CreateAsync_EndAfter24Hours_Fails()
-    {
-        // [AC] REQ-QUEUE-02: end at most 24 hours after start
-        var (success, message, _) = await _sut.CreateAsync(Input(end: Start.AddHours(24).AddMinutes(1)));
-
-        Assert.False(success);
-        Assert.Equal("End must be 15 minutes to 24 hours after start", message);
         VerifyNothingChanged();
     }
 
@@ -213,45 +158,40 @@ public class EventServiceCrudTests
         VerifyNothingChanged();
     }
 
-    [Fact]
-    public async Task DeleteAsync_Finished_Fails()
+    public static TheoryData<string, int, DateTime?, string> InvalidCreateInputs => new()
     {
-        // [AC] REQ-QUEUE-04b: a Finished event keeps its history
-        GivenEvent(EventStatus.Finished);
+        { "  ", 1, null, "Name is required" },
+        { new string('a', 101), 1, null, "Name must be 100 characters or fewer" },
+        { "Friday Night", 99, null, "Select a venue" },
+        { "Friday Night", 1, Start.AddMinutes(14), "End must be 15 minutes to 24 hours after start" },
+        { "Friday Night", 1, Start.AddHours(24).AddMinutes(1), "End must be 15 minutes to 24 hours after start" },
+    };
+
+    [Theory]
+    [MemberData(nameof(InvalidCreateInputs))]
+    public async Task CreateAsync_InvalidInput_Fails_WithRuleMessage(string name, int venueId, DateTime? end, string expectedMessage)
+    {
+        // [AC] REQ-QUEUE-02: name required and at most 100 characters; venue must exist; end 15 minutes to 24 hours after start
+        var (success, message, _) = await _sut.CreateAsync(Input(name: name, venueId: venueId, end: end));
+
+        Assert.False(success);
+        Assert.Equal(expectedMessage, message);
+        VerifyNothingChanged();
+    }
+
+    [Theory]
+    [InlineData(EventStatus.Finished, false, "A finished event keeps its history and cannot be deleted")]
+    [InlineData(EventStatus.Created, true, "This event has queue activity and cannot be deleted")]
+    public async Task DeleteAsync_FinishedOrWithEntries_Fails_WithRuleMessage(EventStatus status, bool hasEntries, string expectedMessage)
+    {
+        // [AC] REQ-QUEUE-04b: a Finished event keeps its history; [AC] REQ-QUEUE-04c: entries in any status (including Removed) block the delete
+        GivenEvent(status);
+        _entries.Setup(r => r.AnyForEventAsync(5, It.IsAny<CancellationToken>())).ReturnsAsync(hasEntries);
 
         var (success, message) = await _sut.DeleteAsync(5);
 
         Assert.False(success);
-        Assert.Equal("A finished event keeps its history and cannot be deleted", message);
+        Assert.Equal(expectedMessage, message);
         VerifyNothingChanged();
-    }
-
-    [Fact]
-    public async Task DeleteAsync_CreatedWithEntries_Fails()
-    {
-        // [AC] REQ-QUEUE-04c: entries in any status (including Removed) block the delete
-        GivenEvent(EventStatus.Created);
-        _entries.Setup(r => r.AnyForEventAsync(5, It.IsAny<CancellationToken>())).ReturnsAsync(true);
-
-        var (success, message) = await _sut.DeleteAsync(5);
-
-        Assert.False(success);
-        Assert.Equal("This event has queue activity and cannot be deleted", message);
-        VerifyNothingChanged();
-    }
-
-    [Fact]
-    public async Task GetPagedForListAsync_DelegatesToRepository_ReturnsItemsAndTotal()
-    {
-        // [AC] REQ-QUEUE-01: the list comes from the repository
-        IReadOnlyList<EventListItemDto> items =
-            [new(1, "A", "Bar", Start, EventStatus.Created, QueueMode.Bandoke, 0)];
-        _events.Setup(e => e.GetPagedForListAsync(2, 20, "fri", It.IsAny<CancellationToken>()))
-            .ReturnsAsync((items, 41));
-
-        var (result, total) = await _sut.GetPagedForListAsync(2, 20, "fri");
-
-        Assert.Same(items, result);
-        Assert.Equal(41, total);
     }
 }

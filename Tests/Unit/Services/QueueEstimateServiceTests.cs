@@ -35,6 +35,14 @@ public class QueueEstimateServiceTests
     {
         // [AC] REQ-QUEUE-24: 2 Waiting + 1 Singing, avg 4 min, 1 min elapsed
         Assert.Equal(Now.AddMinutes(11), _sut.GetEstimate(Input(), Now));
+
+        // [AC] REQ-QUEUE-45: recomputation with a later now reflects the refresh
+        var refreshInput = Input(waiting: 0, start: Now.AddMinutes(-1));
+        Assert.Equal(Now.AddMinutes(3), _sut.GetEstimate(refreshInput, Now));
+        Assert.Equal(Now.AddMinutes(1).AddMinutes(2), _sut.GetEstimate(refreshInput, Now.AddMinutes(1)));
+
+        // [AC] REQ-QUEUE-24: only entries present now are counted
+        Assert.Equal(Now.AddMinutes(8 - 1), _sut.GetEstimate(Input(done: 9, waiting: 1, avg: 240), Now));
     }
 
     [Fact]
@@ -73,30 +81,5 @@ public class QueueEstimateServiceTests
         // [AC] REQ-QUEUE-22: never earlier than now
         var input = Input(waiting: 0, start: Now.AddMinutes(-30));
         Assert.Equal(Now, _sut.GetEstimate(input, Now));
-    }
-
-    [Fact]
-    public void GetEstimate_NowBeforeSingingStart_ClampsToNow()
-    {
-        // [AC] REQ-QUEUE-22: elapsed never negative (clock skew)
-        var input = Input(waiting: 0, start: Now.AddMinutes(2));
-        Assert.Equal(Now.AddMinutes(4), _sut.GetEstimate(input, Now));
-    }
-
-    [Fact]
-    public void GetEstimate_RecomputedWithLaterNow_ReflectsRefresh()
-    {
-        // [AC] REQ-QUEUE-45: recomputation with a later now
-        var input = Input(waiting: 0, start: Now.AddMinutes(-1));
-        Assert.Equal(Now.AddMinutes(3), _sut.GetEstimate(input, Now));
-        Assert.Equal(Now.AddMinutes(1).AddMinutes(2), _sut.GetEstimate(input, Now.AddMinutes(1)));
-    }
-
-    [Fact]
-    public void GetEstimate_DoesNotCountEntriesAFinishWouldAppend()
-    {
-        // [AC] REQ-QUEUE-24: only entries present now are counted
-        var input = Input(done: 9, waiting: 1, avg: 240);
-        Assert.Equal(Now.AddMinutes(8 - 1), _sut.GetEstimate(input, Now));
     }
 }

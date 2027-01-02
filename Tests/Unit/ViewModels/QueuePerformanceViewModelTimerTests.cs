@@ -66,14 +66,6 @@ public class QueuePerformanceViewModelTimerTests
     }
 
     [Fact]
-    // [AC] REQ-QUEUE-08: paused time is excluded from the timer
-    public async Task Started_ExcludesPausedSeconds()
-    {
-        var (sut, _) = await LoadedAsync(EventStatus.Started, 30, null, T0.AddSeconds(95));
-        Assert.Equal("1:05", sut.TimerText);
-    }
-
-    [Fact]
     // [AC] REQ-QUEUE-07: the Now Singing timer is frozen while Paused (no tick timer, value at PausedAt)
     public async Task Paused_TimerFrozenAtPausedAt_NoTick()
     {

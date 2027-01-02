@@ -28,8 +28,8 @@
 |---|---|---|
 | **Service** | Validation, business rules, tuple return values, error messages | Framework plumbing, DI wiring |
 | **ViewModel** | Command execution, state after commands, derived properties (`AppBarTitle`, `IsEmpty*`), `CanExecute` gates | XAML bindings, `Shell.Current` calls, third-party control state |
-| **Repository** | CRUD, search/filter queries, unique constraints, EF configuration | EF migration internals, DTO mapping done by services |
+| **Repository** | CRUD, search/filter queries, unique constraints, EF configuration | Migrations that only change the schema, DTO mapping done by services, plain add/get/update |
 
-- **Service:** every `if` branch that changes the return value is a test case.
+- **Service:** each rule a user would notice has a test. Its inputs are rows of one `[Theory]`; a branch already proven by a domain or repository test is not tested again.
 - **ViewModel:** test what the view observes, not how the ViewModel calls services.
-- **Repository:** every method with a filter, sort or page parameter needs a test that proves it is applied. CRUD alone is not enough.
+- **Repository:** every method with a filter, sort or page parameter needs a test that proves it is applied. A migration that moves user data keeps one test.

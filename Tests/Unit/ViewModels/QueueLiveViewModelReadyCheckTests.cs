@@ -163,22 +163,6 @@ public class QueueLiveViewModelReadyCheckTests
         await running;
     }
 
-    [Theory]
-    [InlineData("Cancel")]
-    [InlineData("Back")]
-    [InlineData("TapOutside")]
-    // [AC] REQ-QUEUE-30a: every dismissal closes the sheet and changes nothing.
-    public async Task Dismiss_Cancel_Back_TapOutside_CallsNoService(string dismissal)
-    {
-        var sut = await OpenedAsync("Finish", Queue(2));
-        _queue.Invocations.Clear();
-
-        sut.DismissReadyCheckCommand.Execute(dismissal);
-
-        Assert.False(sut.IsReadyCheckSheetOpen);
-        _queue.VerifyNoOtherCalls();
-    }
-
     [Fact]
     // [AC] REQ-QUEUE-30b: nothing to move closes the sheet and tells the admin what to do; one service call.
     public async Task NothingToMove_ClosesSheet_ShowsTickReadyOrAddAnotherSinger()

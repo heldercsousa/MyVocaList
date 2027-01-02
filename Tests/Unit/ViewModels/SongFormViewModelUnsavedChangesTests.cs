@@ -10,7 +10,6 @@ namespace MyVocaList.Tests.Unit.ViewModels;
 public class SongFormViewModelUnsavedChangesTests
 {
     private const string VideoId = "dQw4w9WgXcQ";
-    private const string Link = "https://youtu.be/" + VideoId;
     private const string Stored = "local:songs/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
     private const string Uploaded = "local:songs/0123456789abcdef0123456789abcdef";
 
@@ -61,64 +60,22 @@ public class SongFormViewModelUnsavedChangesTests
     [Fact]
     public async Task LoadedForm_NothingTouched_IsClean() => Assert.False((await OpenEditAsync()).HasUnsavedChanges);
 
-    // [AC] REQ-GUARD-01: a changed text value is an unsaved change
+    // [AC] REQ-GUARD-01: a changed value, a chosen picture or a removed picture is an unsaved change
     [Theory]
     [InlineData("title")]
     [InlineData("artist")]
     [InlineData("lyrics")]
+    [InlineData("picture picked")]
+    [InlineData("picture removed")]
     public async Task LoadedForm_ValueChanged_IsUnsaved(string field)
     {
         var sut = await OpenEditAsync();
 
         if (field == "title") sut.SongTitle = "Don't Cry";
         else if (field == "artist") sut.ArtistSearchText = "Ramones";
-        else sut.Lyrics = "When we died";
-
-        Assert.True(sut.HasUnsavedChanges);
-    }
-
-    // [AC] REQ-GUARD-01: a chosen picture is an unsaved change
-    [Fact]
-    public async Task LoadedForm_PicturePicked_IsUnsaved()
-    {
-        var sut = await OpenEditAsync();
-
-        await sut.PickImageCommand.ExecuteAsync(null);
-
-        Assert.True(sut.HasUnsavedChanges);
-    }
-
-    // [AC] REQ-GUARD-01: a removed picture is an unsaved change
-    [Fact]
-    public async Task LoadedForm_PictureRemoved_IsUnsaved()
-    {
-        var sut = await OpenEditAsync();
-
-        sut.RemoveImageCommand.Execute(null);
-
-        Assert.True(sut.HasUnsavedChanges);
-    }
-
-    // [AC] REQ-GUARD-01: on a new form a chosen picture counts
-    [Fact]
-    public async Task NewForm_PicturePicked_IsUnsaved()
-    {
-        var sut = CreateSut();
-        Assert.False(sut.HasUnsavedChanges);
-
-        await sut.PickImageCommand.ExecuteAsync(null);
-
-        Assert.True(sut.HasUnsavedChanges);
-    }
-
-    // [AC] REQ-GUARD-01: on a new form a pending video link counts
-    [Fact]
-    public async Task NewForm_PendingVideoLink_IsUnsaved()
-    {
-        _inbox.Setup(i => i.TakePending()).Returns(Link);
-        var sut = CreateSut();
-
-        await sut.ApplyPendingSharedLinkAsync();
+        else if (field == "lyrics") sut.Lyrics = "When we died";
+        else if (field == "picture picked") await sut.PickImageCommand.ExecuteAsync(null);
+        else sut.RemoveImageCommand.Execute(null);
 
         Assert.True(sut.HasUnsavedChanges);
     }
@@ -216,21 +173,5 @@ public class SongFormViewModelUnsavedChangesTests
 
         Assert.Equal("Don't Cry", sut.SongTitle);
         _navigation.Verify(n => n.GoToAsync(".."), discard ? Times.Once() : Times.Never());
-    }
-
-    // [AC] REQ-GUARD-09: the shared-link question keeps its wording
-    [Fact]
-    public void SharedLinkQuestion_KeepsItsWording()
-    {
-        var sut = CreateSut();
-
-        _ = ((ISharedLinkForm)sut).ConfirmLeaveAsync();
-
-        Assert.True(sut.IsLeaveSheetVisible);
-        Assert.Equal("Discard unsaved changes?", sut.LeaveQuestion.Title);
-        Assert.Equal("A shared link opens another song. Your changes to this one will be lost.", sut.LeaveQuestion.Message);
-        Assert.Equal("Leave", sut.LeaveQuestion.DiscardText);
-        Assert.Equal("Keep editing", sut.LeaveQuestion.KeepText);
-        sut.KeepEditingCommand.Execute(null);
     }
 }

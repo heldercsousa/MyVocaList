@@ -38,13 +38,20 @@ public class PersonIdentityIndexTests : IAsyncLifetime
             $"INSERT INTO People (Id, FullName, Email, BirthDay, BirthMonth, Participations, Absences) VALUES ({id}, '{fullName}', {mail}, {day}, {month}, 0, 0)");
     }
 
-    // [AC] REQ-DUP-04: same name (case and accent insensitive), null email and same birthday is a duplicate identity
-    [Fact]
-    public async Task IdentityIndex_SameNameCaseAndAccentDifferent_NullEmailSameBirthday_IsRejected()
+    // [AC] REQ-DUP-04: the same identity (name case and accent insensitive, same email or both null, same birthday) is rejected by the database.
+    // The first insert must succeed, so the name-only row (no email, no birthday) is accepted when no namesake exists (REQ-DUP-12).
+    // The rejection also proves the IX_Persons_Identity expression index exists after MigrateAsync.
+    [Theory]
+    [InlineData("João Silva", null, 15, 3, "JOAO SILVA", null, 15, 3)]
+    [InlineData("Ana Lima", "ANA@example.com", 1, 2, "Ana Lima", "ana@example.com", 1, 2)]
+    [InlineData("Lia Costa", null, null, null, "LIA COSTA", null, null, null)]
+    public async Task IdentityIndex_SameIdentityDifferentNameCaseOrAccentOrEmailCase_IsRejected(
+        string firstName, string? firstEmail, int? firstDay, int? firstMonth,
+        string secondName, string? secondEmail, int? secondDay, int? secondMonth)
     {
-        await InsertAsync(1, "João Silva", null, 15, 3);
+        await InsertAsync(1, firstName, firstEmail, firstDay, firstMonth);
 
-        await Assert.ThrowsAnyAsync<Exception>(() => InsertAsync(2, "JOAO SILVA", null, 15, 3));
+        await Assert.ThrowsAnyAsync<Exception>(() => InsertAsync(2, secondName, secondEmail, secondDay, secondMonth));
     }
 
     // [AC] REQ-DUP-04: same name with a different email is a different identity and is allowed
@@ -56,54 +63,5 @@ public class PersonIdentityIndexTests : IAsyncLifetime
         await InsertAsync(2, "John Doe", "b@example.com", 15, 3);
 
         Assert.Equal(2, await _db.Set<Person>().CountAsync());
-    }
-
-    // [AC] REQ-DUP-04: the email part of the identity uses the default collation, so a case-only email difference is a duplicate
-    [Fact]
-    public async Task IdentityIndex_SameNameSameEmailDifferentCase_IsRejected()
-    {
-        await InsertAsync(1, "Ana Lima", "ANA@example.com", 1, 2);
-
-        await Assert.ThrowsAnyAsync<Exception>(() => InsertAsync(2, "Ana Lima", "ana@example.com", 1, 2));
-    }
-
-    // [AC] REQ-DUP-04: the expression index exists after MigrateAsync (guards against a later table rebuild dropping it)
-    [Fact]
-    public async Task IdentityIndex_ExistsInSqliteMasterAfterMigrate()
-    {
-        var names = await _db.Database.SqlQueryRaw<string>(
-            "SELECT name AS Value FROM sqlite_master WHERE type = 'index' AND name = 'IX_Persons_Identity'")
-            .ToListAsync();
-
-        Assert.Equal(["IX_Persons_Identity"], names);
-    }
-
-    // [AC] REQ-DUP-14: the migrations drop CK_Persons_EmailOrBirthday, so the People table SQL no longer contains it
-    [Fact]
-    public async Task EmailOrBirthdayCheck_DroppedAfterMigrate_TableSqlHasNoCheck()
-    {
-        var tableSql = await _db.Database.SqlQueryRaw<string>(
-            "SELECT sql AS Value FROM sqlite_master WHERE type = 'table' AND name = 'People'")
-            .SingleAsync();
-
-        Assert.DoesNotContain("CK_Persons_EmailOrBirthday", tableSql);
-    }
-
-    // [AC] REQ-DUP-12: a name-only row (no email, no birthday) is accepted by the database when no namesake exists
-    [Fact]
-    public async Task IdentityIndex_NameOnlyRow_IsAccepted()
-    {
-        await InsertAsync(1, "Lia Costa", null, null, null);
-
-        Assert.Equal(1, await _db.Set<Person>().CountAsync());
-    }
-
-    // [AC] REQ-DUP-04: two name-only rows with the same name (case-insensitive) are the same identity, so the second is rejected
-    [Fact]
-    public async Task IdentityIndex_TwoNameOnlyRowsSameName_IsRejected()
-    {
-        await InsertAsync(1, "Lia Costa", null, null, null);
-
-        await Assert.ThrowsAnyAsync<Exception>(() => InsertAsync(2, "LIA COSTA", null, null, null));
     }
 }

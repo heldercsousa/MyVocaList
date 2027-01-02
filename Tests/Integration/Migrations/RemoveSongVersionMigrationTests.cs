@@ -55,165 +55,69 @@ public class RemoveSongVersionMigrationTests : IAsyncDisposable
 
     // ---- REQ-RMV-03 / REQ-RMV-02: schema after the migration ----
 
-    [Fact]
-    public async Task Up_DropsVersionAndFeaturedArtistsColumns()
-    {
-        // [AC] REQ-RMV-03: both Songs columns are dropped by the migration
-        var db = await MigratedToLatestAsync();
-
-        var columns = await ColumnsAsync(db, "Songs");
-        Assert.DoesNotContain("Version", columns);
-        Assert.DoesNotContain("FeaturedArtists", columns);
-    }
-
-    [Fact]
-    public async Task Up_UniqueTwoColumnIdentityIndex_UsesCollatedTitle()
-    {
-        // [AC] REQ-RMV-02, INV-RMV-1: IX_Songs_ArtistId_Title is unique on (ArtistId, Title) with the NOCASE_NOACCENT collation
-        var db = await MigratedToLatestAsync();
-
-        var indexList = await RowsAsync(db, "SELECT name || '|' || \"unique\" AS Value FROM pragma_index_list('Songs') WHERE name = 'IX_Songs_ArtistId_Title'");
-        Assert.Equal(["IX_Songs_ArtistId_Title|1"], indexList);
-
-        var keyColumns = await RowsAsync(db, "SELECT name || '|' || coll AS Value FROM pragma_index_xinfo('IX_Songs_ArtistId_Title') WHERE key = 1 ORDER BY seqno");
-        Assert.Equal(["ArtistId|BINARY", "Title|NOCASE_NOACCENT"], keyColumns);
-    }
-
-    [Fact]
-    public async Task Up_ThreeColumnIndexIsGone()
-    {
-        // [AC] REQ-RMV-03: IX_Songs_ArtistId_Title_Version no longer exists
-        var db = await MigratedToLatestAsync();
-
-        var names = await RowsAsync(db, "SELECT name AS Value FROM pragma_index_list('Songs')");
-        Assert.DoesNotContain("IX_Songs_ArtistId_Title_Version", names);
-    }
-
-    [Fact]
-    public async Task Up_KeepsExternalIdentityIndexAndSearchTriggers()
-    {
-        // [AC] REQ-RMV-03: the ExternalProvider+ExternalId unique index, the SongSearch table and all seven FTS triggers survive the migration
-        var db = await MigratedToLatestAsync();
-
-        var unique = await RowsAsync(db, "SELECT \"unique\" AS Value FROM pragma_index_list('Songs') WHERE name = 'IX_Songs_ExternalProvider_ExternalId'");
-        Assert.Equal(["1"], unique);
-
-        var tables = await RowsAsync(db, "SELECT name AS Value FROM sqlite_master WHERE type = 'table'");
-        Assert.Contains("SongSearch", tables);
-        Assert.Contains("ArtistSearch", tables);
-
-        var triggers = await RowsAsync(db, "SELECT name AS Value FROM sqlite_master WHERE type = 'trigger'");
-        string[] expected =
-        [
-            "SongSearch_ai", "SongSearch_au", "SongSearch_ad", "SongSearch_artist_au",
-            "ArtistSearch_ai", "ArtistSearch_au", "ArtistSearch_ad",
-        ];
-        foreach (var name in expected) Assert.Contains(name, triggers);
-    }
-
     // ---- REQ-RMV-04: rename rules on colliding rows ----
 
     [Fact]
-    public async Task Rename_EmptyVersionLowestIdKeepsTitle_WhitespaceVersionCountsAsEmpty()
+    public async Task Rename_AllCollisionRulesAppliedInOneMigration_TitlesAndSuffixesAsSpecified()
     {
         // [AC] REQ-RMV-04 (a): the empty-Version row with the lowest Id keeps its title; a whitespace-only Version counts as empty
-        var db = await AtPreviousMigrationAsync();
-        await InsertSongAsync(db, 1, "X", "Live");
-        await InsertSongAsync(db, 2, "X", "");
-        await InsertSongAsync(db, 3, "X", "   ");
-
-        await db.GetService<IMigrator>().MigrateAsync();
-
-        // Id 1 gets rule (b); Id 3 has no suffix from rule (b), so rule (c) applies
-        Assert.Equal(["1|X (Live)", "2|X", "3|X #3"], await RowsAsync(db, SongsSelectTitles));
-    }
-
-    [Fact]
-    public async Task Rename_NoEmptyVersion_LowestIdKeepsTitle()
-    {
-        // [AC] REQ-RMV-04 (a): without any empty Version, the lowest-Id row keeps its title
-        var db = await AtPreviousMigrationAsync();
-        await InsertSongAsync(db, 1, "X", "Live");
-        await InsertSongAsync(db, 2, "X", "Demo");
-
-        await db.GetService<IMigrator>().MigrateAsync();
-
-        Assert.Equal(["1|X", "2|X (Demo)"], await RowsAsync(db, SongsSelectTitles));
-    }
-
-    [Fact]
-    public async Task Rename_SuffixUsesTrimmedVersion()
-    {
         // [AC] REQ-RMV-04 (b): the suffix is ' (' + trimmed Version + ')'
-        var db = await AtPreviousMigrationAsync();
-        await InsertSongAsync(db, 1, "X", "");
-        await InsertSongAsync(db, 2, "X", "  Live  ");
-
-        await db.GetService<IMigrator>().MigrateAsync();
-
-        Assert.Equal(["1|X", "2|X (Live)"], await RowsAsync(db, SongsSelectTitles));
-    }
-
-    [Fact]
-    public async Task Rename_RowCollidingWithPreExistingRow_GetsIdSuffix()
-    {
-        // [AC] REQ-RMV-04 (c): a row still colliding after rule (b), here with a pre-existing row, gets ' #<Id>'
-        var db = await AtPreviousMigrationAsync();
-        await InsertSongAsync(db, 1, "X (Live)", "");
-        await InsertSongAsync(db, 2, "X", "");
-        await InsertSongAsync(db, 3, "X", "Live");
-
-        await db.GetService<IMigrator>().MigrateAsync();
-
-        Assert.Equal(["1|X (Live)", "2|X", "3|X (Live) #3"], await RowsAsync(db, SongsSelectTitles));
-    }
-
-    [Fact]
-    public async Task Rename_TruncatesTitleSoSuffixStaysIntactAtMost250()
-    {
+        // [AC] REQ-RMV-04 (c): a row still colliding after rule (b) gets ' #<Id>'
         // [AC] REQ-RMV-04 (d): title plus suffix is at most 250 characters; the suffix is never cut
-        var longTitle = new string('a', 250);
+        // [AC] REQ-RMV-04 (e): the migration never fails because of duplicates, even when a rename would collide under the old 3-column index
+        // [AC] REQ-RMV-04: without collisions only the columns are dropped and no title changes
+        var longTitle = new string('d', 250);
         var db = await AtPreviousMigrationAsync();
-        await InsertSongAsync(db, 1, longTitle, "");
-        await InsertSongAsync(db, 2, longTitle, "Live");
-        await InsertSongAsync(db, 3, longTitle, "   "); // whitespace-only: empty after trim, distinct under the old 3-column index
+        // Each scenario uses its own title and Id range so the collision groups stay independent.
+        // (a) no empty Version keeps lowest-Id title; whitespace-only Version counts as empty; rule (c) on Id 3.
+        await InsertSongAsync(db, 1, "A", "Live");
+        await InsertSongAsync(db, 2, "A", "");
+        await InsertSongAsync(db, 3, "A", "   ");
+        // (b) suffix uses trimmed Version.
+        await InsertSongAsync(db, 4, "B", "");
+        await InsertSongAsync(db, 5, "B", "  Live  ");
+        // (c) row colliding with a pre-existing row gets ' #<Id>'.
+        await InsertSongAsync(db, 6, "C (Live)", "");
+        await InsertSongAsync(db, 7, "C", "");
+        await InsertSongAsync(db, 8, "C", "Live");
+        // (d) long title: suffix stays intact at most 250 characters.
+        await InsertSongAsync(db, 9, longTitle, "");
+        await InsertSongAsync(db, 10, longTitle, "Live");
+        await InsertSongAsync(db, 11, longTitle, "   "); // whitespace-only: empty after trim, distinct under the old 3-column index
+        // (e) rename would collide under the old 3-column index; must not fail.
+        await InsertSongAsync(db, 12, "E", "Live");
+        await InsertSongAsync(db, 13, "E (Live)", "Live");
+        await InsertSongAsync(db, 14, "E", "");
+        // No collision in the rest: no-empty-Version lowest-Id case, then a plain no-collision pair.
+        await InsertSongAsync(db, 15, "F", "Live");
+        await InsertSongAsync(db, 16, "F", "Demo");
+        await InsertSongAsync(db, 17, "G One", "");
+        await InsertSongAsync(db, 18, "G Two", "Live", "Featuring Someone");
 
         await db.GetService<IMigrator>().MigrateAsync();
 
-        var expected = new[]
+        var expected = new List<string>
         {
-            "1|" + longTitle,
-            "2|" + new string('a', 250 - " (Live)".Length) + " (Live)",
-            "3|" + new string('a', 250 - " #3".Length) + " #3",
+            "1|A (Live)",
+            "2|A",
+            "3|A #3",
+            "4|B",
+            "5|B (Live)",
+            "6|C (Live)",
+            "7|C",
+            "8|C (Live) #8",
+            "9|" + longTitle,
+            "10|" + new string('d', 250 - " (Live)".Length) + " (Live)",
+            "11|" + new string('d', 250 - " #11".Length) + " #11",
+            "12|E (Live)",
+            "13|E (Live) #13",
+            "14|E",
+            "15|F",
+            "16|F (Demo)",
+            "17|G One",
+            "18|G Two",
         };
         Assert.Equal(expected, await RowsAsync(db, SongsSelectTitles));
-    }
-
-    [Fact]
-    public async Task Rename_NeverFails_WhenRenamedTitleWouldCollideUnderTheOldThreeColumnIndex()
-    {
-        // [AC] REQ-RMV-04 (e): the migration never fails because of duplicates, even when a rename would collide under the old 3-column index
-        var db = await AtPreviousMigrationAsync();
-        await InsertSongAsync(db, 1, "X", "Live");
-        await InsertSongAsync(db, 2, "X (Live)", "Live");
-        await InsertSongAsync(db, 3, "X", "");
-
-        await db.GetService<IMigrator>().MigrateAsync();
-
-        Assert.Equal(["1|X (Live)", "2|X (Live) #2", "3|X"], await RowsAsync(db, SongsSelectTitles));
-    }
-
-    [Fact]
-    public async Task Rename_NoCollisionDatabase_TitlesUnchanged()
-    {
-        // [AC] REQ-RMV-04: without collisions only the columns are dropped and no title changes
-        var db = await AtPreviousMigrationAsync();
-        await InsertSongAsync(db, 1, "One", "");
-        await InsertSongAsync(db, 2, "Two", "Live", "Featuring Someone");
-
-        await db.GetService<IMigrator>().MigrateAsync();
-
-        Assert.Equal(["1|One", "2|Two"], await RowsAsync(db, SongsSelectTitles));
     }
 
     // ---- REQ-RMV-03 / INV-RMV-2: row and foreign-key integrity ----
@@ -239,44 +143,6 @@ public class RemoveSongVersionMigrationTests : IAsyncDisposable
     }
 
     // ---- REQ-RMV-05: Down ----
-
-    [Fact]
-    public async Task Down_RestoresEmptyColumnsAndThreeColumnIndex_DoesNotUndoRenames()
-    {
-        // [AC] REQ-RMV-05: Down re-adds Version (NOT NULL, default '') and FeaturedArtists (nullable), recreates the 3-column index, and keeps the renamed titles
-        var db = await AtPreviousMigrationAsync();
-        await InsertSongAsync(db, 1, "X", "");
-        await InsertSongAsync(db, 2, "X", "Live");
-
-        var migrator = db.GetService<IMigrator>();
-        await migrator.MigrateAsync();
-        await migrator.MigrateAsync(PreviousMigration);
-
-        var columns = await RowsAsync(db,
-            "SELECT name || '|' || \"notnull\" || '|' || IFNULL(dflt_value, 'null') AS Value FROM pragma_table_info('Songs') WHERE name IN ('Version', 'FeaturedArtists') ORDER BY name");
-        Assert.Equal(["FeaturedArtists|0|null", "Version|1|''"], columns);
-
-        var versionDefinition = await RowsAsync(db, "SELECT sql AS Value FROM sqlite_master WHERE type = 'table' AND name = 'Songs'");
-        Assert.Matches("\"Version\"[^,]*NOCASE_NOACCENT", versionDefinition.Single());
-
-        var indexes = await RowsAsync(db, "SELECT name || '|' || \"unique\" AS Value FROM pragma_index_list('Songs') WHERE name LIKE 'IX_Songs_ArtistId_Title%' ORDER BY name");
-        Assert.Equal(["IX_Songs_ArtistId_Title_Version|1"], indexes);
-
-        var versions = await RowsAsync(db, "SELECT Version AS Value FROM Songs ORDER BY Id");
-        Assert.Equal(["", ""], versions);
-        Assert.Equal(["1|X", "2|X (Live)"], await RowsAsync(db, SongsSelectTitles));
-    }
-
-    [Fact]
-    public async Task Down_IsRegisteredAsTheNewMigration()
-    {
-        // [AC] REQ-RMV-05: the migration exists after the previous one (the Down target is the previous migration)
-        var db = TestDbContextFactory.Create();
-        _contexts.Add(db);
-        var migrations = db.Database.GetMigrations().ToList();
-
-        Assert.Equal(PreviousMigration, migrations[migrations.IndexOf(NewMigrationId(db)) - 1]);
-    }
 
     public async ValueTask DisposeAsync()
     {

@@ -40,70 +40,23 @@ public class QueueLiveViewModelFinishedTests
     }
 
     [Fact]
-    // [AC] REQ-QUEUE-10: while Finished no row can be dragged.
-    public async Task CanDrag_Finished_ReturnsFalse()
+    // [AC] REQ-QUEUE-10: while Finished no row can be dragged, and Ready, Absent, Move to end, Remove and drop never reach the service.
+    public async Task Finished_RowActionsDoNothing()
     {
         var sut = await LoadedAsync(EventStatus.Finished);
         Assert.True(sut.IsFinished);
         Assert.False(sut.CanDrag(0));
-    }
-
-    [Fact]
-    // [AC] REQ-QUEUE-10: dragging stays allowed while Started.
-    public async Task CanDrag_Started_ReturnsTrue()
-    {
-        var sut = await LoadedAsync(EventStatus.Started);
-        Assert.False(sut.IsFinished);
-        Assert.True(sut.CanDrag(0));
-    }
-
-    [Fact]
-    // [AC] REQ-QUEUE-10: the Ready tap does nothing while Finished.
-    public async Task ToggleReady_Finished_DoesNotCallService()
-    {
-        var sut = await LoadedAsync(EventStatus.Finished);
 
         await sut.ToggleReadyCommand.ExecuteAsync(sut.UpNext[0]);
-
-        _queue.Verify(q => q.SetReadyAsync(It.IsAny<int>(), It.IsAny<bool>(), It.IsAny<CancellationToken>()), Times.Never);
-    }
-
-    [Fact]
-    // [AC] REQ-QUEUE-10: Absent and Move to end swipe actions do nothing while Finished.
-    public async Task SwipeActions_Finished_DoNotCallService()
-    {
-        var sut = await LoadedAsync(EventStatus.Finished);
-
         await sut.AbsentRowCommand.ExecuteAsync(sut.UpNext[1]);
         await sut.MoveToEndRowCommand.ExecuteAsync(sut.UpNext[1]);
-
-        _queue.Verify(q => q.MarkAbsentAsync(It.IsAny<int>(), It.IsAny<CancellationToken>()), Times.Never);
-        _queue.Verify(q => q.MoveToEndAsync(It.IsAny<int>(), It.IsAny<CancellationToken>()), Times.Never);
-    }
-
-    [Fact]
-    // [AC] REQ-QUEUE-10: a drop does nothing while Finished.
-    public async Task Drop_Finished_DoesNotCallService()
-    {
-        var sut = await LoadedAsync(EventStatus.Finished);
-
+        await sut.RemoveRowCommand.ExecuteAsync(sut.UpNext[0]);
         await sut.DropAsync(0, 2);
 
+        _queue.Verify(q => q.SetReadyAsync(It.IsAny<int>(), It.IsAny<bool>(), It.IsAny<CancellationToken>()), Times.Never);
+        _queue.Verify(q => q.MarkAbsentAsync(It.IsAny<int>(), It.IsAny<CancellationToken>()), Times.Never);
+        _queue.Verify(q => q.MoveToEndAsync(It.IsAny<int>(), It.IsAny<CancellationToken>()), Times.Never);
+        _queue.Verify(q => q.RemoveAsync(It.IsAny<int>(), It.IsAny<CancellationToken>()), Times.Never);
         _queue.Verify(q => q.MoveAsync(It.IsAny<int>(), It.IsAny<int>(), It.IsAny<CancellationToken>()), Times.Never);
-    }
-
-    [Fact]
-    // [AC] REQ-QUEUE-10: behaviour while Started is unchanged.
-    public async Task RowActions_Started_StillCallService()
-    {
-        var sut = await LoadedAsync(EventStatus.Started);
-        _queue.Setup(q => q.SetReadyAsync(1, true, It.IsAny<CancellationToken>())).ReturnsAsync((true, string.Empty));
-        _queue.Setup(q => q.MoveToEndAsync(2, It.IsAny<CancellationToken>())).ReturnsAsync((true, string.Empty));
-
-        await sut.ToggleReadyCommand.ExecuteAsync(sut.UpNext[0]);
-        await sut.MoveToEndRowCommand.ExecuteAsync(sut.UpNext[1]);
-
-        _queue.Verify(q => q.SetReadyAsync(1, true, It.IsAny<CancellationToken>()), Times.Once);
-        _queue.Verify(q => q.MoveToEndAsync(2, It.IsAny<CancellationToken>()), Times.Once);
     }
 }

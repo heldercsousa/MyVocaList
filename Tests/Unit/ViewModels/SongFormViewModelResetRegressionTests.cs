@@ -101,22 +101,6 @@ public class SongFormViewModelResetRegressionTests
         Assert.False(sut.HasFormImage);
     }
 
-    // [AC] REQ-MSRC-30: a video without readable info (oEmbed 401): the link is still attached, the title stays blank
-    [Fact]
-    public async Task ResetForm_ThenSharedLinkWithNoVideoInfo_AttachesLinkWithBlankTitle()
-    {
-        _inbox.Setup(i => i.TakePending()).Returns(Link);
-        _sharedVideo.Setup(s => s.PrefillAsync(VideoId, It.IsAny<CancellationToken>())).ReturnsAsync((VideoPrefill?)null);
-        var sut = await HydratedEditFormAsync();
-
-        sut.ResetForm();
-        await sut.ApplyPendingSharedLinkAsync();
-        await sut.SharedPrefillTask;
-
-        Assert.Single(sut.KaraokeUrls);
-        Assert.Equal(string.Empty, sut.SongTitle);
-    }
-
     // [AC] REQ-MSRC-22: BUG-101: a load still in flight when the form is reset must not repopulate the reset form
     [Fact]
     public async Task ResetForm_WhileStoredSongStillLoading_LateLoadDoesNotRepopulate()

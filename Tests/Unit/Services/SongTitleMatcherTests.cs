@@ -8,33 +8,17 @@ public class SongTitleMatcherTests
     private static IReadOnlyList<(string Title, string Artist)> Rank(string query, params (string Title, string Artist)[] rows) =>
         SongTitleMatcher.RankRows(query, rows, r => r.Title, r => r.Artist);
 
-    [Fact]
-    public void WordsMatch_CrieAndCry_MatchWithinTwoEdits()
+    [Theory]
+    // [AC] REQ-ITS-15: a word matches within edit distance 2 when both words are longer than two letters; two-letter
+    // words match exactly; apostrophes are ignored; distance above 2 is no match.
+    [InlineData("crie", "cry", true)]
+    [InlineData("of", "on", false)]
+    [InlineData("of", "of", true)]
+    [InlineData("don't", "dont", true)]
+    [InlineData("dance", "floor", false)]
+    public void WordsMatch_TypoRules(string typed, string word, bool expected)
     {
-        // [AC] REQ-ITS-15: "crie" matches "cry" (distance 2, lengths 4 and 3)
-        Assert.True(SongTitleMatcher.WordsMatch("crie", "cry"));
-    }
-
-    [Fact]
-    public void WordsMatch_ShortWords_RequireExactMatch()
-    {
-        // [AC] REQ-ITS-15: two-letter words never match by edit distance
-        Assert.False(SongTitleMatcher.WordsMatch("of", "on"));
-        Assert.True(SongTitleMatcher.WordsMatch("of", "of"));
-    }
-
-    [Fact]
-    public void WordsMatch_ApostropheIgnored()
-    {
-        // [AC] REQ-ITS-15: "don't" and "dont" are the same word
-        Assert.True(SongTitleMatcher.WordsMatch("don't", "dont"));
-    }
-
-    [Fact]
-    public void WordsMatch_Unrelated_DoesNotMatch()
-    {
-        // [AC] REQ-ITS-15: distance above 2 is no match
-        Assert.False(SongTitleMatcher.WordsMatch("dance", "floor"));
+        Assert.Equal(expected, SongTitleMatcher.WordsMatch(typed, word));
     }
 
     [Fact]
@@ -56,39 +40,12 @@ public class SongTitleMatcherTests
     }
 
     [Fact]
-    public void RankRows_TitleFit_RowWithUnmatchedTitleWordsRanksBelow()
-    {
-        // [AC] REQ-ITS-16: "Don't Cry Out" has an unmatched title word ("Out"); bare "Don't Cry" ranks above it
-        var ranked = Rank("don't cry gun", ("Don't Cry Out", "Shiny Toy Guns"), ("Don't Cry", "Guns N' Roses"));
-
-        Assert.Equal(("Don't Cry", "Guns N' Roses"), ranked[0]);
-    }
-
-    [Fact]
     public void RankRows_BracketedSuffix_SortsLastEvenWhenTitleFitIsEqual()
     {
         // [AC] REQ-ITS-16: "(Live)" is ignored for title fit but the bare title stays above it
         var ranked = Rank("Don't Cry", ("Don't Cry (Live)", "Guns N' Roses"), ("Don't Cry", "J Dilla"));
 
         Assert.Equal(("Don't Cry", "J Dilla"), ranked[0]);
-    }
-
-    [Fact]
-    public void RankRows_TiesKeepItunesOrder()
-    {
-        // [AC] REQ-ITS-16: equal keys keep the popularity order from iTunes
-        var ranked = Rank("Don't Cry", ("Don't Cry", "First"), ("Don't Cry", "Second"));
-
-        Assert.Equal(("Don't Cry", "First"), ranked[0]);
-    }
-
-    [Fact]
-    public void RankRows_NeverAddsOrDropsRows()
-    {
-        // [AC] REQ-ITS-15: the local step only re-orders the rows iTunes returned
-        var ranked = Rank("zzzz", ("A", "x"), ("Bb", "y"), ("Ccc", "z"));
-
-        Assert.Equal(3, ranked.Count);
     }
 
     [Fact]
