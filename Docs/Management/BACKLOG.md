@@ -45,6 +45,7 @@ Statuses: 💡 Pending → 📋 Spec → 🗺️ Plan → 🟢 Ready → 🟡 In
 | — | **Cross-cutting** | — |
 | 2026-12-02 | ↳ Unsaved-changes guard on navigation | 🟡 In Progress |
 | 2026-12-19 | ↳ Person delete blocked by queue history | 💡 Pending |
+| 2027-01-02 | ↳ Form fixes found in the 2027-01-02 phone check | 💡 Pending |
 <!-- BACKLOG:GENERATED:END business-features -->
 
 ---
@@ -73,4 +74,6 @@ Statuses: 💡 Pending → 📋 Spec → 🗺️ Plan → 🟢 Ready → 🟡 In
 | 2026-12-12 | ↳ Evaluate AGENTS.md and where agent guidelines should live | 💡 Pending |
 | 2026-12-18 | ↳ Replace cascade delete across the infra layer with a less destructive behavior | 💡 Pending |
 | 2026-12-21 | ↳ AutocompleteField suggestion popup covers sibling actions in the Add singer sheet | 💡 Pending |
+| 2027-01-02 | ↳ List page fixes found in the 2027-01-02 phone check | 💡 Pending |
+| 2027-01-02 | ↳ Screen reader labels for input fields and row checkboxes | 💡 Pending |
 <!-- BACKLOG:GENERATED:END dev-cycle-craft -->
